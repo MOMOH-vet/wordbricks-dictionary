@@ -30,16 +30,23 @@ def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
 
 
+def download(url, limit):
+    context = ssl.create_default_context()
+    if sys.platform == "darwin" and Path("/etc/ssl/cert.pem").is_file():
+        context.load_verify_locations("/etc/ssl/cert.pem")
+    with urllib.request.urlopen(url, timeout=60, context=context) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("Too large")
+    return data
+
+
 def archive():
     path = CACHE / f"{VERSION}.zip"
     if path.exists():
         data = path.read_bytes()
     else:
-        context = ssl.create_default_context()
-        if sys.platform == "darwin" and Path("/etc/ssl/cert.pem").is_file():
-            context.load_verify_locations("/etc/ssl/cert.pem")
-        with urllib.request.urlopen(URL, timeout=60, context=context) as response:
-            data = response.read(4109185)
+        data = download(URL, 4109184)
     if sha(data) != DIGEST:
         raise ValueError("Unexpected archive. Do not use it. Check " + str(path))
     if not path.exists():

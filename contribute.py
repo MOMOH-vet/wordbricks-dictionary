@@ -3,8 +3,7 @@ import collections
 import json
 import re
 import urllib.parse
-import urllib.request
-from wordbricks import VERSION, LANG, Dictionary, audit, encode, sha, key
+from wordbricks import VERSION, LANG, Dictionary, audit, encode, sha, key, download
 
 REPO = "MOMOH-vet/wordbricks-dictionary"
 TITLE = "WordBricks pilot v1"
@@ -84,10 +83,7 @@ def tally(book, issues):
 def public_issues():
     for page in range(1, 6):
         path = f"https://api.github.com/repos/{REPO}/issues?state=open&per_page=100&page={page}"
-        with urllib.request.urlopen(path, timeout=20) as response:
-            data = response.read(8_000_001)
-        if len(data) > 8_000_000:
-            raise ValueError("Page too large")
+        data = download(path, 8_000_000)
         rows = json.loads(data)
         yield from rows
         if len(rows) < 100:

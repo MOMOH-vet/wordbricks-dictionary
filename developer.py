@@ -1,5 +1,6 @@
 """Local Windows pilot. No daemon, admin access or background participation."""
 import json
+import preview
 import secrets
 import threading
 import queue
@@ -102,6 +103,7 @@ def main(on_ready=None):
         poll()
     run = ttk.Button(buttons, text="Собрать пакеты", command=start)
     run.pack(side="left")
+    ttk.Button(buttons, text="Демо языков", command=lambda: preview.open_window(root)).pack(side="left",padx=6)
     send = ttk.Button(buttons, text="Открыть черновик отчёта на GitHub", state="disabled")
     send.pack(side="right")
     if on_ready:

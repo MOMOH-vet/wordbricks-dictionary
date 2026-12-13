@@ -71,6 +71,20 @@ class Pilot(unittest.TestCase):
             with self.assertRaises(ValueError):
                 w.build(source,memory,target)
 
+    def test_live_pack_cache(self):
+        from preview import selected
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder)
+            def offline(*args):
+                raise AssertionError("Unexpected network access")
+            self.assertEqual(selected("ru", offline, cache)[0]["ranking"],"Рейтинг")
+            self.assertEqual(selected("en", cache=cache)[0]["ranking"],"Leaderboard")
+            self.assertEqual(len(list(cache.iterdir())),1)
+            self.assertEqual(selected("en", offline, cache)[0]["ranking"],"Leaderboard")
+            with self.assertRaises(ValueError):
+                selected("fr",lambda *args:b"corrupt",cache)
+            self.assertEqual(len(list(cache.iterdir())),1)
+
     def test_gui_flow(self):
         try:
             import developer
