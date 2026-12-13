@@ -17,6 +17,7 @@ from wordbricks import CACHE, DIGEST, Dictionary, WordCatalog, encode, key, save
 ROOT = CACHE / "weekly"
 START = date(2026, 12, 14)
 ZONE = timezone(timedelta(hours=5))
+POOL = "pool"
 # Each member has an agreed slot. Changing a roster starts a different plan.
 TEAM = {"1": ("de", "fr"), "2": ("de", "fr")}
 LIMITS = {"de": 24, "fr": 8}
@@ -263,12 +264,18 @@ def local_matches(lang, word, root):
     return result
 
 
+def invitation(root):
+    return root / "pool" / monday().isoformat() / "invite.json"
+
+
 def enabled(root):
     config = root/"slot.json"
     if config.exists():
         slot = read(config,128)
         if slot is None:
             return None
+        if slot == POOL:
+            return POOL if invitation(root).is_file() else None
         if isinstance(slot,str) and slot in TEAM:
             return slot
         raise ValueError("Invalid participant slot")
@@ -278,6 +285,9 @@ def tick(root, paused=lambda: False):
     slot = enabled(root)
     if not slot or paused():
         return ""
+    if slot == POOL:
+        from pool_link import tick as run_pool
+        return run_pool(root, paused)
     batch = plan(Dictionary(), monday())[slot]
     report = work(batch, root, paused=paused)
     if report is None:

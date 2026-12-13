@@ -154,12 +154,26 @@ def ready(app):
         app.guide("audit")
         guide = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
         slot = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
+        assert len(slot.cget("values")) == 3
         slot.current(2)
         slot.event_generate("<<ComboboxSelected>>")
         assert developer.weekly.enabled(folder/"weekly") == "2"
         before = set(root.tk.call("after", "info"))
         guide.destroy()
         assert before - set(root.tk.call("after", "info")), "Guide polling must stop on close"
+        invite = developer.weekly.invitation(folder/"weekly")
+        developer.weekly.write_once(invite, {})
+        app.guide("audit")
+        guide = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
+        mode = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
+        assert mode.current() == 2 and mode.cget("values")[3] == "Локальный координатор"
+        mode.current(3)
+        mode.event_generate("<<ComboboxSelected>>")
+        assert developer.weekly.enabled(folder/"weekly") == developer.weekly.POOL
+        mode.current(0)
+        mode.event_generate("<<ComboboxSelected>>")
+        assert developer.weekly.enabled(folder/"weekly") is None
+        guide.destroy()
         print("Tray", app.tray, "Tk", tk.TkVersion, "linked, paused, stopped, resumed, idle, exited")
         app.remove_tray()
         app.close()

@@ -130,6 +130,7 @@ class Desktop:
         self.last_check = self.next_check = None
         self.week_status = ""
         self.week_busy = False
+        self.week_retry = None
         self.week_cancel = threading.Event()
         self.saved = self.previous_audit()
         footer = tk.Frame(page, bg=PAGE)
@@ -276,15 +277,18 @@ class Desktop:
         line("После завершения проверяем наличие новой версии каждые 6 часов. "
              "Пауза останавливает работу между блоками. Выключение отменяет следующие проверки.")
         line("Еженедельные задания  ·  пилот", True)
-        if (CACHE/"weekly"/"exchange.json").exists():
-            line("Включена передача результатов в общую папку.")
-        line("Укажите выданный номер при выключенной помощи. "
-             "Если номера нет, оставьте только сверку.")
-        choices = [None, *weekly.TEAM]
-        roles = ttk.Combobox(body, state="readonly", font=ui.font(14), style="W.TCombobox",
-                             values=["Только сверка"] + [f"Участник {k}  ·  DE и FR" for k in weekly.TEAM])
-        roles.pack(fill="x", pady=(0, p(10)))
         folder = CACHE/"weekly"
+        choices = [None, *weekly.TEAM]
+        labels = ["Только сверка"] + [f"Участник {k}  ·  DE и FR" for k in weekly.TEAM]
+        if weekly.invitation(folder).is_file():
+            choices.append(weekly.POOL)
+            labels.append("Локальный координатор")
+            line("Координатор получает только результаты открытой партии на этом компьютере.")
+        if (folder/"exchange.json").exists():
+            line("Для номерных заданий включена передача в общую папку.")
+        line("Выберите режим при выключенной помощи. Без приглашения оставьте только сверку.")
+        roles = ttk.Combobox(body, state="readonly", font=ui.font(14), style="W.TCombobox", values=labels)
+        roles.pack(fill="x", pady=(0, p(10)))
         try:
             roles.current(choices.index(weekly.enabled(folder)))
         except (OSError, ValueError):
@@ -297,7 +301,7 @@ class Desktop:
                 self.week_status = ""
                 self.render()
             except OSError:
-                self.problem("Не удалось сохранить номер участника")
+                self.problem("Не удалось сохранить режим помощи")
         roles.bind("<<ComboboxSelected>>", choose_role)
         information = line("", True)
         check = ui.button(body, "Проверить сейчас", self.check_now, "Action")
@@ -571,6 +575,9 @@ class Desktop:
             self.poll_release()
 
     def cancel_timer(self):
+        if self.week_retry is not None:
+            self.root.after_cancel(self.week_retry)
+            self.week_retry = None
         self.next_check = None
         if self.timer is not None:
             self.root.after_cancel(self.timer)
@@ -636,7 +643,9 @@ class Desktop:
             self.timer = self.root.after(delay * 1000, self.poll_release)
         self.render()
 
-    def run_week(self):
+    def run_week(self, retry=False):
+        if retry:
+            self.week_retry = None
         folder = CACHE/"weekly"
         if self.week_busy or not (folder/"slot.json").is_file():
             return
@@ -651,7 +660,15 @@ class Desktop:
                 return
             if error:
                 record("contribute", error)
-                self.week_status = "Партия недоступна  ·  Повтор при следующей сверке"
+                try:
+                    coordinated = weekly.enabled(folder) == weekly.POOL
+                except (OSError, ValueError):
+                    coordinated = False
+                if coordinated and not retry and self.state == "waiting":
+                    self.week_status = "Партия недоступна  ·  Повтор через 5 минут"
+                    self.week_retry = self.root.after(300_000, lambda: self.run_week(True))
+                else:
+                    self.week_status = "Партия недоступна  ·  Повтор при следующей сверке"
             else:
                 self.week_status = message
             self.render()
