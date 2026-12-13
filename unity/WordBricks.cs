@@ -75,6 +75,9 @@ namespace WordBricks {
 
         // Shared game phrases are matched before interpolation. No project keys are sent.
         public string Text(string original) { return Get(null, original); }
+        public string Text(string original, string authored) {
+            return selected != null && authored != null ? authored : Text(original);
+        }
 
         public Task<bool> Select(string locale) {
             if (manifest.format == null) throw new InvalidOperationException("Provide a pack downloader");

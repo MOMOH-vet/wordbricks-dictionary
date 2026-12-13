@@ -25,7 +25,29 @@ The SDK writes a small trusted `wordbricks.json` file to your game. Connect the 
 3. Один раз создайте объект ui при запуске. Добавьте выбор языка в настройки. При переключении дождитесь загрузки, запомните выбор и обновите видимые надписи. Передавайте исходный текст до подстановки переменных. Сохраните приоритет своих переводов.
 4. Откройте **Переводы**, затем запустите свой проект. Сравните одинаковую фразу на двух языках, проверьте неизвестную строку и возврат к исходному языку. Например, для RU → EN проверьте «Играть» → «Play». В окне утилиты используется локальный образец. Работу кода проверяйте в своём приложении.
 
-При точном совпадении используется готовая фраза. Неизвестный текст остаётся исходным. Для имён есть [словарь проекта](#proper-names). Пакет выбранного языка загружается по запросу, в C++ выбранные языки встроены. Полный архив слов для меню не требуется.
+При точном совпадении используется готовая фраза или словарная подпись. Неизвестный текст остаётся исходным. Для имён есть [словарь проекта](#proper-names). Пакет выбранного языка загружается по запросу, в C++ выбранные языки встроены. Полный архив слов для меню не требуется.
+
+### Слова из словаря
+
+Для нового проекта переключатель **Слова из словаря** включён. В уже подключённом проекте откройте **Локализация → Языки**, включите этот пункт, сохраните настройки и обновите конфигурацию в приложении. В командной строке добавьте `--word-labels` или `--no-word-labels` к команде подключения локализации. Без флага сохраняется режим существующего проекта. Код старого клиента умеет читать новые подписи. Для второго аргумента обновите файл SDK, сохранив свои изменения.
+
+После успешного выбора языка вызовите обычный метод вывода текста. Проверяйте результат на самом экране проекта.
+
+| Передали при RU → EN | Получили | Причина |
+|---|---|---|
+| `ui.text("Играть", "Start now")` | Start now | Вариант автора для текущего экрана |
+| `ui.text("Играть")` | Play | Готовая фраза |
+| `ui.text("Лодка")` | Boat | Подпись из словаря |
+| `ui.text("лодка")` | boat | Строчное написание |
+| `ui.text("замок")` | замок | У слова несколько значений |
+| `ui.text("замок", "castle")` | castle | Автор уточнил смысл |
+| `ui.text("Моя лодка")` | Моя лодка | Свободные предложения не разбираются по словам |
+
+В C# и C++ используйте `ui.Text`. Передавайте второй аргумент только для выбранного языка. При возврате к исходному языку или ошибке загрузки SDK показывает оригинал. Если проект уже управляет своими переводами, сначала используйте их, а WordBricks вызывайте для пропусков. Для имён используйте `name` или `Name`. В просмотре ARB строки с префиксом `name_` берутся только из списка имён.
+
+Подписи отобраны из игровой базы для всех поддержанных направлений. Для перевода одной надписи не нужен отдельный сетевой запрос. Набор закреплён в выпуске. Подтверждённые слова недельного пилота сначала проходят отдельную проверку для локализации. Для кроссвордов и словоформ используйте поиск ниже.
+
+Данные словаря распространяются по [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Сохраните указание авторства, ссылку на источник, описание изменений и условия лицензии для словарных данных. См. [атрибуцию и материалы](README.md#licenses). Для использования только готовых фраз отключите «Слова из словаря».
 
 ### Словарь
 
@@ -132,7 +154,7 @@ When passing an FString, keep its UTF-8 conversion alive until the result is cop
 1. Read the bundled manifest, require format `wordbricks.phrases.v1` and revision `v1`. List source and only the configured language codes. Index originals by exact UTF-8 value, keeping the corresponding string ID.
 2. On selection, clear the old translations. For the source language return immediately. For other languages verify the locale is listed, matches two or three lowercase ASCII letters, and catalog is 40 lowercase hexadecimal characters.
 3. Load only `https://raw.githubusercontent.com/MOMOH-vet/wordbricks-dictionary/{catalog}/catalog/v1/{locale}.json`. Omit credentials and project identifiers. Limit time and size to 12 seconds and 4 MiB. Reject redirects. Verify SHA-256 over raw bytes against the bundled language hash before parsing or reusing any cache. Cache by hash. Network providers can observe ordinary request metadata including IP address and locale.
-4. Require matching revision and locale. Match the original phrase's ID to items[].id and display its value. Discard stale responses after selection changes. Never execute translations. Keep unknown, altered and unsupported ICU messages in the original. There is no arbitrary sentence translation or live modification of an installed game's source. A new catalog requires a trusted manifest update.
+4. Require matching revision and locale. Match the original phrase's ID to items[].id and display its value. Discard stale responses after selection changes. Never execute translations. Keep unknown, altered and unsupported ICU messages in the original. The optional wordSource field identifies licensed object labels. IDs starting with w. and t. denote lowercase and initial-uppercase entries for the same concept. Use exact matches and prefer any host translation for the selected locale. There is no arbitrary sentence translation or live modification of an installed game's source. A new catalog requires a trusted manifest update.
 
 ## Optional dictionary for word games
 

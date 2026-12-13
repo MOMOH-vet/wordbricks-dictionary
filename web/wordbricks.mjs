@@ -18,7 +18,8 @@ export class WordBricks {
       [row.locale, new Map((row.names ?? []).map(n => [n.id, n.value]))]));
     this.locales = [this.source, ...this.#hashes.keys()];
   }
-  text(original) {
+  text(original, authored) {
+    if (this.#selected != null && authored != null) return authored;
     return this.#active.get(this.#keys.get(original)) ?? original;
   }
   name(original) {

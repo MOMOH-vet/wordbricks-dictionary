@@ -4,10 +4,11 @@ import argparse
 import json
 import re
 
-from wordbricks import CACHE, dictionary_config, encode, save_result, sha, validate_message
+from wordbricks import CACHE, DIGEST, dictionary_config, encode, save_result, sha, validate_message
 
 CATALOG = Path(__file__).resolve().parent / "catalog" / "v1"
-COMMIT = "153582b156525eedff3b3db7af40c1f8635ad7d5"
+PHRASES_ONLY = "153582b156525eedff3b3db7af40c1f8635ad7d5"
+COMMIT = "5b72a221de515258281af224fa6d2c8b523f459f"
 NAMES = {"ru": "Русский", "en": "English", "fr": "Français", "uz": "Oʻzbekcha"}
 LINK = CACHE / "project.json"
 
@@ -29,11 +30,19 @@ def read_source(path):
     return lang, labels
 
 
-def phrases(lang):
+def phrases(lang, *, words=True):
     if lang not in NAMES:
         raise ValueError("Неизвестный язык")
     data = (CATALOG / (lang + ".json")).read_bytes()
     pack = json.loads(data)
+    if pack["wordSource"]["sha256"] != DIGEST:
+        raise ValueError("Проверьте версию словаря")
+    if not words:
+        # Reconstruct the original pinned UI-only payload, including whitespace.
+        # Previously generated manifests must still match byte for byte.
+        del pack["wordSource"]
+        pack["items"] = [item for item in pack["items"] if not item["id"].startswith(("w.", "t."))]
+        data = (json.dumps(pack, ensure_ascii=False, indent=2) + "\n").encode()
     items = {item["id"]: item["value"] for item in pack["items"]}
     if (pack["locale"] != lang or pack["revision"] != CATALOG.name or not items
             or len(items) != len(pack["items"]) or len(set(items.values())) != len(items)):
@@ -41,23 +50,31 @@ def phrases(lang):
     return items, sha(data)
 
 
-def manifest(source, languages):
-    original, _ = phrases(source)
+def counts(config=None):
+    ids = ([r["id"] for r in config["originals"]] if config else phrases("ru")[0])
+    return sum(not k.startswith(("w.", "t.")) for k in ids), sum(k.startswith("w.") for k in ids)
+
+
+def manifest(source, languages, *, words=True):
+    original, _ = phrases(source, words=words)
     if not languages or len({source, *languages}) != len(languages) + 1:
         raise ValueError("Выберите языки")
     packs = []
     for lang in languages:
-        strings, digest = phrases(lang)
+        strings, digest = phrases(lang, words=words)
         if strings.keys() != original.keys():
             raise ValueError("Неполный каталог")
         for key, text in strings.items():
             validate_message(original[key], text)
         packs.append({"locale": lang, "sha256": digest})
-    return {"format": "wordbricks.phrases.v1", "source": source,
-            "catalog": COMMIT, "revision": CATALOG.name,
-            "dictionary": dictionary_config(),
-            "originals": [{"id": k, "value": v} for k, v in original.items()],
-            "languages": packs}
+    config = {"format": "wordbricks.phrases.v1", "source": source,
+              "catalog": COMMIT if words else PHRASES_ONLY, "revision": CATALOG.name,
+              "dictionary": dictionary_config(),
+              "originals": [{"id": k, "value": v} for k, v in original.items()],
+              "languages": packs}
+    if words:
+        config["wordSource"] = json.loads((CATALOG / (source + ".json")).read_bytes())["wordSource"]
+    return config
 
 
 # Only explicitly listed proper names. Never apply these rules to general UI text.
@@ -100,14 +117,17 @@ def cpp_header(config):
     locales = [config["source"]] + [p["locale"] for p in config["languages"]]
     def literal(text):
         return '"' + "".join(f"\\x{b:02x}" for b in text.encode()) + '"'
-    columns = [phrases(code)[0] for code in locales]
+    columns = [phrases(code, words=config["catalog"] == COMMIT)[0] for code in locales]
     rows = ["        {" + ", ".join(literal(column[key]) for column in columns) + "},"
             for key in columns[0]]
     name_columns = [{item["id"]:item["value"] for item in lang.get("names", [])} for lang in config["languages"]]
     aliases = ["        {" + ", ".join(literal(v) for v in [name, *(c[name] for c in name_columns)]) + "},"
                for name in sorted(config.get("names", {}))]
+    credit = ("// Selected labels adapted from WordBricks editors and Wiktionary contributors "
+              "via Wiktextract and Kaikki.org. CC BY-SA 4.0. https://wordbricks.vet-ka.uz/dictionary\n"
+              if config["catalog"] == COMMIT else "")
     return ("""// WordBricks generated game phrases v1
-#pragma once
+""" + credit + """#pragma once
 #include <string_view>
 
 namespace WordBricks {
@@ -126,6 +146,10 @@ public:
     View Text(View original) const {
         if (active) for (const auto& row : Rows) if (row[0] == original) return row[active];
         return original;
+    }
+    // For a reviewed project-specific translation, including an intentionally empty label.
+    View Text(View original, View authored) const {
+        return active ? authored : original;
     }
     View Name(View original) const {
         if (active) for (const auto& row : Names) if (row[0] == original) return row[active];
@@ -163,7 +187,8 @@ def read_config(folder):
     previous = json.loads(target.read_bytes())
     try:
         if previous["format"] == "wordbricks.phrases.v1":
-            expected = manifest(previous["source"], [row["locale"] for row in previous["languages"]])
+            expected = manifest(previous["source"], [row["locale"] for row in previous["languages"]],
+                                words=previous["catalog"] != PHRASES_ONLY)
             apply_names(expected, previous.get("names", {}))
             if "detailed" in previous["dictionary"]:
                 expected["dictionary"] = dictionary_config(True)
@@ -176,7 +201,7 @@ def read_config(folder):
     raise ValueError("Файл wordbricks.json уже занят")
 
 
-def connect(folder, source=None, languages=None, *, cpp=False):
+def connect(folder, source=None, languages=None, *, cpp=False, words=None):
     previous = read_config(folder)
     root = folder.resolve()
     target = project_path(folder)
@@ -185,7 +210,9 @@ def connect(folder, source=None, languages=None, *, cpp=False):
         config["dictionary"] = dictionary_config(True)
         cpp = False
     else:
-        config = manifest(source, languages)
+        if words is None:
+            words = not previous or previous.get("catalog") != PHRASES_ONLY
+        config = manifest(source, languages, words=words)
         glossary = root / "wordbricks.names.json"
         if glossary.is_symlink():
             raise ValueError("Check name list path")
@@ -250,8 +277,8 @@ def coverage(source, config):
     if lang != config["source"]:
         raise ValueError("Изменился исходный язык")
     known = {item["value"] for item in config["originals"]}
-    return sum(text in known or (k.startswith("name_") and text in config.get("names", {}))
-               for k, text in labels.items()), len(labels)
+    return sum(text in (config.get("names", {}) if key.startswith("name_") else known)
+               for key, text in labels.items()), len(labels)
 
 
 def translated(source, config, lang):
@@ -264,13 +291,13 @@ def translated(source, config, lang):
         raise ValueError("Изменился исходный язык")
     if lang == src:
         return labels
-    strings, digest = phrases(lang)
+    strings, digest = phrases(lang, words=config["catalog"] == COMMIT)
     if not any(p["locale"] == lang and p["sha256"] == digest for p in config["languages"]):
         raise ValueError("Проверьте подключение проекта")
     index = {x["value"]: strings[x["id"]] for x in config["originals"]}
     aliases = {row["id"]:row["value"] for p in config["languages"] if p["locale"]==lang
                for row in p.get("names", [])}
-    return {k: aliases[v] if k.startswith("name_") and v in aliases else index.get(v, v)
+    return {k: aliases.get(v, v) if k.startswith("name_") else index.get(v, v)
             for k, v in labels.items()}
 
 
@@ -280,14 +307,16 @@ if __name__ == "__main__":
     parser.add_argument("source", nargs="?", help="Source language code or ARB file")
     parser.add_argument("languages", nargs="*")
     parser.add_argument("--words", action="store_true", help="Link the full and basic dictionaries")
+    parser.add_argument("--word-labels", action=argparse.BooleanOptionalAction, default=None,
+                        help="Include reviewed individual words, on for new projects")
     parser.add_argument("--cpp", action="store_true", help="Also export the offline C++17 header")
     args = parser.parse_args()
     if args.words:
-        if args.source or args.languages or args.cpp:
+        if args.source or args.languages or args.cpp or args.word_labels is not None:
             parser.error("Use --words separately from localization")
         print(connect(args.folder))
     elif args.source and args.languages:
         source = read_source(Path(args.source))[0] if args.source.endswith(".arb") else args.source
-        print(connect(args.folder, source, args.languages, cpp=args.cpp))
+        print(connect(args.folder, source, args.languages, cpp=args.cpp, words=args.word_labels))
     else:
         parser.error("Select a source and target languages or --words")

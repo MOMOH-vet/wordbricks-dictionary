@@ -189,7 +189,8 @@ class Desktop:
         else:
             self.settings.pack_forget()
             self.folder = self.source = self.config = None
-            self.note.configure(text=f"{len(project.phrases('ru')[0])} фраз   ·   " +
+            phrases, words = project.counts()
+            self.note.configure(text=f"{phrases} фраз  ·  {words} слов  ·  " +
                                 "  ".join(code.upper() for code in project.NAMES), fg=MUTED)
         self.note.pack(side="left", fill="y", padx=self.ui.px(8 if self.projects else 0))
         self.change.configure(text="Добавить проект" if self.projects else "Выбрать проект")
@@ -434,10 +435,15 @@ class Desktop:
     def configure(self, folder=None, completed=None):
         ui, p = self.ui, self.ui.px
         folder = folder or self.folder
-        same = self.config and folder == self.folder
-        source = self.source if same else None
+        try:
+            current = project.read_config(folder) or {}
+        except (OSError, ValueError, TypeError):
+            self.problem("Проверьте доступ к папке и файл wordbricks.json")
+            return
+        same = "source" in current
+        source = self.source if same and folder == self.folder else None
         choices = list(project.NAMES)
-        selected = {row["locale"] for row in self.config["languages"]} if same else set()
+        selected = {row["locale"] for row in current.get("languages", [])}
         win, form = self.dialogue("Языки проекта")
         win.title("WordBricks · " + folder.name)
         win.grab_set()
@@ -446,7 +452,7 @@ class Desktop:
         ui.label(line, "Исходный язык", 17, INK, True).pack(side="left")
         picker = ttk.Combobox(line, width=13, font=ui.font(14), state="readonly",
                               style="W.TCombobox", values=list(project.NAMES.values()))
-        picker.current(choices.index(self.config["source"]) if same else 0)
+        picker.current(choices.index(current["source"]) if same else 0)
         picker.pack(side="right")
         flag = ui.label(line)
         flag.pack(side="right", padx=p(8))
@@ -454,6 +460,28 @@ class Desktop:
         ui.label(form, "Переводы", 17, INK, True).pack(anchor="w", pady=(p(18), p(8)))
         buttons = tk.Frame(form, bg=PAPER)
         buttons.pack(fill="x")
+        use_words = current.get("catalog") != project.PHRASES_ONLY
+        word_bar = tk.Frame(form, bg=PAPER)
+        word_bar.pack(fill="x", pady=(p(16), 0))
+        count = project.counts()[1]
+
+        def toggle_words():
+            nonlocal use_words
+            use_words = not use_words
+            show_words()
+
+        def show_words():
+            choice.configure(text="Включены" if use_words else "Выключены",
+                             style="Action.TButton" if use_words else "Light.TButton")
+
+        caption = tk.Frame(word_bar, bg=PAPER)
+        caption.pack(side="left")
+        ui.label(caption, "Слова из словаря", 16, INK, True).pack(anchor="w")
+        ui.label(caption, f"{count} значений  ·  CC BY-SA 4.0", 13, MUTED).pack(anchor="w")
+        choice = ui.button(word_bar, "", toggle_words)
+        choice.configure(width=12)
+        choice.pack(side="right")
+        show_words()
         bottom = tk.Frame(form, bg=PAPER)
         bottom.pack(fill="x", pady=(p(18), 0))
         info = ui.label(form, size=13, color=RED, wraplength=p(400))
@@ -463,7 +491,7 @@ class Desktop:
             try:
                 src = choices[picker.current()]
                 project.connections()
-                target = project.connect(folder, src, [code for code in choices if code in selected])
+                target = project.connect(folder, src, [code for code in choices if code in selected], words=use_words)
                 project.remember(folder, target, source)
                 self.restore_project(active=folder)
                 win.destroy()

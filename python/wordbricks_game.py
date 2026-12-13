@@ -35,8 +35,11 @@ class Languages:
         self._ticket = 0
         self._lock = threading.Lock()
 
-    def text(self, original):
-        return self._active.get(self._index.get(original), original)
+    def text(self, original, authored=None):
+        with self._lock:
+            if self._selected is not None and authored is not None:
+                return authored
+            return self._active.get(self._index.get(original), original)
 
     def name(self, original):
         return self._names.get(self._selected, {}).get(original, original)

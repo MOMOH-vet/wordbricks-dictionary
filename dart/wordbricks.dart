@@ -50,7 +50,10 @@ class WordBricks {
   }
 
   String name(String original) => _names[_locale]?[original] ?? original;
-  String text(String original) => _active[_index[original]] ?? original;
+  String text(String original, [String? authored]) {
+    if (_locale != null && authored != null) return authored;
+    return _active[_index[original]] ?? original;
+  }
 
   Future<List<int>> _download(String file) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);

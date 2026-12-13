@@ -8,6 +8,9 @@ int main() {
     assert(ui.Name("Шнырь") == "Shnyr" && ui.Text("Шнырь") == "Шнырь");
     assert(ui.Name("Пазузу") == "Pazuzu");
     assert(ui.Text("Новая игра") == "New game");
+    assert(ui.Text("Лодка") == "Boat" && ui.Text("лодка") == "boat");
+    assert(ui.Text("Лодка", "Skiff") == "Skiff" && ui.Text("Играть", "Start now") == "Start now");
+    assert(ui.Text("Замок") == "Замок" && ui.Text("Лодка {n}") == "Лодка {n}");
     assert(ui.Select("fr") && ui.Text("Играть") == "Jouer");
     assert(ui.Text("Абракадабра") == "Абракадабра");
     assert(!ui.Select("uz") && ui.Text("Играть") == "Играть");

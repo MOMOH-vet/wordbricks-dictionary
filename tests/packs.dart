@@ -23,6 +23,10 @@ Future<void> main() async {
     assert(ui.name('Шнырь') == 'Shnyr' && ui.text('Шнырь') == 'Шнырь');
     assert(ui.name('Пазузу') == 'Pazuzu');
     assert(ui.text('Имя героя') == 'Имя героя');
+    assert(ui.text('Лодка') == 'Boat' && ui.text('лодка') == 'boat');
+    assert(ui.text('Лодка', 'Skiff') == 'Skiff');
+    assert(ui.text('Играть', 'Start now') == 'Start now');
+    assert(ui.text('Замок') == 'Замок' && ui.text('Лодка {n}') == 'Лодка {n}');
     assert(!await ui.select('fr', fetch: (_) async => [0]));
     assert(ui.text('Играть') == 'Играть');
     final pending = Completer<List<int>>();

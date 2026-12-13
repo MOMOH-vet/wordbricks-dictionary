@@ -40,6 +40,9 @@ class Packs {
             Require(connected.Get("anyKey", "Новая игра") == "New game");
             Require(connected.Get("other", "Новая игра") == "New game");
             Require(connected.Text("Имя героя") == "Имя героя");
+            Require(connected.Text("Лодка") == "Boat" && connected.Text("лодка") == "boat");
+            Require(connected.Text("Лодка","Skiff") == "Skiff" && connected.Text("Играть","Start now") == "Start now");
+            Require(connected.Text("Замок") == "Замок" && connected.Text("Лодка {n}") == "Лодка {n}");
             Require(connected.Text("Уровень {level}") == "Level {level}");
             Require(await connected.Select("en", s => { throw new Exception("offline"); }));
             Require(await connected.Select("ru") && connected.Text("Играть") == "Играть");

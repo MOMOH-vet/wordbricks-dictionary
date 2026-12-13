@@ -69,6 +69,10 @@ def ready(app):
         text = next(w for w in widgets(win) if isinstance(w, tk.Text))
 
         def change():
+            import gc
+            gc.collect()
+            root.update_idletasks()
+            assert picker.current() == 0 and picker.get() == "Русский", picker.get()
             picker.current(1)
             picker.event_generate("<<ComboboxSelected>>")
             wait_for(lambda: picker.instate(["!disabled"]), checked)
@@ -233,10 +237,13 @@ def ready(app):
         app.change.invoke()
     form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
     assert button(form,"English").cget("image")
+    button(form, "Включены").invoke()
+    button(form, "Выключены").invoke()
     button(form,"English").invoke()
     button(form,"Français").invoke()
     button(form,"Подключить").invoke()
     assert app.source is None and (folder/"wordbricks.json").is_file()
+    assert app.config["catalog"] == developer.project.COMMIT
     wizard = dialog()
     button(wizard, "Скопировать код")
     wizard.destroy()
