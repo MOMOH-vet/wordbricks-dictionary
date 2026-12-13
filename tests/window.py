@@ -184,7 +184,46 @@ def ready(app):
     def button(parent, text):
         return next(w for w in descendants(parent) if isinstance(w,ttk.Button) and w.cget("text")==text)
 
+    def dialog():
+        children = [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)]
+        assert len(children) == 1, [w.title() for w in children]
+        return children[0]
+
+    def visible(widget):
+        root.update_idletasks()
+        assert widget.winfo_ismapped(), widget
+        assert widget.winfo_height() >= widget.winfo_reqheight(), (widget, widget.winfo_height(), widget.winfo_reqheight())
+        while not isinstance(widget, tk.Toplevel):
+            assert widget.winfo_y() + widget.winfo_height() <= widget.master.winfo_height(), widget
+            widget = widget.master
+
     assert app.folder is None
+    widths = {w.winfo_width() for w in (app.change, app.add_words, app.local, app.search, app.toggle)}
+    assert len(widths) == 1 and widths != {1}, widths
+    app.local.invoke()
+    catalog = dialog()
+    assert "Играть" in next(w for w in descendants(catalog) if isinstance(w, tk.Text)).get("1.0", "end")
+    catalog.destroy()
+    app.search.invoke()
+    search = dialog()
+    assert not any(isinstance(w, ttk.Combobox) for w in descendants(search))
+    button(search, "English").invoke()
+    assert button(search, "English").cget("style") == "Action.TButton"
+    query = next(w for w in descendants(search) if isinstance(w, tk.Entry))
+    query.insert(0, "boat")
+    result = next(w for w in descendants(search) if isinstance(w, tk.Text))
+    fixture = [{"terms": {"en": "boat", "ru": "лодка"}, "sense": "boat"}]
+    with patch.object(developer.WordCatalog, "lookup", return_value=(fixture, False)) as lookup, \
+            patch.object(developer, "background", lambda window, task, done: done(task(), None)):
+        button(search, "Найти").invoke()
+        lookup.assert_called_once_with("en", "boat")
+    assert "лодка" in result.get("1.0", "end")
+    search.destroy()
+    first = app.guide("phrases")
+    with patch.object(developer.filedialog, "askdirectory", return_value=""):
+        button(first, "Выбрать проект").invoke()
+    assert first.state() != "withdrawn"
+    first.destroy()
     main_buttons = [w.cget("text") for w in descendants(root) if isinstance(w,ttk.Button)]
     assert not set(main_buttons).intersection({"Отчёт","Демо с GitHub","Скрыть","Выйти"})
     with patch.object(developer.filedialog,"askdirectory",return_value=str(folder)):
@@ -195,6 +234,9 @@ def ready(app):
     button(form,"Français").invoke()
     button(form,"Подключить").invoke()
     assert app.source is None and (folder/"wordbricks.json").is_file()
+    wizard = dialog()
+    button(wizard, "Скопировать код")
+    wizard.destroy()
     app.settings.invoke()
     form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
     with patch.object(developer.filedialog,"askopenfilename",return_value="examples/ru.arb"):
@@ -203,22 +245,54 @@ def ready(app):
     app.restore_project()
     assert app.source == Path("examples/ru.arb").resolve()
     for topic in ("words", "phrases"):
-        app.guide(topic)
-        guide = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
-        button(guide, "Скопировать промпт для агента")
+        guide = app.guide(topic)
+        agent = button(guide, "Скопировать промпт для агента")
+        assert agent.cget("style") == "Link.TButton"
+        with patch.object(root, "clipboard_clear"), patch.object(root, "clipboard_append") as write:
+            agent.invoke()
+            assert "wordbricks.json" in write.call_args.args[0]
+            button(guide, "Далее").invoke()
+            picker = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
+            for i, name in enumerate(picker.cget("values")):
+                picker.current(i)
+                picker.event_generate("<<ComboboxSelected>>")
+                visible(button(guide, "Далее"))
+                if name == "Python":
+                    with patch.object(developer.filedialog, "askdirectory", return_value=str(folder)):
+                        button(guide, "Сохранить файл SDK").invoke()
+                        adapter = folder / "wordbricks_game.py"
+                        assert adapter.read_bytes() == Path("python/wordbricks_game.py").read_bytes()
+                        adapter.write_text("user work")
+                        button(guide, "Сохранить файл SDK").invoke()
+                        assert adapter.read_text() == "user work"
+                button(guide, "Скопировать код").invoke()
+                assert write.call_args.args[0] == developer.setup_guide.example(name, app.config)[1]
+        button(guide, "Далее").invoke()
+        visible(button(guide, "Готово"))
+        button(guide, "Назад").invoke()
+        visible(button(guide, "Скопировать код"))
+        picker = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
+        assert picker.current() == i
         guide.destroy()
     other = folder / "Second"
     other.mkdir()
     with patch.object(developer.filedialog, "askdirectory",return_value=str(other)):
         app.add_words.invoke()
-        app.change.invoke()
-    form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
+        dialog().destroy()
+        guide = app.guide("phrases")
+        button(guide, "Другой проект").invoke()
+    form = root.grab_current()
     button(form,"Français").invoke()
     button(form,"Подключить").invoke()
+    visible(button(guide, "Скопировать код"))
+    guide.destroy()
     assert len(app.projects) == 2 and app.folder == other.resolve()
     assert app.config["dictionary"]["detailed"]["rows"] == "entries.jsonl"
     with patch.object(developer.filedialog, "askdirectory",return_value=str(folder)):
-        app.add_words.invoke()
+        guide = app.guide("words")
+        button(guide, "Другой проект").invoke()
+        visible(button(guide, "Скопировать код"))
+        guide.destroy()
     app.restore_project()
     assert len(app.word_folders) == 2 and app.folder == other.resolve()
     app.project_list.current(next(i for i,r in enumerate(app.projects) if r[0] == folder.resolve()))

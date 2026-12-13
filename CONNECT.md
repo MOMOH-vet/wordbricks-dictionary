@@ -8,25 +8,59 @@ python project.py /path/to/game ru en fr
 
 The SDK writes a small trusted `wordbricks.json` file to your game. Connect the game's shared UI text function once, then keep editing your original strings. A language change must refresh existing widgets. Select the translation **before** substituting placeholders. Never pass chat, player names, secrets or user-generated text. No project text is uploaded.
 
-## Подключение с агентом
+## Как подключить вручную
 
-Выберите папку проекта и языки в блоке «Локализация». Тот же промпт можно скопировать через кнопку «?» в окне утилиты.
+В утилите нажмите **?** рядом с нужным разделом. В каждом шаге есть рабочие кнопки. Настроить оба раздела можно в одной папке. Для пробы подходит пустая папка.
 
-<!-- PHRASES -->
+| Задача | Где начать | Что получает проект |
+|---|---|---|
+| Перевести меню и кнопки | Локализация → Выбрать проект | Исходные фразы и настройки выбранных языков |
+| Показать перевод найденного слова | Словарь → Найти слово | Значения и словоформы по запросу |
+| Составить кроссворд | Словарь → Выбрать проект | Описание набора пар, направлений и сложности |
 
-```text
-Подключи локализацию WordBricks к текущему сайту, приложению или игре. Найди созданный в проекте wordbricks.json, проверь формат wordbricks.phrases.v1. Исходный язык и список переводов возьми из него. Изучи существующую локализацию и единую точку вывода строк. Сохрани мои правки. Официальный SDK и инструкция находятся на https://github.com/MOMOH-vet/wordbricks-dictionary в CONNECT.md. Используй проверенный выпуск, совместимый с полем catalog. Проверь контрольную сумму архива из релиза. Для Unreal проверь также Source/WordBricksLanguages.h.
-Подключи подходящий клиент один раз в коде проекта. Сохрани существующие переводы с приоритетом, передавай в WordBricks исходную фразу до подстановки переменных, неизвестные фразы оставляй как есть. Добавь языки в существующие настройки, сохраняй выбор, обновляй уже открытый экран. Проверь смену языка, повторный запуск без сети, неизвестную фразу и новую знакомую строку без повторного экспорта. Не отправляй тексты проекта, не включай фоновую помощь, не подключай платные сервисы и не публикуй сборки. Если движок использует другой язык программирования, реализуй тонкий клиент по описанному в CONNECT.md формату. Сообщи, что проверено на настоящем клиенте, а что осталось проверить.
+### Локализация
+
+1. Выберите корневую папку, укажите исходный язык, нажмите на нужные языки перевода и затем **Подключить**. ARB нужен только для просмотра своих строк. Для Unity выбирайте папку над Assets, для Unreal папку с файлом .uproject.
+2. Нажмите **? → Далее**, выберите платформу. Сохраните файл SDK в указанное место и скопируйте пример в общую функцию вывода текста. Для Unreal заголовок уже создаётся при подключении. Ниже есть [примеры по платформам](#runtime-adapters). Созданный wordbricks.json сам по себе не меняет код и экраны.
+3. Один раз создайте объект ui при запуске. Добавьте выбор языка в настройки. При переключении дождитесь загрузки, запомните выбор и обновите видимые надписи. Передавайте исходный текст до подстановки переменных. Сохраните приоритет своих переводов.
+4. Откройте **Переводы**, затем запустите свой проект. Сравните одинаковую фразу на двух языках, проверьте неизвестную строку и возврат к исходному языку. Например, для RU → EN проверьте «Играть» → «Play». В окне утилиты используется локальный образец. Работу кода проверяйте в своём приложении.
+
+При точном совпадении используется готовая фраза. Неизвестный текст остаётся исходным. Для имён есть [словарь проекта](#proper-names). Пакет выбранного языка загружается по запросу, в C++ выбранные языки встроены. Полный архив слов для меню не требуется.
+
+### Словарь
+
+1. Нажмите **Выбрать проект** в разделе «Словарь». В файле wordbricks.json появится раздел dictionary со ссылками на данные и контрольными суммами. При выборе проекта с локализацией оба раздела сохранятся.
+2. Откройте **Найти слово**, выберите язык исходного слова и введите «лодка». Для проверки словоформы попробуйте «лодки». Для поиска в игре вызывайте lookup при подтверждении слова вне потока отрисовки. Различайте значения по conceptId и sense, обрабатывайте отсутствие ответа и сбой сети.
+3. Примеры ниже выполняются в папке SDK. Сохраните выбранный пример как example.py и запустите `python3 example.py`, в переносной версии Windows используйте `.\runtime\python.exe -B -X utf8 example.py`. Чтобы использовать из другого Python-проекта, добавьте каталог SDK в пути импорта своего приложения. У SDK своя проверенная версия данных в catalog/dictionary.json. Проверьте её соответствие dictionary.version в проекте.
+
+<!-- LOOKUP -->
+```python
+from wordbricks import WordCatalog
+book = WordCatalog()
+rows, more = book.lookup("ru", "лодка", target="en")
+for row in rows:
+    print(row["conceptId"], row["terms"]["en"], row["sense"])
 ```
 
-## Словарь для проекта
+Для составления уровней используйте базовые пары. При первом запуске загрузится небольшой проверенный архив. Сделайте выборку один раз и используйте её повторно. Доступны length и difficulty.
 
-Выберите папку через «Словарь». Можно использовать словарь отдельно или добавить его в проект с локализацией. Для подключения из командной строки выполните `python project.py /path/to/project --words`.
+<!-- PAIRS -->
+```python
+from wordbricks import Dictionary
+book = Dictionary()
+for row in book.select("ru", "en", word="лодка"):
+    print(row["conceptId"], row["translation"])
+```
 
-<!-- WORDS -->
-```text
-Подключи словарь WordBricks к текущему проекту. Найди wordbricks.json, прочитай dictionary. Официальный SDK и инструкция находятся на https://github.com/MOMOH-vet/wordbricks-dictionary в CONNECT.md. Сверь версию и SHA-256 с проверенным выпуском. Не меняй локализацию и не перезаписывай мои правки.
-Для игровых заданий используй базовые пары с разрешённым направлением и сложностью. Для поиска слов, значений и словоформ используй проверенный индекс полного словаря и небольшие части данных по запросу. См. WordCatalog.lookup в wordbricks.py. Не скачивай большой архив на устройство игрока без необходимости. Не выполняй полученные данные как код. Сохрани атрибуцию и файлы лицензий. Не публикуй проект, не включай помощь словарю, не отправляй тексты или ключи и не используй платные API. Проверь поиск основной формы и словоформы, разные значения, отсутствие совпадений и сбой сети. Объясни, как вызвать поиск из кода проекта.
+Для других движков можно при сборке подготовить небольшой JSON с парами одного направления и уровня сложности. Скопируйте полученный файл в ресурсы игры и прочитайте как массив объектов. При проверке ответа сравнивайте conceptId задания и показывайте translation. При распространении данных сохраните атрибуцию, licenses.json и license-references из базового архива. См. [условия](README.md#licenses). Для онлайн-поиска произвольного слова на другом языке программирования понадобится [реализация чтения индекса](#full-word-lookup).
+
+<!-- EXPORT -->
+```python
+import json
+from wordbricks import Dictionary
+pairs = Dictionary().select("ru", "en", difficulty=1)
+with open("level.json", "x", encoding="utf-8") as file:
+    json.dump(list(pairs), file, ensure_ascii=False)
 ```
 
 ## Runtime adapters
@@ -38,9 +72,10 @@ The SDK configures a game. It cannot intercept arbitrary text drawing. The follo
 Copy [WordBricks.cs](unity/WordBricks.cs) into the game. For Unity projects with Assets and ProjectSettings, the manifest is generated in `Assets/Resources`. In other C# hosts pass the file bytes directly. Unity 2020.2+ uses UnityWebRequest on the main thread. For a custom transport use the overload taking a fetch callback. For AOT builds preserve the serialized types. Check these paths in your target player.
 
 ```cs
-var ui = new WordBricks.Languages(Resources.Load<TextAsset>("wordbricks").bytes,
-    Path.Combine(Application.persistentDataPath, "WordBricks"));
-// Menu options are ui.Source and ui.Locales.
+var data = Resources.Load<TextAsset>("wordbricks").bytes;
+var path = System.IO.Path.Combine(
+    Application.persistentDataPath, "WordBricks");
+var ui = new WordBricks.Languages(data, path);
 await ui.Select("en");
 playButton.text = ui.Text("Играть");
 ```
@@ -50,10 +85,10 @@ playButton.text = ui.Text("Играть");
 Copy [wordbricks.dart](dart/wordbricks.dart) into lib. Include wordbricks.json as a Flutter asset and add the crypto package. On desktop and mobile use a private cache directory. For web use the browser adapter.
 
 ```dart
-final ui = WordBricks(await rootBundle.loadString('wordbricks.json'), cacheDirectory);
+final data = await rootBundle.loadString('wordbricks.json');
+final ui = WordBricks(data, cacheDirectory);
 await ui.select('en');
-// ui.locales includes the source. Trigger a rebuild when selection completes.
-final title = ui.text('Новая игра');
+final title = ui.text('Играть');
 ```
 
 ### Python
@@ -73,9 +108,10 @@ Serve [wordbricks.mjs](web/wordbricks.mjs) and the config from your own HTTPS or
 
 ```js
 import {WordBricks} from './wordbricks.mjs';
-const ui = new WordBricks(await (await fetch('./wordbricks.json')).json());
-await ui.select('fr');
-playButton.textContent = ui.text('Играть');
+const data = await (await fetch('./wordbricks.json')).json();
+const ui = new WordBricks(data);
+await ui.select('en');
+document.querySelector('#play').textContent = ui.text('Играть');
 ```
 
 ### Unreal Engine and C++17
@@ -123,3 +159,24 @@ For bulk work dictionary.detailed describes the full archive with entries.jsonl,
 Сохраните выбор языков в утилите после изменения списка. Для имени персонажа вызывайте `ui.name("Шнырь")` в Python, Dart и JavaScript либо `ui.Name("Шнырь")` в C# и C++17. Для английского будет Shnyr, для французского с таким словарём будет Chnyr. Оба варианта пробные. Задайте собственный вариант для любого доступного языка. В предпросмотре ARB у ключей имён используйте префикс `name_`. Обычные строки не транслитерируются.
 
 Only entries in an author's local glossary are eligible. The compiler embeds name data in the game's manifest and C++ header. Keep this file free of secrets and player data. This spelling fallback applies to Russian names for the three available Latin-script targets. It does not translate jokes or infer names. Use a separate reviewed spelling for other scripts when adding a new locale. Reconnect after edits. To clear all names, use an empty JSON object and reconnect. A missing catalog or failed language selection falls back to the original. Existing clients ignore the optional name lists. Update the adapter to use the new method.
+
+## Подключение с агентом
+
+Выберите папку проекта и языки в блоке «Локализация». Тот же промпт можно скопировать через кнопку «?» в окне утилиты.
+
+<!-- PHRASES -->
+
+```text
+Подключи локализацию WordBricks к текущему сайту, приложению или игре. Найди созданный в проекте wordbricks.json, проверь формат wordbricks.phrases.v1. Исходный язык и список переводов возьми из него. Изучи существующую локализацию и единую точку вывода строк. Сохрани мои правки. Официальный SDK и инструкция находятся на https://github.com/MOMOH-vet/wordbricks-dictionary в CONNECT.md. Используй проверенный выпуск, совместимый с полем catalog. Проверь контрольную сумму архива из релиза. Для Unreal проверь также Source/WordBricksLanguages.h.
+Подключи подходящий клиент один раз в коде проекта. Сохрани существующие переводы с приоритетом, передавай в WordBricks исходную фразу до подстановки переменных, неизвестные фразы оставляй как есть. Добавь языки в существующие настройки, сохраняй выбор, обновляй уже открытый экран. Проверь смену языка, повторный запуск без сети, неизвестную фразу и новую знакомую строку без повторного экспорта. Не отправляй тексты проекта, не включай фоновую помощь, не подключай платные сервисы и не публикуй сборки. Если движок использует другой язык программирования, реализуй тонкий клиент по описанному в CONNECT.md формату. Сообщи, что проверено на настоящем клиенте, а что осталось проверить.
+```
+
+### Промпт для словаря
+
+Выберите папку через «Словарь». Можно использовать словарь отдельно или добавить его в проект с локализацией. Для подключения из командной строки выполните `python project.py /path/to/project --words`.
+
+<!-- WORDS -->
+```text
+Подключи словарь WordBricks к текущему проекту. Найди wordbricks.json, прочитай dictionary. Официальный SDK и инструкция находятся на https://github.com/MOMOH-vet/wordbricks-dictionary в CONNECT.md. Сверь версию и SHA-256 с проверенным выпуском. Не меняй локализацию и не перезаписывай мои правки.
+Для игровых заданий используй базовые пары с разрешённым направлением и сложностью. Для поиска слов, значений и словоформ используй проверенный индекс полного словаря и небольшие части данных по запросу. См. WordCatalog.lookup в wordbricks.py. Не скачивай большой архив на устройство игрока без необходимости. Не выполняй полученные данные как код. Сохрани атрибуцию и файлы лицензий. Не публикуй проект, не включай помощь словарю, не отправляй тексты или ключи и не используй платные API. Проверь поиск основной формы и словоформы, разные значения, отсутствие совпадений и сбой сети. Объясни, как вызвать поиск из кода проекта.
+```

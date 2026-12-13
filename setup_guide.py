@@ -1,0 +1,284 @@
+"""Interactive manual setup. The distributed CONNECT.md is also the source for copyable examples."""
+from pathlib import Path
+import sys
+import tkinter as tk
+from tkinter import filedialog, ttk
+
+from desktop_style import PAPER, CLOUD, MUTED, INK, PRIMARY, RED, language_flag
+import project
+
+SDK_ROOT = Path(__file__).resolve().parent
+PLAY = "10"  # The catalog ID for the play action, shared by all languages.
+PLATFORMS = {
+    "Сайт · JavaScript": ("js", "web/wordbricks.mjs",
+        "Сохраните файл рядом с wordbricks.json на HTTPS-сайте. Создайте кнопку с id=play. "
+        "Вставьте код в модуль JavaScript на этой странице."),
+    "Unity · C#": ("cs", "unity/WordBricks.cs",
+        "Сохраните файл в Assets. Конфигурация должна лежать в Assets/Resources. "
+        "Вставьте код в async-метод компонента с полем playButton для текста кнопки."),
+    "Flutter · Dart": ("dart", "dart/wordbricks.dart",
+        "Сохраните файл в lib и импортируйте его и flutter/services.dart. Добавьте crypto и "
+        "ресурс wordbricks.json в pubspec.yaml. В async-метод передайте папку кэша как Directory."),
+    "Python": ("python", "python/wordbricks_game.py",
+        "Сохраните файл рядом с wordbricks.json. Запустите пример из этой папки. "
+        "В приложении вызывайте select в рабочем потоке при смене языка."),
+    "Unreal · C++17": ("cpp", None,
+        "В проекте с .uproject файл Source/WordBricksLanguages.h уже создан. Подключите его "
+        "в начале .cpp, остальные строки вставьте в функцию. Выбранные языки работают без сети."),
+}
+WORDS = {
+    "Поиск · Python": ("LOOKUP", "Вызывайте lookup после ввода слова. В каждом результате есть значение "
+                       "и перевод. Для слов с разными значениями учитывайте conceptId."),
+    "Кроссворд · Python": ("PAIRS", "Для генерации уровней используйте игровые пары. Сохраните conceptId "
+                            "загаданного слова, чтобы показать верный перевод. Первый запуск скачает базовый набор."),
+    "JSON для других движков": ("EXPORT", "Скопируйте созданный level.json в ресурсы игры. Читайте word и translation "
+                                  "по conceptId. Сохраните лицензии из базового архива. Подробности в CONNECT.md."),
+}
+
+
+def block(section, syntax):
+    text = (SDK_ROOT / "CONNECT.md").read_text(encoding="utf-8")
+    part = text.split(section, 1)[1].split("```" + syntax + "\n", 1)[1]
+    return part.split("\n```", 1)[0].strip()
+
+
+def sample(config):
+    source = config["source"] if config else "ru"
+    target = config["languages"][0]["locale"] if config else "en"
+    return source, target, project.phrases(source)[0][PLAY], project.phrases(target)[0][PLAY]
+
+
+def example(choice, config=None):
+    if choice in WORDS:
+        section, note = WORDS[choice]
+        return note, block("<!-- " + section + " -->", "python"), None
+    syntax, path, note = PLATFORMS[choice]
+    _, target, original, _ = sample(config)
+    code = block("## Runtime adapters", syntax)
+    code = code.replace('"en"', '"' + target + '"').replace("'en'", "'" + target + "'")
+    return note, code.replace("Играть", original), path
+
+
+def save_adapter(source, folder):
+    """Only write a new copy of the selected bundled adapter. Never change existing project code."""
+    target = folder / Path(source).name
+    data = (SDK_ROOT / source).read_bytes()
+    with target.open("xb") as out:
+        out.write(data)
+
+
+def open_guide(app, topic, initial=0):
+    words = topic == "words"
+    ui, p = app.ui, app.ui.px
+    title = "Словарь" if words else "Локализация"
+    win, body = app.dialogue(title + "  ·  Как подключить")
+    steps = tk.Frame(body, bg=PAPER)
+    steps.pack(fill="x")
+    panel = tk.Frame(body, bg=PAPER, width=p(520))
+    panel.pack(fill="both", expand=True, pady=p(16))
+    divider = tk.Frame(body, bg=CLOUD, height=p(2))
+    divider.pack(fill="x")
+    footer = tk.Frame(body, bg=PAPER)
+    footer.pack(fill="x", pady=(p(12), 0))
+    tabs = []
+    selected = {}
+
+    def line(text, *, size=14, color=MUTED, bold=False, gap=9):
+        label = ui.label(panel, text, size, color, bold, justify="left", wraplength=p(510))
+        label.pack(anchor="w", pady=(0, p(gap)))
+        return label
+
+    def copy(button, text):
+        app.root.clipboard_clear()
+        app.root.clipboard_append(text)
+        button.configure(text="Скопировано")
+
+    def copy_prompt():
+        section = "WORDS" if words else "PHRASES"
+        copy(agent, block("<!-- " + section + " -->", "text"))
+
+    def folder():
+        if not words:
+            return app.folder
+        pos = app.word_list.current()
+        return app.word_folders[pos] if 0 <= pos < len(app.word_folders) else None
+
+    def illustration():
+        src, dest, first, last = ("ru", "en", "лодка", "boat") if words else sample(app.config)
+        row = ui.card(panel, gap=14, fill=CLOUD, radius=12, inset=(16, 16))
+        row.columnconfigure((0, 2), weight=1, uniform="values")
+        for i, code, value in ((0, src, first), (2, dest, last)):
+            cell = tk.Frame(row, bg=CLOUD)
+            cell.grid(row=0, column=i)
+            label = ("Слово" if words else "Исходный язык") if i == 0 else "Перевод"
+            flag = language_flag(win, code, p(21))
+            tag = ui.label(cell, f"  {label}  ·  {code.upper()}", 13, MUTED, True, image=flag, compound="left")
+            tag.flag = flag
+            tag.pack()
+            ui.label(cell, value, 20, INK, True).pack(pady=(p(5), 0))
+        ui.label(row, "→", 22, PRIMARY, True).grid(row=0, column=1)
+
+    def connect():
+        win.withdraw()
+        if words:
+            linked = app.choose_words()
+            win.deiconify()
+            if linked:
+                render(1)
+        else:
+            form = app.choose(lambda: render(1))
+            if form is None:
+                win.deiconify()
+                return
+
+            def restore(event):
+                if event.widget is form and win.winfo_exists():
+                    win.deiconify()
+
+            form.bind("<Destroy>", restore, add="+")
+
+    def start():
+        illustration()
+        current = folder()
+        line("Папка проекта" if current else "Выберите папку проекта", size=17, color=INK, bold=True)
+        if words:
+            line("В wordbricks.json появятся ссылки на словарь и контрольные суммы. "
+                 "Для кроссворда можно взять только пары для уровня. Для поиска есть словоформы.")
+        else:
+            line("Укажите исходный язык, отметьте нужные переводы и нажмите «Подключить». "
+                 "Файл ARB нужен только для просмотра своих строк.")
+            line("В Unity выберите папку с Assets, в Unreal с .uproject, в остальных случаях корень проекта.")
+        if current:
+            line("Выбран проект  ·  " + current.name[:44], color=PRIMARY, bold=True)
+        row = tk.Frame(panel, bg=PAPER)
+        row.pack(fill="x")
+        ui.button(row, "Другой проект" if current else "Выбрать проект", connect,
+                  "Light" if current else "Action").pack(side="left")
+        if current and not words:
+            ui.button(row, "Языки", lambda: app.configure(completed=lambda: render(0))).pack(side="left", padx=p(8))
+
+    def fit():
+        # Code samples, platform notes and their wrapping differ by OS and DPI.
+        # Leave the entire footer visible, including after switching platforms.
+        win.update_idletasks()
+        win.minsize(max(p(590), win.winfo_reqwidth()), max(p(488), win.winfo_reqheight()))
+
+    def integrate():
+        tools = tk.Frame(panel, bg=PAPER)
+        tools.pack(fill="x", pady=(0, p(10)))
+        current = folder()
+        caption = "Пример для проекта" if words else "Платформа"
+        if current:
+            caption = current.name if len(current.name) <= 20 else current.name[:19] + "…"
+        ui.label(tools, caption, 16, INK, True, wraplength=p(234), justify="left").pack(side="left")
+        options = list(WORDS if words else PLATFORMS)
+        picker = ttk.Combobox(tools, state="readonly", values=options, width=23,
+                              style="W.TCombobox", font=ui.font(14))
+        picker.pack(side="right")
+        index = 0
+        if current and not words:
+            if (current / "Assets").is_dir() and (current / "ProjectSettings").is_dir():
+                index = 1
+            elif (current / "pubspec.yaml").is_file():
+                index = 2
+            elif (current / "pyproject.toml").is_file():
+                index = 3
+            elif any(current.glob("*.uproject")):
+                index = 4
+        picker.current(selected.get(current, index))
+        note = line("")
+        if words:
+            cmd = (r".\runtime\python.exe -B -X utf8 example.py" if sys.platform == "win32" else "python3 example.py")
+            line("Сохраните пример в папке SDK как example.py. Запустите из этой папки командой " + cmd)
+        code_box = ui.card(panel, gap=10, fill=CLOUD, radius=11, inset=(13, 10))
+        font = {"darwin": "Menlo", "win32": "Consolas"}.get(sys.platform, "DejaVu Sans Mono")
+        code = tk.Text(code_box, height=6, width=54, font=(font, -p(12)), wrap="char", bd=0, relief="flat",
+                       highlightthickness=0, bg=CLOUD, fg=INK, padx=0, pady=0, spacing3=p(2))
+        code.pack(fill="x")
+        actions = tk.Frame(panel, bg=PAPER)
+        actions.pack(fill="x")
+        actions.columnconfigure((0, 1), weight=1, uniform="actions")
+        snippet = ui.button(actions, "Скопировать код", lambda: copy(snippet, code.get("1.0", "end-1c")), "Action")
+        snippet.grid(row=0, column=1, sticky="ew", padx=(p(4), 0))
+        status = line("", gap=0, size=13)
+
+        def save():
+            path = PLATFORMS[picker.get()][1]
+            start_dir = current
+            if current:
+                subdir = {"cs": "Assets", "dart": "lib"}.get(PLATFORMS[picker.get()][0])
+                if subdir and (current / subdir).is_dir():
+                    start_dir = current / subdir
+            dest = filedialog.askdirectory(parent=win, mustexist=True, initialdir=str(start_dir or SDK_ROOT),
+                                           title="Куда сохранить " + Path(path).name)
+            if dest:
+                try:
+                    save_adapter(path, Path(dest))
+                    status.configure(text="Сохранён " + Path(path).name, fg=PRIMARY)
+                except FileExistsError:
+                    status.configure(text="Файл уже есть. Оставили его без изменений.", fg=RED)
+                except OSError:
+                    status.configure(text="Проверьте доступ к папке.", fg=RED)
+
+        install = ui.button(actions, "Сохранить файл SDK", save)
+
+        def select(event=None):
+            selected[current] = picker.current()
+            instructions, source, path = example(picker.get(), app.config)
+            note.configure(text=instructions)
+            snippet.configure(text="Скопировать код")
+            status.configure(text="")
+            if path:
+                install.grid(row=0, column=0, sticky="ew", padx=(0, p(4)))
+            else:
+                install.grid_remove()
+            code.configure(state="normal")
+            code.delete("1.0", "end")
+            code.insert("1.0", source)
+            code.configure(state="disabled")
+            if event:
+                fit()
+
+        picker.bind("<<ComboboxSelected>>", select)
+        select()
+
+    def verify():
+        illustration()
+        line("Проверьте результат", size=17, color=INK, bold=True)
+        if words:
+            line("Проверьте «лодка» и «лодки». Затем найдите слово в своём проекте. "
+                 "Для выбранного значения сравните перевод и проверьте, что будет без совпадений.")
+            ui.button(panel, "Найти «лодка»", lambda: app.search_window("лодка"), "Action").pack(anchor="w")
+        else:
+            line("Откройте «Переводы» и переключите язык. Затем повторите это в своём приложении. "
+                 "При смене языка загружается выбранный пакет. В C++ языки уже встроены.")
+            line("Свяжите выбор языка с обновлением видимых надписей. Проверьте неизвестную "
+                 "фразу — она останется в оригинале. Вернитесь к исходному языку.")
+            ui.button(panel, "Переводы", app.preview, "Action").pack(anchor="w")
+
+    def render(page):
+        for child in panel.winfo_children():
+            child.destroy()
+        for i, tab in enumerate(tabs):
+            tab.configure(style="Action.TButton" if page == i else "Light.TButton")
+        (start, integrate, verify)[page]()
+        back.configure(state="normal" if page else "disabled", command=lambda: render(page-1))
+        forward.configure(text="Готово" if page == 2 else "Далее",
+                          command=win.destroy if page == 2 else lambda: render(page+1))
+        fit()
+
+    for i, caption in enumerate(("1   Проект", "2   Код", "3   Проверка")):
+        tab = ui.button(steps, caption, lambda n=i: render(n))
+        steps.columnconfigure(i, weight=1, uniform="steps")
+        tab.grid(row=0, column=i, padx=p(3), sticky="ew")
+        tabs.append(tab)
+    agent = ui.button(footer, "Скопировать промпт для агента", copy_prompt, "Link")
+    agent.pack(side="left")
+    forward = ui.button(footer, "Далее", None, "Action")
+    forward.configure(width=9)
+    forward.pack(side="right")
+    back = ui.button(footer, "Назад", None)
+    back.configure(width=9)
+    back.pack(side="right", padx=p(8))
+    render(initial)
+    return win

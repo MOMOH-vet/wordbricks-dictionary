@@ -77,19 +77,40 @@ class Theme:
                 ("Action", PRIMARY, PAPER, "#365fae", "#2a4187"),
                 ("Light", CLOUD, INK, SOFT, BORDER),
                 ("Soft", SOFT, INK, BORDER, "#b4cff7"),
+                ("Help", CLOUD, PRIMARY, SOFT, BORDER),
+                ("Link", PAPER, PRIMARY, CLOUD, SOFT),
                 ("Quiet", PAGE, CLOUD, "#2a4187", "#365fae")):
             self._button(name, background, color, hover, pressed)
-        self.style.element_create("selector", "image", self.tile(CLOUD, 8, PAPER),
-                                  ("active", self.tile(SOFT, 8, PAPER)), border=self.px(8), sticky="nswe")
+        # Draw just the chevron over the shared surface. The native clam arrow
+        # paints its own rectangular background, including on rounded corners.
+        size = self.px(16)
+        arrow = tk.PhotoImage(master=root, width=size, height=size)
+        for x in range(size):
+            for y in range(size):
+                dx = abs((x + .5) * 16 / size - 8)
+                if dx < 5 and abs((y + .5) * 16 / size - 10 + dx * .85) < 1.15:
+                    arrow.put(PRIMARY, (x, y))
+        self.images.append(arrow)
+        self.style.element_create("W.downarrow", "image", arrow)
+        self.style.element_create("selector", "image", self.tile(CLOUD, 9, PAPER),
+                                  ("disabled", self.tile("#e7edf5", 9, PAPER)),
+                                  ("pressed", self.tile(BORDER, 9, PAPER)),
+                                  ("active", self.tile(SOFT, 9, PAPER)),
+                                  ("focus", self.tile(SOFT, 9, PAPER)),
+                                  border=self.px(9), padding=self.px(9), sticky="nswe")
         self.style.layout("W.TCombobox", [("selector", {"sticky": "nswe", "children": [
-            ("Combobox.downarrow", {"side": "right", "sticky": "ns"}),
-            ("Combobox.padding", {"sticky": "nswe", "children": [
-                ("Combobox.textarea", {"sticky": "nswe"})]})]})])
-        self.style.configure("W.TCombobox", padding=self.px(4), foreground=INK, bordercolor=CLOUD,
-                             arrowcolor=PRIMARY, background=CLOUD, lightcolor=CLOUD, darkcolor=CLOUD, arrowsize=self.px(13))
-        self.style.map("W.TCombobox", fieldbackground=[("readonly", CLOUD)],
-                       selectbackground=[("readonly", CLOUD)], selectforeground=[("readonly", INK)], background=[("active", SOFT), ("readonly", CLOUD)])
-        root.option_add("*TCombobox*Listbox.font", self.font(13))
+            ("W.downarrow", {"side": "right", "sticky": ""}),
+            ("Combobox.textarea", {"sticky": "nswe"})]})])
+        self.style.configure("W.TCombobox", foreground=INK, selectforeground=INK,
+                             bordercolor=BORDER, padding=self.px(9))
+        fill = [("disabled", "#e7edf5"), ("pressed", BORDER), ("active", SOFT),
+                ("focus", SOFT), ("readonly", CLOUD)]
+        self.style.map("W.TCombobox", fieldbackground=fill, selectbackground=fill, background=fill,
+                       selectforeground=[("readonly", INK)], foreground=[("disabled", MUTED), ("readonly", INK)])
+        root.option_add("*TCombobox*Listbox.font", self.font(14))
+        for option, value in (("background", PAPER), ("foreground", INK), ("selectBackground", SOFT),
+                              ("selectForeground", INK), ("highlightThickness", 0), ("relief", "flat")):
+            root.option_add("*TCombobox*Listbox." + option, value)
 
     def px(self, n):
         return round(n * self.scale)
@@ -114,18 +135,23 @@ class Theme:
 
     def _button(self, name, bg, fg, hover, pressed):
         style = self.style
-        small = name == "Quiet"
+        small = name in ("Quiet", "Link")
+        help_icon = name == "Help"
+        radius = 12 if help_icon else 9
+
         def tile(fill):
-            return self.tile(fill, 8, PAGE if small else PAPER)
+            return self.tile(fill, radius, PAGE if name == "Quiet" else PAPER)
+
         style.element_create(name, "image", tile(bg), ("disabled", tile("#e7edf5")),
                              ("pressed", tile(pressed)), ("active", tile(hover)),
-                             ("focus", tile(pressed)), border=self.px(8), sticky="nswe")
+                             ("focus", tile(pressed)), border=self.px(radius), padding=0, sticky="nswe")
         button = name + ".TButton"
         style.layout(button, [(name, {"sticky": "nswe", "children": [
             ("Button.padding", {"sticky": "nswe", "children": [("Button.label", {"sticky": "nswe"})]})]})])
+        space = (7, 5) if small else (13, 10)
         style.configure(button, foreground=fg, font=self.font(13 if small else 14, not small),
-                        anchor="center", width=0, padding=(self.px(5 if small else 10), self.px(1 if small else 4)))
-        style.map(button, foreground=[("disabled", "#82919a"), ("!disabled", fg)])
+                        anchor="center", width=0, padding=0 if help_icon else tuple(map(self.px, space)))
+        style.map(button, foreground=[("disabled", "#718399"), ("!disabled", fg)])
 
     def button(self, parent, text, command, kind="Light"):
         return ttk.Button(parent, text=text, command=command, style=kind+".TButton", cursor=self.select)
@@ -134,11 +160,11 @@ class Theme:
         return tk.Label(parent, text=text, font=self.font(size, bold), fg=color, bg=parent["bg"],
                         padx=0, pady=0, bd=0, anchor="w", **kw)
 
-    def card(self, parent, gap=14):
-        radius = self.px(18)
-        shell = tk.Frame(parent, bg=PAGE)
-        shell.pack(fill="x", pady=(0, self.px(gap)))
-        background = tk.Canvas(shell, bg=PAGE, highlightthickness=0, bd=0)
+    def card(self, parent, gap=14, *, fill=PAPER, inset=(22, 18), radius=17, expand=False):
+        radius = self.px(radius)
+        shell = tk.Frame(parent, bg=parent["bg"])
+        shell.pack(fill="both" if expand else "x", expand=expand, pady=(0, self.px(gap)))
+        background = tk.Canvas(shell, bg=parent["bg"], highlightthickness=0, bd=0)
         background.place(relwidth=1, relheight=1)
 
         def draw(event):
@@ -146,13 +172,13 @@ class Theme:
             background.delete("all")
             for x in (0, w-2*radius):
                 for y in (0, h-2*radius):
-                    background.create_oval(x, y, x+2*radius, y+2*radius, outline="", fill=PAPER)
-            background.create_rectangle(radius, 0, w-radius, h, outline="", fill=PAPER)
-            background.create_rectangle(0, radius, w, h-radius, outline="", fill=PAPER)
+                    background.create_oval(x, y, x+2*radius, y+2*radius, outline="", fill=fill)
+            background.create_rectangle(radius, 0, w-radius, h, outline="", fill=fill)
+            background.create_rectangle(0, radius, w, h-radius, outline="", fill=fill)
 
         background.bind("<Configure>", draw)
-        body = tk.Frame(shell, bg=PAPER)
-        body.pack(fill="both", expand=True, padx=self.px(24), pady=self.px(20))
+        body = tk.Frame(shell, bg=fill)
+        body.pack(fill="both", expand=True, padx=self.px(inset[0]), pady=self.px(inset[1]))
         return body
 
 
