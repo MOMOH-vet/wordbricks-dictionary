@@ -23,7 +23,7 @@ The SDK configures a game. It cannot intercept arbitrary text drawing. The follo
 
 ### Unity and C#
 
-Copy [WordBricks.cs](unity/WordBricks.cs) into the game. For Unity projects with Assets and ProjectSettings, the manifest is generated in `Assets/Resources`. In other C# hosts pass the file bytes directly. Use the overload taking a fetch callback for platform-specific transports such as WebGL. For AOT builds preserve the serialized types. Check these paths in your target player.
+Copy [WordBricks.cs](unity/WordBricks.cs) into the game. For Unity projects with Assets and ProjectSettings, the manifest is generated in `Assets/Resources`. In other C# hosts pass the file bytes directly. Unity 2020.2+ uses UnityWebRequest on the main thread. For a custom transport use the overload taking a fetch callback. For AOT builds preserve the serialized types. Check these paths in your target player.
 
 ```cs
 var ui = new WordBricks.Languages(Resources.Load<TextAsset>("wordbricks").bytes,

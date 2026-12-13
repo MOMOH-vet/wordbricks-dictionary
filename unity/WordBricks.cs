@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
+#if UNITY_2020_2_OR_NEWER
+using UnityEngine.Networking;
+#else
 using System.Net;
+#endif
 using System.Threading.Tasks;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
@@ -70,9 +74,33 @@ namespace WordBricks {
             return Select(locale, Download);
         }
 
+#if UNITY_2020_2_OR_NEWER
+        sealed class PackBuffer : DownloadHandlerScript {
+            public readonly MemoryStream Bytes = new MemoryStream();
+            public PackBuffer() : base(new byte[8192]) {}
+            protected override bool ReceiveData(byte[] data, int length) {
+                if (data == null || Bytes.Length + length > 4194304) return false;
+                Bytes.Write(data, 0, length);
+                return true;
+            }
+        }
+#endif
         async Task<byte[]> Download(string file) {
             var url = "https://raw.githubusercontent.com/MOMOH-vet/wordbricks-dictionary/"
                 + manifest.catalog + "/catalog/v1/" + file;
+#if UNITY_2020_2_OR_NEWER
+            var handler = new PackBuffer();
+            using (handler.Bytes)
+            using (var request = new UnityWebRequest(url, "GET", handler, null)) {
+                request.timeout = 12;
+                request.redirectLimit = 0;
+                var done = new TaskCompletionSource<bool>();
+                request.SendWebRequest().completed += _ => done.TrySetResult(true);
+                await done.Task;
+                return request.result == UnityWebRequest.Result.Success && request.responseCode == 200
+                    ? handler.Bytes.ToArray() : null;
+            }
+#else
             var request = WebRequest.CreateHttp(url);
             request.AllowAutoRedirect = false;
             using (var deadline = new System.Threading.CancellationTokenSource(12000))
@@ -89,6 +117,7 @@ namespace WordBricks {
                 }
                 return output.ToArray();
             }
+#endif
         }
 
         public void Reset() {
