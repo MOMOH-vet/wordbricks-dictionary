@@ -10,11 +10,14 @@ Open [Русский](PROMPT.md#русский) · [English](PROMPT.md#english) 
 
 ### First run
 
-Download the demo ZIP attached to the [release](https://github.com/MOMOH-vet/wordbricks-dictionary/releases), verify the asset SHA-256 and extract into a new folder. Run commands from there.
+Choose one demo ZIP attached to the [release](https://github.com/MOMOH-vet/wordbricks-dictionary/releases), verify **that file’s** SHA-256 and extract the whole archive into a new folder.
+
+* **Windows x64** — download the ZIP ending in `-Windows-x64.zip` and double-click `Windows.cmd`. No installation or system Python needed. Test startup with `.\Windows.cmd doctor`. In all commands below replace `python` with `.\runtime\python.exe -B -X utf8`. For example, run `.\runtime\python.exe -B -X utf8 wordbricks.py check`.
+* **macOS, Linux or your own Python** — use the smaller ZIP without the platform suffix. Run commands from that folder with Python 3.10+ (usually `python3` on macOS and Linux).
 
 * Offline menu demo — `python wordbricks.py build examples/ru.arb examples/memory.json .work/packs`. No dictionary download.
 * Desktop — `python launch.py` or `Windows.cmd`. Choose your own ARB and translation memory, build, then open “Мои пакеты” offline. “Демо GitHub” uses the public example only. The desktop interface is currently Russian.
-* Troubleshooting — `python wordbricks.py doctor` checks the current interpreter and opens a temporary Tk window. For a headless machine use the CLI. Run `Windows.cmd doctor` to test Windows discovery. The launcher looks for installed Python with Tk and skips bare Store redirects. If Tk initialization fails, it can retry once with a temporary copy of the Tcl/Tk scripts shipped with the same interpreter. It does not install software or change system settings. Set WORDBRICKS_PYTHON to an absolute python.exe path for an alternative interpreter. No admin access needed for the SDK.
+* Troubleshooting — `python wordbricks.py doctor` checks the current interpreter and opens a temporary Tk window. For a headless machine use the CLI. In the **source ZIP**, run `Windows.cmd doctor` to test Windows discovery. This launcher looks for installed Python with Tk and skips bare Store redirects. If Tk initialization fails, it can retry once with a temporary copy of the Tcl/Tk scripts shipped with the same interpreter. It does not install software or change system settings. Set WORDBRICKS_PYTHON to an absolute python.exe path for an alternative interpreter. No admin access needed for the SDK.
 * Dictionary — In that folder run `python wordbricks.py check`. A single 4.1 MB ZIP is downloaded from WordBricks and verified against a pinned SHA-256. Keep the ZIP in `.work` for offline use. No account needed.
 
 ```python
@@ -45,11 +48,13 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 
 ### Проверка на Windows
 
-1. Установите [Python 3.12](https://www.python.org/downloads/windows/) с Tcl/Tk и Python Launcher. Распакуйте весь архив в отдельную папку.
-2. Запустите Windows.cmd. Для проверки автоматического выбора Python запустите `Windows.cmd doctor`. При ошибке запуска Tk возможна одна повторная попытка с временной копией скриптов Tcl/Tk установленного Python. Если нужно указать конкретный python.exe, задайте WORDBRICKS_PYTHON для текущего процесса. В первый раз оставьте галочку выключенной и нажмите «Собрать пакеты». Проверьте три языка в .work/packs. Исходный файл остаётся локально.
+1. На Windows x64 скачайте архив с окончанием `-Windows-x64.zip` из [выпуска](https://github.com/MOMOH-vet/wordbricks-dictionary/releases). Сверьте SHA-256 именно этого файла, распакуйте его целиком в новую папку и откройте `Windows.cmd`. Python и Tk уже внутри. Если распаковка неполная, проверьте архив и распакуйте заново. Устанавливать Python или изменять PATH не требуется.
+2. Оставьте «Помочь словарю» выключенной, нажмите «Собрать пакеты» и откройте «Мои пакеты». Переключите язык. Этот пример работает без сети. Для диагностики в PowerShell выполните `.\Windows.cmd doctor`. Для проверки словаря выполните `.\runtime\python.exe -B -X utf8 wordbricks.py check`. В первый раз потребуется сеть.
 3. Кнопка «Демо GitHub» открывает экран настроек. Выберите EN, FR или UZ, затем повторите выбор без сети. Каждый язык загружается отдельно с GitHub и проверяется по SHA-256.
 4. Для добровольной проверки включите «Помочь словарю», выберите блок 0 и нажмите ту же кнопку. Сравните результат с соответствующим блоком в .work/audit.json после полной проверки. Асимметрия может быть намеренной. Для сравнения запишите время первого запуска и повторного с кешем.
 5. Можно открыть черновик отчёта. GitHub получит только версию, номер блока и хеш при открытии ссылки. Проверьте и отправьте Issue, если хотите поделиться результатом публично со своего аккаунта. Без этого шага работа остаётся локальной.
+
+В компактном архиве с исходниками нужен свой Python 3.10+ с Tcl/Tk. Если он уже есть, но команда `python` открывает магазин, укажите полный путь к доверенному python.exe через `WORDBRICKS_PYTHON` только в текущем процессе перед запуском `Windows.cmd`. В переносной версии этот параметр игнорируется.
 
 ### Review an actual direction
 
@@ -82,7 +87,18 @@ Use your own contributions that you can share under CC BY-SA 4.0. Keep attributi
 
 Run `python contribute.py` to check open reports and tally proposals via the public GitHub API. One vote per GitHub user ID per sense and language. Conflicts from the same account invalidate that vote. A strict majority with at least three matching accounts creates a review candidate only. Accounts can collude or share a model. No automatic merge or release. Inspect independent sources and licensing before accepting a candidate. For corrections to existing entries you can also use comments on the dictionary website.
 
+### Rebuild the Windows archive
+
+From a clean checkout of the release tag, run the following with Git and Python. The packaging tool downloads the [official CPython Windows ZIP](https://www.python.org/ftp/python/3.14.11/) and checks its pinned SHA-256 before reading it. An optional second argument supplies a cached ZIP. The tool switches the launcher to portable mode, adds a restricted module path and keeps the original runtime license. No binary is checked into Git. The source ZIP, Unity client and game language packs do not contain the runtime.
+
+```sh
+git archive --format=zip --prefix=WordBricks/ -o WordBricks.zip HEAD
+python tools/windows_portable.py WordBricks.zip
+```
+
 ### Licenses
+
+The optional Windows runtime (CPython, Tcl/Tk and bundled dependencies) retains its own licenses. See `runtime/LICENSE.txt` and `runtime/SOURCE.txt` inside the Windows ZIP.
 
 This repository's code and original examples are MIT. The separate downloaded dictionary is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Credit WordBricks editors and Wiktionary contributors, processed via Wiktextract and Kaikki.org. Preserve licenses.json and license-references, including source-specific notices. Indicate changes and apply ShareAlike to shared adaptations.
 

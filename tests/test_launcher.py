@@ -70,18 +70,29 @@ class Launcher(unittest.TestCase):
 
         env = os.environ.copy()
         env.pop("WORDBRICKS_PYTHON", None)
+        if Path("runtime/python314._pth").exists():
+            # A portable build must run even with a broken system Python and Tk.
+            env.update(PATH=os.environ["SystemRoot"] + r"\System32", WORDBRICKS_PYTHON="missing.exe",
+                       PYTHONHOME="missing", TCL_LIBRARY="missing", TK_LIBRARY="missing")
+            check(env)
+            return
         check(dict(env, WORDBRICKS_PYTHON=sys.executable))
         with tempfile.TemporaryDirectory() as folder:
             alias = Path(folder) / "Microsoft" / "WindowsApps"
             alias.mkdir(parents=True)
             (alias / "python.exe").write_bytes(b"alias")
             runtime = alias / "PythonSoftwareFoundation.Python.3.12"
-            # A genuine runtime under WindowsApps must still be considered.
+            # Preserve the venv root. Its Scripts/python.exe redirector needs
+            # the original relative location of pyvenv.cfg.
+            target = Path(sys.executable).parent
+            if (target.parent / "pyvenv.cfg").is_file():
+                target = target.parent
+            bin_dir = runtime / Path(sys.executable).parent.relative_to(target)
             subprocess.run([os.environ["COMSPEC"],"/d","/c","mklink","/J",str(runtime),
-                            str(Path(sys.executable).parent)], check=True, capture_output=True)
+                            str(target)], check=True, capture_output=True)
             try:
                 env["LOCALAPPDATA"] = folder
-                env["PATH"] = os.pathsep.join([str(alias),str(runtime),os.environ["SystemRoot"] + r"\System32"])
+                env["PATH"] = os.pathsep.join([str(alias),str(bin_dir),os.environ["SystemRoot"] + r"\System32"])
                 check(env)
             finally:
                 os.rmdir(runtime)
@@ -90,5 +101,9 @@ class Launcher(unittest.TestCase):
     def test_real_tk_from_temporary_directory(self):
         import tkinter as tk
         paths = launch.libraries(tk, Path(sys.base_prefix))
+        if tk.TclVersion >= 9 and not paths:
+            # Modern CPython for Windows embeds Tcl/Tk scripts in the DLLs.
+            self.assertEqual(launch.main(doctor=True), 0)
+            return
         self.assertEqual(len(paths), 2)
         self.assertEqual(launch.retry_local(paths, True), 0)

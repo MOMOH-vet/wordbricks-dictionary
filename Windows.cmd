@@ -1,9 +1,22 @@
 @echo off
-setlocal
-cd /d "%~dp0"
+setlocal DisableDelayedExpansion
+cd /d "%~dp0" || exit /b 1
 set "PYTHONUTF8=1"
 set "WB_MODE="
 if /i "%~1"=="doctor" set "WB_MODE=doctor"
+rem Only the packaged Windows archive enables the isolated runtime.
+set "WB_PORTABLE=0"
+if "%WB_PORTABLE%"=="1" (
+  if not exist "runtime\python314._pth" goto incomplete
+  if not exist "runtime\python.exe" goto incomplete
+  set "TCL_LIBRARY="
+  set "TK_LIBRARY="
+  set "TCLLIBPATH="
+  "runtime\python.exe" -B -X utf8 launch.py %WB_MODE%
+  if not errorlevel 1 exit /b 0
+  echo The bundled runtime could not start the desktop. Check the error above.
+  goto stop
+)
 if defined WORDBRICKS_PYTHON (
   "%WORDBRICKS_PYTHON%" launch.py %WB_MODE%
   if not errorlevel 1 exit /b 0
@@ -28,9 +41,14 @@ rem Look up actual packaged runtimes for this user, even if only the alias is on
   "foreach ($pkg in $packages) { if (!$pkg.InstallLocation) { continue }; $exe = Join-Path $pkg.InstallLocation 'python.exe';" ^
   "if (Test-Path -LiteralPath $exe -PathType Leaf) { $LASTEXITCODE = 1; if ($env:WB_MODE) { & $exe launch.py doctor } else { & $exe launch.py }; if ($? -and $LASTEXITCODE -eq 0) { exit 0 } } }; exit 1"
 if not errorlevel 1 exit /b 0
+goto failed
+:incomplete
+echo Incomplete Windows package. Verify the ZIP and extract it again into a new folder.
+goto stop
 :failed
-echo No usable desktop Python found. Install Python 3.10+ with Tcl/Tk from python.org
-echo or set WORDBRICKS_PYTHON to the full path of an installed python.exe.
+echo No usable desktop Python found. Try the Windows-x64 ZIP from the official release
+echo or set WORDBRICKS_PYTHON to the full path of an installed python.exe with Tk.
 echo With Python but without Tk, run the offline build command from README.md.
+:stop
 if not defined WB_MODE pause
 exit /b 1

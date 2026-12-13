@@ -36,3 +36,38 @@ jobs:
           & $compiler /r:System.Runtime.Serialization.dll /out:.work\Packs.exe unity\WordBricks.cs tests\Packs.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & .\.work\Packs.exe
+      - name: Test Python discovery from a venv
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m venv --without-pip .work/venv
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & .\.work\venv\Scripts\python.exe -m unittest discover -s tests -p test_launcher.py -v
+      - name: Build and exercise Windows x64 without system Python
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          git archive --format=zip --prefix=WordBricks/ -o .work/WordBricks.zip HEAD
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/windows_portable.py .work/WordBricks.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Expand-Archive .work/WordBricks-Windows-x64.zip -DestinationPath '.work/Проба SDK'
+          Set-Location '.work/Проба SDK/WordBricks-Windows-x64'
+          $env:PATH = "$env:WINDIR\System32"
+          $env:WORDBRICKS_PYTHON = 'missing.exe'
+          $env:PYTHONHOME = 'missing'
+          & .\Windows.cmd doctor
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & .\runtime\python.exe -B -X utf8 -c "import sys; assert sys.flags.isolated and sys.flags.no_site"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & .\runtime\python.exe -B -X utf8 -m unittest discover -s tests -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & .\runtime\python.exe -B -X utf8 tests/window.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & .\runtime\python.exe -B -X utf8 wordbricks.py contribute --all
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash .work/audit.json).Hash -ne (Get-FileHash ../../audit.json).Hash) { throw 'Audit mismatch' }
+          Rename-Item runtime/python314._pth disabled
+          & .\Windows.cmd doctor
+          if ($LASTEXITCODE -ne 1) { throw 'Incomplete package accepted' }
+          exit 0
