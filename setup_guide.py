@@ -161,7 +161,11 @@ def open_guide(app, topic, initial=0):
         # Code samples, platform notes and their wrapping differ by OS and DPI.
         # Leave the entire footer visible, including after switching platforms.
         win.update_idletasks()
-        win.minsize(max(p(590), win.winfo_reqwidth()), max(p(488), win.winfo_reqheight()))
+        old_width, old_height = win.minsize()
+        width = max(old_width, p(590), win.winfo_reqwidth())
+        height = max(old_height, p(488), win.winfo_reqheight())
+        if (width, height) != (old_width, old_height):
+            win.minsize(width, height)
 
     def integrate():
         tools = tk.Frame(panel, bg=PAPER)

@@ -190,11 +190,14 @@ def ready(app):
         return children[0]
 
     def visible(widget):
-        root.update_idletasks()
+        # Windows must deliver the native toplevel resize before its child
+        # geometry can be compared. Idle callbacks alone skip those events.
+        root.update()
         assert widget.winfo_ismapped(), widget
         assert widget.winfo_height() >= widget.winfo_reqheight(), (widget, widget.winfo_height(), widget.winfo_reqheight())
         while not isinstance(widget, tk.Toplevel):
-            assert widget.winfo_y() + widget.winfo_height() <= widget.master.winfo_height(), widget
+            assert widget.winfo_y() + widget.winfo_height() <= widget.master.winfo_height(), (
+                widget, widget.winfo_geometry(), widget.master.winfo_geometry())
             widget = widget.master
 
     assert app.folder is None
