@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 # https://www.python.org/ftp/python/index-windows.json, pythoncore-3.14-64
 URL = "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.zip"
 DIGEST = "3cc72b5a42e613a1927f9fcf8c595760164fb488ec86db37bda4d6c6f0e75d6e"
-ROOT = {"python.exe", "python314.dll", "python3.dll", "vcruntime140.dll",
+ROOT = {"python.exe", "pythonw.exe", "python314.dll", "python3.dll", "vcruntime140.dll",
         "vcruntime140_1.dll", "LICENSE.txt"}
 OMIT = ("Lib/site-packages/", "Lib/ensurepip/", "Lib/idlelib/", "Lib/turtledemo/", "Lib/venv/")
 
@@ -26,7 +26,7 @@ def runtime(archive):
     yield "SOURCE.txt", (
         f"CPython 3.14.11 x64 with Tcl/Tk. See LICENSE.txt.\n{URL}\nSHA-256 {DIGEST}\n"
         "Unmodified binaries and library files. Documentation, development headers, "
-        "installer, pip, venv, IDLE, demos and pythonw omitted. Added python314._pth "
+        "installer, pip, venv, IDLE and demos omitted. Added python314._pth "
         "to limit imports to this distribution and the SDK.\n"
     ).encode("ascii")
 

@@ -91,8 +91,10 @@ class Pilot(unittest.TestCase):
             self.skipTest("Tk not installed")
         source = Path("examples/ru.arb")
         with patch.object(developer,"Dictionary",side_effect=AssertionError()):
-            self.assertIsNone(developer.process(source,False,0)[1])
-        self.assertEqual(developer.process(source,True,0)[1], c.report(self.book,0))
+            result = developer.build_packs(source, Path("examples/memory.json"))
+            self.assertTrue(result and all(done == total for done, total in result.values()))
+        report = w.audit_summary([w.audit(self.book, 0)])
+        self.assertEqual(report["blocks"][0]["sha256"], c.report(self.book, 0)["sha256"])
 
     def test_future_manifest(self):
         m = dict(self.book.manifest, languages=["aa","bb"], entryCount=1, pairCount=1, pairCounts={"aa-bb":1})

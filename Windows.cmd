@@ -12,7 +12,13 @@ if "%WB_PORTABLE%"=="1" (
   set "TCL_LIBRARY="
   set "TK_LIBRARY="
   set "TCLLIBPATH="
-  "runtime\python.exe" -B -X utf8 launch.py %WB_MODE%
+  if not defined WB_MODE (
+    if not exist "runtime\pythonw.exe" goto incomplete
+    start "" "runtime\pythonw.exe" -B -X utf8 launch.py
+    if errorlevel 1 goto incomplete
+    exit /b 0
+  )
+  "runtime\python.exe" -B -X utf8 launch.py doctor
   if not errorlevel 1 exit /b 0
   echo The bundled runtime could not start the desktop. Check the error above.
   goto stop

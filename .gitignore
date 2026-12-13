@@ -3,3 +3,4 @@ __pycache__/
 .work/
 *.exe
 .DS_Store
+/WordBricks SDK.app/

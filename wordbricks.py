@@ -8,6 +8,7 @@ import json
 import random
 import re
 import time
+import tempfile
 import ssl
 import sys
 import unicodedata
@@ -40,6 +41,19 @@ def download(url, limit):
     if len(data) > limit:
         raise ValueError("Too large")
     return data
+
+
+def save_result(path, data):
+    """Keep the previous verified file readable even if the app exits mid-write."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    f = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    temp = Path(f.name)
+    try:
+        with f:
+            f.write(data)
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 def archive():
@@ -120,6 +134,16 @@ def audit(book, part):
             "digest": sha(encode(rows)), "missingReverse": gaps}
 
 
+def audit_summary(reports):
+    return {
+        "version": VERSION, "dataset": DIGEST,
+        "checked": sum(r["checked"] for r in reports),
+        "missing": sum(len(r["missingReverse"]) for r in reports),
+        "blocks": [{"block": r["block"], "checked": r["checked"],
+                    "missing": len(r["missingReverse"]), "sha256": sha(encode(r))} for r in reports],
+    }
+
+
 def validate_message(source, target):
     for text in (source, target):
         if not isinstance(text, str) or not text.strip() or len(text) > 1000:
@@ -163,8 +187,8 @@ def build(source, memory, output):
         {"locale": lang, "sha256": sha(data)} for lang, data in packs.items()]}
     output.mkdir(parents=True, exist_ok=True)
     for lang, data in packs.items():
-        (output / (lang + ".json")).write_bytes(data)
-    (output / "manifest.json").write_bytes(encode(manifest))
+        save_result(output / (lang + ".json"), data)
+    save_result(output / "manifest.json", encode(manifest))
     return missing
 
 
@@ -223,19 +247,15 @@ def run(args):
         return
     if args.all:
         reports = [audit(book, i) for i in range(32)]
-        summary = {"version": VERSION, "dataset": DIGEST,
-                   "checked": sum(r["checked"] for r in reports),
-                   "missing": sum(len(r["missingReverse"]) for r in reports),
-                   "blocks": [{"block": r["block"], "checked": r["checked"],
-                               "missing": len(r["missingReverse"]), "sha256": sha(encode(r))} for r in reports]}
-        (CACHE / "audit.json").write_bytes(encode(summary))
+        summary = audit_summary(reports)
+        save_result(CACHE / "audit.json", encode(summary))
         print("Checked", summary["checked"], "Review", summary["missing"],
               "Load %.3fs. Audit %.3fs. Local .work/audit.json" % (loaded-start, time.monotonic()-loaded))
         return
     result = audit(book, args.block)
     elapsed = time.monotonic() - loaded
     path = CACHE / f"block-{args.block}.json"
-    path.write_bytes(encode(result))
+    save_result(path, encode(result))
     print(f"Loaded in {loaded-start:.3f}s. Audit {elapsed:.3f}s.")
     print("Checked", result["checked"], "pairs. Review", len(result["missingReverse"]))
     print(path, sha(path.read_bytes()), "No results sent.")

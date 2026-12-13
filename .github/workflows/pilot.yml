@@ -62,8 +62,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & .\runtime\python.exe -B -X utf8 -m unittest discover -s tests -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & .\runtime\python.exe -B -X utf8 tests/window.py
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $desktop = Start-Process -FilePath .\runtime\pythonw.exe -ArgumentList '-B -X utf8 tests/window.py' -PassThru -Wait
+          if ($desktop.ExitCode -ne 0) { throw "Window test failed ($($desktop.ExitCode))" }
           & .\runtime\python.exe -B -X utf8 wordbricks.py contribute --all
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ((Get-FileHash .work/audit.json).Hash -ne (Get-FileHash ../../audit.json).Hash) { throw 'Audit mismatch' }

@@ -107,3 +107,19 @@ class Launcher(unittest.TestCase):
             return
         self.assertEqual(len(paths), 2)
         self.assertEqual(launch.retry_local(paths, True), 0)
+
+
+    @unittest.skipUnless(sys.platform == "darwin", "Aqua application lifecycle")
+    def test_mac_termination(self):
+        script = """
+import developer, os, signal
+def ready(app):
+    app.close()
+    app.root.after(120, os.kill, os.getpid(), signal.SIGTERM)
+    app.root.after(4000, app.quit)
+developer.main(ready)
+print("exited cleanly")
+"""
+        result = subprocess.run([sys.executable, "-c", script], capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(b"exited cleanly", result.stdout)

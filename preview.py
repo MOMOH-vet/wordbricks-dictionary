@@ -4,7 +4,7 @@ import queue
 import re
 import threading
 from pathlib import Path
-from wordbricks import LANG, validate_message, sha, encode, CACHE, download
+from wordbricks import LANG, validate_message, sha, encode, CACHE, download, save_result
 
 BASE = ("https://raw.githubusercontent.com/MOMOH-vet/wordbricks-dictionary/"
         "d5507d536be5045fff012e6815dd3c878220b64b/examples/packs/")
@@ -31,8 +31,7 @@ def selected(locale, fetch=download, cache=CACHE / "preview", *, source=Path("ex
         info = "Загружено с GitHub"
         if sha(data) != digest:
             raise ValueError("Wrong checksum")
-        cache.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        save_result(path, data)
     pack = json.loads(data)
     if pack["locale"] != locale or pack["revision"] != manifest["revision"]:
         raise ValueError("Wrong revision")
@@ -42,7 +41,7 @@ def selected(locale, fetch=download, cache=CACHE / "preview", *, source=Path("ex
     return labels, f"{info} · {locale}.json · {len(data)} Б"
 
 
-def open_window(root, source=Path("examples/ru.arb"), folder=None):
+def open_window(root, source=Path("examples/ru.arb"), folder=None, *, ui):
     original = json.loads(source.read_bytes())
     manifest = json.loads(((folder or Path("examples/packs")) / "manifest.json").read_bytes())
     if sha(encode(original)) != manifest["revision"]:
@@ -50,50 +49,60 @@ def open_window(root, source=Path("examples/ru.arb"), folder=None):
     base = original["@@locale"]
     import tkinter as tk
     from tkinter import ttk
-    window = tk.Toplevel(root)
-    window.title("WordBricks · Демо языковых пакетов")
-    frame = ttk.Frame(window, padding=22)
-    frame.pack(fill="both", expand=True)
-    ttk.Label(frame,text="Настройки игры  /  Предпросмотр",font=("Segoe UI",14,"bold")).pack(anchor="w")
-    ttk.Label(frame,text="Только локальные файлы" if folder else "При первом выборе загружается один файл с GitHub.\nТолько демо. Действия аккаунта недоступны.").pack(anchor="w",pady=8)
-    bar = ttk.Frame(frame)
+    from desktop_style import PAGE, PAPER, INK, MUTED, CLOUD
+    p = ui.px
+    window = tk.Toplevel(root, bg=PAGE)
+    title = "Мои пакеты" if folder else "Демо с GitHub"
+    window.title("WordBricks · " + title)
+    outer = tk.Frame(window, bg=PAGE, padx=p(18), pady=p(12))
+    outer.pack(fill="both", expand=True)
+    ui.label(outer, title, 18, CLOUD, True).pack(anchor="w", pady=(0, p(12)))
+    frame = ui.card(outer, gap=0)
+    lang = tk.StringVar(window, value=base.upper())
+    status = tk.StringVar(window)
+    bar = tk.Frame(frame, bg=PAPER)
     bar.pack(fill="x")
-
-    status = tk.StringVar()
-    text = tk.Text(frame, wrap="word", width=48, height=15)
-    text.pack(fill="both", expand=True, pady=12)
-    ttk.Label(frame, textvariable=status).pack(anchor="w")
-    jobs = queue.Queue()
-    controls = []
+    ui.label(bar, "Язык игры", 18, INK, True).pack(side="left")
+    codes = [base] + [row["locale"] for row in manifest["languages"]]
+    picker = ttk.Combobox(bar, width=10, state="readonly", textvariable=lang,
+                          font=ui.font(14), style="W.TCombobox", values=[code.upper() for code in codes])
+    picker.current(0)
+    picker.pack(side="right")
+    text = tk.Text(frame, wrap="word", width=42, height=17, padx=p(14), pady=p(10),
+                   bg=CLOUD, fg=INK, bd=0, highlightthickness=0, spacing3=p(8), font=ui.font(15))
+    text.pack(fill="both", expand=True, pady=(p(12), 0))
+    ui.label(frame, textvariable=status, size=13, color=MUTED).pack(anchor="w", pady=(p(12), 0))
+    jobs = queue.SimpleQueue()
 
     def poll():
         try:
             rows, note = jobs.get_nowait()
         except queue.Empty:
-            window.after(60,poll)
+            window.after(60, poll)
             return
         text.configure(state="normal")
-        text.delete("1.0","end")
-        text.insert("end","\n\n".join(rows.values()))
+        text.delete("1.0", "end")
+        text.insert("end", "\n".join(rows.values()))
         text.configure(state="disabled")
         status.set(note)
-        for button in controls:
-            button.configure(state="normal")
+        picker.configure(state="readonly")
 
-    def choose(lang):
-        status.set("…")
-        for button in controls:
-            button.configure(state="disabled")
+    def choose(event=None):
+        code = codes[picker.current()]
+        status.set("Загрузка…")
+        picker.configure(state="disabled")
+
         def run():
             try:
-                jobs.put(selected(lang, source=source, folder=folder))
+                jobs.put(selected(code, source=source, folder=folder))
             except Exception:
-                jobs.put(({k:v for k,v in original.items() if not k.startswith("@")}, "Пакет недоступен · показан исходный текст"))
+                jobs.put(({k: v for k, v in original.items() if not k.startswith("@")},
+                          "Пакет недоступен · показан исходный текст"))
         threading.Thread(target=run, daemon=True).start()
         poll()
 
-    for code in [base] + [item["locale"] for item in manifest["languages"]]:
-        b = ttk.Button(bar,text=code.upper(),command=lambda lang=code:choose(lang))
-        b.pack(side="left",padx=2)
-        controls.append(b)
-    choose(base)
+    picker.bind("<<ComboboxSelected>>", choose)
+    choose()
+    window.update_idletasks()
+    window.minsize(window.winfo_reqwidth(), window.winfo_reqheight())
+    return window
