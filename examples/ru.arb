@@ -1,0 +1,13 @@
+{
+  "@@locale": "ru",
+  "accountSettings": "Настройки аккаунта",
+  "notifications": "Уведомления",
+  "switchProfile": "Сменить профиль",
+  "deleteAccount": "Удалить аккаунт",
+  "privacy": "Конфиденциальность",
+  "adSettings": "Настройки рекламы",
+  "deletionPolicy": "Политика удаления",
+  "ranking": "Рейтинг",
+  "player": "Игрок {name}",
+  "@player": {"description": "Display name of a player", "placeholders":{"name":{}}}
+}

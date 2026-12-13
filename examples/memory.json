@@ -1,0 +1,15 @@
+{
+  "source": "ru",
+  "languages": ["en", "fr", "uz"],
+  "messages": {
+    "accountSettings": {"original":"Настройки аккаунта","en":"Account settings","fr":"Paramètres du compte","uz":"Hisob sozlamalari"},
+    "notifications": {"original":"Уведомления","en":"Notifications","fr":"Notifications","uz":"Bildirishnomalar"},
+    "switchProfile": {"original":"Сменить профиль","en":"Switch profile","fr":"Changer de profil","uz":"Profilni almashtirish"},
+    "deleteAccount": {"original":"Удалить аккаунт","en":"Delete account","fr":"Supprimer le compte","uz":"Hisobni oʻchirish"},
+    "privacy": {"original":"Конфиденциальность","en":"Privacy","fr":"Confidentialité","uz":"Maxfiylik"},
+    "adSettings": {"original":"Настройки рекламы","en":"Ad settings","fr":"Paramètres des annonces","uz":"Reklama sozlamalari"},
+    "deletionPolicy": {"original":"Политика удаления","en":"Deletion policy","fr":"Politique de suppression","uz":"Oʻchirish siyosati"},
+    "ranking": {"original":"Рейтинг","en":"Leaderboard","fr":"Classement","uz":"Reyting"},
+    "player": {"original":"Игрок {name}","en":"Player {name}","fr":"Joueur {name}","uz":"Oʻyinchi {name}"}
+  }
+}
