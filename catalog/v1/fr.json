@@ -465,6 +465,653 @@
     {
       "id": "116",
       "value": "Version"
+    },
+    {
+      "id": "w.airplane",
+      "value": "avion"
+    },
+    {
+      "id": "t.airplane",
+      "value": "Avion"
+    },
+    {
+      "id": "w.airport",
+      "value": "aéroport"
+    },
+    {
+      "id": "t.airport",
+      "value": "Aéroport"
+    },
+    {
+      "id": "w.almond",
+      "value": "amande"
+    },
+    {
+      "id": "t.almond",
+      "value": "Amande"
+    },
+    {
+      "id": "w.ant",
+      "value": "fourmi"
+    },
+    {
+      "id": "t.ant",
+      "value": "Fourmi"
+    },
+    {
+      "id": "w.apple",
+      "value": "pomme"
+    },
+    {
+      "id": "t.apple",
+      "value": "Pomme"
+    },
+    {
+      "id": "w.apricot",
+      "value": "abricot"
+    },
+    {
+      "id": "t.apricot",
+      "value": "Abricot"
+    },
+    {
+      "id": "w.axe",
+      "value": "hache"
+    },
+    {
+      "id": "t.axe",
+      "value": "Hache"
+    },
+    {
+      "id": "w.banana",
+      "value": "banane"
+    },
+    {
+      "id": "t.banana",
+      "value": "Banane"
+    },
+    {
+      "id": "w.beach",
+      "value": "plage"
+    },
+    {
+      "id": "t.beach",
+      "value": "Plage"
+    },
+    {
+      "id": "w.beard",
+      "value": "barbe"
+    },
+    {
+      "id": "t.beard",
+      "value": "Barbe"
+    },
+    {
+      "id": "w.bed",
+      "value": "lit"
+    },
+    {
+      "id": "t.bed",
+      "value": "Lit"
+    },
+    {
+      "id": "w.beet",
+      "value": "betterave"
+    },
+    {
+      "id": "t.beet",
+      "value": "Betterave"
+    },
+    {
+      "id": "w.beetle",
+      "value": "coléoptère"
+    },
+    {
+      "id": "t.beetle",
+      "value": "Coléoptère"
+    },
+    {
+      "id": "w.blanket",
+      "value": "couverture"
+    },
+    {
+      "id": "t.blanket",
+      "value": "Couverture"
+    },
+    {
+      "id": "w.boat",
+      "value": "bateau"
+    },
+    {
+      "id": "t.boat",
+      "value": "Bateau"
+    },
+    {
+      "id": "w.book",
+      "value": "livre"
+    },
+    {
+      "id": "t.book",
+      "value": "Livre"
+    },
+    {
+      "id": "w.bowl",
+      "value": "bol"
+    },
+    {
+      "id": "t.bowl",
+      "value": "Bol"
+    },
+    {
+      "id": "w.bracelet",
+      "value": "bracelet"
+    },
+    {
+      "id": "t.bracelet",
+      "value": "Bracelet"
+    },
+    {
+      "id": "w.broom",
+      "value": "balai"
+    },
+    {
+      "id": "t.broom",
+      "value": "Balai"
+    },
+    {
+      "id": "w.bucket",
+      "value": "seau"
+    },
+    {
+      "id": "t.bucket",
+      "value": "Seau"
+    },
+    {
+      "id": "w.cabbage",
+      "value": "chou"
+    },
+    {
+      "id": "t.cabbage",
+      "value": "Chou"
+    },
+    {
+      "id": "w.cake",
+      "value": "gâteau"
+    },
+    {
+      "id": "t.cake",
+      "value": "Gâteau"
+    },
+    {
+      "id": "w.candle",
+      "value": "bougie"
+    },
+    {
+      "id": "t.candle",
+      "value": "Bougie"
+    },
+    {
+      "id": "w.carrot",
+      "value": "carotte"
+    },
+    {
+      "id": "t.carrot",
+      "value": "Carotte"
+    },
+    {
+      "id": "w.cave",
+      "value": "grotte"
+    },
+    {
+      "id": "t.cave",
+      "value": "Grotte"
+    },
+    {
+      "id": "w.chair",
+      "value": "chaise"
+    },
+    {
+      "id": "t.chair",
+      "value": "Chaise"
+    },
+    {
+      "id": "w.cheese",
+      "value": "fromage"
+    },
+    {
+      "id": "t.cheese",
+      "value": "Fromage"
+    },
+    {
+      "id": "w.cherry",
+      "value": "cerise"
+    },
+    {
+      "id": "t.cherry",
+      "value": "Cerise"
+    },
+    {
+      "id": "w.chocolate",
+      "value": "chocolat"
+    },
+    {
+      "id": "t.chocolate",
+      "value": "Chocolat"
+    },
+    {
+      "id": "w.computer",
+      "value": "ordinateur"
+    },
+    {
+      "id": "t.computer",
+      "value": "Ordinateur"
+    },
+    {
+      "id": "w.cow",
+      "value": "vache"
+    },
+    {
+      "id": "t.cow",
+      "value": "Vache"
+    },
+    {
+      "id": "w.crab",
+      "value": "crabe"
+    },
+    {
+      "id": "t.crab",
+      "value": "Crabe"
+    },
+    {
+      "id": "w.crocodile",
+      "value": "crocodile"
+    },
+    {
+      "id": "t.crocodile",
+      "value": "Crocodile"
+    },
+    {
+      "id": "w.cucumber",
+      "value": "concombre"
+    },
+    {
+      "id": "t.cucumber",
+      "value": "Concombre"
+    },
+    {
+      "id": "w.cup",
+      "value": "tasse"
+    },
+    {
+      "id": "t.cup",
+      "value": "Tasse"
+    },
+    {
+      "id": "w.dolphin",
+      "value": "dauphin"
+    },
+    {
+      "id": "t.dolphin",
+      "value": "Dauphin"
+    },
+    {
+      "id": "w.drum",
+      "value": "tambour"
+    },
+    {
+      "id": "t.drum",
+      "value": "Tambour"
+    },
+    {
+      "id": "w.elephant",
+      "value": "éléphant"
+    },
+    {
+      "id": "t.elephant",
+      "value": "Éléphant"
+    },
+    {
+      "id": "w.fish",
+      "value": "poisson"
+    },
+    {
+      "id": "t.fish",
+      "value": "Poisson"
+    },
+    {
+      "id": "w.flower",
+      "value": "fleur"
+    },
+    {
+      "id": "t.flower",
+      "value": "Fleur"
+    },
+    {
+      "id": "w.forest",
+      "value": "forêt"
+    },
+    {
+      "id": "t.forest",
+      "value": "Forêt"
+    },
+    {
+      "id": "w.fox",
+      "value": "renard"
+    },
+    {
+      "id": "t.fox",
+      "value": "Renard"
+    },
+    {
+      "id": "w.frog",
+      "value": "grenouille"
+    },
+    {
+      "id": "t.frog",
+      "value": "Grenouille"
+    },
+    {
+      "id": "w.garlic",
+      "value": "ail"
+    },
+    {
+      "id": "t.garlic",
+      "value": "Ail"
+    },
+    {
+      "id": "w.giraffe",
+      "value": "girafe"
+    },
+    {
+      "id": "t.giraffe",
+      "value": "Girafe"
+    },
+    {
+      "id": "w.guitar",
+      "value": "guitare"
+    },
+    {
+      "id": "t.guitar",
+      "value": "Guitare"
+    },
+    {
+      "id": "w.hammer",
+      "value": "marteau"
+    },
+    {
+      "id": "t.hammer",
+      "value": "Marteau"
+    },
+    {
+      "id": "w.hedgehog",
+      "value": "hérisson"
+    },
+    {
+      "id": "t.hedgehog",
+      "value": "Hérisson"
+    },
+    {
+      "id": "w.horse",
+      "value": "cheval"
+    },
+    {
+      "id": "t.horse",
+      "value": "Cheval"
+    },
+    {
+      "id": "w.island",
+      "value": "île"
+    },
+    {
+      "id": "t.island",
+      "value": "Île"
+    },
+    {
+      "id": "w.keyboard",
+      "value": "clavier"
+    },
+    {
+      "id": "t.keyboard",
+      "value": "Clavier"
+    },
+    {
+      "id": "w.knife",
+      "value": "couteau"
+    },
+    {
+      "id": "t.knife",
+      "value": "Couteau"
+    },
+    {
+      "id": "w.lake",
+      "value": "lac"
+    },
+    {
+      "id": "t.lake",
+      "value": "Lac"
+    },
+    {
+      "id": "w.lamp",
+      "value": "lampe"
+    },
+    {
+      "id": "t.lamp",
+      "value": "Lampe"
+    },
+    {
+      "id": "w.lemon",
+      "value": "citron"
+    },
+    {
+      "id": "t.lemon",
+      "value": "Citron"
+    },
+    {
+      "id": "w.milk",
+      "value": "lait"
+    },
+    {
+      "id": "t.milk",
+      "value": "Lait"
+    },
+    {
+      "id": "w.mirror",
+      "value": "miroir"
+    },
+    {
+      "id": "t.mirror",
+      "value": "Miroir"
+    },
+    {
+      "id": "w.monkey",
+      "value": "singe"
+    },
+    {
+      "id": "t.monkey",
+      "value": "Singe"
+    },
+    {
+      "id": "w.mountain",
+      "value": "montagne"
+    },
+    {
+      "id": "t.mountain",
+      "value": "Montagne"
+    },
+    {
+      "id": "w.mushroom",
+      "value": "champignon"
+    },
+    {
+      "id": "t.mushroom",
+      "value": "Champignon"
+    },
+    {
+      "id": "w.ocean",
+      "value": "océan"
+    },
+    {
+      "id": "t.ocean",
+      "value": "Océan"
+    },
+    {
+      "id": "w.pear",
+      "value": "poire"
+    },
+    {
+      "id": "t.pear",
+      "value": "Poire"
+    },
+    {
+      "id": "w.penguin",
+      "value": "manchot"
+    },
+    {
+      "id": "t.penguin",
+      "value": "Manchot"
+    },
+    {
+      "id": "w.rabbit",
+      "value": "lapin"
+    },
+    {
+      "id": "t.rabbit",
+      "value": "Lapin"
+    },
+    {
+      "id": "w.shark",
+      "value": "requin"
+    },
+    {
+      "id": "t.shark",
+      "value": "Requin"
+    },
+    {
+      "id": "w.sheep",
+      "value": "mouton"
+    },
+    {
+      "id": "t.sheep",
+      "value": "Mouton"
+    },
+    {
+      "id": "w.snow",
+      "value": "neige"
+    },
+    {
+      "id": "t.snow",
+      "value": "Neige"
+    },
+    {
+      "id": "w.spider",
+      "value": "araignée"
+    },
+    {
+      "id": "t.spider",
+      "value": "Araignée"
+    },
+    {
+      "id": "w.spoon",
+      "value": "cuillère"
+    },
+    {
+      "id": "t.spoon",
+      "value": "Cuillère"
+    },
+    {
+      "id": "w.strawberry",
+      "value": "fraise"
+    },
+    {
+      "id": "t.strawberry",
+      "value": "Fraise"
+    },
+    {
+      "id": "w.sun",
+      "value": "soleil"
+    },
+    {
+      "id": "t.sun",
+      "value": "Soleil"
+    },
+    {
+      "id": "w.tiger",
+      "value": "tigre"
+    },
+    {
+      "id": "t.tiger",
+      "value": "Tigre"
+    },
+    {
+      "id": "w.tomato",
+      "value": "tomate"
+    },
+    {
+      "id": "t.tomato",
+      "value": "Tomate"
+    },
+    {
+      "id": "w.turtle",
+      "value": "tortue"
+    },
+    {
+      "id": "t.turtle",
+      "value": "Tortue"
+    },
+    {
+      "id": "w.umbrella",
+      "value": "parapluie"
+    },
+    {
+      "id": "t.umbrella",
+      "value": "Parapluie"
+    },
+    {
+      "id": "w.waterfall",
+      "value": "cascade"
+    },
+    {
+      "id": "t.waterfall",
+      "value": "Cascade"
+    },
+    {
+      "id": "w.watermelon",
+      "value": "pastèque"
+    },
+    {
+      "id": "t.watermelon",
+      "value": "Pastèque"
+    },
+    {
+      "id": "w.whale",
+      "value": "baleine"
+    },
+    {
+      "id": "t.whale",
+      "value": "Baleine"
+    },
+    {
+      "id": "w.wolf",
+      "value": "loup"
+    },
+    {
+      "id": "t.wolf",
+      "value": "Loup"
+    },
+    {
+      "id": "w.zebra",
+      "value": "zèbre"
+    },
+    {
+      "id": "t.zebra",
+      "value": "Zèbre"
     }
-  ]
+  ],
+  "wordSource": {
+    "sha256": "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52",
+    "license": "CC-BY-SA-4.0",
+    "credit": "WordBricks editors and Wiktionary contributors via Wiktextract and Kaikki.org",
+    "changes": "Selected object labels and initial capitals",
+    "url": "https://wordbricks.vet-ka.uz/dictionary"
+  }
 }

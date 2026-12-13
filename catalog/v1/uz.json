@@ -465,6 +465,653 @@
     {
       "id": "116",
       "value": "Versiya"
+    },
+    {
+      "id": "w.airplane",
+      "value": "samolyot"
+    },
+    {
+      "id": "t.airplane",
+      "value": "Samolyot"
+    },
+    {
+      "id": "w.airport",
+      "value": "aeroport"
+    },
+    {
+      "id": "t.airport",
+      "value": "Aeroport"
+    },
+    {
+      "id": "w.almond",
+      "value": "bodom"
+    },
+    {
+      "id": "t.almond",
+      "value": "Bodom"
+    },
+    {
+      "id": "w.ant",
+      "value": "chumoli"
+    },
+    {
+      "id": "t.ant",
+      "value": "Chumoli"
+    },
+    {
+      "id": "w.apple",
+      "value": "olma"
+    },
+    {
+      "id": "t.apple",
+      "value": "Olma"
+    },
+    {
+      "id": "w.apricot",
+      "value": "oʻrik"
+    },
+    {
+      "id": "t.apricot",
+      "value": "Oʻrik"
+    },
+    {
+      "id": "w.axe",
+      "value": "bolta"
+    },
+    {
+      "id": "t.axe",
+      "value": "Bolta"
+    },
+    {
+      "id": "w.banana",
+      "value": "banan"
+    },
+    {
+      "id": "t.banana",
+      "value": "Banan"
+    },
+    {
+      "id": "w.beach",
+      "value": "plyaj"
+    },
+    {
+      "id": "t.beach",
+      "value": "Plyaj"
+    },
+    {
+      "id": "w.beard",
+      "value": "soqol"
+    },
+    {
+      "id": "t.beard",
+      "value": "Soqol"
+    },
+    {
+      "id": "w.bed",
+      "value": "karavot"
+    },
+    {
+      "id": "t.bed",
+      "value": "Karavot"
+    },
+    {
+      "id": "w.beet",
+      "value": "lavlagi"
+    },
+    {
+      "id": "t.beet",
+      "value": "Lavlagi"
+    },
+    {
+      "id": "w.beetle",
+      "value": "qoʻngʻiz"
+    },
+    {
+      "id": "t.beetle",
+      "value": "Qoʻngʻiz"
+    },
+    {
+      "id": "w.blanket",
+      "value": "adyol"
+    },
+    {
+      "id": "t.blanket",
+      "value": "Adyol"
+    },
+    {
+      "id": "w.boat",
+      "value": "qayiq"
+    },
+    {
+      "id": "t.boat",
+      "value": "Qayiq"
+    },
+    {
+      "id": "w.book",
+      "value": "kitob"
+    },
+    {
+      "id": "t.book",
+      "value": "Kitob"
+    },
+    {
+      "id": "w.bowl",
+      "value": "kosa"
+    },
+    {
+      "id": "t.bowl",
+      "value": "Kosa"
+    },
+    {
+      "id": "w.bracelet",
+      "value": "bilaguzuk"
+    },
+    {
+      "id": "t.bracelet",
+      "value": "Bilaguzuk"
+    },
+    {
+      "id": "w.broom",
+      "value": "supurgi"
+    },
+    {
+      "id": "t.broom",
+      "value": "Supurgi"
+    },
+    {
+      "id": "w.bucket",
+      "value": "chelak"
+    },
+    {
+      "id": "t.bucket",
+      "value": "Chelak"
+    },
+    {
+      "id": "w.cabbage",
+      "value": "karam"
+    },
+    {
+      "id": "t.cabbage",
+      "value": "Karam"
+    },
+    {
+      "id": "w.cake",
+      "value": "tort"
+    },
+    {
+      "id": "t.cake",
+      "value": "Tort"
+    },
+    {
+      "id": "w.candle",
+      "value": "sham"
+    },
+    {
+      "id": "t.candle",
+      "value": "Sham"
+    },
+    {
+      "id": "w.carrot",
+      "value": "sabzi"
+    },
+    {
+      "id": "t.carrot",
+      "value": "Sabzi"
+    },
+    {
+      "id": "w.cave",
+      "value": "gʻor"
+    },
+    {
+      "id": "t.cave",
+      "value": "Gʻor"
+    },
+    {
+      "id": "w.chair",
+      "value": "stul"
+    },
+    {
+      "id": "t.chair",
+      "value": "Stul"
+    },
+    {
+      "id": "w.cheese",
+      "value": "pishloq"
+    },
+    {
+      "id": "t.cheese",
+      "value": "Pishloq"
+    },
+    {
+      "id": "w.cherry",
+      "value": "olcha"
+    },
+    {
+      "id": "t.cherry",
+      "value": "Olcha"
+    },
+    {
+      "id": "w.chocolate",
+      "value": "shokolad"
+    },
+    {
+      "id": "t.chocolate",
+      "value": "Shokolad"
+    },
+    {
+      "id": "w.computer",
+      "value": "kompyuter"
+    },
+    {
+      "id": "t.computer",
+      "value": "Kompyuter"
+    },
+    {
+      "id": "w.cow",
+      "value": "sigir"
+    },
+    {
+      "id": "t.cow",
+      "value": "Sigir"
+    },
+    {
+      "id": "w.crab",
+      "value": "krab"
+    },
+    {
+      "id": "t.crab",
+      "value": "Krab"
+    },
+    {
+      "id": "w.crocodile",
+      "value": "timsoh"
+    },
+    {
+      "id": "t.crocodile",
+      "value": "Timsoh"
+    },
+    {
+      "id": "w.cucumber",
+      "value": "bodring"
+    },
+    {
+      "id": "t.cucumber",
+      "value": "Bodring"
+    },
+    {
+      "id": "w.cup",
+      "value": "piyola"
+    },
+    {
+      "id": "t.cup",
+      "value": "Piyola"
+    },
+    {
+      "id": "w.dolphin",
+      "value": "delfin"
+    },
+    {
+      "id": "t.dolphin",
+      "value": "Delfin"
+    },
+    {
+      "id": "w.drum",
+      "value": "baraban"
+    },
+    {
+      "id": "t.drum",
+      "value": "Baraban"
+    },
+    {
+      "id": "w.elephant",
+      "value": "fil"
+    },
+    {
+      "id": "t.elephant",
+      "value": "Fil"
+    },
+    {
+      "id": "w.fish",
+      "value": "baliq"
+    },
+    {
+      "id": "t.fish",
+      "value": "Baliq"
+    },
+    {
+      "id": "w.flower",
+      "value": "gul"
+    },
+    {
+      "id": "t.flower",
+      "value": "Gul"
+    },
+    {
+      "id": "w.forest",
+      "value": "oʻrmon"
+    },
+    {
+      "id": "t.forest",
+      "value": "Oʻrmon"
+    },
+    {
+      "id": "w.fox",
+      "value": "tulki"
+    },
+    {
+      "id": "t.fox",
+      "value": "Tulki"
+    },
+    {
+      "id": "w.frog",
+      "value": "qurbaqa"
+    },
+    {
+      "id": "t.frog",
+      "value": "Qurbaqa"
+    },
+    {
+      "id": "w.garlic",
+      "value": "sarimsoq"
+    },
+    {
+      "id": "t.garlic",
+      "value": "Sarimsoq"
+    },
+    {
+      "id": "w.giraffe",
+      "value": "jirafa"
+    },
+    {
+      "id": "t.giraffe",
+      "value": "Jirafa"
+    },
+    {
+      "id": "w.guitar",
+      "value": "gitara"
+    },
+    {
+      "id": "t.guitar",
+      "value": "Gitara"
+    },
+    {
+      "id": "w.hammer",
+      "value": "bolgʻa"
+    },
+    {
+      "id": "t.hammer",
+      "value": "Bolgʻa"
+    },
+    {
+      "id": "w.hedgehog",
+      "value": "tipratikan"
+    },
+    {
+      "id": "t.hedgehog",
+      "value": "Tipratikan"
+    },
+    {
+      "id": "w.horse",
+      "value": "ot"
+    },
+    {
+      "id": "t.horse",
+      "value": "Ot"
+    },
+    {
+      "id": "w.island",
+      "value": "orol"
+    },
+    {
+      "id": "t.island",
+      "value": "Orol"
+    },
+    {
+      "id": "w.keyboard",
+      "value": "klaviatura"
+    },
+    {
+      "id": "t.keyboard",
+      "value": "Klaviatura"
+    },
+    {
+      "id": "w.knife",
+      "value": "pichoq"
+    },
+    {
+      "id": "t.knife",
+      "value": "Pichoq"
+    },
+    {
+      "id": "w.lake",
+      "value": "koʻl"
+    },
+    {
+      "id": "t.lake",
+      "value": "Koʻl"
+    },
+    {
+      "id": "w.lamp",
+      "value": "chiroq"
+    },
+    {
+      "id": "t.lamp",
+      "value": "Chiroq"
+    },
+    {
+      "id": "w.lemon",
+      "value": "limon"
+    },
+    {
+      "id": "t.lemon",
+      "value": "Limon"
+    },
+    {
+      "id": "w.milk",
+      "value": "sut"
+    },
+    {
+      "id": "t.milk",
+      "value": "Sut"
+    },
+    {
+      "id": "w.mirror",
+      "value": "koʻzgu"
+    },
+    {
+      "id": "t.mirror",
+      "value": "Koʻzgu"
+    },
+    {
+      "id": "w.monkey",
+      "value": "maymun"
+    },
+    {
+      "id": "t.monkey",
+      "value": "Maymun"
+    },
+    {
+      "id": "w.mountain",
+      "value": "togʻ"
+    },
+    {
+      "id": "t.mountain",
+      "value": "Togʻ"
+    },
+    {
+      "id": "w.mushroom",
+      "value": "qoʻziqorin"
+    },
+    {
+      "id": "t.mushroom",
+      "value": "Qoʻziqorin"
+    },
+    {
+      "id": "w.ocean",
+      "value": "okean"
+    },
+    {
+      "id": "t.ocean",
+      "value": "Okean"
+    },
+    {
+      "id": "w.pear",
+      "value": "nok"
+    },
+    {
+      "id": "t.pear",
+      "value": "Nok"
+    },
+    {
+      "id": "w.penguin",
+      "value": "pingvin"
+    },
+    {
+      "id": "t.penguin",
+      "value": "Pingvin"
+    },
+    {
+      "id": "w.rabbit",
+      "value": "quyon"
+    },
+    {
+      "id": "t.rabbit",
+      "value": "Quyon"
+    },
+    {
+      "id": "w.shark",
+      "value": "akula"
+    },
+    {
+      "id": "t.shark",
+      "value": "Akula"
+    },
+    {
+      "id": "w.sheep",
+      "value": "qoʻy"
+    },
+    {
+      "id": "t.sheep",
+      "value": "Qoʻy"
+    },
+    {
+      "id": "w.snow",
+      "value": "qor"
+    },
+    {
+      "id": "t.snow",
+      "value": "Qor"
+    },
+    {
+      "id": "w.spider",
+      "value": "oʻrgimchak"
+    },
+    {
+      "id": "t.spider",
+      "value": "Oʻrgimchak"
+    },
+    {
+      "id": "w.spoon",
+      "value": "qoshiq"
+    },
+    {
+      "id": "t.spoon",
+      "value": "Qoshiq"
+    },
+    {
+      "id": "w.strawberry",
+      "value": "qulupnay"
+    },
+    {
+      "id": "t.strawberry",
+      "value": "Qulupnay"
+    },
+    {
+      "id": "w.sun",
+      "value": "quyosh"
+    },
+    {
+      "id": "t.sun",
+      "value": "Quyosh"
+    },
+    {
+      "id": "w.tiger",
+      "value": "yoʻlbars"
+    },
+    {
+      "id": "t.tiger",
+      "value": "Yoʻlbars"
+    },
+    {
+      "id": "w.tomato",
+      "value": "pomidor"
+    },
+    {
+      "id": "t.tomato",
+      "value": "Pomidor"
+    },
+    {
+      "id": "w.turtle",
+      "value": "toshbaqa"
+    },
+    {
+      "id": "t.turtle",
+      "value": "Toshbaqa"
+    },
+    {
+      "id": "w.umbrella",
+      "value": "soyabon"
+    },
+    {
+      "id": "t.umbrella",
+      "value": "Soyabon"
+    },
+    {
+      "id": "w.waterfall",
+      "value": "sharshara"
+    },
+    {
+      "id": "t.waterfall",
+      "value": "Sharshara"
+    },
+    {
+      "id": "w.watermelon",
+      "value": "tarvuz"
+    },
+    {
+      "id": "t.watermelon",
+      "value": "Tarvuz"
+    },
+    {
+      "id": "w.whale",
+      "value": "kit"
+    },
+    {
+      "id": "t.whale",
+      "value": "Kit"
+    },
+    {
+      "id": "w.wolf",
+      "value": "boʻri"
+    },
+    {
+      "id": "t.wolf",
+      "value": "Boʻri"
+    },
+    {
+      "id": "w.zebra",
+      "value": "zebra"
+    },
+    {
+      "id": "t.zebra",
+      "value": "Zebra"
     }
-  ]
+  ],
+  "wordSource": {
+    "sha256": "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52",
+    "license": "CC-BY-SA-4.0",
+    "credit": "WordBricks editors and Wiktionary contributors via Wiktextract and Kaikki.org",
+    "changes": "Selected object labels and initial capitals",
+    "url": "https://wordbricks.vet-ka.uz/dictionary"
+  }
 }

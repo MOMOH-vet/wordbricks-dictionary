@@ -465,6 +465,653 @@
     {
       "id": "116",
       "value": "Версия"
+    },
+    {
+      "id": "w.airplane",
+      "value": "самолёт"
+    },
+    {
+      "id": "t.airplane",
+      "value": "Самолёт"
+    },
+    {
+      "id": "w.airport",
+      "value": "аэропорт"
+    },
+    {
+      "id": "t.airport",
+      "value": "Аэропорт"
+    },
+    {
+      "id": "w.almond",
+      "value": "миндаль"
+    },
+    {
+      "id": "t.almond",
+      "value": "Миндаль"
+    },
+    {
+      "id": "w.ant",
+      "value": "муравей"
+    },
+    {
+      "id": "t.ant",
+      "value": "Муравей"
+    },
+    {
+      "id": "w.apple",
+      "value": "яблоко"
+    },
+    {
+      "id": "t.apple",
+      "value": "Яблоко"
+    },
+    {
+      "id": "w.apricot",
+      "value": "абрикос"
+    },
+    {
+      "id": "t.apricot",
+      "value": "Абрикос"
+    },
+    {
+      "id": "w.axe",
+      "value": "топор"
+    },
+    {
+      "id": "t.axe",
+      "value": "Топор"
+    },
+    {
+      "id": "w.banana",
+      "value": "банан"
+    },
+    {
+      "id": "t.banana",
+      "value": "Банан"
+    },
+    {
+      "id": "w.beach",
+      "value": "пляж"
+    },
+    {
+      "id": "t.beach",
+      "value": "Пляж"
+    },
+    {
+      "id": "w.beard",
+      "value": "борода"
+    },
+    {
+      "id": "t.beard",
+      "value": "Борода"
+    },
+    {
+      "id": "w.bed",
+      "value": "кровать"
+    },
+    {
+      "id": "t.bed",
+      "value": "Кровать"
+    },
+    {
+      "id": "w.beet",
+      "value": "свёкла"
+    },
+    {
+      "id": "t.beet",
+      "value": "Свёкла"
+    },
+    {
+      "id": "w.beetle",
+      "value": "жук"
+    },
+    {
+      "id": "t.beetle",
+      "value": "Жук"
+    },
+    {
+      "id": "w.blanket",
+      "value": "одеяло"
+    },
+    {
+      "id": "t.blanket",
+      "value": "Одеяло"
+    },
+    {
+      "id": "w.boat",
+      "value": "лодка"
+    },
+    {
+      "id": "t.boat",
+      "value": "Лодка"
+    },
+    {
+      "id": "w.book",
+      "value": "книга"
+    },
+    {
+      "id": "t.book",
+      "value": "Книга"
+    },
+    {
+      "id": "w.bowl",
+      "value": "миска"
+    },
+    {
+      "id": "t.bowl",
+      "value": "Миска"
+    },
+    {
+      "id": "w.bracelet",
+      "value": "браслет"
+    },
+    {
+      "id": "t.bracelet",
+      "value": "Браслет"
+    },
+    {
+      "id": "w.broom",
+      "value": "метла"
+    },
+    {
+      "id": "t.broom",
+      "value": "Метла"
+    },
+    {
+      "id": "w.bucket",
+      "value": "ведро"
+    },
+    {
+      "id": "t.bucket",
+      "value": "Ведро"
+    },
+    {
+      "id": "w.cabbage",
+      "value": "капуста"
+    },
+    {
+      "id": "t.cabbage",
+      "value": "Капуста"
+    },
+    {
+      "id": "w.cake",
+      "value": "торт"
+    },
+    {
+      "id": "t.cake",
+      "value": "Торт"
+    },
+    {
+      "id": "w.candle",
+      "value": "свеча"
+    },
+    {
+      "id": "t.candle",
+      "value": "Свеча"
+    },
+    {
+      "id": "w.carrot",
+      "value": "морковь"
+    },
+    {
+      "id": "t.carrot",
+      "value": "Морковь"
+    },
+    {
+      "id": "w.cave",
+      "value": "пещера"
+    },
+    {
+      "id": "t.cave",
+      "value": "Пещера"
+    },
+    {
+      "id": "w.chair",
+      "value": "стул"
+    },
+    {
+      "id": "t.chair",
+      "value": "Стул"
+    },
+    {
+      "id": "w.cheese",
+      "value": "сыр"
+    },
+    {
+      "id": "t.cheese",
+      "value": "Сыр"
+    },
+    {
+      "id": "w.cherry",
+      "value": "вишня"
+    },
+    {
+      "id": "t.cherry",
+      "value": "Вишня"
+    },
+    {
+      "id": "w.chocolate",
+      "value": "шоколад"
+    },
+    {
+      "id": "t.chocolate",
+      "value": "Шоколад"
+    },
+    {
+      "id": "w.computer",
+      "value": "компьютер"
+    },
+    {
+      "id": "t.computer",
+      "value": "Компьютер"
+    },
+    {
+      "id": "w.cow",
+      "value": "корова"
+    },
+    {
+      "id": "t.cow",
+      "value": "Корова"
+    },
+    {
+      "id": "w.crab",
+      "value": "краб"
+    },
+    {
+      "id": "t.crab",
+      "value": "Краб"
+    },
+    {
+      "id": "w.crocodile",
+      "value": "крокодил"
+    },
+    {
+      "id": "t.crocodile",
+      "value": "Крокодил"
+    },
+    {
+      "id": "w.cucumber",
+      "value": "огурец"
+    },
+    {
+      "id": "t.cucumber",
+      "value": "Огурец"
+    },
+    {
+      "id": "w.cup",
+      "value": "чашка"
+    },
+    {
+      "id": "t.cup",
+      "value": "Чашка"
+    },
+    {
+      "id": "w.dolphin",
+      "value": "дельфин"
+    },
+    {
+      "id": "t.dolphin",
+      "value": "Дельфин"
+    },
+    {
+      "id": "w.drum",
+      "value": "барабан"
+    },
+    {
+      "id": "t.drum",
+      "value": "Барабан"
+    },
+    {
+      "id": "w.elephant",
+      "value": "слон"
+    },
+    {
+      "id": "t.elephant",
+      "value": "Слон"
+    },
+    {
+      "id": "w.fish",
+      "value": "рыба"
+    },
+    {
+      "id": "t.fish",
+      "value": "Рыба"
+    },
+    {
+      "id": "w.flower",
+      "value": "цветок"
+    },
+    {
+      "id": "t.flower",
+      "value": "Цветок"
+    },
+    {
+      "id": "w.forest",
+      "value": "лес"
+    },
+    {
+      "id": "t.forest",
+      "value": "Лес"
+    },
+    {
+      "id": "w.fox",
+      "value": "лиса"
+    },
+    {
+      "id": "t.fox",
+      "value": "Лиса"
+    },
+    {
+      "id": "w.frog",
+      "value": "лягушка"
+    },
+    {
+      "id": "t.frog",
+      "value": "Лягушка"
+    },
+    {
+      "id": "w.garlic",
+      "value": "чеснок"
+    },
+    {
+      "id": "t.garlic",
+      "value": "Чеснок"
+    },
+    {
+      "id": "w.giraffe",
+      "value": "жираф"
+    },
+    {
+      "id": "t.giraffe",
+      "value": "Жираф"
+    },
+    {
+      "id": "w.guitar",
+      "value": "гитара"
+    },
+    {
+      "id": "t.guitar",
+      "value": "Гитара"
+    },
+    {
+      "id": "w.hammer",
+      "value": "молоток"
+    },
+    {
+      "id": "t.hammer",
+      "value": "Молоток"
+    },
+    {
+      "id": "w.hedgehog",
+      "value": "ёж"
+    },
+    {
+      "id": "t.hedgehog",
+      "value": "Ёж"
+    },
+    {
+      "id": "w.horse",
+      "value": "лошадь"
+    },
+    {
+      "id": "t.horse",
+      "value": "Лошадь"
+    },
+    {
+      "id": "w.island",
+      "value": "остров"
+    },
+    {
+      "id": "t.island",
+      "value": "Остров"
+    },
+    {
+      "id": "w.keyboard",
+      "value": "клавиатура"
+    },
+    {
+      "id": "t.keyboard",
+      "value": "Клавиатура"
+    },
+    {
+      "id": "w.knife",
+      "value": "нож"
+    },
+    {
+      "id": "t.knife",
+      "value": "Нож"
+    },
+    {
+      "id": "w.lake",
+      "value": "озеро"
+    },
+    {
+      "id": "t.lake",
+      "value": "Озеро"
+    },
+    {
+      "id": "w.lamp",
+      "value": "лампа"
+    },
+    {
+      "id": "t.lamp",
+      "value": "Лампа"
+    },
+    {
+      "id": "w.lemon",
+      "value": "лимон"
+    },
+    {
+      "id": "t.lemon",
+      "value": "Лимон"
+    },
+    {
+      "id": "w.milk",
+      "value": "молоко"
+    },
+    {
+      "id": "t.milk",
+      "value": "Молоко"
+    },
+    {
+      "id": "w.mirror",
+      "value": "зеркало"
+    },
+    {
+      "id": "t.mirror",
+      "value": "Зеркало"
+    },
+    {
+      "id": "w.monkey",
+      "value": "обезьяна"
+    },
+    {
+      "id": "t.monkey",
+      "value": "Обезьяна"
+    },
+    {
+      "id": "w.mountain",
+      "value": "гора"
+    },
+    {
+      "id": "t.mountain",
+      "value": "Гора"
+    },
+    {
+      "id": "w.mushroom",
+      "value": "гриб"
+    },
+    {
+      "id": "t.mushroom",
+      "value": "Гриб"
+    },
+    {
+      "id": "w.ocean",
+      "value": "океан"
+    },
+    {
+      "id": "t.ocean",
+      "value": "Океан"
+    },
+    {
+      "id": "w.pear",
+      "value": "груша"
+    },
+    {
+      "id": "t.pear",
+      "value": "Груша"
+    },
+    {
+      "id": "w.penguin",
+      "value": "пингвин"
+    },
+    {
+      "id": "t.penguin",
+      "value": "Пингвин"
+    },
+    {
+      "id": "w.rabbit",
+      "value": "кролик"
+    },
+    {
+      "id": "t.rabbit",
+      "value": "Кролик"
+    },
+    {
+      "id": "w.shark",
+      "value": "акула"
+    },
+    {
+      "id": "t.shark",
+      "value": "Акула"
+    },
+    {
+      "id": "w.sheep",
+      "value": "овца"
+    },
+    {
+      "id": "t.sheep",
+      "value": "Овца"
+    },
+    {
+      "id": "w.snow",
+      "value": "снег"
+    },
+    {
+      "id": "t.snow",
+      "value": "Снег"
+    },
+    {
+      "id": "w.spider",
+      "value": "паук"
+    },
+    {
+      "id": "t.spider",
+      "value": "Паук"
+    },
+    {
+      "id": "w.spoon",
+      "value": "ложка"
+    },
+    {
+      "id": "t.spoon",
+      "value": "Ложка"
+    },
+    {
+      "id": "w.strawberry",
+      "value": "клубника"
+    },
+    {
+      "id": "t.strawberry",
+      "value": "Клубника"
+    },
+    {
+      "id": "w.sun",
+      "value": "солнце"
+    },
+    {
+      "id": "t.sun",
+      "value": "Солнце"
+    },
+    {
+      "id": "w.tiger",
+      "value": "тигр"
+    },
+    {
+      "id": "t.tiger",
+      "value": "Тигр"
+    },
+    {
+      "id": "w.tomato",
+      "value": "помидор"
+    },
+    {
+      "id": "t.tomato",
+      "value": "Помидор"
+    },
+    {
+      "id": "w.turtle",
+      "value": "черепаха"
+    },
+    {
+      "id": "t.turtle",
+      "value": "Черепаха"
+    },
+    {
+      "id": "w.umbrella",
+      "value": "зонт"
+    },
+    {
+      "id": "t.umbrella",
+      "value": "Зонт"
+    },
+    {
+      "id": "w.waterfall",
+      "value": "водопад"
+    },
+    {
+      "id": "t.waterfall",
+      "value": "Водопад"
+    },
+    {
+      "id": "w.watermelon",
+      "value": "арбуз"
+    },
+    {
+      "id": "t.watermelon",
+      "value": "Арбуз"
+    },
+    {
+      "id": "w.whale",
+      "value": "кит"
+    },
+    {
+      "id": "t.whale",
+      "value": "Кит"
+    },
+    {
+      "id": "w.wolf",
+      "value": "волк"
+    },
+    {
+      "id": "t.wolf",
+      "value": "Волк"
+    },
+    {
+      "id": "w.zebra",
+      "value": "зебра"
+    },
+    {
+      "id": "t.zebra",
+      "value": "Зебра"
     }
-  ]
+  ],
+  "wordSource": {
+    "sha256": "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52",
+    "license": "CC-BY-SA-4.0",
+    "credit": "WordBricks editors and Wiktionary contributors via Wiktextract and Kaikki.org",
+    "changes": "Selected object labels and initial capitals",
+    "url": "https://wordbricks.vet-ka.uz/dictionary"
+  }
 }
