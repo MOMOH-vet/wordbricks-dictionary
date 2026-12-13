@@ -181,7 +181,8 @@ class Tickets(unittest.TestCase):
                 self.assertEqual(weekly.tick(self.root,lambda:True), "")
                 self.assertFalse(self.rows)
                 original = weekly.collect
-                with patch("weekly.Dictionary",return_value=self.book), patch(
+                with patch("weekly.get_json", return_value=weekly.read(weekly.SCHEDULE)), \
+                        patch("weekly.Dictionary",return_value=self.book), patch(
                         "weekly.collect",side_effect=lambda batch,_:original(batch,evidence)):
                     for i in range(4):
                         self.assertIn("Принято",weekly.tick(self.root))

@@ -281,7 +281,11 @@ class Desktop:
         line("Еженедельные задания  ·  пилот", True)
         folder = CACHE/"weekly"
         choices = [None, *weekly.TEAM]
-        labels = ["Только сверка"] + [f"Участник {k}  ·  DE и FR" for k in weekly.TEAM]
+        labels = ["Только сверка"] + [f"Участник {k}" for k in weekly.TEAM]
+        try:
+            line(weekly.headings(weekly.schedule(folder), weekly.monday()))
+        except (OSError, ValueError):
+            line("Расписание временно недоступно")
         if weekly.invitation(folder).is_file():
             choices.append(weekly.POOL)
             labels.append("Локальный координатор")
@@ -333,8 +337,9 @@ class Desktop:
         ui, p = self.ui, self.ui.px
         win, body = self.dialogue("Найти слово")
         names = dict(project.NAMES)
-        if (CACHE/"weekly"/"reviewed").is_dir():
-            names["de"] = "Deutsch · пилот"
+        extra = {row["lang"] for row in weekly.reviewed(CACHE/"weekly")} - names.keys()
+        for code in sorted(extra):
+            names[code] = ("Deutsch" if code == "de" else code.upper()) + " · пилот"
         languages = tk.Frame(body, bg=PAPER)
         languages.pack(fill="x")
         active = "ru"
@@ -350,10 +355,13 @@ class Desktop:
 
         for i, (code, name) in enumerate(names.items()):
             button = ui.button(languages, name, lambda c=code: select(c))
-            button.flag = language_flag(win, code, p(18))
-            button.configure(image=button.flag, compound="left")
-            languages.columnconfigure(i, weight=1, uniform="languages")
-            button.grid(row=0, column=i, sticky="ew", padx=(p(6) if i else 0, 0))
+            if code in project.NAMES or code == "de":
+                button.flag = language_flag(win, code, p(18))
+                button.configure(image=button.flag, compound="left")
+            row, column = divmod(i, 5)
+            languages.columnconfigure(column, weight=1, uniform="languages")
+            button.grid(row=row, column=column, sticky="ew", padx=(p(6) if column else 0, 0),
+                        pady=(p(6) if row else 0, 0))
             buttons[code] = button
 
         row = tk.Frame(body, bg=PAPER)
@@ -417,7 +425,7 @@ class Desktop:
             show("Ищем…")
             def lookup():
                 local = weekly.local_matches(lang, word, CACHE/"weekly")
-                if lang == "de":
+                if lang not in project.NAMES:
                     return local, False
                 try:
                     rows, more = catalog.lookup(lang, word)

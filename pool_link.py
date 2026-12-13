@@ -56,10 +56,10 @@ def post(port, secret, msg):
         conn.close()
 
 
-def tick(root, paused, checkpoint):
+def tick(root, paused, checkpoint, program):
     from pool import deliver
     invite = credentials(root)
-    queue = Queue(weekly.Dictionary(checkpoint=checkpoint), weekly.monday())
+    queue = Queue(weekly.Dictionary(checkpoint=checkpoint), weekly.monday(), program=program)
     if queue.week != invite["week"]:
         return "Проверьте приглашение"
     directory = root / "outbox" / queue.week / identity(invite["secret"])

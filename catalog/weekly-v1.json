@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "dataset": "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52",
+  "stages": [
+    {"from": "2026-12-14", "limits": {"de": 24, "fr": 8}}
+  ]
+}

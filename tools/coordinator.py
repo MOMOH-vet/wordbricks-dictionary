@@ -97,7 +97,7 @@ class Service:
         self.authorized = {}
         for secret, languages in roster.items():
             if (not re.fullmatch("[a-f0-9]{64}", secret) or not languages
-                    or not set(languages) <= weekly.LIMITS.keys()):
+                    or not set(languages) <= set(queue.languages)):
                 raise ValueError("Invalid invitation")
             self.authorized[identity(secret)] = (secret, languages)
 
@@ -185,7 +185,7 @@ def main():
     parser.add_argument("--port", type=int, default=18460)
     args = parser.parse_args()
     week = weekly.monday()
-    queue = Queue(weekly.Dictionary(), week)
+    queue = Queue(weekly.Dictionary(), week, program=weekly.schedule(weekly.ROOT, refresh=True))
     board = FirestoreBoard(queue)
     if args.command == "import":
         if not args.folder:
@@ -207,7 +207,7 @@ def main():
         current = credentials(weekly.ROOT)
         if current["port"] != args.port:
             parser.error("Use the port in the existing invitation")
-        service = Service(queue, board.apply, {current["secret"]: list(weekly.LIMITS)},
+        service = Service(queue, board.apply, {current["secret"]: list(queue.languages)},
                           invite.parent.parent / "budget.sqlite3", args.folder or weekly.ROOT/"incoming")
         with server(args.port, service) as local:
             print("Local pilot active. Select the coordinator in the desktop app.", flush=True)

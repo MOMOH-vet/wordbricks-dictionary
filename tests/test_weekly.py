@@ -50,10 +50,13 @@ class Weekly(unittest.TestCase):
             with self.assertRaises(ValueError):
                 w.validate(self.plan['2'], report)
             draft = {'de/boat':'Boot','de/cat':'Katze'}
-            matches = w.verify(self.batch, report, draft, self.source)
-            self.assertEqual([w.ticket(m) for m in matches],['de/boat'])
+            peer = w.review(self.batch, "2", draft)
+            matches = w.verify(self.batch, report, draft, self.source, opinions=[("2", peer)])
+            self.assertEqual([w.ticket(m) for m in matches["ready"]],['de/boat'])
             report["items"][0]["value"] = 'Fahrrad'
-            self.assertFalse(w.verify(self.batch, report, {'de/boat':'Fahrrad'}, self.source))
+            changed = w.verify(self.batch, report, {'de/boat':'Fahrrad'}, self.source, opinions=[("2", peer)])
+            self.assertFalse(changed["ready"])
+            self.assertEqual(changed["deferred"]["de/boat"], "source_changed")
             report["items"][0]["url"] = 'invalid'
             with self.assertRaises(ValueError):
                 w.validate(self.batch, report)
@@ -69,20 +72,40 @@ class Weekly(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     w.read(root/"input.json")
 
-    def test_independent_review_only_narrows_matches(self):
+    def test_independent_review_required_per_word(self):
         draft = {"de/boat":"Boot", "de/cat":"Katze"}
         report = w.collect(self.batch, self.source)
         peer = w.review(self.batch, "2", draft)
+        other = w.review(self.batch, "3", {"de/boat":"Boot"})
+        wrong = w.review(self.batch, "2", {"de/boat":"Schiff"})
         def check(opinion):
-            return w.verify(self.batch, report, draft, self.source, peer=opinion, reviewer="2")
-        self.assertEqual([m["id"] for m in check(peer)], ["boat"])
-        self.assertFalse(check(w.review(self.batch, "2", {"de/boat":"Schiff"})))
-        self.assertFalse(check(w.review(self.batch, "2", {})))
+            return w.verify(self.batch, report, draft, self.source, opinions=[("2", opinion)])
+        first = w.verify(self.batch, report, draft, self.source)
+        self.assertFalse(first["ready"])
+        self.assertEqual(first["deferred"]["de/boat"], "needs_review")
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+            w.approve(self.batch, first, {"de/boat":"Boot"}, Path(tmp))
+        self.assertEqual(check(peer)["ready"][0]["reviewers"], ["2", "local"])
+        self.assertEqual(check(wrong)["deferred"]["de/boat"], "disagreement")
+        self.assertEqual(check(w.review(self.batch, "2", {}))["deferred"]["de/boat"], "needs_review")
+        self.assertEqual(check(peer)["deferred"]["de/cat"], "disagreement")
+        self.assertEqual(check(peer)["checks"]["2"]["different"], 1)
+        self.assertIn("missing_source", check(peer)["deferred"].values())
+        peers = w.verify(self.batch, report, fetch=self.source, opinions=[("2", peer), ("3", other)])
+        self.assertEqual(peers["ready"][0]["reviewers"], ["2", "3"])
+        self.assertEqual(len(peers["ready"]), 1)
+        split = w.verify(self.batch, report, draft, self.source, opinions=[("2", wrong), ("3", other)])
+        self.assertEqual(split["deferred"]["de/boat"], "disagreement")
+        self.assertFalse(split["ready"])
         for bad in (dict(peer, reviewer="1"), dict(peer,assignment="stale"), dict(peer,other="x"), None):
             with self.assertRaises(ValueError):
                 check(bad)
-        with self.assertRaises(ValueError):
-            w.review(self.batch, "1", draft)
+        for invalid in [[("2", peer), ("2", peer)], [("2", peer), ("3", peer)]]:
+            with self.assertRaises(ValueError):
+                w.verify(self.batch, report, fetch=lambda _: self.fail("unexpected request"), opinions=invalid)
+        for number in ("1", "4"):
+            with self.assertRaises(ValueError):
+                w.review(self.batch, number, draft)
         for invalid in ({"de/boat":"https://example.com"}, {"fr/unknown":"mot"}, {"de/boat":[]}):
             with self.assertRaises(ValueError):
                 w.review(self.batch, "2", invalid)
@@ -115,8 +138,10 @@ class Weekly(unittest.TestCase):
                 return [{"conceptId":"ball","terms":{"fr":"balle ou ballon"}}], False
         with tempfile.TemporaryDirectory() as tmp:
             task = dict(next(t for t in self.batch["tasks"] if t["id"]=="ball"),value="balle")
-            with self.assertRaises(ValueError):
-                w.approve(self.batch,[task],{'fr/ball':'balle'},Path(tmp),Reader())
+            comparison = {"assignment": w.sha(w.encode(self.batch)),
+                          "ready": [dict(task, reviewers=["local", "2"])]}
+            with self.assertRaisesRegex(ValueError, "Existing or unresolved"):
+                w.approve(self.batch,comparison,{'fr/ball':'balle'},Path(tmp),Reader())
 
     def test_names_scoped_to_author_list(self):
         with tempfile.TemporaryDirectory() as tmp:

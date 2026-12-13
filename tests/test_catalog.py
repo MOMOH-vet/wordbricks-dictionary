@@ -19,6 +19,11 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(w.display_sense(entry), sense)
         self.assertEqual(w.display_sense({"sense":sense}), sense)
 
+    def test_short_grammar_labels(self):
+        for tag, label in [("noun", "существительное"), ("verb", "глагол"), ("adjective", "прилагательное")]:
+            self.assertEqual(w.display_sense({"sense": f"слово ({tag})"}), f"слово ({label})")
+        self.assertEqual(w.display_sense({"sense":"(noun) внутри"}), "(noun) внутри")
+
     def test_lookup_and_integrity(self):
         assets = {}
         def pack(name, **fields):

@@ -67,6 +67,11 @@ def search_key(text):
 def display_sense(entry):
     """Localize generated Russian grammar notes without modifying the published data."""
     text = entry["sense"]
+    tags = {"noun": "существительное", "adjective": "прилагательное", "verb": "глагол"}
+    for tag, label in tags.items():
+        suffix = f" ({tag})"
+        if text.endswith(suffix) and entry.get("partOfSpeech", tag) == tag:
+            return text.removesuffix(suffix) + f" ({label})"
     form = entry.get("formOf") or {}
     if form.get("language") != "ru" or entry.get("partOfSpeech") != "noun":
         return text

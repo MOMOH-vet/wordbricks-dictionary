@@ -79,8 +79,9 @@ class LoadTests(unittest.TestCase):
             weekly.write_once(root / "slot.json", "1")
             self.measure(5)
             self.measure(5)
-            with patch.object(weekly, "collect") as collect, patch.object(weekly, "plan") as plan:
-                def assigned(*args):
+            with patch("weekly.get_json", return_value=weekly.read(weekly.SCHEDULE)), \
+                    patch.object(weekly, "collect") as collect, patch.object(weekly, "plan") as plan:
+                def assigned(*args, **kwargs):
                     self.gate.stop()
                     return {"1": {"week": "2026-12-14", "slot": "1"}}
                 plan.side_effect = assigned

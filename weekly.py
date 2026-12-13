@@ -19,8 +19,12 @@ START = date(2026, 12, 14)
 ZONE = timezone(timedelta(hours=5))
 POOL = "pool"
 # Each member has an agreed slot. Changing a roster starts a different plan.
-TEAM = {"1": ("de", "fr"), "2": ("de", "fr")}
-LIMITS = {"de": 24, "fr": 8}
+TEAM = ("1", "2")
+# A review-only computer must not change the two collectors' assignments.
+REVIEWERS = (*TEAM, "3")
+SCHEDULE = Path(__file__).resolve().parent / "catalog" / "weekly-v1.json"
+SCHEDULE_URL = "https://raw.githubusercontent.com/MOMOH-vet/wordbricks-dictionary/main/catalog/weekly-v1.json"
+SCHEDULE_SIZE = 16384
 FIRST = {
     "de": "boat apple book bicycle house tree water bread sun milk moon bridge horse chair table salt flower forest school city fish dog cat window".split(),
     "fr": "ball bathroom bedroom breakfast butterfly coin camera earring".split(),
@@ -56,10 +60,71 @@ def distribute(jobs, team):
     return slots
 
 
-def plan(book, week, team=None):
+def language(code):
+    return isinstance(code, str) and code not in ("en", "ru") and bool(re.fullmatch("[a-z]{2,3}", code))
+
+
+def stages(document):
+    if (not isinstance(document, dict) or set(document) != {"schema", "dataset", "stages"}
+            or type(document["schema"]) is not int or document["schema"] != 1
+            or document["dataset"] != DIGEST or not isinstance(document["stages"], list)
+            or not 1 <= len(document["stages"]) <= 120):
+        raise ValueError("Invalid schedule")
+    parsed = []
+    for row in document["stages"]:
+        if (not isinstance(row, dict) or set(row) != {"from", "limits"}
+                or not isinstance(row["from"], str)):
+            raise ValueError("Invalid schedule stage")
+        begin, limits = date.fromisoformat(row["from"]), row["limits"]
+        if (begin.isoformat() != row["from"] or begin.weekday() != 0
+                or (begin <= parsed[-1][0] if parsed else begin != START)
+                or not isinstance(limits, dict) or len(limits) > 8
+                or any(not language(k) or type(n) is not int or n < 1 for k,n in limits.items())
+                or sum(limits.values()) > 32):
+            raise ValueError("Invalid week or language limits")
+        parsed.append((begin, dict(sorted(limits.items()))))
+    return parsed
+
+
+def schedule(root, *, refresh=False):
+    """Only append verified stages. A bad update must never replace the last good plan."""
+    current = stages(read(SCHEDULE, SCHEDULE_SIZE))
+    path = root / SCHEDULE.name
+    if path.exists():
+        cached = stages(read(path, SCHEDULE_SIZE))
+        if cached[:len(current)] == current:
+            current = cached
+        elif current[:len(cached)] != cached:
+            raise ValueError("Conflicting schedules")
+    if refresh:
+        doc = get_json(SCHEDULE_URL, SCHEDULE_SIZE)
+        received = stages(doc)
+        if received[:len(current)] != current:
+            raise ValueError("Schedule rollback or rewrite")
+        if len(received) > len(current):
+            save_result(path, encode(doc))
+        current = received
+    return current
+
+
+def allocation(week, program):
+    # Advance only active languages by their actual earlier quotas.
+    offsets, active = {}, {}
+    for index, (start, limits) in enumerate(program):
+        if start > week:
+            break
+        end = min(week, program[index+1][0]) if index+1 < len(program) else week
+        elapsed = (end - start).days // 7
+        for code, count in limits.items():
+            offsets[code] = offsets.get(code, 0) + elapsed * count
+        active = limits
+    return active, offsets
+
+
+def plan(book, week, team=None, *, program=None):
     if book.digest != DIGEST or week != monday(week) or week < START:
         raise ValueError("Wrong dataset or week")
-    number = (week - START).days // 7
+    limits, offsets = allocation(week, program or stages(read(SCHEDULE, SCHEDULE_SIZE)))
     terms, seen = {}, set()
     for row in book.rows:
         cid, src, dst = row["conceptId"], row["sourceLanguage"], row["targetLanguage"]
@@ -67,13 +132,13 @@ def plan(book, week, team=None):
         if src == "en" and dst == "ru" and re.fullmatch("[a-z]{3,28}", row["word"]):
             terms[cid] = dict(id=cid, en=row["word"], ru=row["translation"], sense=row["sense"])
     jobs = []
-    for lang, count in LIMITS.items():
+    for lang, count in limits.items():
         priority = FIRST.get(lang, [])
         choices = sorted((cid for cid in terms if (cid, lang) not in seen),
                          key=lambda cid: (priority.index(cid) if cid in priority else len(priority),
                                           "(noun)" not in terms[cid]["sense"], sha(cid.encode())))
-        jobs.extend(dict(terms[cid], lang=lang) for cid in choices[number*count:(number+1)*count])
-    roster = team if team is not None else TEAM
+        jobs.extend(dict(terms[cid], lang=lang) for cid in choices[offsets[lang]:offsets[lang]+count])
+    roster = team if team is not None else {slot: tuple(limits) for slot in TEAM}
     slots = distribute(jobs, roster)
     digest = sha(encode([DIGEST, week.isoformat(), roster, slots]))
     return {k: dict(schema=1, week=week.isoformat(), dataset=DIGEST, slot=k,
@@ -85,13 +150,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def wikidata(titles):
-    if not 1 <= len(titles) <= 32 or any(not re.fullmatch("[A-Z][a-z]{2,27}", t) for t in titles):
-        raise ValueError("Invalid titles")
-    args = dict(action="wbgetentities", sites="enwiki", titles="|".join(sorted(set(titles))),
-                props="labels|info", languages="en|ru|" + "|".join(sorted(LIMITS)), format="json")
-    request = urllib.request.Request(API + "?" + urllib.parse.urlencode(args), headers={
-        "User-Agent": "WordBricks-Dictionary/0.6 (https://github.com/MOMOH-vet/wordbricks-dictionary)",
+def get_json(url, limit):
+    request = urllib.request.Request(url, headers={
+        "User-Agent": "WordBricks-Dictionary/0.10 (https://github.com/MOMOH-vet/wordbricks-dictionary)",
         "Accept-Encoding": "identity"})
     context = ssl.create_default_context()
     if sys.platform == "darwin" and Path("/etc/ssl/cert.pem").is_file():
@@ -99,10 +160,24 @@ def wikidata(titles):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(),
                                          urllib.request.HTTPSHandler(context=context))
     with opener.open(request, timeout=20) as response:
-        raw = response.read(256 * 1024 + 1)
-    if len(raw) > 256 * 1024:
+        if response.getheader("Content-Encoding", "identity") != "identity":
+            raise ValueError("Unexpected encoding")
+        raw = response.read(limit + 1)
+    if len(raw) > limit:
         raise ValueError("Oversize reference")
-    reply = json.loads(raw, object_pairs_hook=unique_keys)
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_keys)
+    except RecursionError as exc:
+        raise ValueError("Nested reference") from exc
+
+
+def wikidata(titles, languages):
+    if (not 1 <= len(titles) <= 32 or any(not re.fullmatch("[A-Z][a-z]{2,27}", t) for t in titles)
+            or not 1 <= len(languages) <= 8 or not all(map(language, languages))):
+        raise ValueError("Invalid titles or languages")
+    args = dict(action="wbgetentities", sites="enwiki", titles="|".join(sorted(set(titles))),
+                props="labels|info", languages="en|ru|" + "|".join(sorted(languages)), format="json")
+    reply = get_json(API + "?" + urllib.parse.urlencode(args), 256 * 1024)
     if reply.get("success") != 1 or len(reply["entities"]) > len(titles):
         raise ValueError("Reference unavailable")
     return reply["entities"]
@@ -113,10 +188,12 @@ def term(value):
             and all(c.isalpha() or c in "'’ʻʼ- " for c in value) and value.strip() == value)
 
 
-def collect(batch, fetch=wikidata):
+def collect(batch, fetch=None):
     """Exact English and Russian anchors restrict a proposal to the intended sense."""
     jobs = batch["tasks"]
-    entities = fetch([j["en"].capitalize() for j in jobs]) if jobs else {}
+    titles = [j["en"].capitalize() for j in jobs]
+    source = fetch or (lambda titles: wikidata(titles, {j["lang"] for j in jobs}))
+    entities = source(titles) if jobs else {}
     output = []
     for task in jobs:
         matches = []
@@ -190,7 +267,7 @@ def receive(batch, root, source):
     return path
 
 
-def work(batch, root, fetch=wikidata, paused=lambda: False):
+def work(batch, root, fetch=None, paused=lambda: False):
     path = root / filename(batch)
     if path.exists():
         return validate(batch, read(path))
@@ -215,34 +292,58 @@ def check_draft(batch, proposed):
 
 def review(batch, reviewer, proposed):
     """Bind a private second opinion to a numbered assignment. Slot numbers are not authentication."""
-    if reviewer not in TEAM or batch["slot"] == reviewer:
+    if reviewer not in REVIEWERS or batch["slot"] == reviewer:
         raise ValueError("Choose a different reviewer")
     check_draft(batch, proposed)
     return dict(assignment=sha(encode(batch)), reviewer=reviewer, answers=proposed)
 
 
-def verify(batch, report, proposed, fetch=wikidata, *, peer=None, reviewer=None):
-    # Reproduce every proposal from known IDs. Never trust text supplied by a PC.
+def verify(batch, report, proposed=None, fetch=None, *, opinions=()):
+    """Compare blind answers with a fresh reference. Neither the collector nor the source votes."""
     validate(batch, report)
-    tasks = batch["tasks"]
-    check_draft(batch, proposed)
-    if peer is not None or reviewer is not None:
-        if not isinstance(peer, dict) or peer != review(batch, reviewer, peer.get("answers")):
-            raise ValueError("Wrong review or assignment")
-        proposed = {k:v for k,v in proposed.items() if peer["answers"].get(k) == v}
+    answers = {}
+    if proposed is not None:
+        check_draft(batch, proposed)
+        answers["local"] = proposed
+    for reviewer, peer in opinions:
+        if (reviewer in answers or not isinstance(peer, dict)
+                or peer != review(batch, reviewer, peer.get("answers"))):
+            raise ValueError("Duplicate reviewer or wrong assignment")
+        answers[reviewer] = peer["answers"]
+    if not answers:
+        raise ValueError("Provide at least one independent opinion")
     reference = collect(batch, fetch)
-    results = []
-    for task, remote, known in zip(tasks, report["items"], reference["items"]):
-        draft = proposed.get(ticket(task))
-        if (known and remote and known["qid"] == remote["qid"]
-                and known["value"] == remote["value"] and term(draft) and draft == known["value"]):
-            results.append({**task, **known})
-    return results
+    ready, deferred, conflicts = [], {}, []
+    checks = {name: {"answered": len(draft), "matched": 0, "different": 0}
+              for name, draft in answers.items()}
+    for task, remote, known in zip(batch["tasks"], report["items"], reference["items"]):
+        name = ticket(task)
+        votes = {who: draft[name] for who, draft in answers.items() if name in draft}
+        if len(set(votes.values())) > 1:
+            conflicts.append(name)
+        if not known or not remote:
+            deferred[name] = "missing_source"
+            continue
+        if known["qid"] != remote["qid"] or known["value"] != remote["value"]:
+            deferred[name] = "source_changed"
+            continue
+        for who, choice in votes.items():
+            checks[who]["matched" if choice == known["value"] else "different"] += 1
+        if any(choice != known["value"] for choice in votes.values()):
+            deferred[name] = "disagreement"
+        elif len(votes) < 2:
+            deferred[name] = "needs_review"
+        else:
+            ready.append({**task, **known, "reviewers": sorted(votes)})
+    return {"assignment": report["assignment"], "ready": ready, "deferred": deferred,
+            "checks": checks, "reviewerConflicts": conflicts}
 
 
-def approve(batch, candidates, decisions, root, catalog=None):
+def approve(batch, comparison, decisions, root, catalog=None):
     """Explicit editor decisions, after source and sense checks. Never mutate the release."""
-    allowed = {ticket(t): t for t in candidates}
+    if comparison["assignment"] != sha(encode(batch)):
+        raise ValueError("Wrong comparison")
+    allowed = {ticket(t): t for t in comparison["ready"] if len(set(t["reviewers"])) >= 2}
     if not isinstance(decisions, dict) or not decisions or any(
             k not in allowed or allowed[k]["value"] != v for k,v in decisions.items()):
         raise ValueError("Unconfirmed approval")
@@ -265,19 +366,23 @@ def approve(batch, candidates, decisions, root, catalog=None):
     return dest
 
 
-def local_matches(lang, word, root):
-    from wordbricks import search_key
-    result = []
+def reviewed(root):
     for path in sorted((root/"reviewed").glob("WB-????-??-??-?.json"))[-240:]:
         doc = read(path)
         if doc.get("dataset") != DIGEST:
             continue
         for entry in doc["reviewed"]:
-            if entry["lang"] not in LIMITS:
-                continue
-            terms = {"en":entry["en"], "ru":entry["ru"], entry["lang"]:entry["value"]}
-            if lang in terms and search_key(terms[lang]) == search_key(word):
-                result.append({"terms":terms, "sense":entry["sense"], "local":True})
+            if language(entry["lang"]):
+                yield entry
+
+
+def local_matches(lang, word, root):
+    from wordbricks import search_key
+    result = []
+    for entry in reviewed(root):
+        terms = {"en":entry["en"], "ru":entry["ru"], entry["lang"]:entry["value"]}
+        if lang in terms and search_key(terms[lang]) == search_key(word):
+            result.append({"terms":terms, "sense":entry["sense"], "local":True})
     return result
 
 
@@ -298,6 +403,18 @@ def enabled(root):
         raise ValueError("Invalid participant slot")
 
 
+def headings(program, week):
+    def codes(limits):
+        return " · ".join(code.upper() for code in limits) or "нет заданий"
+    current, _ = allocation(week, program)
+    lines = ["Сбор слов  ·  " + codes(current)]
+    for start, limits in program:
+        if start > week:
+            lines.append(f"С {start:%d.%m.%Y}  ·  " + codes(limits))
+            break
+    return "\n".join(lines)
+
+
 def tick(root, paused=lambda: False, *, checkpoint=lambda: None):
     def boundary():
         checkpoint()
@@ -306,10 +423,14 @@ def tick(root, paused=lambda: False, *, checkpoint=lambda: None):
     slot = enabled(root)
     if not slot or boundary():
         return ""
+    program = schedule(root, refresh=True)
+    if boundary():
+        return ""
     if slot == POOL:
         from pool_link import tick as run_pool
-        return run_pool(root, boundary, checkpoint)
-    batch = plan(Dictionary(checkpoint=checkpoint), monday())[slot]
+        return run_pool(root, boundary, checkpoint, program)
+    week = monday()
+    batch = plan(Dictionary(checkpoint=checkpoint), week, program=program)[slot]
     report = work(batch, root, paused=boundary)
     if report is None:
         return ""
@@ -317,7 +438,8 @@ def tick(root, paused=lambda: False, *, checkpoint=lambda: None):
     directory = exchange(root)
     if items and directory and not boundary():
         write_once(directory / filename(batch), report)
-    return f"Партия {slot}  ·  найдено {sum(bool(i) for i in items)} из {len(items)}" if items else "Нет заданий на эту неделю"
+    codes = " ".join(sorted({task["lang"].upper() for task in batch["tasks"]}))
+    return f"Партия {slot}  ·  {codes}  ·  найдено {sum(bool(i) for i in items)} из {len(items)}" if items else "Нет заданий на эту неделю"
 
 
 def main():
@@ -326,18 +448,30 @@ def main():
     parser.add_argument("slot", choices=list(TEAM))
     parser.add_argument("--week", type=date.fromisoformat, default=monday())
     parser.add_argument("--draft", type=Path)
-    parser.add_argument("--reviewer", choices=list(TEAM))
-    parser.add_argument("--peer", type=Path)
+    parser.add_argument("--reviewer", action="append", choices=REVIEWERS, default=[])
+    parser.add_argument("--peer", action="append", type=Path, default=[])
+    parser.add_argument("--explain", action="store_true",
+                        help="Show agreement counts and reasons for deferred words")
     parser.add_argument("--file", type=Path)
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--decisions", type=Path)
     args = parser.parse_args()
+    if args.explain and args.command != "check":
+        parser.error("Use --explain with check")
     if args.command == "review":
-        if not args.reviewer or not args.draft or args.peer or args.slot == args.reviewer:
+        if len(args.reviewer) != 1 or not args.draft or args.peer or args.slot in args.reviewer:
             parser.error("Provide --draft and a different --reviewer")
+    elif args.command in ("check", "approve"):
+        if (len(args.reviewer) != len(args.peer) or len(set(args.reviewer)) != len(args.reviewer)
+                or args.slot in args.reviewer):
+            parser.error("Pair each --peer with one distinct --reviewer other than the collector")
+        count = len(args.peer) + int(args.draft is not None)
+        if not count or (args.command == "approve" and count < 2):
+            parser.error("Provide independent answers. Approval requires two reviewers")
+        if args.command == "approve" and not args.decisions:
+            parser.error("Explicit --decisions required")
     elif args.reviewer or args.peer:
-        if args.command not in ("check","approve") or not (args.reviewer and args.peer):
-            parser.error("Use both --reviewer and --peer with check or approve")
+        parser.error("Use --reviewer and --peer with check or approve")
     if args.command == "unshare":
         (ROOT/"exchange.json").unlink(missing_ok=True)
         return
@@ -350,7 +484,8 @@ def main():
         return
     if not START <= args.week <= monday():
         parser.error("Week outside pilot")
-    batch = plan(Dictionary(), args.week)[args.slot]
+    program = schedule(ROOT, refresh=args.command != "review")
+    batch = plan(Dictionary(), args.week, program=program)[args.slot]
     if args.command == "receive":
         source = args.file
         if not source:
@@ -368,22 +503,19 @@ def main():
         report = work(batch, ROOT)
         print(path, "found", sum(bool(item) for item in report["items"]), "of", len(report["items"]))
         return
-    if not args.draft:
-        parser.error("Provide independent --draft")
     if args.command == "review":
-        result = review(batch, args.reviewer, read(args.draft))
-        dest = ROOT/"opinions"/f"WB-{args.week}-{args.slot}-by-{args.reviewer}.json"
+        reviewer = args.reviewer[0]
+        result = review(batch, reviewer, read(args.draft))
+        dest = ROOT/"opinions"/f"WB-{args.week}-{args.slot}-by-{reviewer}.json"
         write_once(dest, result)
         print(dest)
         return
-    candidates = verify(batch, read(path), read(args.draft),
-                        peer=read(args.peer) if args.peer else None, reviewer=args.reviewer)
+    opinions = [(number, read(path)) for number, path in zip(args.reviewer, args.peer)]
+    comparison = verify(batch, read(path), read(args.draft) if args.draft else None, opinions=opinions)
     if args.command == "check":
-        print(encode(candidates).decode())
-    elif args.decisions:
-        print(approve(batch, candidates, read(args.decisions), ROOT))
+        print(encode(comparison if args.explain else comparison["ready"]).decode())
     else:
-        parser.error("Explicit --decisions required")
+        print(approve(batch, comparison, read(args.decisions), ROOT))
 
 
 if __name__ == "__main__":

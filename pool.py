@@ -29,13 +29,15 @@ def decode(raw):
 
 
 class Queue:
-    def __init__(self, book, week):
-        self.original = weekly.plan(book, week)
+    def __init__(self, book, week, *, program=None):
+        program = program or weekly.stages(weekly.read(weekly.SCHEDULE, weekly.SCHEDULE_SIZE))
+        self.languages = tuple(weekly.allocation(week, program)[0])
+        self.original = weekly.plan(book, week, program=program)
         self.week = week.isoformat()
         self.packets = {}
         self.positions = {}
         for slot, batch in self.original.items():
-            for lang in weekly.LIMITS:
+            for lang in self.languages:
                 indices = [i for i, t in enumerate(batch["tasks"]) if t["lang"] == lang]
                 for offset in range(0, len(indices), CAP):
                     part = indices[offset:offset + CAP]
@@ -135,7 +137,7 @@ class Queue:
         return state
 
 
-def deliver(queue, directory, call, paused=lambda: False, fetch=weekly.wikidata):
+def deliver(queue, directory, call, paused=lambda: False, fetch=None):
     """Durably queue a result before sending. Resume an interrupted delivery first."""
     if paused():
         return ""
