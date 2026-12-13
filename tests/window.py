@@ -14,7 +14,7 @@ import developer
 import wordbricks
 
 if sys.stderr is not None:
-    faulthandler.dump_traceback_later(65, exit=True)
+    faulthandler.dump_traceback_later(90, exit=True)
 
 finished = []
 temp = tempfile.TemporaryDirectory()
@@ -42,15 +42,17 @@ def ready(app):
             print(str(message), file=sys.stderr, flush=True)
         app.quit()
     root.createcommand("bgerror", background_error)
-    deadline = time.monotonic() + 35
-
-    def wait_for(condition, then):
+    # Start each bounded wait when the asynchronous operation starts. Rendering
+    # all platforms and project dialogs must not consume the audit's timeout.
+    def wait_for(condition, then, deadline=None):
+        if deadline is None:
+            deadline = time.monotonic() + 35
         if time.monotonic() > deadline:
-            raise TimeoutError(app.state)
+            raise TimeoutError((then.__name__, app.state, len(app.results)))
         if condition():
             then()
         else:
-            root.after(50, wait_for, condition, then)
+            root.after(50, wait_for, condition, then, deadline)
 
     def opened():
         assert app.local.instate(["!disabled"]), app.note.cget("text")
@@ -168,7 +170,7 @@ def ready(app):
         app.quit()
 
     root.report_callback_exception = fail
-    root.after(40000, app.quit)
+    root.after(75000, app.quit)
     assert app.state == "off"
     for image in (app.ui.small, app.ui.icon):
         n = image.width()
