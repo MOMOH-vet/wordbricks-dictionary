@@ -28,6 +28,8 @@ class Languages:
         self._index = {r["value"]: r["id"] for r in game["originals"]}
         self._digests = {r["locale"]: r["sha256"] for r in game["languages"]}
         self.locales = (self.source, *self._digests)
+        self._names = {r["locale"]: {v["id"]:v["value"] for v in r.get("names", [])} for r in game["languages"]}
+        self._selected = None
         self._cache = Path(cache)
         self._active = {}
         self._ticket = 0
@@ -35,6 +37,9 @@ class Languages:
 
     def text(self, original):
         return self._active.get(self._index.get(original), original)
+
+    def name(self, original):
+        return self._names.get(self._selected, {}).get(original, original)
 
     def _download(self, name):
         context = ssl.create_default_context()
@@ -52,6 +57,7 @@ class Languages:
             self._ticket += 1
             ticket = self._ticket
             self._active = {}
+            self._selected = None
         if locale == self.source:
             return True
         digest = self._digests.get(locale)
@@ -91,5 +97,6 @@ class Languages:
         with self._lock:
             if ticket != self._ticket:
                 return False
+            self._selected = locale
             self._active = {item["id"]: item["value"] for item in pack["items"]}
             return True

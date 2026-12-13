@@ -9,10 +9,11 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, ttk
 
-from desktop_style import Theme, PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK
+from desktop_style import Theme, language_flag, PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK
 from diagnostics import SDK, record
 import preview
 import project
+import weekly
 from wordbricks import BLOCKS, CACHE, PUBLICATION, WordCatalog, next_audit, audit, audit_summary, encode, save_result
 
 
@@ -105,10 +106,14 @@ class Desktop:
         self.pause = ui.button(title, "Пауза", self.pause_job)
         self.status = ui.label(words, size=13, color=MUTED)
         self.status.pack(anchor="w", pady=(p(8), 0))
+        self.week_note = ui.label(words, size=13, color=PRIMARY, bold=True)
         self.progress = tk.Canvas(words, bg="#e7eff7", height=p(5), bd=0, highlightthickness=0)
         self.progress.bind("<Configure>", self.draw_progress)
         self.progress.pack(fill="x", pady=(p(10), 0))
         self.last_check = self.next_check = None
+        self.week_status = ""
+        self.week_busy = False
+        self.week_cancel = threading.Event()
         self.saved = self.previous_audit()
         footer = tk.Frame(page, bg=PAGE)
         footer.pack(side="bottom", fill="x")
@@ -252,8 +257,9 @@ class Desktop:
                      "Проверьте слово через «Найти слово». Поиск загружает только нужные части словаря."]
         else:
             title = "Помощь словарю"
-            intro = ("Проверяем, есть ли у игровых пар обратный перевод. Проверка локальная. "
-                     "Новые слова не создаются, результаты никуда не отправляются.")
+            intro = ("Сверка ищет пропущенные обратные переводы. В пилоте раз в неделю "
+                     "проверяем слова из открытого словаря через Wikidata. Результат остаётся "
+                     "на компьютере, если вы не настроили общую папку. Тексты проектов не отправляются.")
             steps = []
         win, body = self.dialogue(title)
 
@@ -281,11 +287,38 @@ class Desktop:
         else:
             line("После завершения проверяем наличие новой версии каждые 6 часов. "
                  "Пауза останавливает работу между блоками. Выключение отменяет следующие проверки.")
+            line("Еженедельные задания  ·  пилот", True)
+            if (CACHE/"weekly"/"exchange.json").exists():
+                line("Включена передача результатов в общую папку.")
+            line("Укажите выданный номер при выключенной помощи. "
+                 "Если номера нет, оставьте только сверку.")
+            choices = [None, *weekly.TEAM]
+            roles = ttk.Combobox(body, state="readonly", font=ui.font(14), style="W.TCombobox",
+                                 values=["Только сверка"] + [f"Участник {k}  ·  DE и FR" for k in weekly.TEAM])
+            roles.pack(fill="x", pady=(0, p(10)))
+            folder = CACHE/"weekly"
+            try:
+                roles.current(choices.index(weekly.enabled(folder)))
+            except (OSError, ValueError):
+                roles.current(0)
+            def choose_role(event):
+                if self.state != "off":
+                    return
+                try:
+                    save_result(folder/"slot.json", encode(choices[roles.current()]))
+                    self.week_status = ""
+                    self.render()
+                except OSError:
+                    self.problem("Не удалось сохранить номер участника")
+            roles.bind("<<ComboboxSelected>>", choose_role)
             information = line("", True)
             check = ui.button(body, "Проверить сейчас", self.check_now, "Action")
             check.pack(anchor="w")
             def update():
+                roles.configure(state="readonly" if self.state == "off" else "disabled")
                 lines = [self.status.cget("text")]
+                if self.week_status:
+                    lines.append(self.week_status)
                 if self.saved:
                     lines.append("Версия " + self.saved["release"]["version"])
                     lines.append("Проверено пар · " + number(self.saved["audit"]["checked"]))
@@ -301,7 +334,10 @@ class Desktop:
         win, body = self.dialogue("Найти слово")
         row = tk.Frame(body, bg=PAPER)
         row.pack(fill="x")
-        language = ttk.Combobox(row, state="readonly", width=12, values=list(project.NAMES.values()),
+        names = dict(project.NAMES)
+        if (CACHE/"weekly"/"reviewed").is_dir():
+            names["de"] = "Deutsch · пилот"
+        language = ttk.Combobox(row, state="readonly", width=15, values=list(names.values()),
                                 style="W.TCombobox", font=ui.font(14))
         language.current(0)
         language.pack(side="left")
@@ -334,6 +370,8 @@ class Desktop:
                 words = "   ·   ".join(f"{code.upper()}  {text}" for code,text in entry["terms"].items() if text)
                 form = entry.get("formOf")
                 label = f"Словоформа  ·  {form['lemma']}" if form else "Основная форма"
+                if entry.get("local"):
+                    label = "Локальное дополнение  ·  пилот"
                 cards.append("\n".join([label, words, entry["sense"]]))
             if more:
                 cards.append("Показана часть совпадений.")
@@ -342,14 +380,25 @@ class Desktop:
         def search(event=None):
             if submit.instate(["disabled"]):
                 return
-            word, lang = query.get().strip(), list(project.NAMES)[language.current()]
+            word, lang = query.get().strip(), list(names)[language.current()]
             if not 1 <= len(word) <= 128:
                 write("Введите слово до 128 символов")
                 return
             for widget in (query, language, submit):
                 widget.configure(state="disabled")
             write("Ищем…")
-            background(win, lambda: catalog.lookup(lang, word), result)
+            def lookup():
+                local = weekly.local_matches(lang, word, CACHE/"weekly")
+                if lang == "de":
+                    return local, False
+                try:
+                    rows, more = catalog.lookup(lang, word)
+                except OSError:
+                    if local:
+                        return local, True
+                    raise
+                return local + rows, more
+            background(win, lookup, result)
         submit = ui.button(row, "Найти", search, "Action")
         submit.pack(side="right")
         query.bind("<Return>", search)
@@ -375,6 +424,9 @@ class Desktop:
                               style="W.TCombobox", values=list(project.NAMES.values()))
         picker.current(choices.index(self.config["source"]) if same else 0)
         picker.pack(side="right")
+        flag = ui.label(line)
+        flag.pack(side="right", padx=p(8))
+        flags = {code: language_flag(win, code, p(21)) for code in choices}
         ui.label(form, "Переводы", 17, INK, True).pack(anchor="w", pady=(p(18), p(8)))
         buttons = tk.Frame(form, bg=PAPER)
         buttons.pack(fill="x")
@@ -400,6 +452,7 @@ class Desktop:
             if event:
                 source = None
             original = choices[picker.current()]
+            flag.configure(image=flags[original])
             selected.discard(original)
             for code, button in options.items():
                 button.configure(style=("Action" if code in selected else "Light") + ".TButton",
@@ -432,6 +485,7 @@ class Desktop:
         options = {}
         for code in choices:
             button = ui.button(buttons, project.NAMES[code], lambda c=code: flip(c))
+            button.configure(compound="left", image=flags[code])
             button.pack(side="left", padx=p(3))
             options[code] = button
         picker.bind("<<ComboboxSelected>>", refresh)
@@ -465,6 +519,8 @@ class Desktop:
             self.timer = None
 
     def toggle_job(self):
+        self.week_cancel.set()
+        self.week_status = ""
         self.session += 1
         self.cancel_timer()
         self.book, self.results, self.resume_state = None, [], None
@@ -505,6 +561,7 @@ class Desktop:
             self.resume(self.resume_state)
         elif self.state != "off":
             self.cancel_timer()
+            self.week_cancel.set()
             self.resume_state, self.state = self.state, "paused"
             self.render()
 
@@ -513,11 +570,34 @@ class Desktop:
         if state == "running":
             self.step()
             return
+        if state == "waiting":
+            self.run_week()
         if state in ("waiting", "retry"):
             delay = 6 * 3600 if state == "waiting" else 1800
             self.next_check = datetime.now() + timedelta(seconds=delay)
             self.timer = self.root.after(delay * 1000, self.poll_release)
         self.render()
+
+    def run_week(self):
+        folder = CACHE/"weekly"
+        if self.week_busy or not (folder/"slot.json").is_file():
+            return
+        self.week_busy = True
+        cancel = self.week_cancel = threading.Event()
+        self.week_status = "Проверяем задания недели…"
+        def done(message, error):
+            self.week_busy = False
+            if cancel.is_set():
+                if self.state == "waiting":
+                    self.run_week()
+                return
+            if error:
+                record("contribute", error)
+                self.week_status = "Партия недоступна  ·  Повтор при следующей сверке"
+            else:
+                self.week_status = message
+            self.render()
+        background(self.root, lambda: weekly.tick(folder, cancel.is_set), done)
 
     def step(self):
         self.timer = None
@@ -557,6 +637,17 @@ class Desktop:
                    "retry": "Проверка недоступна  ·  Повтор в " + when,
                    "waiting": f"Готово  ·  {done}  ·  Новых данных нет  ·  Следующая проверка в {when}"}[self.state]
         self.draw_progress()
+        visible = self.week_status if self.state == "waiting" else ""
+        self.week_note.configure(text=visible)
+        if bool(visible) != bool(self.week_note.winfo_manager()):
+            if visible:
+                self.week_note.pack(before=self.progress, anchor="w", pady=(self.ui.px(3),0))
+            else:
+                self.week_note.pack_forget()
+            self.root.update_idletasks()
+            height = self.root.winfo_reqheight()
+            self.root.minsize(max(self.ui.px(694), self.root.winfo_reqwidth()), height)
+            self.root.geometry(f"{max(self.ui.px(694), self.root.winfo_width())}x{height}")
         self.status.configure(text=caption, fg=RED if self.state == "retry" else PRIMARY if active else MUTED)
         if self.tray:
             try:
@@ -625,6 +716,7 @@ class Desktop:
         self.root.withdraw()
 
     def quit(self):
+        self.week_cancel.set()
         self.root.quit()
 
 

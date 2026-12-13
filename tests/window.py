@@ -133,6 +133,14 @@ def ready(app):
             assert app.state == "off" and app.timer is None and root.state() == "withdrawn"
             root.tk.call(root.tk.call("tk", "systray", "configure", "-button1"))
             assert root.state() != "withdrawn"
+        app.guide("audit")
+        guide = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
+        slot = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
+        slot.current(2)
+        slot.event_generate("<<ComboboxSelected>>")
+        root.update()
+        assert developer.weekly.enabled(folder/"weekly") == "2"
+        guide.destroy()
         print("Tray", app.tray, "Tk", tk.TkVersion, "linked, paused, stopped, resumed, idle, exited")
         app.remove_tray()
         app.close()
@@ -169,6 +177,7 @@ def ready(app):
     with patch.object(developer.filedialog,"askdirectory",return_value=str(folder)):
         app.change.invoke()
     form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
+    assert button(form,"English").cget("image")
     button(form,"English").invoke()
     button(form,"Français").invoke()
     button(form,"Подключить").invoke()

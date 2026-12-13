@@ -60,6 +60,41 @@ def manifest(source, languages):
             "languages": packs}
 
 
+# Only explicitly listed proper names. Never apply these rules to general UI text.
+LATIN = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+                 "a b v g d e yo zh z i y k l m n o p r s t u f kh ts ch sh shch - y - e yu ya".split()))
+
+
+def latin_name(name):
+    parts = []
+    for c in name:
+        part = LATIN.get(c.lower())
+        if part is None:
+            parts.append(c)
+        elif part != "-":
+            parts.append((part.upper() if name.isupper() else part.capitalize()) if c.isupper() else part)
+    return "".join(parts) or name
+
+
+def apply_names(config, names):
+    if not isinstance(names, dict) or len(names) > 512:
+        raise ValueError("Invalid name list")
+    def proper(value):
+        return (isinstance(value, str) and 0 < len(value) <= 64 and value[0].isalpha()
+                and all(c.isalpha() or c in " -’'ʻ" for c in value))
+    for original, overrides in names.items():
+        if (not proper(original) or not isinstance(overrides, dict) or
+                any(k not in NAMES or not proper(v) for k,v in overrides.items())):
+            raise ValueError("Invalid name or alias")
+    if names:
+        config["names"] = names
+        for lang in config["languages"]:
+            code = lang["locale"]
+            latin = config["source"] == "ru" and code in ("en","fr","uz")
+            lang["names"] = [{"id":name, "value":values.get(code, latin_name(name) if latin else name)}
+                             for name, values in sorted(names.items())]
+
+
 def cpp_header(config):
     """Portable UTF-8 C++17 adapter for engines without a common HTTP runtime."""
     locales = [config["source"]] + [p["locale"] for p in config["languages"]]
@@ -68,6 +103,9 @@ def cpp_header(config):
     columns = [phrases(code)[0] for code in locales]
     rows = ["        {" + ", ".join(literal(column[key]) for column in columns) + "},"
             for key in columns[0]]
+    name_columns = [{item["id"]:item["value"] for item in lang.get("names", [])} for lang in config["languages"]]
+    aliases = ["        {" + ", ".join(literal(v) for v in [name, *(c[name] for c in name_columns)]) + "},"
+               for name in sorted(config.get("names", {}))]
     return ("""// WordBricks generated game phrases v1
 #pragma once
 #include <string_view>
@@ -89,7 +127,15 @@ public:
         if (active) for (const auto& row : Rows) if (row[0] == original) return row[active];
         return original;
     }
+    View Name(View original) const {
+        if (active) for (const auto& row : Names) if (row[0] == original) return row[active];
+        return original;
+    }
 private:
+    inline static constexpr View Names[][sizeof(Locales)/sizeof(View)] = {
+        {},
+""" + "\n".join(aliases) + """
+    };
     inline static constexpr View Rows[][sizeof(Locales)/sizeof(View)] = {
 """ + "\n".join(rows) + """
     };
@@ -118,6 +164,7 @@ def read_config(folder):
     try:
         if previous["format"] == "wordbricks.phrases.v1":
             expected = manifest(previous["source"], [row["locale"] for row in previous["languages"]])
+            apply_names(expected, previous.get("names", {}))
             if "detailed" in previous["dictionary"]:
                 expected["dictionary"] = dictionary_config(True)
         else:
@@ -139,10 +186,21 @@ def connect(folder, source=None, languages=None, *, cpp=False):
         cpp = False
     else:
         config = manifest(source, languages)
+        glossary = root / "wordbricks.names.json"
+        if glossary.is_symlink():
+            raise ValueError("Check name list path")
+        if glossary.exists():
+            if not glossary.is_file() or glossary.stat().st_size > 65536:
+                raise ValueError("Oversize name list")
+            apply_names(config, json.loads(glossary.read_bytes()))
+        elif previous and previous.get("names"):
+            raise ValueError("Restore wordbricks.names.json or explicitly clear with {}")
         if previous:
             config["dictionary"] = previous["dictionary"]
         cpp = cpp or target.parent.name == "WordBricks" and target.parent.parent.name == "Content"
     data = encode(config)
+    if len(data) > 1024*1024:
+        raise ValueError("Manifest too large")
     if cpp:
         header = root / "Source" / "WordBricksLanguages.h"
         if header.is_symlink() or not header.resolve().is_relative_to(root):
@@ -192,7 +250,8 @@ def coverage(source, config):
     if lang != config["source"]:
         raise ValueError("Изменился исходный язык")
     known = {item["value"] for item in config["originals"]}
-    return sum(text in known for text in labels.values()), len(labels)
+    return sum(text in known or (k.startswith("name_") and text in config.get("names", {}))
+               for k, text in labels.items()), len(labels)
 
 
 def translated(source, config, lang):
@@ -209,7 +268,10 @@ def translated(source, config, lang):
     if not any(p["locale"] == lang and p["sha256"] == digest for p in config["languages"]):
         raise ValueError("Проверьте подключение проекта")
     index = {x["value"]: strings[x["id"]] for x in config["originals"]}
-    return {k: index.get(v, v) for k, v in labels.items()}
+    aliases = {row["id"]:row["value"] for p in config["languages"] if p["locale"]==lang
+               for row in p.get("names", [])}
+    return {k: aliases[v] if k.startswith("name_") and v in aliases else index.get(v, v)
+            for k, v in labels.items()}
 
 
 if __name__ == "__main__":

@@ -13,6 +13,8 @@ class WordBricks {
   final Map<String, String> _hashes;
   List<String> get locales => [source, ..._hashes.keys];
   Map<String, String> _active = const {};
+  final Map<String, Map<String, String>> _names;
+  String? _locale;
   int _selection = 0;
   static const _limit = 4194304;
 
@@ -22,6 +24,7 @@ class WordBricks {
     this._catalog,
     this._index,
     this._hashes,
+    this._names,
   );
   factory WordBricks(String manifest, Directory cache) {
     final config = jsonDecode(manifest);
@@ -37,9 +40,16 @@ class WordBricks {
       catalog,
       {for (final item in config['originals']) item['value']: item['id']},
       {for (final lang in config['languages']) lang['locale']: lang['sha256']},
+      {
+        for (final lang in config['languages'])
+          lang['locale']: {
+            for (final row in lang['names'] ?? []) row['id']: row['value'],
+          },
+      },
     );
   }
 
+  String name(String original) => _names[_locale]?[original] ?? original;
   String text(String original) => _active[_index[original]] ?? original;
 
   Future<List<int>> _download(String file) async {
@@ -78,6 +88,7 @@ class WordBricks {
   }) async {
     final ticket = ++_selection;
     _active = const {};
+    _locale = null;
     if (locale == source) return true;
     final hash = _hashes[locale];
     if (hash == null ||
@@ -109,6 +120,7 @@ class WordBricks {
       final pack = jsonDecode(utf8.decode(bytes));
       if (pack['locale'] != locale || pack['revision'] != 'v1') return false;
       _active = {for (final item in pack['items']) item['id']: item['value']};
+      _locale = locale;
       return true;
     } on Exception {
       return false;

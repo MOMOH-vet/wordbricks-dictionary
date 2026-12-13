@@ -1,0 +1,128 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from datetime import timedelta
+
+import project
+from python.wordbricks_game import Languages
+import weekly as w
+
+
+class Weekly(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.book = w.Dictionary()
+        cls.plan = w.plan(cls.book, w.START)
+        cls.batch = cls.plan['1']
+
+    def test_assignments(self):
+        self.assertEqual(w.plan(self.book, w.START), self.plan)
+        ids = lambda batch: {w.ticket(row) for row in batch["tasks"]}
+        self.assertFalse(ids(self.batch) & ids(self.plan['2']))
+        follow = w.plan(self.book, w.START + timedelta(weeks=1))
+        self.assertFalse((ids(self.batch) | ids(self.plan['2'])) &
+                         (ids(follow['1']) | ids(follow['2'])))
+        roster = {str(i): ('fr',) if i % 2 else ('de',) for i in range(100)}
+        jobs = [dict(lang='de' if n%2 else 'fr',id=str(n)) for n in range(1300)]
+        slots = w.distribute(jobs, roster)
+        self.assertEqual(len({w.ticket(j) for rows in slots.values() for j in rows}),len(jobs))
+        self.assertTrue(all(len(rows)==13 and all(j["lang"] in roster[k] for j in rows)
+                            for k,rows in slots.items()))
+
+    def source(self, titles):
+        self.assertIn('Boat', titles)
+        def item(qid, en, ru, de):
+            return {"id":qid,"lastrevid":1,"labels":{
+                k:{"language":k,"value":v} for k,v in dict(en=en,ru=ru,de=de).items()}}
+        return {'Q1':item('Q1','boat','лодка','Boot'),
+                'Q2':item('Q2','chair','председатель','Vorsitzender'),
+                'Q3':item('Q3','cat','кошка','Fahrrad')}
+
+    def test_pause_replay_untrusted_and_ambiguous(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            seq = iter([False,True])
+            self.assertIsNone(w.work(self.batch,root,self.source,lambda:next(seq)))
+            self.assertFalse(list(root.iterdir()))
+            report = w.work(self.batch,root,self.source)
+            self.assertEqual(w.work(self.batch,root,lambda _: self.fail("double request")),report)
+            with self.assertRaises(ValueError):
+                w.validate(self.plan['2'], report)
+            draft = {'de/boat':'Boot','de/cat':'Katze'}
+            matches = w.verify(self.batch, report, draft, self.source)
+            self.assertEqual([w.ticket(m) for m in matches],['de/boat'])
+            report["items"][0]["value"] = 'Fahrrad'
+            self.assertFalse(w.verify(self.batch, report, {'de/boat':'Fahrrad'}, self.source))
+            report["items"][0]["url"] = 'invalid'
+            with self.assertRaises(ValueError):
+                w.validate(self.batch, report)
+            with self.assertRaises(ValueError):
+                w.approve(self.batch,matches,{'de/boat':'Fahrrad'},root)
+            dest = w.approve(self.batch,matches,{'de/boat':'Boot'},root)
+            self.assertEqual(w.approve(self.batch,matches,{'de/boat':'Boot'},root),dest)
+            self.assertEqual(w.local_matches("de","boot",root)[0]["terms"]["ru"],"лодка")
+            self.assertEqual(w.local_matches("en","boat",root)[0]["terms"]["de"],"Boot")
+            self.assertEqual(w.local_matches("ru","кошка",root),[])
+            for raw in (b'{"a":1,"a":2}', b'x'*(w.MAX_BYTES+1)):
+                (root/"input.json").write_bytes(raw)
+                with self.assertRaises(ValueError):
+                    w.read(root/"input.json")
+
+    def test_private_exchange_and_idempotent_import(self):
+        from concurrent.futures import ThreadPoolExecutor
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            sender, shared, owner = base/"sender", base/"shared", base/"owner"
+            self.assertIsNone(w.exchange(sender))
+            shared.mkdir()
+            report = w.work(self.batch, sender, self.source)
+            w.save_result(sender/"exchange.json",w.encode(str(shared)))
+            source = w.exchange(sender) / w.filename(self.batch)
+            w.write_once(source,report)
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                paths = list(pool.map(lambda _:w.receive(self.batch,owner,source), range(4)))
+            self.assertEqual(len(set(paths)),1)
+            with self.assertRaises(ValueError):
+                w.receive(self.plan["2"],owner,source)
+            mutated = {**report, "items":[None]*len(report["items"])}
+            w.save_result(source, w.encode(mutated))
+            with self.assertRaises(ValueError):
+                w.receive(self.batch,owner,source)
+            self.assertEqual(w.read(paths[0]),report)
+
+    def test_existing_expanded_french_meaning(self):
+        class Reader:
+            def lookup(self,lang,word):
+                return [{"conceptId":"ball","terms":{"fr":"balle ou ballon"}}], False
+        with tempfile.TemporaryDirectory() as tmp:
+            task = dict(next(t for t in self.batch["tasks"] if t["id"]=="ball"),value="balle")
+            with self.assertRaises(ValueError):
+                w.approve(self.batch,[task],{'fr/ball':'balle'},Path(tmp),Reader())
+
+    def test_names_scoped_to_author_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            path=folder/"wordbricks.names.json"
+            path.write_bytes(w.encode({"Шнырь":{"fr":"Furet"},"Пазузу":{}}))
+            target=project.connect(folder,'ru',['en','fr'])
+            config=project.read_config(folder)
+            arb=folder/"hero_ru.arb"
+            arb.write_bytes(w.encode({"name_actor":"Шнырь","joke":"Шнырь","line":"Шнырь тут!"}))
+            self.assertEqual(project.translated(arb,config,'fr'),
+                             {"name_actor":"Furet","joke":"Шнырь","line":"Шнырь тут!"})
+            client=Languages(target,folder/"cache")
+            self.assertEqual(client.name("Шнырь"),"Шнырь")
+            for code, name in (("en","Shnyr"),("fr","Furet")):
+                self.assertTrue(client.select(code,lambda f:(project.CATALOG/f).read_bytes()))
+                self.assertEqual(client.name("Шнырь"),name)
+                self.assertEqual(client.name("Пазузу"),"Pazuzu")
+                self.assertEqual(client.name("Другой"),"Другой")
+                self.assertEqual(client.text("Шнырь"),"Шнырь")
+            self.assertFalse(client.select("zh"))
+            self.assertEqual(client.name("Шнырь"),"Шнырь")
+            before=target.read_bytes()
+            path.write_text('{"bad":{"en":"<script>"}}')
+            with self.assertRaises(ValueError):
+                project.connect(folder,'ru',['en'])
+            self.assertEqual(before,target.read_bytes())

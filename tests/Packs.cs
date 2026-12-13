@@ -34,6 +34,8 @@ class Packs {
             Require(connected.Source == "ru" && String.Join(",", connected.Locales) == "en,fr");
             Require(!await connected.Select("uz", read) && calls == 1);
             Require(await connected.Select("en", name => Task.FromResult(File.ReadAllBytes("catalog/v1/"+name))));
+            Require(connected.Name("Шнырь") == "Shnyr" && connected.Text("Шнырь") == "Шнырь");
+            Require(connected.Name("Пазузу") == "Pazuzu");
             Require(connected.Get("anyKey", "Играть") == "Play");
             Require(connected.Get("anyKey", "Новая игра") == "New game");
             Require(connected.Get("other", "Новая игра") == "New game");

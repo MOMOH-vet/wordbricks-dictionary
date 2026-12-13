@@ -18,6 +18,7 @@ namespace WordBricks {
         [DataContract] public class Language {
             [DataMember] public string locale;
             [DataMember] public string sha256;
+            [DataMember] public Entry[] names;
         }
         [DataContract] public class Manifest {
             [DataMember] public string revision;
@@ -43,6 +44,12 @@ namespace WordBricks {
         public string[] Locales { get { return Array.ConvertAll(manifest.languages, x => x.locale); } }
         Dictionary<string,string> active = new Dictionary<string,string>();
         int selection;
+        Language selected;
+        public string Name(string original) {
+            if (selected == null || selected.names == null) return original;
+            foreach (var item in selected.names) if (item.id == original) return item.value;
+            return original;
+        }
 
         static T Decode<T>(byte[] bytes) {
             using (var stream = new MemoryStream(bytes))
@@ -122,6 +129,7 @@ namespace WordBricks {
 
         public void Reset() {
             selection++;
+            selected = null;
             active = new Dictionary<string,string>();
         }
 
@@ -150,7 +158,7 @@ namespace WordBricks {
             try {
                 if (File.Exists(path) && new FileInfo(path).Length <= 4194304) {
                     var saved = Verify(File.ReadAllBytes(path), lang);
-                    if (saved != null) { active = saved; return true; }
+                    if (saved != null) { active = saved; selected = lang; return true; }
                 }
             } catch (IOException) {} catch (UnauthorizedAccessException) {}
             byte[] data;
@@ -160,6 +168,7 @@ namespace WordBricks {
             var values = Verify(data, lang);
             if (values == null) return false;
             active = values;
+            selected = lang;
             try {
                 Directory.CreateDirectory(cache);
                 File.WriteAllBytes(path, data);

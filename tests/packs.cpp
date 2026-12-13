@@ -5,6 +5,8 @@ int main() {
     WordBricks::Languages ui;
     assert(ui.Locales[0] == "ru" && ui.Locales[1] == "en");
     assert(ui.Select("en") && ui.Text("Играть") == "Play");
+    assert(ui.Name("Шнырь") == "Shnyr" && ui.Text("Шнырь") == "Шнырь");
+    assert(ui.Name("Пазузу") == "Pazuzu");
     assert(ui.Text("Новая игра") == "New game");
     assert(ui.Select("fr") && ui.Text("Играть") == "Jouer");
     assert(ui.Text("Абракадабра") == "Абракадабра");

@@ -20,6 +20,8 @@ Future<void> main() async {
     assert(!await ui.select('uz', fetch: fetch) && calls == 0);
     assert(await ui.select('en', fetch: fetch) && calls == 1);
     assert(ui.text('Играть') == 'Play' && ui.text('Новая игра') == 'New game');
+    assert(ui.name('Шнырь') == 'Shnyr' && ui.text('Шнырь') == 'Шнырь');
+    assert(ui.name('Пазузу') == 'Pazuzu');
     assert(ui.text('Имя героя') == 'Имя героя');
     assert(!await ui.select('fr', fetch: (_) async => [0]));
     assert(ui.text('Играть') == 'Играть');

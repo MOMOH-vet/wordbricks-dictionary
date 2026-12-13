@@ -154,3 +154,38 @@ class Theme:
         body = tk.Frame(shell, bg=PAPER)
         body.pack(fill="both", expand=True, padx=self.px(24), pady=self.px(20))
         return body
+
+
+def language_flag(parent, code, width):
+    """Small inline language markers, including on Tk builds without emoji fonts."""
+    height = round(width*2/3)
+    image = tk.PhotoImage(master=parent, width=width, height=height)
+    def pixel(x,y):
+        if code == "ru":
+            return ("#ffffff","#164bad","#dd3344")[int(y*3)]
+        if code == "fr":
+            return ("#183e91","#ffffff","#ef374d")[int(x*3)]
+        if code == "de":
+            return ("#20222a","#de2137","#ffce00")[int(y*3)]
+        if code == "en":
+            u,v = abs(x-.5),abs(y-.5)
+            if u < .065 or v < .1:
+                return "#cb1537"
+            if u < .11 or v < .16:
+                return "#ffffff"
+            return "#cb1537" if abs(u-v)<.042 else "#ffffff" if abs(u-v)<.095 else "#183e91"
+        if code == "uz":
+            if min(abs(y-1/3),abs(y-2/3)) < .024:
+                return "#db2a3e"
+            if y < 1/3:
+                if ((x-.124)**2+((y-.165)*.67)**2 < .0064 and
+                        (x-.159)**2+((y-.165)*.67)**2 > .005):
+                    return "#ffffff"
+                if .22 < x < .45 and int(21*x)%2 and int(17*y)%2:
+                    return "#ffffff"
+                return "#0099b5"
+            return "#ffffff" if y < 2/3 else "#19a04c"
+        return BORDER
+    image.put(" ".join("{"+" ".join(pixel((x+.5)/width,(y+.5)/height)
+                       for x in range(width))+"}" for y in range(height)))
+    return image

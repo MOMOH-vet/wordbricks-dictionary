@@ -5,6 +5,8 @@ export class WordBricks {
   #catalog;
   #keys;
   #hashes;
+  #names;
+  #selected;
   constructor(config) {
     if (config.format !== 'wordbricks.phrases.v1' || config.revision !== 'v1' ||
         !/^[a-f0-9]{40}$/.test(config.catalog)) throw Error('Invalid WordBricks catalog');
@@ -12,14 +14,20 @@ export class WordBricks {
     this.#catalog = config.catalog;
     this.#keys = new Map(config.originals.map(row => [row.value, row.id]));
     this.#hashes = new Map(config.languages.map(row => [row.locale, row.sha256]));
+    this.#names = new Map(config.languages.map(row =>
+      [row.locale, new Map((row.names ?? []).map(n => [n.id, n.value]))]));
     this.locales = [this.source, ...this.#hashes.keys()];
   }
   text(original) {
     return this.#active.get(this.#keys.get(original)) ?? original;
   }
+  name(original) {
+    return this.#names.get(this.#selected)?.get(original) ?? original;
+  }
   async select(locale, download = globalThis.fetch) {
     const ticket = ++this.#ticket;
     this.#active.clear();
+    this.#selected = null;
     if (locale === this.source) return true;
     const hash = this.#hashes.get(locale);
     if (!/^[a-z]{2,3}$/.test(locale) || !/^[a-f0-9]{64}$/.test(hash)) return false;
@@ -60,6 +68,7 @@ export class WordBricks {
       const pack = JSON.parse(new TextDecoder().decode(data));
       if (pack.revision !== 'v1' || pack.locale !== locale) return false;
       this.#active = new Map(pack.items.map(row => [row.id, row.value]));
+      this.#selected = locale;
       return true;
     } catch { return false; }
   }

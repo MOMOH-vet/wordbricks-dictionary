@@ -111,3 +111,15 @@ Try `python wordbricks.py lookup ru лодки` or call `rows, truncated = WordC
 For other languages use dictionary.manifest and manifestSha256. Validate each referenced JSON file against its descriptor before parsing. See WordCatalog for normalization and the index path from language to prefix to locators to entries. Requests carry public index paths, never the literal query. A server can infer a prefix or range from these requests. No automatic uploads.
 
 For bulk work dictionary.detailed describes the full archive with entries.jsonl, entries.csv, licenses.json and license-references. Its limits differ from the basic ZIP. Stream only the named entries after checking the exact byteCount and SHA-256. Keep attribution and source licenses. See [licenses](README.md#licenses).
+
+## Proper names
+
+Имена из своей игры перечислите в файле `wordbricks.names.json` в корне проекта, например так.
+
+```json
+{"Шнырь": {"fr": "Chnyr"}, "Пазузу": {}}
+```
+
+Сохраните выбор языков в утилите после изменения списка. Для имени персонажа вызывайте `ui.name("Шнырь")` в Python, Dart и JavaScript либо `ui.Name("Шнырь")` в C# и C++17. Для английского будет Shnyr, для французского с таким словарём будет Chnyr. Оба варианта пробные. Задайте собственный вариант для любого доступного языка. В предпросмотре ARB у ключей имён используйте префикс `name_`. Обычные строки не транслитерируются.
+
+Only entries in an author's local glossary are eligible. The compiler embeds name data in the game's manifest and C++ header. Keep this file free of secrets and player data. This spelling fallback applies to Russian names for the three available Latin-script targets. It does not translate jokes or infer names. Use a separate reviewed spelling for other scripts when adding a new locale. Reconnect after edits. To clear all names, use an empty JSON object and reconnect. A missing catalog or failed language selection falls back to the original. Existing clients ignore the optional name lists. Update the adapter to use the new method.
