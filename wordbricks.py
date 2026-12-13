@@ -18,7 +18,9 @@ from pathlib import Path
 
 VERSION = "2026.11.28.1.1"
 DIGEST = "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52"
-URL = f"https://wordbricks.vet-ka.uz/data/dictionary/{VERSION}/wordbricks-basic.zip"
+ORIGIN = "https://wordbricks.vet-ka.uz/data/dictionary/"
+URL = ORIGIN + VERSION + "/wordbricks-basic.zip"
+BLOCKS = 32
 CACHE = Path(".work")
 LANG = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")
 SLOTS = re.compile(r"\{[a-zA-Z][a-zA-Z0-9_]*\}")
@@ -65,8 +67,7 @@ def archive():
     if sha(data) != DIGEST:
         raise ValueError("Unexpected archive. Do not use it. Check " + str(path))
     if not path.exists():
-        path.parent.mkdir(exist_ok=True)
-        path.write_bytes(data)
+        save_result(path, data)
     return data
 
 
@@ -75,9 +76,9 @@ def key(s):
         str.maketrans({c: "'" for c in "‘’ʻʼ"}))
 
 
-def validate_dataset(manifest, rows):
+def validate_dataset(manifest, rows, version=VERSION):
     directions = collections.Counter(r["sourceLanguage"] + "-" + r["targetLanguage"] for r in rows)
-    if (manifest["version"] != VERSION or manifest["profile"] != "basic"
+    if (manifest["version"] != version or manifest["profile"] != "basic"
             or manifest["schemaVersion"] != 1 or not rows
             or len(rows) != manifest["pairCount"] or dict(directions) != manifest["pairCounts"]
             or len({r["conceptId"] for r in rows}) != manifest["entryCount"]
@@ -86,11 +87,26 @@ def validate_dataset(manifest, rows):
 
 
 class Dictionary:
-    def __init__(self):
-        with zipfile.ZipFile(io.BytesIO(archive())) as z:
+    def __init__(self, data=None, version=VERSION, digest=DIGEST):
+        data = archive() if data is None else data
+        if sha(data) != digest:
+            raise ValueError("Wrong dataset digest")
+        self.version, self.digest = version, digest
+        # Read only these two bounded data streams. Never extract or execute a job.
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            if len(z.infolist()) > 4096:
+                raise ValueError("Unexpected member count")
+            for name, limit in (("dataset.json", 65536), ("pairs.jsonl", 32 * 1024 * 1024)):
+                if z.getinfo(name).file_size > limit:
+                    raise ValueError("Oversize dictionary")
             self.manifest = json.loads(z.read("dataset.json"))
-            self.rows = [json.loads(line) for line in z.open("pairs.jsonl")]
-        validate_dataset(self.manifest, self.rows)
+            self.rows = []
+            with z.open("pairs.jsonl") as f:
+                for line in f:
+                    if len(line) > 16384 or len(self.rows) >= 80000:
+                        raise ValueError("Oversize row set")
+                    self.rows.append(json.loads(line))
+        validate_dataset(self.manifest, self.rows, version)
         self.blocks = None
 
     def prepare(self):
@@ -100,9 +116,9 @@ class Dictionary:
                        key(r["word"]), key(r["translation"])) for r in self.rows}
         if len(self.index) != len(self.rows):
             raise ValueError("Duplicate dictionary records")
-        self.blocks = [[] for _ in range(32)]
+        self.blocks = [[] for _ in range(BLOCKS)]
         for row in sorted(self.index):
-            self.blocks[hashlib.sha256(row[0].encode()).digest()[3] % 32].append(row)
+            self.blocks[hashlib.sha256(row[0].encode()).digest()[3] % BLOCKS].append(row)
 
     def select(self, source, target, *, word=None, length=None, difficulty=None):
         for row in self.rows:
@@ -122,7 +138,7 @@ class Dictionary:
 
 def audit(book, part):
     """Find directed pairs without a matching inverse. They may be intentional."""
-    if type(part) is not int or not 0 <= part < 32:
+    if type(part) is not int or not 0 <= part < BLOCKS:
         raise ValueError("Block must be 0..31")
     book.prepare()
     rows = book.blocks[part]
@@ -130,18 +146,54 @@ def audit(book, part):
     for concept, src, dst, word, translation in rows:
         if (concept, dst, src, translation, word) not in book.index:
             gaps.append([concept, src, dst])
-    return {"version": VERSION, "block": part, "checked": len(rows),
+    return {"version": book.version, "block": part, "checked": len(rows),
             "digest": sha(encode(rows)), "missingReverse": gaps}
 
 
-def audit_summary(reports):
+def audit_summary(reports, digest=DIGEST):
     return {
-        "version": VERSION, "dataset": DIGEST,
+        "version": reports[0]["version"], "dataset": digest,
         "checked": sum(r["checked"] for r in reports),
         "missing": sum(len(r["missingReverse"]) for r in reports),
         "blocks": [{"block": r["block"], "checked": r["checked"],
                     "missing": len(r["missingReverse"]), "sha256": sha(encode(r))} for r in reports],
     }
+
+
+def next_audit(previous=None, fetch=download):
+    """Poll public releases, never execute instructions or accept a URL from the feed."""
+    current = json.loads(fetch(ORIGIN + "latest.json", 8192))
+    version = current["version"]
+    if (current["schemaVersion"] != 1 or not re.fullmatch(r"[0-9]{4}(?:[.][0-9]{1,6}){2,5}", version)
+            or not re.fullmatch("[a-f0-9]{64}", current["manifestSha256"])):
+        raise ValueError("Invalid release")
+    if previous and previous["version"] == version and previous["manifest"] == current["manifestSha256"]:
+        return None
+    if previous and tuple(map(int, version.split("."))) < tuple(map(int, previous["version"].split("."))):
+        raise ValueError("Older release")
+    base = ORIGIN + version + "/"
+    raw = fetch(base + "manifest.json", 1024 * 1024)
+    if sha(raw) != current["manifestSha256"]:
+        raise ValueError("Wrong manifest digest")
+    manifest = json.loads(raw)
+    info = manifest["downloads"]["basic"]
+    size = info["byteCount"]
+    if (manifest["version"] != version or manifest["schemaVersion"] != 1
+            or info["file"] != "wordbricks-basic.zip" or type(size) != int
+            or not 0 < size <= 16 * 1024 * 1024):
+        raise ValueError("Unexpected release")
+    if version == VERSION:
+        if info["sha256"] != DIGEST:
+            raise ValueError("Pinned version changed")
+        book = Dictionary()
+    else:
+        data = fetch(base + "wordbricks-basic.zip", size)
+        if len(data) != size:
+            raise ValueError("Wrong dictionary size")
+        book = Dictionary(data, version, info["sha256"])
+    book.prepare()
+    book.release = {"version": version, "manifest": current["manifestSha256"]}
+    return book
 
 
 def validate_message(source, target):
@@ -199,13 +251,13 @@ def main():
     cmds = p.add_subparsers(dest="command", required=True)
     a = cmds.add_parser("contribute")
     mode = a.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--block", type=int, choices=range(32))
+    mode.add_argument("--block", type=int, choices=range(BLOCKS))
     mode.add_argument("--all", action="store_true")
     cmds.add_parser("doctor")
     v = cmds.add_parser("verify")
     v.add_argument("issue", type=int)
     review = cmds.add_parser("review")
-    review.add_argument("--block", type=int, choices=range(32), required=True)
+    review.add_argument("--block", type=int, choices=range(BLOCKS), required=True)
     review.add_argument("--item", type=int)
     review.add_argument("--decision", choices=["allow", "exclude", "unsure"])
     cmds.add_parser("check")
@@ -246,7 +298,7 @@ def run(args):
             review_cli(book, args)
         return
     if args.all:
-        reports = [audit(book, i) for i in range(32)]
+        reports = [audit(book, i) for i in range(BLOCKS)]
         summary = audit_summary(reports)
         save_result(CACHE / "audit.json", encode(summary))
         print("Checked", summary["checked"], "Review", summary["missing"],

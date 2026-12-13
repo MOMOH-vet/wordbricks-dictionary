@@ -1,0 +1,47 @@
+import 'dart:async';
+import 'dart:io';
+
+import '../dart/wordbricks.dart';
+
+Future<void> main() async {
+  final cache = await Directory.systemTemp.createTemp('wb-');
+  try {
+    final ui = WordBricks(
+      await File('.work/game/wordbricks.json').readAsString(),
+      cache,
+    );
+    var calls = 0;
+    Future<List<int>> fetch(String file) {
+      calls++;
+      return File('catalog/v1/$file').readAsBytes();
+    }
+
+    assert(ui.locales.join(',') == 'ru,en,fr');
+    assert(!await ui.select('uz', fetch: fetch) && calls == 0);
+    assert(await ui.select('en', fetch: fetch) && calls == 1);
+    assert(ui.text('Играть') == 'Play' && ui.text('Новая игра') == 'New game');
+    assert(ui.text('Имя героя') == 'Имя героя');
+    assert(!await ui.select('fr', fetch: (_) async => [0]));
+    assert(ui.text('Играть') == 'Играть');
+    final pending = Completer<List<int>>();
+    final started = Completer<void>();
+    final old = ui.select(
+      'fr',
+      fetch: (_) {
+        started.complete();
+        return pending.future;
+      },
+    );
+    await started.future;
+    assert(await ui.select('en', fetch: fetch) && calls == 1);
+    pending.complete(await fetch('fr.json'));
+    assert(!await old && ui.text('Играть') == 'Play');
+    if (Platform.environment['WB_LIVE_PACK'] == '1') {
+      assert(await ui.select('fr') && ui.text('Играть') == 'Jouer');
+    }
+    assert(await ui.select('ru') && ui.text('Играть') == 'Играть');
+    print('PASS Dart languages, cache, mismatch, stale selection, fallback');
+  } finally {
+    await cache.delete(recursive: true);
+  }
+}

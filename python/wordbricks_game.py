@@ -1,0 +1,95 @@
+"""Standalone game adapter. No desktop app, dictionary, PyPI packages or account."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import ssl
+import sys
+import tempfile
+import threading
+import urllib.request
+
+_LIMIT = 4 * 1024 * 1024
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+class Languages:
+    def __init__(self, manifest, cache):
+        game = json.loads(Path(manifest).read_bytes())
+        self._catalog = game["catalog"]
+        if (game["format"] != "wordbricks.phrases.v1" or game["revision"] != "v1"
+                or not re.fullmatch("[a-f0-9]{40}", self._catalog)):
+            raise ValueError("Invalid WordBricks catalog")
+        self.source = game["source"]
+        self._index = {r["value"]: r["id"] for r in game["originals"]}
+        self._digests = {r["locale"]: r["sha256"] for r in game["languages"]}
+        self.locales = (self.source, *self._digests)
+        self._cache = Path(cache)
+        self._active = {}
+        self._ticket = 0
+        self._lock = threading.Lock()
+
+    def text(self, original):
+        return self._active.get(self._index.get(original), original)
+
+    def _download(self, name):
+        context = ssl.create_default_context()
+        if sys.platform == "darwin" and Path("/etc/ssl/cert.pem").is_file():
+            context.load_verify_locations("/etc/ssl/cert.pem")
+        client = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=context))
+        url = ("https://raw.githubusercontent.com/MOMOH-vet/wordbricks-dictionary/"
+               + self._catalog + "/catalog/v1/" + name)
+        with client.open(url, timeout=12) as response:
+            return response.read(_LIMIT + 1)
+
+    def select(self, locale, fetch=None):
+        """Blocking. Run on a worker if the UI event loop must keep drawing."""
+        with self._lock:
+            self._ticket += 1
+            ticket = self._ticket
+            self._active = {}
+        if locale == self.source:
+            return True
+        digest = self._digests.get(locale)
+        if not digest or not re.fullmatch("[a-z]{2,3}", locale) or not re.fullmatch("[a-f0-9]{64}", digest):
+            return False
+        target = self._cache / (digest + ".json")
+
+        def valid(data):
+            return len(data) <= _LIMIT and hashlib.sha256(data).hexdigest() == digest
+
+        try:
+            with target.open("rb") as file:
+                raw = file.read(_LIMIT + 1)
+        except OSError:
+            raw = b""
+        if not valid(raw):
+            try:
+                raw = (fetch or self._download)(locale + ".json")
+            except OSError:
+                return False
+            if not valid(raw):
+                return False
+            try:
+                self._cache.mkdir(parents=True, exist_ok=True)
+                with tempfile.NamedTemporaryFile(dir=self._cache, delete=False) as f:
+                    tmp = Path(f.name)
+                    f.write(raw)
+                try:
+                    tmp.replace(target)
+                finally:
+                    tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+        pack = json.loads(raw)
+        if pack["revision"] != "v1" or pack["locale"] != locale:
+            return False
+        with self._lock:
+            if ticket != self._ticket:
+                return False
+            self._active = {item["id"]: item["value"] for item in pack["items"]}
+            return True

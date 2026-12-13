@@ -84,17 +84,87 @@ class Pilot(unittest.TestCase):
                 selected("fr",lambda *args:b"corrupt",cache)
             self.assertEqual(len(list(cache.iterdir())),1)
 
-    def test_gui_flow(self):
-        try:
-            import developer
-        except ImportError:
-            self.skipTest("Tk not installed")
-        source = Path("examples/ru.arb")
-        with patch.object(developer,"Dictionary",side_effect=AssertionError()):
-            result = developer.build_packs(source, Path("examples/memory.json"))
-            self.assertTrue(result and all(done == total for done, total in result.values()))
-        report = w.audit_summary([w.audit(self.book, 0)])
-        self.assertEqual(report["blocks"][0]["sha256"], c.report(self.book, 0)["sha256"])
+    def test_project(self):
+        import project
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            arb = root / "app_ru.arb"
+            arb.write_bytes(w.encode({"play": "Играть", "id": "Своя строка"}))
+            target = project.connect(root, "ru", ["en", "fr"])
+            data = target.read_bytes()
+            config = json.loads(data)
+            self.assertNotIn("Своя строка", data.decode())
+            self.assertEqual(config["dictionary"]["sha256"], w.sha(w.archive()))
+            self.assertEqual(config["dictionary"]["version"], self.book.version)
+            self.assertEqual(project.coverage(arb,config), (1,2))
+            self.assertEqual(project.translated(arb,config,"en"), {"play":"Play","id":"Своя строка"})
+            arb.write_bytes(w.encode({"play": "Новая игра", "newKey": "Играть"}))
+            self.assertEqual(project.translated(arb,config,"fr"), {"play":"Nouvelle partie","newKey":"Jouer"})
+            self.assertEqual(data, target.read_bytes())
+            with self.assertRaises(ValueError):
+                project.translated(arb,config,"uz")
+            for original in project.NAMES:
+                choices = [x for x in project.NAMES if x != original]
+                manifest = project.manifest(original, choices)
+                for code in choices:
+                    self.assertEqual(project.translated(None, manifest, code),project.phrases(code)[0])
+            target.write_text("{}")
+            with self.assertRaises(ValueError):
+                project.connect(root, "ru", ["fr"])
+            self.assertEqual(target.read_text(), "{}")
+            (root/"Assets").mkdir()
+            (root/"ProjectSettings").mkdir()
+            self.assertEqual(project.connect(root, "en", ["ru"]),root/"Assets/Resources/wordbricks.json")
+            other = root/"Unreal"
+            (other/"Content").mkdir(parents=True)
+            (other/"Game.uproject").touch()
+            self.assertEqual(project.connect(other, "fr", ["uz"]),other/"Content/WordBricks/wordbricks.json")
+
+    def test_game_adapter(self):
+        import project
+        from python.wordbricks_game import Languages
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = project.connect(root, "ru", ["en", "fr"])
+            client = Languages(config, root/"cache")
+            def fetch(file):
+                self.assertEqual(file, "en.json")
+                return (project.CATALOG/file).read_bytes()
+            self.assertEqual(client.locales, ("ru","en","fr"))
+            self.assertFalse(client.select("uz", fetch))
+            self.assertTrue(client.select("en", fetch))
+            self.assertEqual(client.text("Играть"), "Play")
+            self.assertEqual(client.text("Новая игра"), "New game")
+            self.assertEqual(client.text("Неизвестно"), "Неизвестно")
+            self.assertTrue(client.select("en", lambda _: self.fail("cache miss")))
+            self.assertFalse(client.select("fr", lambda _: b"bad"))
+            self.assertEqual(client.text("Играть"), "Играть")
+            self.assertTrue(client.select("ru", fetch))
+
+    def test_next_release(self):
+        import zipfile
+        import io
+        version = "2027.01.01.1.1"
+        row = {"conceptId":"c","sourceLanguage":"ru","targetLanguage":"en","word":"пауза","translation":"pause"}
+        manifest = dict(self.book.manifest, version=version, entryCount=1, pairCount=1, pairCounts={"ru-en":1})
+        raw = io.BytesIO()
+        with zipfile.ZipFile(raw,"w") as z:
+            z.writestr("dataset.json", w.encode(manifest))
+            z.writestr("pairs.jsonl", w.encode(row))
+        data = raw.getvalue()
+        blob = w.encode({"version":version, "schemaVersion":1, "downloads":{"basic":{
+            "file":"wordbricks-basic.zip","sha256":w.sha(data),"byteCount":len(data)}}})
+        latest = w.encode({"version":version,"schemaVersion":1,"manifestSha256":w.sha(blob)})
+        files = {w.ORIGIN+"latest.json":latest, w.ORIGIN+version+"/manifest.json":blob,
+                 w.ORIGIN+version+"/wordbricks-basic.zip":data}
+        book = w.next_audit(fetch=lambda url,n:files[url])
+        self.assertEqual(sum(w.audit(book,i)["checked"] for i in range(w.BLOCKS)),1)
+        self.assertIsNone(w.next_audit(book.release, lambda url,n: latest))
+        files[w.ORIGIN+version+"/wordbricks-basic.zip"] = bytes(len(data))
+        with self.assertRaises(ValueError):
+            w.next_audit(fetch=lambda url,n:files[url])
+        with self.assertRaises(ValueError):
+            w.next_audit(fetch=lambda url,n:latest.replace(version.encode(), b"../invalid"))
 
     def test_future_manifest(self):
         m = dict(self.book.manifest, languages=["aa","bb"], entryCount=1, pairCount=1, pairCounts={"aa-bb":1})

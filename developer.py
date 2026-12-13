@@ -1,4 +1,4 @@
-"""Desktop localization and an optional, bounded dictionary check."""
+"""Connect one project. Independently watch for new public dictionary releases."""
 import json
 from pathlib import Path
 import queue
@@ -7,26 +7,12 @@ import sys
 import threading
 import tkinter as tk
 from tkinter import filedialog, ttk
-import webbrowser
 
-from contribute import issue_url
 from desktop_style import Theme, PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK
-from diagnostics import SDK, draft, record
+from diagnostics import SDK, record
 import preview
-from wordbricks import Dictionary, CACHE, VERSION, audit, audit_summary, build, encode, save_result
-
-
-def build_packs(source, memory):
-    original = json.loads(source.read_bytes())
-    missing = build(original, json.loads(memory.read_bytes()), CACHE / "packs")
-    count = sum(not k.startswith("@") for k in original)
-    return {lang: (count-len(keys), count) for lang, keys in missing.items()}
-
-
-def load_book():
-    book = Dictionary()
-    book.prepare()
-    return book
+import project
+from wordbricks import BLOCKS, CACHE, next_audit, audit, audit_summary, encode, save_result
 
 
 def background(root, task, callback):
@@ -59,12 +45,9 @@ class Desktop:
         root.configure(bg=PAGE)
         ui = self.ui = Theme(root)
         p = ui.px
-        self.pack_error = self.audit_error = self.book = self.timer = None
-        self.building = False
-        self.state = "off"
-        self.results = []
-        self.source = tk.StringVar(root, "examples/ru.arb")
-        self.memory = tk.StringVar(root, "examples/memory.json")
+
+        self.book = self.timer = self.resume_state = None
+        self.state, self.results, self.session = "off", [], 0
         self.tray = False
         self.menu = tk.Menu(root, tearoff=False)
         self.install_tray()
@@ -76,62 +59,41 @@ class Desktop:
         ui.label(header, image=ui.logo).pack(side="left")
         ui.label(header, "WordBricks", 22, PAPER, True).pack(side="left", padx=(p(12), p(8)))
         ui.label(header, "SDK", 16, CLOUD).pack(side="left")
-        ui.button(header, "Демо с GitHub", lambda: self.preview(False), "Quiet").pack(side="right")
 
         card = ui.card(page)
-        ui.label(card, "Локализация игры", 22, INK, True).pack(anchor="w", pady=(0, p(17)))
-        files = tk.Frame(card, bg=PAPER)
-        files.pack(fill="x")
-        files.columnconfigure((0, 1), weight=1, uniform="file")
-        self.pickers = []
-        for column, (title, variable, ext) in enumerate((
-                ("Тексты игры", self.source, "arb"), ("Память переводов", self.memory, "json"))):
-            cell = tk.Frame(files, bg=PAPER)
-            cell.grid(row=0, column=column, sticky="ew", padx=(p(7*column), p(7*(1-column))))
-            ui.label(cell, title, 13, MUTED, True).pack(anchor="w", pady=(0, p(6)))
-            button = ui.button(cell, "", lambda v=variable, e=ext: self.choose(v, e))
-            button.pack(fill="x")
-            self.pickers.append(button)
+        title = tk.Frame(card, bg=PAPER)
+        title.pack(fill="x")
+        ui.label(title, "Локализация игры", 20, INK, True).pack(side="left")
+        self.change = ui.button(title, "Выбрать проект", self.choose, "Action")
+        self.change.pack(side="right")
         actions = tk.Frame(card, bg=PAPER)
-        actions.pack(fill="x", pady=(p(18), 0))
-        self.run = ui.button(actions, "Собрать пакеты", self.start_build, "Action")
-        self.run.pack(side="left")
-        self.local = ui.button(actions, "Мои пакеты", lambda: self.preview(True))
-        self.local.pack(side="left", padx=p(10))
-        self.build_details = ui.button(actions, "Подробнее", self.show_build)
-        self.note = ui.label(actions, size=13, color=MUTED)
-        self.note.pack(side="left")
-        self.reset_files()
+        actions.pack(fill="x", pady=(p(12), 0))
+        self.settings = ui.button(actions, "Языки", self.configure)
+        actions.configure(height=self.settings.winfo_reqheight())
+        actions.pack_propagate(False)
+        self.local = ui.button(actions, "Переводы", self.preview)
+        self.note = ui.label(actions, size=14, color=MUTED)
+        self.note.pack(side="left", fill="y")
+        self.folder = self.source = self.config = None
+        self.restore_project()
 
         help_card = ui.card(page, 6)
         title = tk.Frame(help_card, bg=PAPER)
         title.pack(fill="x")
-        ui.label(title, "Помочь словарю", 19, INK, True).pack(side="left")
+        ui.label(title, "Помочь словарю", 20, INK, True).pack(side="left")
         self.toggle = ui.button(title, "Включить", self.toggle_job, "Soft")
         self.toggle.pack(side="right")
         self.pause = ui.button(title, "Пауза", self.pause_job)
-        controls = tk.Frame(help_card, bg=PAPER)
-        controls.pack(fill="x", pady=(p(12), 0))
-        self.choice = ttk.Combobox(controls, width=14, font=ui.font(13), state="readonly", style="W.TCombobox",
-                                   values=["Все 32 блока"] + [f"Блок {i}" for i in range(32)])
-        self.choice.current(0)
-        self.choice.pack(side="left")
-        self.choice.bind("<<ComboboxSelected>>", self.selection)
-        self.report = ui.button(controls, "Отчёт", self.show_report)
-        self.report.pack(side="right")
-        self.status = ui.label(controls, size=13, color=MUTED)
-        self.status.pack(side="left", padx=p(12))
+        self.status = ui.label(help_card, size=14, color=MUTED)
+        self.status.pack(anchor="w", pady=(p(12), 0))
         self.progress = tk.Canvas(help_card, bg="#e7eff7", height=p(6), bd=0, highlightthickness=0)
         self.progress.bind("<Configure>", self.draw_progress)
         self.progress.pack(fill="x", pady=(p(13), 0))
         footer = tk.Frame(page, bg=PAGE)
         footer.pack(side="bottom", fill="x")
-        self.quit_button = ui.button(footer, "Выйти", self.quit, "Quiet")
-        self.quit_button.pack(side="right")
-        self.hide_button = ui.button(footer, "Скрыть", self.close, "Quiet")
+        self.close_button = ui.button(footer, "Закрыть", self.close, "Quiet")
+        self.close_button.pack(side="right")
         ui.label(footer, SDK.split("-")[0], 12, "#c7d6ed").pack(side="left", padx=p(4))
-        if self.tray:
-            self.hide_button.pack(side="right")
         self.render()
         root.protocol("WM_DELETE_WINDOW", self.close)
         if sys.platform == "darwin":
@@ -141,121 +103,188 @@ class Desktop:
         if sys.platform == "win32":
             root.iconphoto(True, ui.icon)
         root.update_idletasks()
-        w, h = max(root.winfo_reqwidth(), p(676)), root.winfo_reqheight()
+        w, h = max(root.winfo_reqwidth(), p(648)), root.winfo_reqheight()
         root.minsize(w, h)
         root.geometry(f"{w}x{h}")
         root.resizable(True, False)
         root.deiconify()
 
-    def choose(self, variable, ext):
-        path = filedialog.askopenfilename(parent=self.root, filetypes=[(ext.upper(), "*."+ext)])
-        if path:
-            variable.set(path)
-            self.reset_files()
-
-    def reset_files(self):
-        for button, var in zip(self.pickers, (self.source, self.memory)):
-            name = Path(var.get()).name
-            if len(name) > 23:
-                name = name[:12] + "…" + name[-9:]
-            button.configure(text=name + "    ·    Выбрать")
-        self.build_details.pack_forget()
-        self.local.state(["disabled"])
-        self.note.configure(text="", fg=MUTED)
-
-    def preview(self, local):
+    def restore_project(self):
+        self.note.configure(text="Проект не выбран")
+        if not project.LINK.exists():
+            return
         try:
-            if local:
-                preview.open_window(self.root, Path(self.source.get()), CACHE / "packs", ui=self.ui)
-            else:
-                preview.open_window(self.root, ui=self.ui)
-        except Exception as exc:
-            self.build_failed(exc, "preview")
+            link = json.loads(project.LINK.read_bytes())
+            config = json.loads(Path(link["target"]).read_bytes())
+            if config != project.manifest(config["source"], [row["locale"] for row in config["languages"]]):
+                raise ValueError("Catalog changed")
+            self.display_project(Path(link["folder"]), Path(link["arb"]) if link["arb"] else None, config)
+        except (OSError, ValueError, KeyError, TypeError):
+            self.note.configure(text="Подключите проект заново", fg=RED)
 
-    def start_build(self):
-        if self.building:
-            return
-        self.building = True
-        self.reset_files()
-        self.note.configure(text="Собираем пакеты…")
-        for button in [self.run, *self.pickers]:
-            button.state(["disabled"])
-        paths = Path(self.source.get()), Path(self.memory.get())
-        background(self.root, lambda: build_packs(*paths), self.built)
+    def display_project(self, folder, source, config):
+        self.folder, self.source, self.config = folder, source, config
+        name = folder.name
+        if len(name) > 20:
+            name = name[:17] + "…"
+        codes = [config["source"]] + [row["locale"] for row in config["languages"]]
+        self.note.configure(text=name + "   ·   " + "  ".join(c.upper() for c in codes), fg=PRIMARY)
+        self.change.configure(text="Сменить проект")
+        self.settings.pack(side="right")
+        self.local.pack(side="right", padx=self.ui.px(8))
 
-    def built(self, value, error):
-        self.building = False
-        for button in [self.run, *self.pickers]:
-            button.state(["!disabled"])
-        if error:
-            self.build_failed(error, "build")
-            return
-        self.pack_error = None
-        self.local.state(["!disabled"])
-        self.build_details.pack(side="right")
-        self.pack_text = "\n".join(f"{k.upper()}   ·   {done} из {total} строк" for k, (done, total) in value.items())
-        missing = sum(total - done for done, total in value.values())
-        caption = f"Без перевода · {missing}" if missing else "Готово"
-        self.note.configure(text=caption, fg=PRIMARY)
+    def choose(self):
+        path = filedialog.askdirectory(parent=self.root, title="Папка игры", mustexist=True)
+        if path:
+            self.configure(Path(path))
 
-    def build_failed(self, error, stage):
-        self.pack_error = record(stage, error)
-        self.pack_text = str(error)
-        self.note.configure(text="Ошибка", fg=RED)
-        self.build_details.pack(side="right")
+    def configure(self, folder=None):
+        ui, p = self.ui, self.ui.px
+        folder = folder or self.folder
+        same = self.config and folder == self.folder
+        source = self.source if same else None
+        choices = list(project.NAMES)
+        selected = {row["locale"] for row in self.config["languages"]} if same else set()
+        win = tk.Toplevel(self.root, bg=PAGE)
+        win.title("WordBricks · " + folder.name)
+        win.transient(self.root)
+        win.grab_set()
+        form = tk.Frame(win, bg=PAPER, padx=p(24), pady=p(22))
+        form.pack(fill="both", expand=True)
+        line = tk.Frame(form, bg=PAPER)
+        line.pack(fill="x")
+        ui.label(line, "Язык игры", 17, INK, True).pack(side="left")
+        picker = ttk.Combobox(line, width=13, font=ui.font(14), state="readonly",
+                              style="W.TCombobox", values=list(project.NAMES.values()))
+        picker.current(choices.index(self.config["source"]) if same else 0)
+        picker.pack(side="right")
+        ui.label(form, "Переводы", 17, INK, True).pack(anchor="w", pady=(p(18), p(8)))
+        buttons = tk.Frame(form, bg=PAPER)
+        buttons.pack(fill="x")
+        bottom = tk.Frame(form, bg=PAPER)
+        bottom.pack(fill="x", pady=(p(18), 0))
+        info = ui.label(form, size=13, color=RED, wraplength=p(400))
+        info.pack(anchor="w")
 
-    def show_build(self):
-        self.details("Сборка пакетов", self.pack_text + "\n\nПапка результата\n.work/packs", self.pack_error)
+        def apply():
+            try:
+                src = choices[picker.current()]
+                target = project.connect(folder, src, [code for code in choices if code in selected])
+                save_result(project.LINK, encode({"folder": str(folder), "target": str(target),
+                                                  "arb": str(source) if source else None}))
+                self.display_project(folder, source, json.loads(target.read_bytes()))
+                win.destroy()
+            except (OSError, ValueError) as exc:
+                record("build", exc)
+                info.configure(text="Не удалось сохранить wordbricks.json")
 
-    def selection(self, event=None):
-        if self.state in ("off", "done", "error"):
-            self.state, self.results, self.audit_error = "off", [], None
-            self.render()
+        def refresh(event=None):
+            nonlocal source
+            if event:
+                source = None
+            original = choices[picker.current()]
+            selected.discard(original)
+            for code, button in options.items():
+                button.configure(style=("Action" if code in selected else "Light") + ".TButton",
+                                 state="disabled" if code == original else "normal")
+            attach.configure(text=(source.name[:18] if source else "Выбрать ARB"))
+            submit.configure(state="normal" if selected else "disabled")
+            info.configure(text="")
+
+        def flip(code):
+            selected.symmetric_difference_update([code])
+            refresh()
+
+        def choose_arb():
+            nonlocal source
+            path = filedialog.askopenfilename(parent=win, filetypes=[("ARB", "*.arb")])
+            if path:
+                try:
+                    lang, _ = project.read_source(Path(path))
+                except (OSError, ValueError):
+                    info.configure(text="Проверьте ARB и язык файла")
+                    return
+                source = Path(path)
+                picker.current(choices.index(lang))
+                refresh()
+
+        attach = ui.button(bottom, "", choose_arb)
+        attach.pack(side="left")
+        submit = ui.button(bottom, "Сохранить" if same else "Подключить", apply, "Action")
+        submit.pack(side="right")
+        options = {}
+        for code in choices:
+            button = ui.button(buttons, project.NAMES[code], lambda c=code: flip(c))
+            button.pack(side="left", padx=p(3))
+            options[code] = button
+        picker.bind("<<ComboboxSelected>>", refresh)
+        refresh()
+
+    def preview(self):
+        preview.open_window(self.root, self.source, self.config, ui=self.ui)
+
+    def cancel_timer(self):
+        if self.timer is not None:
+            self.root.after_cancel(self.timer)
+            self.timer = None
 
     def toggle_job(self):
-        if self.state == "stopping":
-            return
-        if self.state in ("running", "paused"):
-            if self.timer:
-                self.root.after_cancel(self.timer)
-                self.timer = None
-            self.state = "stopping" if self.book is None else "off"
-            self.results, self.book = [], None
-            self.render()
-            return
-        part = self.choice.current() - 1
-        self.blocks = list(range(32)) if part == -1 else [part]
-        self.results, self.audit_error, self.state = [], None, "running"
-        self.render()
-        background(self.root, load_book, self.loaded)
-
-    def loaded(self, book, error):
-        if self.state == "stopping":
-            self.state = "off"
-        elif error:
-            self.failed(error)
+        self.session += 1
+        self.cancel_timer()
+        self.book, self.results, self.resume_state = None, [], None
+        if self.state == "off":
+            self.poll_release()
         else:
-            self.book = book
-            if self.state == "running":
-                self.step()
-                return
+            self.state = "off"
+            self.render()
+
+    def poll_release(self):
+        self.timer = None
+        session = self.session
+        self.state = "loading"
         self.render()
 
-    def failed(self, error):
-        self.audit_error = record("contribute", error)
-        self.state, self.book = "error", None
+        def load():
+            try:
+                last = json.loads((CACHE / "latest-audit.json").read_bytes())["release"]
+                if not isinstance(last, dict) or not all(isinstance(last.get(k), str) for k in ("version", "manifest")):
+                    last = None
+            except (OSError, ValueError, TypeError, KeyError):
+                last = None
+            return next_audit(last)
+
+        def loaded(book, error):
+            if self.session != session:
+                return
+            self.book = book
+            if error:
+                record("contribute", error)
+            after = "retry" if error else "waiting" if book is None else "running"
+            if book:
+                self.results = []
+            if self.state == "paused":
+                self.resume_state = after
+            else:
+                self.resume(after)
+
+        background(self.root, load, loaded)
 
     def pause_job(self):
-        if self.state == "running":
-            self.state = "paused"
-            if self.timer:
-                self.root.after_cancel(self.timer)
-                self.timer = None
-        elif self.state == "paused":
-            self.state = "running"
-            if self.book is not None:
-                self.step()
-                return
+        if self.state == "paused":
+            self.resume(self.resume_state)
+        elif self.state != "off":
+            self.cancel_timer()
+            self.resume_state, self.state = self.state, "paused"
+            self.render()
+
+    def resume(self, state):
+        self.state = state
+        if state == "running":
+            self.step()
+            return
+        if state in ("waiting", "retry"):
+            delay = 6 * 3600 if state == "waiting" else 1800
+            self.timer = self.root.after(delay * 1000, self.poll_release)
         self.render()
 
     def step(self):
@@ -263,98 +292,47 @@ class Desktop:
         if self.state != "running":
             return
         try:
-            part = self.blocks[len(self.results)]
-            self.results.append(audit(self.book, part))
-            if len(self.results) == len(self.blocks):
-                if len(self.blocks) == 1:
-                    save_result(CACHE / f"block-{part}.json", encode(self.results[0]))
-                else:
-                    save_result(CACHE / "audit.json", encode(audit_summary(self.results)))
-                self.state, self.book = "done", None
-            else:
-                # Give the foreground application time between bounded CPU jobs.
-                self.timer = self.root.after(250, self.step)
+            self.results.append(audit(self.book, len(self.results)))
+            if len(self.results) == BLOCKS:
+                result = audit_summary(self.results, self.book.digest)
+                save_result(CACHE / "latest-audit.json", encode({"release": self.book.release, "audit": result}))
+                self.book = None
+                self.resume("waiting")
+                return
+            self.timer = self.root.after(250, self.step)
         except Exception as exc:
-            self.failed(exc)
+            record("contribute", exc)
+            self.book = None
+            self.resume("retry")
+            return
         self.render()
 
     def render(self):
-        active = self.state in ("running", "paused")
-        stopping = self.state == "stopping"
-        self.choice.configure(state="disabled" if active or stopping else "readonly")
-        self.toggle.configure(text="Выключить" if active else "Включить", state="disabled" if stopping else "normal")
+        active = self.state != "off"
+        self.toggle.configure(text="Выключить" if active else "Включить")
         if active:
             self.pause.configure(text="Продолжить" if self.state == "paused" else "Пауза")
             self.pause.pack(side="right", padx=self.ui.px(8))
         else:
             self.pause.pack_forget()
-        self.report.configure(state="normal" if self.state in ("done", "error") else "disabled")
-        total = 32 if self.choice.current() == 0 else 1
-        progress = f"{len(self.results)} из {total}"
-        off = "Выключено" if (CACHE / f"{VERSION}.zip").is_file() else "Выключено  ·  4,1 МБ"
-        caption = {"off": off, "running": "Загрузка…" if self.book is None else "Проверено " + progress,
-                   "paused": "Пауза  ·  " + progress, "stopping": "Завершаем загрузку…",
-                   "done": "Готово  ·  " + progress, "error": "Не удалось проверить"}[self.state]
+        progress = f"{len(self.results)} из {BLOCKS}"
+        caption = {"off": "Выключено", "loading": "Проверяем обновления…", "running": "Проверено " + progress,
+                   "paused": "Пауза", "retry": "Проверка недоступна · повторим позже",
+                   "waiting": "Ждём обновления" + ("  ·  " + progress if self.results else "")}[self.state]
         self.draw_progress()
-        self.status.configure(text=caption, fg=RED if self.state == "error" else PRIMARY if active else MUTED)
+        self.status.configure(text=caption, fg=RED if self.state == "retry" else PRIMARY if active else MUTED)
         if self.tray:
             try:
                 self.root.tk.call("tk", "systray", "configure", "-text", "WordBricks · " + caption)
             except tk.TclError:
                 self.remove_tray()
-                self.hide_button.pack_forget()
                 self.show()
 
     def draw_progress(self, event=None):
         self.progress.delete("all")
         if self.results:
-            w = self.progress.winfo_width() * len(self.results) / len(self.blocks)
+            w = self.progress.winfo_width() * len(self.results) / BLOCKS
             self.progress.create_rectangle(0, 0, w, self.progress.winfo_height(), fill="#60c4b6", outline="")
-
-    def show_report(self):
-        if self.audit_error:
-            self.details("Проверка словаря", "Проверьте подключение и доступ к папке .work.", self.audit_error)
-            return
-        summary = audit_summary(self.results)
-        self.details("Проверка словаря",
-                     f"Проверено пар    {summary['checked']}\nБез обратной пары    {summary['missing']}\n"
-                     "Обратный перевод нужен не всегда.\n\nВыберите блок для черновика на GitHub.",
-                     blocks=summary["blocks"])
-
-    def details(self, title, content, error=None, blocks=None):
-        ui = self.ui
-        win = tk.Toplevel(self.root, bg=PAGE)
-        win.title("WordBricks · " + title)
-        frame = tk.Frame(win, bg=PAPER, padx=ui.px(22), pady=ui.px(20))
-        frame.pack(fill="both", expand=True)
-        ui.label(frame, title, 19, bold=True).pack(anchor="w", pady=(0, ui.px(12)))
-        text = tk.Text(frame, width=48, height=min(12, 3 + content.count("\n")), font=ui.font(14),
-                       wrap="word", fg=INK, bg=PAPER, relief="flat", highlightthickness=0)
-        text.pack(fill="both", expand=True)
-        text.insert("1.0", content)
-        text.configure(state="disabled")
-        if error or blocks:
-            receipt = ui.label(frame, size=13, color=MUTED, justify="left", wraplength=ui.px(380))
-            button = ui.button(frame, "Открыть черновик GitHub", None, "Soft")
-
-            def update(event=None):
-                if error:
-                    data, url = error, draft(error)
-                else:
-                    item = blocks[picker.current()]
-                    data = {"version": VERSION, "block": item["block"], "sha256": item["sha256"]}
-                    url = issue_url(data)
-                receipt.configure(text="Данные для GitHub\n" + encode(data).decode())
-                button.configure(command=lambda: webbrowser.open(url))
-
-            if blocks:
-                picker = ttk.Combobox(frame, state="readonly", values=[f"Блок {b['block']}" for b in blocks])
-                picker.current(0)
-                picker.bind("<<ComboboxSelected>>", update)
-                picker.pack(anchor="w")
-            receipt.pack(anchor="w", pady=ui.px(12))
-            button.pack(anchor="w")
-            update()
 
     def install_tray(self):
         root = self.root
@@ -381,11 +359,11 @@ class Desktop:
         menu.add_command(label="Открыть WordBricks", command=self.show)
         menu.add_separator()
         menu.add_command(label=self.status.cget("text"), state="disabled")
-        if self.state in ("paused", "running"):
+        if self.state != "off":
             menu.add_command(label=self.pause.cget("text"), command=self.pause_job)
-            menu.add_command(label="Выключить проверку", command=self.toggle_job)
-        elif self.state != "stopping":
-            menu.add_command(label="Проверить словарь (4,1 МБ)", command=self.toggle_job)
+            menu.add_command(label="Выключить помощь", command=self.toggle_job)
+        else:
+            menu.add_command(label="Включить помощь", command=self.toggle_job)
         menu.add_separator()
         menu.add_command(label="Выйти", command=self.quit)
         try:

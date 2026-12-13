@@ -30,7 +30,22 @@ class Packs {
             Require(!await first && client.Get("ranking","?") == "Reyting");
             Require(await client.Select("fr", s => Task.FromResult(File.ReadAllBytes(root+s))));
             Require(client.Get("ranking","?") == "Classement");
-            Console.WriteLine("PASS selected pack, cache, tamper, missing key, locale race");
+            var connected = new Languages(File.ReadAllBytes(".work/game/wordbricks.json"), folder);
+            Require(connected.Source == "ru" && String.Join(",", connected.Locales) == "en,fr");
+            Require(!await connected.Select("uz", read) && calls == 1);
+            Require(await connected.Select("en", name => Task.FromResult(File.ReadAllBytes("catalog/v1/"+name))));
+            Require(connected.Get("anyKey", "Играть") == "Play");
+            Require(connected.Get("anyKey", "Новая игра") == "New game");
+            Require(connected.Get("other", "Новая игра") == "New game");
+            Require(connected.Text("Имя героя") == "Имя героя");
+            Require(connected.Text("Уровень {level}") == "Level {level}");
+            Require(await connected.Select("en", s => { throw new Exception("offline"); }));
+            Require(await connected.Select("ru") && connected.Text("Играть") == "Играть");
+            if (Environment.GetEnvironmentVariable("WB_LIVE_PACK") == "1") {
+                Require(await connected.Select("fr"));
+                Require(connected.Text("Новая игра") == "Nouvelle partie");
+            }
+            Console.WriteLine("PASS connected game, selected pack, cache, tamper, missing key, locale race");
         } finally { if (Directory.Exists(folder)) Directory.Delete(folder,true); }
     }
 }

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
-using System.Text;
+using System.Net;
 using System.Threading.Tasks;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
@@ -18,6 +18,10 @@ namespace WordBricks {
         [DataContract] public class Manifest {
             [DataMember] public string revision;
             [DataMember] public Language[] languages;
+            [DataMember] public string format;
+            [DataMember] public string catalog;
+            [DataMember] public string source;
+            [DataMember] public Entry[] originals;
         }
         [DataContract] public class Entry {
             [DataMember] public string id;
@@ -30,6 +34,9 @@ namespace WordBricks {
         }
         readonly Manifest manifest;
         readonly string cache;
+        readonly Dictionary<string,string> phrases = new Dictionary<string,string>();
+        public string Source { get { return manifest.source; } }
+        public string[] Locales { get { return Array.ConvertAll(manifest.languages, x => x.locale); } }
         Dictionary<string,string> active = new Dictionary<string,string>();
         int selection;
 
@@ -41,11 +48,47 @@ namespace WordBricks {
         public Languages(byte[] bundledManifest, string cacheFolder) {
             manifest = Decode<Manifest>(bundledManifest);
             cache = cacheFolder;
+            if (manifest.format != null) {
+                if (manifest.format != "wordbricks.phrases.v1" || manifest.revision != "v1"
+                    || !Regex.IsMatch(manifest.catalog ?? "", @"\A[a-f0-9]{40}\z"))
+                    throw new InvalidDataException("Invalid WordBricks catalog");
+                foreach (var row in manifest.originals) phrases.Add(row.value, row.id);
+            }
         }
 
         public string Get(string id, string original) {
+            if (manifest.format != null && !phrases.TryGetValue(original, out id)) return original;
             string text;
-            return active.TryGetValue(id, out text) ? text : original;
+            return id != null && active.TryGetValue(id, out text) ? text : original;
+        }
+
+        // Shared game phrases are matched before interpolation. No project keys are sent.
+        public string Text(string original) { return Get(null, original); }
+
+        public Task<bool> Select(string locale) {
+            if (manifest.format == null) throw new InvalidOperationException("Provide a pack downloader");
+            return Select(locale, Download);
+        }
+
+        async Task<byte[]> Download(string file) {
+            var url = "https://raw.githubusercontent.com/MOMOH-vet/wordbricks-dictionary/"
+                + manifest.catalog + "/catalog/v1/" + file;
+            var request = WebRequest.CreateHttp(url);
+            request.AllowAutoRedirect = false;
+            using (var deadline = new System.Threading.CancellationTokenSource(12000))
+            using (deadline.Token.Register(request.Abort))
+            using (var response = (HttpWebResponse)await request.GetResponseAsync())
+            using (var stream = response.GetResponseStream())
+            using (var output = new MemoryStream()) {
+                if (response.StatusCode != HttpStatusCode.OK || response.ContentLength > 4194304) return null;
+                var buffer = new byte[8192];
+                int n;
+                while ((n = await stream.ReadAsync(buffer, 0, buffer.Length, deadline.Token)) > 0) {
+                    if (output.Length + n > 4194304) return null;
+                    output.Write(buffer, 0, n);
+                }
+                return output.ToArray();
+            }
         }
 
         public void Reset() {
@@ -69,6 +112,7 @@ namespace WordBricks {
         // Call on the UI thread. Pass a bounded HTTPS downloader with a timeout.
         public async Task<bool> Select(string locale, Func<string,Task<byte[]>> fetch) {
             Reset();
+            if (locale != null && locale == Source) return true;
             int ticket = selection;
             var lang = Array.Find(manifest.languages, x => x.locale == locale);
             if (lang == null || !Regex.IsMatch(lang.sha256, @"\A[a-f0-9]{64}\z")

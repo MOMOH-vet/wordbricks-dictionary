@@ -25,6 +25,12 @@ jobs:
       - run: python wordbricks.py check
       - run: python -m unittest discover -s tests -v
       - run: python wordbricks.py contribute --all
+      - run: python project.py .work/game examples/ru.arb en fr --cpp
+      - if: runner.os == 'Linux'
+        run: |
+          node tests/packs.mjs
+          c++ -std=c++17 -Wall -Werror -I.work/game/Source tests/packs.cpp -o .work/portable
+          .work/portable
       - if: runner.os == 'Linux'
         run: xvfb-run -a python tests/window.py
       - if: runner.os != 'Linux'

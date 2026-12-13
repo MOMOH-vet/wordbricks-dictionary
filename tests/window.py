@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import sys
 import time
+import tempfile
+from unittest.mock import patch
 import tkinter as tk
 from tkinter import ttk
 
@@ -11,6 +13,19 @@ import developer
 import wordbricks
 
 finished = []
+temp = tempfile.TemporaryDirectory()
+folder = Path(temp.name)
+developer.CACHE = folder
+developer.project.LINK = folder / "project.json"
+def available(previous):
+    if previous:
+        return None
+    book = wordbricks.Dictionary()
+    book.prepare()
+    book.release = {"version":book.version, "manifest":"fixture"}
+    return book
+developer.next_audit = available
+
 
 
 def ready(app):
@@ -81,28 +96,33 @@ def ready(app):
             assert root.state() != "withdrawn"
         app.toggle.invoke()
         assert app.state == "off" and app.timer is None and not app.results
-        app.choice.current(1)
         app.toggle.invoke()
-        wait_for(lambda: app.state == "done", single)
-
-    def single():
-        assert app.report.instate(["!disabled"])
-        assert json.loads(Path(".work/block-0.json").read_bytes()) == app.results[0]
-        app.report.invoke()
-        for child in root.winfo_children():
-            if isinstance(child, tk.Toplevel):
-                child.destroy()
-        app.choice.current(0)
-        app.toggle.invoke()
-        wait_for(lambda: app.state == "done", done)
+        wait_for(lambda: app.state == "waiting", done)
 
     def done():
-        assert len(app.results) == 32
-        assert json.loads(Path(".work/audit.json").read_bytes()) == wordbricks.audit_summary(app.results)
+        assert len(app.results) == wordbricks.BLOCKS
+        assert json.loads((folder/"latest-audit.json").read_bytes())["audit"] == wordbricks.audit_summary(app.results)
+        assert app.timer is not None
+        app.pause.invoke()
+        assert app.state == "paused" and app.timer is None
+        app.pause.invoke()
+        assert app.state == "waiting" and app.timer is not None
+        app.toggle.invoke()
+        app.toggle.invoke()
+        wait_for(lambda: app.state == "waiting", unchanged)
+
+    def unchanged():
+        assert not app.results
+        app.toggle.invoke()
         root.update_idletasks()
-        assert app.quit_button.winfo_ismapped()
+        assert app.close_button.winfo_ismapped()
         assert app.root.winfo_height() >= app.root.winfo_reqheight(), (root.geometry(), root.winfo_reqheight())
-        print("Tray", app.tray, "Tk", tk.TkVersion, "32 blocks, paused, stopped, resumed, exited")
+        if app.tray:
+            app.close_button.invoke()
+            assert app.state == "off" and app.timer is None and root.state() == "withdrawn"
+            root.tk.call(root.tk.call("tk", "systray", "configure", "-button1"))
+            assert root.state() != "withdrawn"
+        print("Tray", app.tray, "Tk", tk.TkVersion, "linked, paused, stopped, resumed, idle, exited")
         app.remove_tray()
         app.close()
         finished.append(True)
@@ -120,9 +140,34 @@ def ready(app):
         assert not image.transparency_get(n//2, n//2)
     if tk.TkVersion >= 9 and sys.platform in ("win32", "darwin"):
         assert app.tray
-    app.run.invoke()
-    wait_for(lambda: not app.building, opened)
+    def descendants(parent):
+        for w in parent.winfo_children():
+            yield w
+            yield from descendants(w)
+
+    def button(parent, text):
+        return next(w for w in descendants(parent) if isinstance(w,ttk.Button) and w.cget("text")==text)
+
+    assert app.folder is None
+    main_buttons = [w.cget("text") for w in descendants(root) if isinstance(w,ttk.Button)]
+    assert not set(main_buttons).intersection({"Отчёт","Демо с GitHub","Скрыть","Выйти"})
+    with patch.object(developer.filedialog,"askdirectory",return_value=str(folder)):
+        app.change.invoke()
+    form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
+    button(form,"English").invoke()
+    button(form,"Français").invoke()
+    button(form,"Подключить").invoke()
+    assert app.source is None and (folder/"wordbricks.json").is_file()
+    app.settings.invoke()
+    form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
+    with patch.object(developer.filedialog,"askopenfilename",return_value="examples/ru.arb"):
+        button(form,"Выбрать ARB").invoke()
+    button(form,"Сохранить").invoke()
+    app.restore_project()
+    assert app.source == Path("examples/ru.arb")
+    opened()
 
 
 developer.main(ready)
+temp.cleanup()
 assert finished

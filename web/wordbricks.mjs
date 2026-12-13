@@ -1,0 +1,66 @@
+// Web, WebView and JavaScript games. Static data only. Call from a secure context.
+export class WordBricks {
+  #ticket = 0;
+  #active = new Map();
+  #catalog;
+  #keys;
+  #hashes;
+  constructor(config) {
+    if (config.format !== 'wordbricks.phrases.v1' || config.revision !== 'v1' ||
+        !/^[a-f0-9]{40}$/.test(config.catalog)) throw Error('Invalid WordBricks catalog');
+    this.source = config.source;
+    this.#catalog = config.catalog;
+    this.#keys = new Map(config.originals.map(row => [row.value, row.id]));
+    this.#hashes = new Map(config.languages.map(row => [row.locale, row.sha256]));
+    this.locales = [this.source, ...this.#hashes.keys()];
+  }
+  text(original) {
+    return this.#active.get(this.#keys.get(original)) ?? original;
+  }
+  async select(locale, download = globalThis.fetch) {
+    const ticket = ++this.#ticket;
+    this.#active.clear();
+    if (locale === this.source) return true;
+    const hash = this.#hashes.get(locale);
+    if (!/^[a-z]{2,3}$/.test(locale) || !/^[a-f0-9]{64}$/.test(hash)) return false;
+    const url = 'https://raw.githubusercontent.com/MOMOH-vet/wordbricks-dictionary/'
+      + this.#catalog + '/catalog/v1/' + locale + '.json';
+    const valid = async response => {
+      if (!response?.ok || !response.body) return null;
+      const reader = response.body.getReader();
+      const parts = [];
+      let size = 0;
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > 4194304) { await reader.cancel(); return null; }
+        parts.push(value);
+      }
+      const data = await new Blob(parts).arrayBuffer();
+      const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+      const digest = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      return digest === hash ? data : null;
+    };
+    try {
+      let cache, data;
+      try {
+        cache = await globalThis.caches?.open('wordbricks-phrases-v1');
+        data = await valid(await cache?.match(url));
+      } catch { /* private browsing */ }
+      if (ticket !== this.#ticket) return false;
+      if (!data) {
+        const response = await download(url, {credentials: 'omit', redirect: 'error',
+          referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(12000)});
+        data = await valid(response);
+        if (!data) return false;
+        try { await cache?.put(url, new Response(data)); } catch { /* full cache */ }
+      }
+      if (ticket !== this.#ticket) return false;
+      const pack = JSON.parse(new TextDecoder().decode(data));
+      if (pack.revision !== 'v1' || pack.locale !== locale) return false;
+      this.#active = new Map(pack.items.map(row => [row.id, row.value]));
+      return true;
+    } catch { return false; }
+  }
+}

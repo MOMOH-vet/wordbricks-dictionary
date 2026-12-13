@@ -1,0 +1,13 @@
+#include "WordBricksLanguages.h"
+#include <cassert>
+#include <iostream>
+int main() {
+    WordBricks::Languages ui;
+    assert(ui.Locales[0] == "ru" && ui.Locales[1] == "en");
+    assert(ui.Select("en") && ui.Text("Играть") == "Play");
+    assert(ui.Text("Новая игра") == "New game");
+    assert(ui.Select("fr") && ui.Text("Играть") == "Jouer");
+    assert(ui.Text("Абракадабра") == "Абракадабра");
+    assert(!ui.Select("uz") && ui.Text("Играть") == "Играть");
+    std::cout << "PASS portable C++17, new phrases, language selection, fallback\n";
+}
