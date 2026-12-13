@@ -195,7 +195,8 @@ def validate_dataset(manifest, rows, version=VERSION):
 
 
 class Dictionary:
-    def __init__(self, data=None, version=VERSION, digest=DIGEST):
+    def __init__(self, data=None, version=VERSION, digest=DIGEST, *, checkpoint=lambda: None):
+        checkpoint()
         data = archive() if data is None else data
         if sha(data) != digest:
             raise ValueError("Wrong dataset digest")
@@ -210,7 +211,9 @@ class Dictionary:
             self.manifest = json.loads(z.read("dataset.json"))
             self.rows = []
             with z.open("pairs.jsonl") as f:
-                for line in f:
+                for i, line in enumerate(f):
+                    if i % 512 == 0:
+                        checkpoint()
                     if len(line) > 16384 or len(self.rows) >= 80000:
                         raise ValueError("Oversize row set")
                     self.rows.append(json.loads(line))
@@ -268,8 +271,9 @@ def audit_summary(reports, digest=DIGEST):
     }
 
 
-def next_audit(previous=None, fetch=download):
+def next_audit(previous=None, fetch=download, *, checkpoint=lambda: None):
     """Poll public releases, never execute instructions or accept a URL from the feed."""
+    checkpoint()
     current = json.loads(fetch(ORIGIN + "latest.json", 8192))
     version = current["version"]
     if (current["schemaVersion"] != 1 or not re.fullmatch(r"[0-9]{4}(?:[.][0-9]{1,6}){2,5}", version)
@@ -280,6 +284,7 @@ def next_audit(previous=None, fetch=download):
     if previous and tuple(map(int, version.split("."))) < tuple(map(int, previous["version"].split("."))):
         raise ValueError("Older release")
     base = ORIGIN + version + "/"
+    checkpoint()
     raw = fetch(base + "manifest.json", 1024 * 1024)
     if sha(raw) != current["manifestSha256"]:
         raise ValueError("Wrong manifest digest")
@@ -293,12 +298,14 @@ def next_audit(previous=None, fetch=download):
     if version == VERSION:
         if info["sha256"] != DIGEST:
             raise ValueError("Pinned version changed")
-        book = Dictionary()
+        book = Dictionary(checkpoint=checkpoint)
     else:
+        checkpoint()
         data = fetch(base + "wordbricks-basic.zip", size)
         if len(data) != size:
             raise ValueError("Wrong dictionary size")
-        book = Dictionary(data, version, info["sha256"])
+        book = Dictionary(data, version, info["sha256"], checkpoint=checkpoint)
+    checkpoint()
     book.prepare()
     book.release = {"version": version, "manifest": current["manifestSha256"]}
     return book

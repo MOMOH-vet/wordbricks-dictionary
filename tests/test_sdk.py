@@ -157,6 +157,18 @@ class Pilot(unittest.TestCase):
         latest = w.encode({"version":version,"schemaVersion":1,"manifestSha256":w.sha(blob)})
         files = {w.ORIGIN+"latest.json":latest, w.ORIGIN+version+"/manifest.json":blob,
                  w.ORIGIN+version+"/wordbricks-basic.zip":data}
+        for limit in range(3):
+            calls = []
+            def checkpoint():
+                if len(calls) == limit:
+                    raise InterruptedError()
+            def fetch(url, size):
+                calls.append(url)
+                return files[url]
+            with self.assertRaises(InterruptedError):
+                w.next_audit(fetch=fetch, checkpoint=checkpoint)
+            self.assertEqual(calls, list(files)[:limit])
+
         book = w.next_audit(fetch=lambda url,n:files[url])
         self.assertEqual(sum(w.audit(book,i)["checked"] for i in range(w.BLOCKS)),1)
         self.assertIsNone(w.next_audit(book.release, lambda url,n: latest))

@@ -298,20 +298,24 @@ def enabled(root):
         raise ValueError("Invalid participant slot")
 
 
-def tick(root, paused=lambda: False):
+def tick(root, paused=lambda: False, *, checkpoint=lambda: None):
+    def boundary():
+        checkpoint()
+        return paused()
+
     slot = enabled(root)
-    if not slot or paused():
+    if not slot or boundary():
         return ""
     if slot == POOL:
         from pool_link import tick as run_pool
-        return run_pool(root, paused)
-    batch = plan(Dictionary(), monday())[slot]
-    report = work(batch, root, paused=paused)
+        return run_pool(root, boundary, checkpoint)
+    batch = plan(Dictionary(checkpoint=checkpoint), monday())[slot]
+    report = work(batch, root, paused=boundary)
     if report is None:
         return ""
     items = report["items"]
     directory = exchange(root)
-    if items and directory and not paused():
+    if items and directory and not boundary():
         write_once(directory / filename(batch), report)
     return f"Партия {slot}  ·  найдено {sum(bool(i) for i in items)} из {len(items)}" if items else "Нет заданий на эту неделю"
 

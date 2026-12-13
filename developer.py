@@ -15,6 +15,7 @@ import setup_guide
 import preview
 import project
 import weekly
+from workload import Capacity
 from wordbricks import BLOCKS, CACHE, PUBLICATION, WordCatalog, display_sense, next_audit, audit, audit_summary, encode, save_result
 
 
@@ -22,7 +23,7 @@ def number(value):
     return f"{value:,}".replace(",", " ")
 
 
-def background(root, task, callback):
+def background(root, task, callback, *, gate=None):
     # Only the Tk thread touches widgets. Stop polling as soon as the task settles.
     result = queue.SimpleQueue()
 
@@ -40,7 +41,7 @@ def background(root, task, callback):
         try:
             value, error = result.get_nowait()
         except queue.Empty:
-            scheduler.after(60, poll)
+            scheduler.after(600 if gate and not gate.ready.is_set() else 60, poll)
             return
         callback(value, error)
 
@@ -131,7 +132,8 @@ class Desktop:
         self.week_status = ""
         self.week_busy = False
         self.week_retry = None
-        self.week_cancel = threading.Event()
+        self.capacity = Capacity()
+        self.load_timer = None
         self.saved = self.previous_audit()
         footer = tk.Frame(page, bg=PAGE)
         footer.pack(side="bottom", fill="x")
@@ -274,8 +276,8 @@ class Desktop:
         line("Сверка ищет пропущенные обратные переводы. Участники пилота также проверяют "
              "открытые слова через Wikidata. Результаты сохраняются на компьютере. "
              "Тексты проектов не отправляются.")
-        line("После завершения проверяем наличие новой версии каждые 6 часов. "
-             "Пауза останавливает работу между блоками. Выключение отменяет следующие проверки.")
+        line("Если компьютер занят, помощь сама встаёт на паузу. Ручную паузу снимаете только вы. "
+             "Проверка обновлений каждые 6 часов.")
         line("Еженедельные задания  ·  пилот", True)
         folder = CACHE/"weekly"
         choices = [None, *weekly.TEAM]
@@ -584,12 +586,13 @@ class Desktop:
             self.timer = None
 
     def toggle_job(self):
-        self.week_cancel.set()
+        self.stop_load()
         self.week_status = ""
         self.session += 1
         self.cancel_timer()
         self.book, self.results, self.resume_state = None, [], None
         if self.state == "off":
+            self.capacity = Capacity()
             self.poll_release()
         else:
             self.state = "off"
@@ -619,14 +622,14 @@ class Desktop:
             else:
                 self.resume(after)
 
-        background(self.root, lambda: next_audit(previous), loaded)
+        gate = self.capacity
+        background(self.root, lambda: next_audit(previous, checkpoint=gate.checkpoint), loaded, gate=gate)
 
     def pause_job(self):
         if self.state == "paused":
             self.resume(self.resume_state)
         elif self.state != "off":
             self.cancel_timer()
-            self.week_cancel.set()
             self.resume_state, self.state = self.state, "paused"
             self.render()
 
@@ -650,13 +653,14 @@ class Desktop:
         if self.week_busy or not (folder/"slot.json").is_file():
             return
         self.week_busy = True
-        cancel = self.week_cancel = threading.Event()
+        gate = self.capacity
         self.week_status = "Проверяем задания недели…"
         def done(message, error):
             self.week_busy = False
-            if cancel.is_set():
+            if gate.stopped:
                 if self.state == "waiting":
                     self.run_week()
+                    self.render()
                 return
             if error:
                 record("contribute", error)
@@ -672,11 +676,43 @@ class Desktop:
             else:
                 self.week_status = message
             self.render()
-        background(self.root, lambda: weekly.tick(folder, cancel.is_set), done)
+        self.watch_load()
+        background(self.root, lambda: weekly.tick(folder, checkpoint=gate.checkpoint), done, gate=gate)
+
+    def stop_load(self):
+        self.capacity.stop()
+        if self.load_timer is not None:
+            self.root.after_cancel(self.load_timer)
+            self.load_timer = None
+
+    def watch_load(self):
+        # Only the Tk thread samples the OS. No monitoring between scheduled checks.
+        due = self.state in ("loading", "running") or self.state == "waiting" and self.week_busy
+        if not due or self.capacity.stopped:
+            if self.load_timer is not None:
+                self.root.after_cancel(self.load_timer)
+                self.load_timer = None
+            if not self.capacity.stopped:
+                self.capacity.hold()
+        elif self.load_timer is None:
+            delay = self.capacity.sample()
+            self.load_timer = self.root.after(delay, self.sample_load)
+
+    def sample_load(self):
+        self.load_timer = None
+        old_reason = self.capacity.reason
+        self.watch_load()
+        if self.state == "running" and self.timer is None and self.capacity.ready.is_set():
+            self.step()
+        elif self.capacity.reason != old_reason:
+            self.render()
 
     def step(self):
         self.timer = None
         if self.state != "running":
+            return
+        if not self.capacity.ready.is_set():
+            self.render()
             return
         try:
             self.results.append(audit(self.book, len(self.results)))
@@ -688,7 +724,7 @@ class Desktop:
                 self.book = None
                 self.resume("waiting")
                 return
-            self.timer = self.root.after(250, self.step)
+            self.timer = self.root.after(self.capacity.delay, self.step)
         except Exception as exc:
             record("contribute", exc)
             self.book = None
@@ -697,6 +733,7 @@ class Desktop:
         self.render()
 
     def render(self):
+        self.watch_load()
         active = self.state != "off"
         self.toggle.configure(text="Выключить" if active else "Включить")
         if active:
@@ -711,9 +748,13 @@ class Desktop:
                    "paused": "Пауза" + ("  ·  " + progress if self.resume_state == "running" else ""),
                    "retry": "Проверка недоступна  ·  Повтор в " + when,
                    "waiting": f"Готово  ·  {done}  ·  Новых данных нет  ·  Следующая проверка в {when}"}[self.state]
+        if self.capacity.reason and self.state in ("loading", "running", "waiting"):
+            caption = self.capacity.reason
+            if self.state == "running":
+                caption += "  ·  " + progress
         self.draw_progress()
         self.status.configure(text=caption, fg=RED if self.state == "retry" else PRIMARY if active else MUTED)
-        visible = self.week_status if self.state == "waiting" else ""
+        visible = self.week_status if self.state == "waiting" and not self.capacity.reason else ""
         self.week_note.configure(text=visible)
         if bool(visible) != bool(self.week_note.winfo_manager()):
             if visible:
@@ -789,7 +830,7 @@ class Desktop:
         self.root.withdraw()
 
     def quit(self):
-        self.week_cancel.set()
+        self.stop_load()
         self.root.quit()
 
 

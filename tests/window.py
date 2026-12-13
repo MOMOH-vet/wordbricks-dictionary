@@ -12,6 +12,7 @@ from tkinter import ttk
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import developer
 import wordbricks
+import workload
 
 if sys.stderr is not None:
     faulthandler.dump_traceback_later(90, exit=True)
@@ -21,15 +22,43 @@ temp = tempfile.TemporaryDirectory()
 folder = Path(temp.name)
 developer.CACHE = folder
 developer.project.LINK = folder / "project.json"
-def available(previous):
+
+
+class Host:
+    busy = True
+    total = idle = 0
+    def read(self):
+        self.total += 100
+        self.idle += 5 if self.busy else 90
+        return self.total, self.idle, False
+
+
+class SimulatedCapacity(workload.Capacity):
+    def __init__(self):
+        self.seconds = 0
+        super().__init__(host.read, lambda: self.seconds)
+
+    def sample(self):
+        self.seconds += super().sample() / 1000
+        return 100
+
+
+host = Host()
+developer.Capacity = SimulatedCapacity
+requests = []
+
+
+def available(previous, *, checkpoint):
+    checkpoint()
+    requests.append(previous)
     if previous:
         return None
     book = wordbricks.Dictionary()
     book.prepare()
     book.release = {"version":book.version, "manifest":"fixture"}
     return book
-developer.next_audit = available
 
+developer.next_audit = available
 
 
 def ready(app):
@@ -83,29 +112,50 @@ def ready(app):
             assert "Leaderboard" in text.get("1.0", "end")
             win.destroy()
             app.toggle.invoke()
-            app.pause.invoke()
-            assert app.state == "paused"
-            wait_for(lambda: app.book is not None, loaded)
+            wait_for(lambda: app.capacity.busy, auto_paused)
 
         wait_for(lambda: picker.instate(["!disabled"]), change)
 
-    def loaded():
-        assert app.state == "paused" and not app.results
+    def auto_paused():
+        assert "Автопауза" in app.status.cget("text")
+        assert app.book is None and not app.results and not requests
         app.pause.invoke()
-        assert len(app.results) == 1
-        app.pause.invoke()
-        root.after(320, paused)
+        host.busy = False
+        assert app.state == "paused" and app.load_timer is None
+        root.after(600, manual)
 
-    def paused():
-        assert len(app.results) == 1 and app.state == "paused"
+    def manual():
+        assert app.state == "paused" and app.book is None and not app.results and not requests
+        app.pause.invoke()
+        wait_for(lambda: len(app.results) >= 1, running)
+
+    def running():
+        host.busy = True
+        wait_for(lambda: app.capacity.busy, interrupted)
+
+    def interrupted():
+        assert "Автопауза" in app.status.cget("text")
+        progress = len(app.results)
+        assert 0 < progress < wordbricks.BLOCKS
+        root.after(520, lambda: paused(progress))
+
+    def paused(progress):
+        assert len(app.results) == progress and app.timer is None
+        host.busy = False
+        wait_for(lambda: len(app.results) > progress, resumed)
+
+    def resumed():
+        # No button press was needed after the second overload.
+        assert not app.capacity.busy and len(requests) == 1
+        assert [item["block"] for item in app.results] == list(range(len(app.results)))
+        progress = len(app.results)
+        app.pause.invoke()
+        assert app.state == "paused" and app.load_timer is None
         if app.tray:
             root.tk.call(root.protocol("WM_DELETE_WINDOW"))
             assert root.state() == "withdrawn"
-            app.pause.invoke()
-            wait_for(lambda: len(app.results) >= 3, restore)
-        else:
-            app.pause.invoke()
-            restore()
+        app.pause.invoke()
+        wait_for(lambda: len(app.results) > progress, restore)
 
     def restore():
         if app.tray:
@@ -113,14 +163,14 @@ def ready(app):
             root.tk.call(root.tk.call("tk", "systray", "configure", "-button1"))
             assert root.state() != "withdrawn"
         app.toggle.invoke()
-        assert app.state == "off" and app.timer is None and not app.results
+        assert app.state == "off" and app.timer is None and app.load_timer is None and not app.results
         app.toggle.invoke()
         wait_for(lambda: app.state == "waiting", done)
 
     def done():
         assert len(app.results) == wordbricks.BLOCKS
         assert json.loads((folder/"latest-audit.json").read_bytes())["audit"] == wordbricks.audit_summary(app.results)
-        assert app.timer is not None
+        assert app.timer is not None and app.load_timer is None
         app.pause.invoke()
         assert app.state == "paused" and app.timer is None
         app.pause.invoke()
