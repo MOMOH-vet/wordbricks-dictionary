@@ -1,6 +1,6 @@
 # WordBricks Dictionary · 0.10 developer preview
 
-[Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Русский](#проверка-на-windows)
+[Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Русский](#проверка-на-windows)
 
 [Connect apps, sites and games](CONNECT.md) · [Подключить вручную](CONNECT.md#как-подключить-вручную) · [Слова в локализации](CONNECT.md#слова-из-словаря)
 
