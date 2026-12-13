@@ -314,7 +314,13 @@ class Desktop:
             information = line("", True)
             check = ui.button(body, "Проверить сейчас", self.check_now, "Action")
             check.pack(anchor="w")
+            refresh_timer = None
+            def on_close(event):
+                if event.widget is win and refresh_timer is not None:
+                    win.after_cancel(refresh_timer)
+            win.bind("<Destroy>", on_close, add="+")
             def update():
+                nonlocal refresh_timer
                 roles.configure(state="readonly" if self.state == "off" else "disabled")
                 lines = [self.status.cget("text")]
                 if self.week_status:
@@ -326,7 +332,7 @@ class Desktop:
                     lines.append("Сверка с сайтом в " + self.last_check.strftime("%H:%M:%S"))
                 information.configure(text="\n".join(lines))
                 check.configure(state="normal" if self.state in ("waiting", "retry") else "disabled")
-                win.after(400, update)
+                refresh_timer = win.after(400, update)
             update()
 
     def search_window(self):

@@ -1,4 +1,5 @@
 """Exercise real Tk controls and the tray bridge. No browser or external submission."""
+import faulthandler
 import json
 from pathlib import Path
 import sys
@@ -11,6 +12,9 @@ from tkinter import ttk
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import developer
 import wordbricks
+
+if sys.stderr is not None:
+    faulthandler.dump_traceback_later(65, exit=True)
 
 finished = []
 temp = tempfile.TemporaryDirectory()
@@ -30,6 +34,14 @@ developer.next_audit = available
 
 def ready(app):
     root = app.root
+    def unexpected_problem(text):
+        raise AssertionError(text)
+    app.problem = unexpected_problem
+    def background_error(message):
+        if sys.stderr is not None:
+            print(str(message), file=sys.stderr, flush=True)
+        app.quit()
+    root.createcommand("bgerror", background_error)
     deadline = time.monotonic() + 35
 
     def wait_for(condition, then):
@@ -138,9 +150,10 @@ def ready(app):
         slot = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
         slot.current(2)
         slot.event_generate("<<ComboboxSelected>>")
-        root.update()
         assert developer.weekly.enabled(folder/"weekly") == "2"
+        before = set(root.tk.call("after", "info"))
         guide.destroy()
+        assert before - set(root.tk.call("after", "info")), "Guide polling must stop on close"
         print("Tray", app.tray, "Tk", tk.TkVersion, "linked, paused, stopped, resumed, idle, exited")
         app.remove_tray()
         app.close()
@@ -221,3 +234,5 @@ def ready(app):
 developer.main(ready)
 temp.cleanup()
 assert finished
+if sys.stderr is not None:
+    faulthandler.cancel_dump_traceback_later()
