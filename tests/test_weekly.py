@@ -69,6 +69,24 @@ class Weekly(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     w.read(root/"input.json")
 
+    def test_independent_review_only_narrows_matches(self):
+        draft = {"de/boat":"Boot", "de/cat":"Katze"}
+        report = w.collect(self.batch, self.source)
+        peer = w.review(self.batch, "2", draft)
+        def check(opinion):
+            return w.verify(self.batch, report, draft, self.source, peer=opinion, reviewer="2")
+        self.assertEqual([m["id"] for m in check(peer)], ["boat"])
+        self.assertFalse(check(w.review(self.batch, "2", {"de/boat":"Schiff"})))
+        self.assertFalse(check(w.review(self.batch, "2", {})))
+        for bad in (dict(peer, reviewer="1"), dict(peer,assignment="stale"), dict(peer,other="x"), None):
+            with self.assertRaises(ValueError):
+                check(bad)
+        with self.assertRaises(ValueError):
+            w.review(self.batch, "1", draft)
+        for invalid in ({"de/boat":"https://example.com"}, {"fr/unknown":"mot"}, {"de/boat":[]}):
+            with self.assertRaises(ValueError):
+                w.review(self.batch, "2", invalid)
+
     def test_private_exchange_and_idempotent_import(self):
         from concurrent.futures import ThreadPoolExecutor
         with tempfile.TemporaryDirectory() as tmp:

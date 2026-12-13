@@ -9,6 +9,16 @@ import wordbricks as w
 
 
 class CatalogTest(unittest.TestCase):
+    def test_localized_note_requires_matching_form(self):
+        sense = "Судно. Selected Russian instrumental singular reading."
+        entry = {"sense":sense, "partOfSpeech":"noun",
+                 "formOf":{"language":"ru", "analyses":[["instrumental","singular"]]}}
+        self.assertEqual(w.display_sense(entry), "Судно. Творительный падеж, единственное число.")
+        self.assertEqual(entry["sense"], sense)
+        entry["formOf"]["analyses"] = [["instrumental","plural"]]
+        self.assertEqual(w.display_sense(entry), sense)
+        self.assertEqual(w.display_sense({"sense":sense}), sense)
+
     def test_lookup_and_integrity(self):
         assets = {}
         def pack(name, **fields):

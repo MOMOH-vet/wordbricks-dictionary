@@ -15,7 +15,7 @@ import setup_guide
 import preview
 import project
 import weekly
-from wordbricks import BLOCKS, CACHE, PUBLICATION, WordCatalog, next_audit, audit, audit_summary, encode, save_result
+from wordbricks import BLOCKS, CACHE, PUBLICATION, WordCatalog, display_sense, next_audit, audit, audit_summary, encode, save_result
 
 
 def number(value):
@@ -386,7 +386,7 @@ class Desktop:
                     if text:
                         output.insert("end", code.upper() + "  ", "hint")
                         output.insert("end", text + "     ", "word")
-                output.insert("end", "\n" + entry["sense"] + "\n\n", "hint")
+                output.insert("end", "\n" + display_sense(entry) + "\n\n", "hint")
             if more:
                 output.insert("end", "Показана часть совпадений.", "hint")
             output.yview_moveto(0)

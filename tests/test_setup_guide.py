@@ -1,7 +1,10 @@
 """Keep the manual copy/paste path in sync with the bundled adapters and catalog."""
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import project
 import setup_guide as guide
@@ -25,6 +28,36 @@ class ManualSetup(unittest.TestCase):
                             self.assertTrue((guide.SDK_ROOT / path).is_file())
                         if choice == "Python":
                             compile(text, "<localization>", "exec")
+
+    def test_project_example_in_isolated_runtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "Проба SDK & Python"
+            folder.mkdir()
+            project.connect(folder, "ru", ["en"])
+            config = project.read_config(folder)
+            _, code, adapter = guide.example("Python", config)
+            guide.save_adapter(adapter, folder)
+            script = folder / "example.py"
+            script.write_text(code, encoding="utf-8")
+            cache = folder / ".language-cache"
+            cache.mkdir()
+            digest = config["languages"][0]["sha256"]
+            (cache / (digest+".json")).write_bytes((project.CATALOG/"en.json").read_bytes())
+            # Keep the project outside the runtime's module search path, even on Unix.
+            (root / "wordbricks_game.py").write_text("raise AssertionError('Wrong adapter')")
+            for cwd in (folder, root):
+                result = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(script)],
+                                        cwd=cwd, capture_output=True, timeout=20, encoding="utf-8")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), "Play")
+
+    def test_powershell_console_path(self):
+        with patch.object(sys,"platform","win32"), patch.object(sys,"executable","D:/It’s/pythonw.exe"):
+            self.assertIsNone(guide.python_command())
+        with patch.object(sys,"platform","win32"), patch.object(sys,"executable","D:/It's here/pythonw.exe"):
+            self.assertEqual(guide.python_command().replace(chr(92), "/"),
+                             "& 'D:/It''s here/python.exe' -B -X utf8 ./example.py")
 
     def test_dictionary_samples(self):
         for name in guide.WORDS:

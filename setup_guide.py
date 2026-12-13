@@ -20,8 +20,7 @@ PLATFORMS = {
         "Сохраните файл в lib и импортируйте его и flutter/services.dart. Добавьте crypto и "
         "ресурс wordbricks.json в pubspec.yaml. В async-метод передайте папку кэша как Directory."),
     "Python": ("python", "python/wordbricks_game.py",
-        "Сохраните файл рядом с wordbricks.json. Запустите пример из этой папки. "
-        "В приложении вызывайте select в рабочем потоке при смене языка."),
+        "Сохраните файл SDK и пример example.py рядом с wordbricks.json."),
     "Unreal · C++17": ("cpp", None,
         "В проекте с .uproject файл Source/WordBricksLanguages.h уже создан. Подключите его "
         "в начале .cpp, остальные строки вставьте в функцию. Выбранные языки работают без сети."),
@@ -57,6 +56,19 @@ def example(choice, config=None):
     code = block("## Runtime adapters", syntax)
     code = code.replace('"en"', '"' + target + '"').replace("'en'", "'" + target + "'")
     return note, code.replace("Играть", original), path
+
+
+def python_command():
+    if sys.platform != "win32":
+        return "python3 -B example.py"
+    # pythonw starts the UI without a console. The example needs its console sibling.
+    executable = Path(sys.executable)
+    if executable.name.lower() == "pythonw.exe":
+        executable = executable.with_name("python.exe")
+    path = str(executable)
+    if any(ch in path for ch in "\r\n‘’‚‛"):
+        return None
+    return "& '" + path.replace("'", "''") + "' -B -X utf8 .\\example.py"
 
 
 def save_adapter(source, folder):
@@ -192,9 +204,6 @@ def open_guide(app, topic, initial=0):
                 index = 4
         picker.current(selected.get(current, index))
         note = line("")
-        if words:
-            cmd = (r".\runtime\python.exe -B -X utf8 example.py" if sys.platform == "win32" else "python3 example.py")
-            line("Сохраните пример в папке SDK как example.py. Запустите из этой папки командой " + cmd)
         code_box = ui.card(panel, gap=10, fill=CLOUD, radius=11, inset=(13, 10))
         font = {"darwin": "Menlo", "win32": "Consolas"}.get(sys.platform, "DejaVu Sans Mono")
         code = tk.Text(code_box, height=6, width=54, font=(font, -p(12)), wrap="char", bd=0, relief="flat",
@@ -205,7 +214,11 @@ def open_guide(app, topic, initial=0):
         actions.columnconfigure((0, 1), weight=1, uniform="actions")
         snippet = ui.button(actions, "Скопировать код", lambda: copy(snippet, code.get("1.0", "end-1c")), "Action")
         snippet.grid(row=0, column=1, sticky="ew", padx=(p(4), 0))
-        status = line("", gap=0, size=13)
+        feedback = tk.Frame(panel, bg=PAPER)
+        feedback.pack(fill="x")
+        launch = ui.button(feedback, "Команда запуска", lambda: copy(launch, python_command()), "Link")
+        status = ui.label(feedback, "", 13, MUTED, wraplength=p(320), justify="left")
+        status.pack(side="left")
 
         def save():
             path = PLATFORMS[picker.get()][1]
@@ -230,6 +243,20 @@ def open_guide(app, topic, initial=0):
         def select(event=None):
             selected[current] = picker.current()
             instructions, source, path = example(picker.get(), app.config)
+            is_python = words or picker.get() == "Python"
+            launch.pack_forget()
+            if is_python:
+                if words:
+                    instructions += " Сохраните example.py в папке SDK."
+                shell = "PowerShell" if sys.platform == "win32" else "терминал"
+                place = "SDK" if words else "проекта"
+                if python_command():
+                    instructions += f" Скопируйте команду и вставьте в {shell} в папке {place}."
+                    launch.configure(text="Команда запуска")
+                    launch.pack(side="right")
+                else:
+                    instructions += " Команда запуска приведена в CONNECT.md."
+            code.configure(height=8 if picker.get() == "Python" else 6)
             note.configure(text=instructions)
             snippet.configure(text="Скопировать код")
             status.configure(text="")

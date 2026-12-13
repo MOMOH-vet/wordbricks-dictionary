@@ -64,6 +64,24 @@ def search_key(text):
     return " ".join(text.translate(str.maketrans({c:"'" for c in "’ʼ‘`ʻʽ"})).split())
 
 
+def display_sense(entry):
+    """Localize generated Russian grammar notes without modifying the published data."""
+    text = entry["sense"]
+    form = entry.get("formOf") or {}
+    if form.get("language") != "ru" or entry.get("partOfSpeech") != "noun":
+        return text
+    cases = {"nominative": "Именительный", "genitive": "Родительный", "dative": "Дательный",
+             "accusative": "Винительный", "instrumental": "Творительный", "prepositional": "Предложный"}
+    numbers = {"singular": "единственное", "plural": "множественное"}
+    for analysis in form.get("analyses", []):
+        if len(analysis) == 2:
+            case, number = analysis
+            suffix = f" Selected Russian {case} {number} reading."
+            if case in cases and number in numbers and text.endswith(suffix):
+                return text.removesuffix(suffix) + f" {cases[case]} падеж, {numbers[number]} число."
+    return text
+
+
 class WordCatalog:
     """Read one matching page of the full publication without fetching its ZIP."""
     def __init__(self, fetch=download):

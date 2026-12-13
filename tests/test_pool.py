@@ -12,7 +12,7 @@ from unittest.mock import patch
 import weekly
 from pool import ATTEMPTS, CAP, Conflict, MAX_BODY, Queue, TTL, deliver
 from pool_link import ROUTE, identity, post, signature
-from tools.coordinator import FirestoreBoard, Service, export, server
+from tools.coordinator import Budget, FirestoreBoard, Service, export, server
 from wordbricks import encode, sha
 
 
@@ -36,6 +36,7 @@ class Tickets(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
+        self.budget = self.root / "budget.sqlite3"
 
     def send(self, msg, who="A", langs=("de", "fr")):
         return self.q.transact(self.rows, who, langs, msg, self.now)
@@ -140,6 +141,26 @@ class Tickets(unittest.TestCase):
         with self.assertRaises(Conflict):
             self.send(Queue(self.book,weekly.START+timedelta(days=7)).request("claim"))
 
+    def test_budget_survives_restart_and_competing_writers(self):
+        from concurrent.futures import ThreadPoolExecutor
+        first = Budget(self.budget, self.q.week)
+        self.assertTrue(first.reserve("member", "same", False))
+        other = Budget(self.budget, self.q.week)
+        self.assertFalse(other.reserve("member", "same", False))
+        with ThreadPoolExecutor(4) as pool:
+            winners = list(pool.map(lambda i: (first,other)[i%2].reserve("member",str(i),False), range(24)))
+        self.assertEqual(sum(winners), Budget.BURST-1)
+        with patch("tools.coordinator.time.time",return_value=time.time()+130):
+            self.assertTrue(other.reserve("member","new",False))
+            with patch.object(Budget, "TOTAL", 121):
+                self.assertFalse(first.reserve("other","no",False))
+                self.assertTrue(first.reserve("other","yes",True))
+            with patch.object(Budget, "PER_MEMBER", 26):
+                self.assertFalse(first.reserve("member","more",False))
+                self.assertTrue(first.reserve("member","send",True))
+        fresh = Budget(self.budget, "2026-12-21")
+        self.assertTrue(fresh.reserve("member","same",False))
+
     def test_demo_guard(self):
         for bad in ["", "example.com:8080", "127.0.0.1:8000/path"]:
             with patch.dict("os.environ", {"FIRESTORE_EMULATOR_HOST":bad}), self.assertRaises(ValueError):
@@ -148,7 +169,7 @@ class Tickets(unittest.TestCase):
     def test_private_mode_and_automatic_inbox(self):
         key = secrets.token_hex(32)
         target = self.root / "incoming"
-        service = Service(self.q, lambda fn:fn(self.rows), {key:["de","fr"]}, target)
+        service = Service(self.q, lambda fn:fn(self.rows), {key:["de","fr"]}, self.budget, target)
         with patch("weekly.monday", return_value=weekly.START), server(0, service) as httpd:
             thread = threading.Thread(target=httpd.serve_forever, daemon=True)
             thread.start()
@@ -169,7 +190,7 @@ class Tickets(unittest.TestCase):
                 batch = self.q.original["1"]
                 self.assertEqual(weekly.read(target/weekly.filename(batch)), original(batch,evidence))
                 restored = self.root / "restored"
-                Service(self.q, lambda fn:fn(self.rows), {key:["de","fr"]}, restored)
+                Service(self.q, lambda fn:fn(self.rows), {key:["de","fr"]}, self.budget, restored)
                 self.assertEqual(weekly.read(restored/weekly.filename(batch)), original(batch,evidence))
             finally:
                 httpd.shutdown()
@@ -181,7 +202,7 @@ class Tickets(unittest.TestCase):
         def apply(fn):
             calls.append(True)
             return fn(self.rows)
-        service = Service(self.q, apply, {key:["fr"]})
+        service = Service(self.q, apply, {key:["fr"]}, self.budget)
         with patch("weekly.monday", return_value=weekly.START), server(0, service) as httpd:
             thread = threading.Thread(target=httpd.serve_forever, daemon=True)
             thread.start()
@@ -207,6 +228,8 @@ class Tickets(unittest.TestCase):
                 self.assertFalse(calls)
                 stamp = str(int(time.time()))+"-"+secrets.token_hex(16)
                 self.assertEqual(request(raw,nonce=stamp),200)
+                self.assertEqual(request(raw,nonce=stamp),429)
+                httpd.service = Service(self.q, apply, {key:["fr"]}, self.budget)
                 self.assertEqual(request(raw,nonce=stamp),429)
                 self.assertEqual(len(calls),1)
                 offer = post(port,key,self.request)

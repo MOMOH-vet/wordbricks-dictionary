@@ -57,11 +57,11 @@ The SDK writes a small trusted `wordbricks.json` file to your game. Connect the 
 
 <!-- LOOKUP -->
 ```python
-from wordbricks import WordCatalog
+from wordbricks import WordCatalog, display_sense
 book = WordCatalog()
 rows, more = book.lookup("ru", "лодка", target="en")
 for row in rows:
-    print(row["conceptId"], row["terms"]["en"], row["sense"])
+    print(row["conceptId"], row["terms"]["en"], display_sense(row))
 ```
 
 Для составления уровней используйте базовые пары. При первом запуске загрузится небольшой проверенный архив. Сделайте выборку один раз и используйте её повторно. Доступны length и difficulty.
@@ -115,14 +115,21 @@ final title = ui.text('Играть');
 
 ### Python
 
-Copy [wordbricks_game.py](python/wordbricks_game.py) beside your application. Use a worker for blocking downloads.
+Сохраните [wordbricks_game.py](python/wordbricks_game.py) и пример `example.py` рядом с `wordbricks.json`. Команда для вашего компьютера доступна в «Локализация → ? → Код → Python → Команда запуска». Вставьте её в терминал в папке проекта. Пример загружает соседний файл SDK по точному пути и работает с изолированным Python из Windows x64. Используйте проверенную копию адаптера.
 
 ```python
-from wordbricks_game import Languages
-ui = Languages("wordbricks.json", ".language-cache")
+from pathlib import Path
+from runpy import run_path
+base = Path(__file__).resolve().parent
+Languages = run_path(str(base / "wordbricks_game.py"))["Languages"]
+ui = Languages(base / "wordbricks.json", base / ".language-cache")
 ui.select("en")
 print(ui.text("Играть"))
 ```
+
+В PowerShell из папки проекта выполните `& 'C:\путь к SDK\runtime\python.exe' -B -X utf8 .\example.py`, подставив путь к распакованному SDK. На macOS и Linux выполните `python3 -B example.py`. При первом запуске нужен интернет. Для русского проекта с английским переводом результатом будет `Play`. Если пакет недоступен, останется «Играть».
+
+In a regular Python project where the adapter is importable, use `from wordbricks_game import Languages`. Use a worker for blocking downloads. The standalone example above also works with isolated Python without changing its module search path.
 
 ### Web and JavaScript
 

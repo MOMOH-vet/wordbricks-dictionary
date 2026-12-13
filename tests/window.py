@@ -283,6 +283,11 @@ def ready(app):
                 picker.current(i)
                 picker.event_generate("<<ComboboxSelected>>")
                 visible(button(guide, "Далее"))
+                if name == "Python" or topic == "words":
+                    cmd = button(guide, "Команда запуска")
+                    visible(cmd)
+                    cmd.invoke()
+                    assert write.call_args.args[0] == developer.setup_guide.python_command()
                 if name == "Python":
                     with patch.object(developer.filedialog, "askdirectory", return_value=str(folder)):
                         button(guide, "Сохранить файл SDK").invoke()

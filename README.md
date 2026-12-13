@@ -1,4 +1,4 @@
-# WordBricks Dictionary · 0.8 developer preview
+# WordBricks Dictionary · 0.9 developer preview
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Русский](#проверка-на-windows)
 

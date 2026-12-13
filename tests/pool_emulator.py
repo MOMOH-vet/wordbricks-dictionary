@@ -23,7 +23,8 @@ def main():
     keys = [secrets.token_hex(32) for _ in range(100)]
     roster = {k: ["de", "fr"] for k in keys}
     incoming = tempfile.TemporaryDirectory()
-    service = Service(q, board.apply, roster, Path(incoming.name))
+    inbox = Path(incoming.name) / "inbox"
+    service = Service(q, board.apply, roster, Path(incoming.name)/"budget.sqlite3", inbox)
     fixture = Path(sys.argv[1]) if len(sys.argv) == 2 else None
     expected = {}
     seed = {}
@@ -66,7 +67,7 @@ def main():
         finally:
             httpd.shutdown()
             listener.join()
-    assert {p.name:p.read_bytes() for p in Path(incoming.name).iterdir()} == expected
+    assert {p.name:p.read_bytes() for p in inbox.iterdir()} == expected
     print("automatic review inbox verified")
     incoming.cleanup()
     board.db.close()

@@ -1,6 +1,6 @@
 """Private pilot coordinator. Only the loopback Firestore emulator is allowed in this build."""
 import argparse
-from collections import deque
+from contextlib import closing
 import hmac
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import re
 import secrets
-import threading
+import sqlite3
 import time
 
 from pool import Conflict, MAX_BODY, Queue, decode
@@ -51,11 +51,46 @@ class FirestoreBoard:
         return firestore.transactional(self._apply)(self.db.transaction(max_attempts=5), change)
 
 
+class Budget:
+    """Reserve capacity on the coordinator disk before accessing Firestore."""
+    TOTAL, PER_MEMBER, BURST = 3200, 100, 20
+
+    def __init__(self, path, week):
+        self.path, self.week = path, week
+        if path.is_symlink():
+            raise ValueError("Invalid budget path")
+        with closing(sqlite3.connect(path)) as db:
+            with db:
+                db.execute("""CREATE TABLE IF NOT EXISTS requests (
+                    week TEXT, member TEXT, nonce TEXT, received INTEGER,
+                    PRIMARY KEY (week, member, nonce)) WITHOUT ROWID""")
+                db.execute("DELETE FROM requests WHERE week < ?", (week,))
+
+    def reserve(self, member, nonce, submitting):
+        with closing(sqlite3.connect(self.path, timeout=2)) as db:
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                now = int(time.time())
+                total = db.execute("SELECT COUNT(*) FROM requests WHERE week=?", (self.week,)).fetchone()[0]
+                count, recent = db.execute(
+                    "SELECT COUNT(*), SUM(received>=?) FROM requests WHERE week=? AND member=?",
+                    (now - 125, self.week, member)).fetchone()
+                # Keep final deliveries possible when the claim allowance is exhausted.
+                if (total >= self.TOTAL - (0 if submitting else 100)
+                        or count >= self.PER_MEMBER - (0 if submitting else 5)
+                        or (recent or 0) >= self.BURST):
+                    return False
+                inserted = db.execute("INSERT OR IGNORE INTO requests VALUES (?,?,?,?)",
+                                      (self.week, member, nonce, now))
+                return inserted.rowcount == 1
+
+
 class Service:
-    def __init__(self, queue, apply, roster, incoming=None):
+    def __init__(self, queue, apply, roster, budget_path, incoming=None):
         if not 1 <= len(roster) <= 100:
             raise ValueError("Provide between 1 and 100 invitations")
         self.queue, self.apply, self.incoming = queue, apply, incoming
+        self.budget = Budget(budget_path, queue.week)
         if incoming is not None:
             # Recover from a crash between the database commit and the local write.
             export(queue, apply(lambda rows: rows), incoming)
@@ -65,9 +100,6 @@ class Service:
                     or not set(languages) <= weekly.LIMITS.keys()):
                 raise ValueError("Invalid invitation")
             self.authorized[identity(secret)] = (secret, languages)
-        self.recent = {member: deque() for member in self.authorized}
-        self.lock = threading.Lock()
-        self.used = {member: 0 for member in self.authorized}
 
     def handle(self, member, nonce, proof, raw):
         auth = self.authorized.get(member)
@@ -79,19 +111,13 @@ class Service:
         def response(status, data=None):
             body = encode(data or {})
             return status, body, signature(auth[0], nonce, str(status).encode()+body)
-        with self.lock:
-            recent = self.recent[member]
-            while recent and recent[0][0] < time.monotonic() - 125:
-                recent.popleft()
-            if self.used[member] >= 100 or len(recent) >= 20 or any(n == nonce for _, n in recent):
-                return response(429)
-            recent.append((time.monotonic(), nonce))
-            self.used[member] += 1
         if weekly.monday().isoformat() != self.queue.week:
             return response(410)
         try:
             msg = decode(raw)
             self.queue.check(msg)  # No malformed submission can cause a database read.
+            if not self.budget.reserve(member, nonce, msg["op"] == "send"):
+                return response(429)
             def change(entries):
                 result = self.queue.transact(entries, member, auth[1], msg, int(time.time()))
                 return result, entries
@@ -182,7 +208,7 @@ def main():
         if current["port"] != args.port:
             parser.error("Use the port in the existing invitation")
         service = Service(queue, board.apply, {current["secret"]: list(weekly.LIMITS)},
-                          args.folder or weekly.ROOT/"incoming")
+                          invite.parent.parent / "budget.sqlite3", args.folder or weekly.ROOT/"incoming")
         with server(args.port, service) as local:
             print("Local pilot active. Select the coordinator in the desktop app.", flush=True)
             try:

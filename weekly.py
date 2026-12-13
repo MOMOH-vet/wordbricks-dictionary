@@ -207,12 +207,29 @@ def ticket(task):
     return task["lang"] + "/" + task["id"]
 
 
-def verify(batch, report, proposed, fetch=wikidata):
+def check_draft(batch, proposed):
+    if (not isinstance(proposed, dict) or set(proposed) - {ticket(t) for t in batch["tasks"]}
+            or not all(term(value) for value in proposed.values())):
+        raise ValueError("Unexpected draft")
+
+
+def review(batch, reviewer, proposed):
+    """Bind a private second opinion to a numbered assignment. Slot numbers are not authentication."""
+    if reviewer not in TEAM or batch["slot"] == reviewer:
+        raise ValueError("Choose a different reviewer")
+    check_draft(batch, proposed)
+    return dict(assignment=sha(encode(batch)), reviewer=reviewer, answers=proposed)
+
+
+def verify(batch, report, proposed, fetch=wikidata, *, peer=None, reviewer=None):
     # Reproduce every proposal from known IDs. Never trust text supplied by a PC.
     validate(batch, report)
     tasks = batch["tasks"]
-    if not isinstance(proposed, dict) or set(proposed) - {ticket(t) for t in tasks}:
-        raise ValueError("Unexpected draft")
+    check_draft(batch, proposed)
+    if peer is not None or reviewer is not None:
+        if not isinstance(peer, dict) or peer != review(batch, reviewer, peer.get("answers")):
+            raise ValueError("Wrong review or assignment")
+        proposed = {k:v for k,v in proposed.items() if peer["answers"].get(k) == v}
     reference = collect(batch, fetch)
     results = []
     for task, remote, known in zip(tasks, report["items"], reference["items"]):
@@ -301,14 +318,22 @@ def tick(root, paused=lambda: False):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["plan","run","check","approve","receive","share","unshare"])
+    parser.add_argument("command", choices=["plan","run","check","approve","receive","share","unshare","review"])
     parser.add_argument("slot", choices=list(TEAM))
     parser.add_argument("--week", type=date.fromisoformat, default=monday())
     parser.add_argument("--draft", type=Path)
+    parser.add_argument("--reviewer", choices=list(TEAM))
+    parser.add_argument("--peer", type=Path)
     parser.add_argument("--file", type=Path)
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--decisions", type=Path)
     args = parser.parse_args()
+    if args.command == "review":
+        if not args.reviewer or not args.draft or args.peer or args.slot == args.reviewer:
+            parser.error("Provide --draft and a different --reviewer")
+    elif args.reviewer or args.peer:
+        if args.command not in ("check","approve") or not (args.reviewer and args.peer):
+            parser.error("Use both --reviewer and --peer with check or approve")
     if args.command == "unshare":
         (ROOT/"exchange.json").unlink(missing_ok=True)
         return
@@ -341,7 +366,14 @@ def main():
         return
     if not args.draft:
         parser.error("Provide independent --draft")
-    candidates = verify(batch, read(path), read(args.draft))
+    if args.command == "review":
+        result = review(batch, args.reviewer, read(args.draft))
+        dest = ROOT/"opinions"/f"WB-{args.week}-{args.slot}-by-{args.reviewer}.json"
+        write_once(dest, result)
+        print(dest)
+        return
+    candidates = verify(batch, read(path), read(args.draft),
+                        peer=read(args.peer) if args.peer else None, reviewer=args.reviewer)
     if args.command == "check":
         print(encode(candidates).decode())
     elif args.decisions:
