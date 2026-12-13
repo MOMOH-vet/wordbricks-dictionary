@@ -56,7 +56,7 @@ def open_window(root, source, config, *, ui):
     lang = tk.StringVar(window, value=base.upper())
     bar = tk.Frame(frame, bg=PAPER)
     bar.pack(fill="x")
-    ui.label(bar, "Язык игры", 18, INK, True).pack(side="left")
+    ui.label(bar, "Язык", 18, INK, True).pack(side="left")
     codes = [base] + [row["locale"] for row in config["languages"]]
     picker = ttk.Combobox(bar, width=14, state="readonly", textvariable=lang,
                           font=ui.font(14), style="W.TCombobox", values=[NAMES[code] for code in codes])

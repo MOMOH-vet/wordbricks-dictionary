@@ -16,8 +16,9 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-VERSION = "2026.11.28.1.1"
-DIGEST = "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52"
+PUBLICATION = json.loads((Path(__file__).resolve().parent / "catalog/dictionary.json").read_bytes())
+VERSION = PUBLICATION["version"]
+DIGEST = PUBLICATION["basic"]["sha256"]
 ORIGIN = "https://wordbricks.vet-ka.uz/data/dictionary/"
 URL = ORIGIN + VERSION + "/wordbricks-basic.zip"
 BLOCKS = 32
@@ -43,6 +44,95 @@ def download(url, limit):
     if len(data) > limit:
         raise ValueError("Too large")
     return data
+
+
+def dictionary_config(full=False):
+    basic = {"version": VERSION, "url": URL, "sha256": DIGEST, "rows": "pairs.jsonl",
+             "metadata": "dataset.json", "licenses": ["licenses.json", "license-references/"]}
+    if full:
+        base = ORIGIN + VERSION + "/"
+        detail = PUBLICATION["detailed"]
+        basic.update(manifest=base + "manifest.json", manifestSha256=PUBLICATION["manifestSha256"],
+                     detailed={"url": base + detail["file"], "rows": "entries.jsonl",
+                               **{k: detail[k] for k in ("byteCount", "entryCount", "composition", "sha256")}})
+    return basic
+
+
+def search_key(text):
+    # nfkc-lower-apostrophe-v1, identical to the public dictionary index.
+    text = unicodedata.normalize("NFKC", text).lower()
+    return " ".join(text.translate(str.maketrans({c:"'" for c in "’ʼ‘`ʻʽ"})).split())
+
+
+class WordCatalog:
+    """Read one matching page of the full publication without fetching its ZIP."""
+    def __init__(self, fetch=download):
+        self.fetch = fetch
+        self.cache = collections.OrderedDict()
+
+    def _asset(self, meta):
+        path = meta["file"]
+        limit = meta.get("byteCount", 1024 * 1024)
+        if (not re.fullmatch(r"(?:[a-z0-9-]+/)*[a-z0-9-]+[.]json", path)
+                or type(limit) != int or not 0 < limit <= 1024 * 1024):
+            raise ValueError("Invalid index descriptor")
+        digest = meta["sha256"]
+        if digest not in self.cache:
+            data = self.fetch(ORIGIN + VERSION + "/" + path, limit)
+            if sha(data) != digest or len(data) != meta.get("byteCount", len(data)):
+                raise ValueError("Invalid dictionary data")
+            value = json.loads(data)
+            if value["schemaVersion"] != 1 or value["version"] != VERSION:
+                raise ValueError("Wrong publication")
+            self.cache[digest] = value
+            if len(self.cache) > 12:
+                self.cache.popitem(last=False)
+        self.cache.move_to_end(digest)
+        return self.cache[digest]
+
+    def lookup(self, language, word, *, target=None, basic=False):
+        """Exact spelling, up to four data chunks. Return entries and a truncation flag."""
+        query = search_key(word)
+        if not 0 < len(query) <= 128 or not LANG.fullmatch(language):
+            raise ValueError("Invalid query")
+        manifest = self._asset({"file":"manifest.json", "sha256":PUBLICATION["manifestSha256"]})
+        if (manifest["searchNormalization"] != "nfkc-lower-apostrophe-v1"
+                or language not in manifest["languages"]
+                or target is not None and (target not in manifest["languages"] or target == language)
+                or basic and target is None):
+            raise ValueError("Invalid direction")
+        groups = self._asset(manifest["searchIndexes"][language])["groups"]
+        group = next((item for item in groups if item["prefix"] == query[0]), None)
+        if not group:
+            return [], False
+        chunks = self._asset(group["index"])["chunks"]
+        pages = [ch for ch in chunks if ch["minKey"] <= query <= ch["maxKey"]]
+        files = {item["file"]: item for item in manifest["chunks"]}
+        loaded, results = {}, []
+        for page in pages[:4]:
+            locators = self._asset(page)
+            if locators["language"] != language or locators["format"] != "locators-v1":
+                raise ValueError("Wrong search index")
+            for loc in locators["entries"]:
+                if loc["searchKey"] != query:
+                    continue
+                name = loc["file"]
+                if name not in loaded:
+                    if len(loaded) == 4:
+                        return results, True
+                    loaded[name] = self._asset(files[name])["entries"]
+                index = loc["index"]
+                if type(index) != int or not 0 <= index < len(loaded[name]):
+                    raise ValueError("Bad word reference")
+                entry = loaded[name][index]
+                if entry["conceptId"] != loc["conceptId"] or search_key(entry["terms"][language]) != query:
+                    raise ValueError("Mismatched reference")
+                if target and not entry["terms"].get(target):
+                    continue
+                if basic and f"{language}:{target}" not in entry["compactEligiblePairs"]:
+                    continue
+                results.append(entry)
+        return results, len(pages) > 4
 
 
 def save_result(path, data):
@@ -261,6 +351,9 @@ def main():
     review.add_argument("--item", type=int)
     review.add_argument("--decision", choices=["allow", "exclude", "unsure"])
     cmds.add_parser("check")
+    lookup = cmds.add_parser("lookup")
+    lookup.add_argument("language")
+    lookup.add_argument("word")
     b = cmds.add_parser("build")
     b.add_argument("source", type=Path)
     b.add_argument("memory", type=Path)
@@ -277,6 +370,10 @@ def run(args):
     if args.command == "doctor":
         from launch import main as desktop
         raise SystemExit(desktop(doctor=True))
+    if args.command == "lookup":
+        entries, more = WordCatalog().lookup(args.language, args.word)
+        print(encode({"entries": entries, "truncated": more}).decode())
+        return
     if args.command == "build":
         print("Fallback keys:", build(json.loads(args.source.read_bytes()),
                                       json.loads(args.memory.read_bytes()), args.out))

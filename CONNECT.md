@@ -1,6 +1,6 @@
-# One game, one connection
+# Connecting apps, games and websites
 
-Choose the game folder in the desktop app, then the original and target languages. ARB is optional. Use **Переводы** to preview supported phrases. Or run the equivalent command from the SDK folder.
+Choose a project folder in the desktop app, then the original and target languages. ARB is optional. Use **Переводы** to preview supported phrases. Or run the equivalent command from the SDK folder.
 
 ```sh
 python project.py /path/to/game ru en fr
@@ -10,11 +10,23 @@ The SDK writes a small trusted `wordbricks.json` file to your game. Connect the 
 
 ## Подключение с агентом
 
-Выберите папку игры и языки в WordBricks. Скопируйте этот текст в чат агента, открытого в проекте игры.
+Выберите папку проекта и языки в блоке «Локализация». Тот же промпт можно скопировать через кнопку «?» в окне утилиты.
+
+<!-- PHRASES -->
 
 ```text
-Подключи WordBricks к текущей игре. Найди созданный в проекте wordbricks.json, проверь формат wordbricks.phrases.v1. Исходный язык и список переводов возьми из него. Изучи существующую локализацию и единую точку вывода строк. Сохрани мои правки. Официальный SDK и инструкция находятся на https://github.com/MOMOH-vet/wordbricks-dictionary в CONNECT.md. Используй проверенный выпуск, совместимый с полем catalog. Проверь контрольную сумму архива из релиза. Для Unreal проверь также Source/WordBricksLanguages.h.
-Подключи подходящий клиент один раз в коде игры. Сохрани существующие переводы с приоритетом, передавай в WordBricks исходную фразу до подстановки переменных, неизвестные фразы оставляй как есть. Добавь языки в существующие настройки, сохраняй выбор, обновляй уже открытый экран. Проверь смену языка, повторный запуск без сети, неизвестную фразу и новую знакомую строку без повторного экспорта. Не отправляй тексты игры, не включай фоновую помощь, не подключай платные сервисы и не публикуй сборки. Если движок использует другой язык программирования, реализуй тонкий клиент по описанному в CONNECT.md формату. Сообщи, что проверено на настоящем клиенте, а что осталось проверить.
+Подключи локализацию WordBricks к текущему сайту, приложению или игре. Найди созданный в проекте wordbricks.json, проверь формат wordbricks.phrases.v1. Исходный язык и список переводов возьми из него. Изучи существующую локализацию и единую точку вывода строк. Сохрани мои правки. Официальный SDK и инструкция находятся на https://github.com/MOMOH-vet/wordbricks-dictionary в CONNECT.md. Используй проверенный выпуск, совместимый с полем catalog. Проверь контрольную сумму архива из релиза. Для Unreal проверь также Source/WordBricksLanguages.h.
+Подключи подходящий клиент один раз в коде проекта. Сохрани существующие переводы с приоритетом, передавай в WordBricks исходную фразу до подстановки переменных, неизвестные фразы оставляй как есть. Добавь языки в существующие настройки, сохраняй выбор, обновляй уже открытый экран. Проверь смену языка, повторный запуск без сети, неизвестную фразу и новую знакомую строку без повторного экспорта. Не отправляй тексты проекта, не включай фоновую помощь, не подключай платные сервисы и не публикуй сборки. Если движок использует другой язык программирования, реализуй тонкий клиент по описанному в CONNECT.md формату. Сообщи, что проверено на настоящем клиенте, а что осталось проверить.
+```
+
+## Словарь для проекта
+
+Выберите папку через «Словарь». Можно использовать словарь отдельно или добавить его в проект с локализацией. Для подключения из командной строки выполните `python project.py /path/to/project --words`.
+
+<!-- WORDS -->
+```text
+Подключи словарь WordBricks к текущему проекту. Найди wordbricks.json, прочитай dictionary. Официальный SDK и инструкция находятся на https://github.com/MOMOH-vet/wordbricks-dictionary в CONNECT.md. Сверь версию и SHA-256 с проверенным выпуском. Не меняй локализацию и не перезаписывай мои правки.
+Для игровых заданий используй базовые пары с разрешённым направлением и сложностью. Для поиска слов, значений и словоформ используй проверенный индекс полного словаря и небольшие части данных по запросу. См. WordCatalog.lookup в wordbricks.py. Не скачивай большой архив на устройство игрока без необходимости. Не выполняй полученные данные как код. Сохрани атрибуцию и файлы лицензий. Не публикуй проект, не включай помощь словарю, не отправляй тексты или ключи и не используй платные API. Проверь поиск основной формы и словоформы, разные значения, отсутствие совпадений и сбой сети. Объясни, как вызвать поиск из кода проекта.
 ```
 
 ## Runtime adapters
@@ -89,3 +101,13 @@ When passing an FString, keep its UTF-8 conversion alive until the result is cop
 ## Optional dictionary for word games
 
 The dictionary field describes the public basic ZIP independently of UI translation. A host in any language can fetch it once. Validate the pinned SHA-256 before reading the named members, limit the download to 32 MiB, and avoid unpacking untrusted paths. Validate dataset.json version, counts and languages. Stream pairs.jsonl or read pairs.csv. Use conceptId to distinguish senses and sourceLanguage, targetLanguage, word, translation and generationClass to pick words. Keep licenses.json and license-references when sharing the data. See [licenses](README.md#licenses). Menu-only clients never need this download. No contribution code belongs in a game.
+
+### Full word lookup
+
+The dictionary-only manifest uses `wordbricks.dictionary.v1`. A combined project keeps `wordbricks.phrases.v1`. Both expose the same dictionary fields. Adding one module preserves the other. The desktop remembers several folders locally in `.work/project.json`. A project remains configured when another is selected. The app does not monitor folders or inject code.
+
+Try `python wordbricks.py lookup ru лодки` or call `rows, truncated = WordCatalog().lookup("ru", "лодки", target="en")`. The SDK looks up one exact spelling at a time. Inspect sense, terms and formOf. Use `basic=True` with a target for compact game pairs only. A form or dictionary-only entry does not automatically qualify as a game question.
+
+For other languages use dictionary.manifest and manifestSha256. Validate each referenced JSON file against its descriptor before parsing. See WordCatalog for normalization and the index path from language to prefix to locators to entries. Requests carry public index paths, never the literal query. A server can infer a prefix or range from these requests. No automatic uploads.
+
+For bulk work dictionary.detailed describes the full archive with entries.jsonl, entries.csv, licenses.json and license-references. Its limits differ from the basic ZIP. Stream only the named entries after checking the exact byteCount and SHA-256. Keep attribution and source licenses. See [licenses](README.md#licenses).

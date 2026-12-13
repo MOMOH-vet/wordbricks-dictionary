@@ -1,8 +1,8 @@
-# WordBricks Dictionary · 0.4 developer preview
+# WordBricks Dictionary · 0.5 developer preview
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Русский](#проверка-на-windows)
 
-[Connect a game once](CONNECT.md) · [Подключить игру с помощью агента](CONNECT.md#подключение-с-агентом)
+[Connect apps, sites and games](CONNECT.md) · [Подключить проект с помощью агента](CONNECT.md#подключение-с-агентом)
 
 Choose a project, original language and translation languages. Connect the game's text renderer once. The game can switch languages without running the desktop app or rebuilding a translation pack for each text edit. Adapters for C#, Dart, Python, JavaScript and offline C++17. Shared game UI phrases only. Unrecognized strings stay in the original language.
 
@@ -20,7 +20,7 @@ Choose one demo ZIP attached to the [release](https://github.com/MOMOH-vet/wordb
 * **macOS, Linux or your own Python** — use the smaller ZIP without the platform suffix. Run commands from that folder with Python 3.10+ (usually `python3` on macOS and Linux).
 
 * Offline menu demo — `python wordbricks.py build examples/ru.arb examples/memory.json .work/packs`. No dictionary download.
-* Desktop — `python launch.py` or `Windows.cmd`. Select your game folder, source language and target languages. ARB is optional for preview. Follow [the integration guide](CONNECT.md) for the one-time call from your game. The desktop interface is currently Russian.
+* Desktop — `python launch.py` or `Windows.cmd`. Select your project folder, source language and target languages. ARB is optional for preview. Follow [the integration guide](CONNECT.md) for the one-time call from your game. The desktop interface is currently Russian.
 * Troubleshooting — `python wordbricks.py doctor` checks the current interpreter and opens a temporary Tk window. For a headless machine use the CLI. In the **source ZIP**, run `Windows.cmd doctor` to test Windows discovery. This launcher looks for installed Python with Tk and skips bare Store redirects. If Tk initialization fails, it can retry once with a temporary copy of the Tcl/Tk scripts shipped with the same interpreter. It does not install software or change system settings. Set WORDBRICKS_PYTHON to an absolute python.exe path for an alternative interpreter. No admin access needed for the SDK.
 * Dictionary — In that folder run `python wordbricks.py check`. A single 4.1 MB ZIP is downloaded from WordBricks and verified against a pinned SHA-256. Keep the ZIP in `.work` for offline use. No account needed.
 
@@ -33,6 +33,8 @@ print(list(book.select("fr", "uz", word="maison")))
 ```
 
 Version 2026.11.28.1.1 has 28,392 directed game pairs across English, French, Russian and Uzbek. Multiple senses can share spelling. Keep conceptId with the result. Length counts normalized Unicode code points. A query with no match returns None from pick. Difficulty classes are 1, 2 and 3.
+
+For full dictionary lookup try `python wordbricks.py lookup ru лодки`. To link a project's word data use `python project.py /path/to/project --words`. See [connection options](CONNECT.md#full-word-lookup).
 
 ### Optional custom packs for private game texts
 
@@ -53,14 +55,14 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 ### Проверка на Windows
 
 1. На Windows x64 скачайте архив с окончанием `-Windows-x64.zip` из [выпуска](https://github.com/MOMOH-vet/wordbricks-dictionary/releases). Сверьте SHA-256 именно этого файла, распакуйте его целиком в новую папку и откройте `Windows.cmd`. Python и Tk уже внутри. Если распаковка неполная, проверьте архив и распакуйте заново. Устанавливать Python или изменять PATH не требуется.
-2. Для пробы создайте пустую папку. В «Локализация игры» нажмите «Выбрать проект», укажите папку, исходный язык и языки перевода. Нажмите «Подключить» и откройте «Переводы». Для своего проекта один раз [подключите код игры](CONNECT.md). Окно показывает только последний проект. Настройки предыдущих остаются в их папках.
+2. Для пробы создайте пустую папку. В «Локализация игры» нажмите «Выбрать проект», укажите папку, исходный язык и языки перевода. Нажмите «Подключить» и откройте «Переводы». Для своего проекта один раз [подключите код игры](CONNECT.md). Можно добавить несколько проектов и переключаться между ними. Каждый хранит свои настройки. В «Словарь» можно отдельно подключить игровой набор и полный словарь со словоформами. Для проверки откройте «Найти слово» и введите «лодки». Кнопки «?» открывают инструкции и промпты.
 3. Для диагностики в PowerShell выполните `.\Windows.cmd doctor`. Для проверки словаря выполните `.\runtime\python.exe -B -X utf8 wordbricks.py check`. В первый раз потребуется сеть.
 
 ### Фоновый режим · Menu bar and tray
 
 На Mac с Tk 9 и в переносной версии Windows крестик и «Закрыть» скрывают окно. Значок доступен до выхода из приложения. Щелчок возвращает окно. Правая кнопка открывает управление и «Выйти». Без поддержки значка закрытие завершает приложение. Автозапуска после перезагрузки нет.
 
-«Помочь словарю» по умолчанию выключено. После включения проверяется опубликованный набор данных. Когда все блоки проверены, утилита ждёт обновления и раз в шесть часов сверяет версию. Пауза приостанавливает дальнейшую обработку, выключение отменяет остаток задания. Начатая загрузка может завершиться. Хранится один локальный результат в `.work/latest-audit.json`. Автоматической отправки и генерации новых слов в этой версии нет.
+«Помочь словарю» по умолчанию выключено. После включения проверяется опубликованный набор данных. Когда все блоки проверены, утилита ждёт обновления и раз в шесть часов сверяет версию. Пауза приостанавливает дальнейшую обработку, выключение отменяет остаток задания. Начатая загрузка может завершиться. Хранится один локальный результат в `.work/latest-audit.json`. Автоматической отправки и генерации новых слов в этой версии нет. В «?» рядом с помощью можно увидеть результат и проверить обновления сразу.
 
 On Mac with Tk 9 and portable Windows, close hides the window. Restore or quit from the icon. On systems without tray support, close exits. No OS autostart. The optional local audit starts off. While enabled it checks the public dictionary feed every six hours, retries errors after 30 minutes and skips unchanged releases. Pause or stop prevents further work after any in-flight request. No background submissions.
 
@@ -112,6 +114,6 @@ python tools/windows_portable.py WordBricks.zip
 
 The optional Windows runtime (CPython, Tcl/Tk and bundled dependencies) retains its own licenses. See `runtime/LICENSE.txt` and `runtime/SOURCE.txt` inside the Windows ZIP.
 
-This repository's code and original examples are MIT. The WordBricks name and artwork in `brand/` identify the product and are separate from the code license. The separate downloaded dictionary is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Credit WordBricks editors and Wiktionary contributors, processed via Wiktextract and Kaikki.org. Preserve licenses.json and license-references, including source-specific notices. Indicate changes and apply ShareAlike to shared adaptations.
+This repository's code and original examples are MIT. The WordBricks name and artwork in `brand/`, including both Echo cursors, identify the product and are separate from the code license. The separate downloaded dictionary is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Credit WordBricks editors and Wiktionary contributors, processed via Wiktextract and Kaikki.org. Preserve licenses.json and license-references, including source-specific notices. Indicate changes and apply ShareAlike to shared adaptations.
 
 Run `python -m unittest discover -s tests -v` to test the preview. Report suspected security problems privately via GitHub private vulnerability reporting when enabled. Do not post sensitive details in public issues.

@@ -112,6 +112,17 @@ def ready(app):
         wait_for(lambda: app.state == "waiting", unchanged)
 
     def unchanged():
+        assert "Следующая проверка" in app.status.cget("text")
+        assert app.progress.find_all() and app.next_check is not None
+        old = app.last_check
+        app.guide("audit")
+        info = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
+        button(info, "Проверить сейчас").invoke()
+        info.destroy()
+        assert app.state == "loading"
+        wait_for(lambda: app.state == "waiting" and app.last_check != old, checked_again)
+
+    def checked_again():
         assert not app.results
         app.toggle.invoke()
         root.update_idletasks()
@@ -140,6 +151,10 @@ def ready(app):
         assert not image.transparency_get(n//2, n//2)
     if tk.TkVersion >= 9 and sys.platform in ("win32", "darwin"):
         assert app.tray
+    if sys.platform in ("darwin", "win32"):
+        assert "echo" in str(root.cget("cursor")), root.cget("cursor")
+        assert "echo-select" in str(app.change.cget("cursor"))
+        assert "echo-select" in str(app.project_list.cget("cursor")), app.project_list.cget("cursor")
     def descendants(parent):
         for w in parent.winfo_children():
             yield w
@@ -164,7 +179,33 @@ def ready(app):
         button(form,"Выбрать ARB").invoke()
     button(form,"Сохранить").invoke()
     app.restore_project()
-    assert app.source == Path("examples/ru.arb")
+    assert app.source == Path("examples/ru.arb").resolve()
+    for topic in ("words", "phrases"):
+        app.guide(topic)
+        guide = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
+        button(guide, "Скопировать промпт для агента")
+        guide.destroy()
+    other = folder / "Second"
+    other.mkdir()
+    with patch.object(developer.filedialog, "askdirectory",return_value=str(other)):
+        app.add_words.invoke()
+        app.change.invoke()
+    form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
+    button(form,"Français").invoke()
+    button(form,"Подключить").invoke()
+    assert len(app.projects) == 2 and app.folder == other.resolve()
+    assert app.config["dictionary"]["detailed"]["rows"] == "entries.jsonl"
+    with patch.object(developer.filedialog, "askdirectory",return_value=str(folder)):
+        app.add_words.invoke()
+    app.restore_project()
+    assert len(app.word_folders) == 2 and app.folder == other.resolve()
+    app.project_list.current(next(i for i,r in enumerate(app.projects) if r[0] == folder.resolve()))
+    app.display_project()
+    assert app.source == Path("examples/ru.arb").resolve()
+    assert app.config["languages"][0]["locale"] == "en"
+    root.update_idletasks()
+    assert app.local.winfo_ismapped() and app.settings.winfo_ismapped()
+    assert app.note.winfo_width() >= app.note.winfo_reqwidth()
     opened()
 
 

@@ -48,6 +48,23 @@ class Theme:
         self.style.theme_use("clam")
         self.images = []
         brand = Path(__file__).resolve().parent / "brand"
+        # Native cursor files use Echo's fingertip as the click point. Leave
+        # entry and text widgets on their platform text-insertion cursor.
+        self.pointer = "arrow"
+        self.select = "hand2"
+        if sys.platform in ("darwin", "win32"):
+            def cursor(name):
+                suffix = "-mac.cur" if sys.platform == "darwin" else ".cur"
+                path = "@" + (brand / (name + suffix)).as_posix()
+                return (path,) if sys.platform == "win32" else path
+            try:
+                root.configure(cursor=cursor("echo-select"))
+                root.configure(cursor=cursor("echo"))
+                self.pointer, self.select = cursor("echo"), cursor("echo-select")
+            except tk.TclError:
+                root.configure(cursor=self.pointer)
+        root.option_add("*Toplevel.cursor", self.pointer)
+        root.option_add("*TCombobox.cursor", self.select)
         self.small = rounded_icon(root, brand / "tray.png")
         self.icon = rounded_icon(root, brand / "wordbricks.png")
         if tk.TkVersion >= 9 and "nsimage" in root.tk.call("image", "types"):
@@ -111,7 +128,7 @@ class Theme:
         style.map(button, foreground=[("disabled", "#82919a"), ("!disabled", fg)])
 
     def button(self, parent, text, command, kind="Light"):
-        return ttk.Button(parent, text=text, command=command, style=kind+".TButton", cursor="hand2")
+        return ttk.Button(parent, text=text, command=command, style=kind+".TButton", cursor=self.select)
 
     def label(self, parent, text="", size=14, color=INK, bold=False, **kw):
         return tk.Label(parent, text=text, font=self.font(size, bold), fg=color, bg=parent["bg"],

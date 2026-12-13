@@ -1,0 +1,22 @@
+{
+  "version": "2026.11.28.1.1",
+  "manifestSha256": "f3bce5f4a4b7f758322d7cbbfd4424444e8635842f65647134380afe177b573b",
+  "basic": {
+    "file": "wordbricks-basic.zip",
+    "sha256": "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52",
+    "byteCount": 4109184,
+    "entryCount": 2805,
+    "pairCount": 28392
+  },
+  "detailed": {
+    "file": "wordbricks-dictionary.zip",
+    "sha256": "5521c82859e63cf1849ce15df46f9a164c22db31b9d6b0ca9c63a9bbd84d48c6",
+    "byteCount": 286089688,
+    "entryCount": 116209,
+    "composition": {
+      "base": 4669,
+      "forms": 111540,
+      "expressions": 0
+    }
+  }
+}

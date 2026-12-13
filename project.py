@@ -4,7 +4,7 @@ import argparse
 import json
 import re
 
-from wordbricks import CACHE, DIGEST, URL, VERSION, encode, save_result, sha, validate_message
+from wordbricks import CACHE, dictionary_config, encode, save_result, sha, validate_message
 
 CATALOG = Path(__file__).resolve().parent / "catalog" / "v1"
 COMMIT = "153582b156525eedff3b3db7af40c1f8635ad7d5"
@@ -55,9 +55,7 @@ def manifest(source, languages):
         packs.append({"locale": lang, "sha256": digest})
     return {"format": "wordbricks.phrases.v1", "source": source,
             "catalog": COMMIT, "revision": CATALOG.name,
-            "dictionary": {"version": VERSION, "url": URL, "sha256": DIGEST,
-                           "rows": "pairs.jsonl", "metadata": "dataset.json",
-                           "licenses": ["licenses.json", "license-references/"]},
+            "dictionary": dictionary_config(),
             "originals": [{"id": k, "value": v} for k, v in original.items()],
             "languages": packs}
 
@@ -100,22 +98,51 @@ private:
 """).encode()
 
 
-def connect(folder, source, languages, *, cpp=False):
-    config = manifest(source, languages)
-    data = encode(config)
-    root = folder.resolve()
+def project_path(folder):
     if (folder / "Assets").is_dir() and (folder / "ProjectSettings").is_dir():
-        folder = folder / "Assets" / "Resources"
-    elif any(folder.glob("*.uproject")):
-        cpp = True
-        folder = folder / "Content" / "WordBricks"
-    target = folder / "wordbricks.json"
-    if target.is_symlink() or not target.resolve().is_relative_to(root):
+        return folder / "Assets" / "Resources" / "wordbricks.json"
+    if any(folder.glob("*.uproject")):
+        return folder / "Content" / "WordBricks" / "wordbricks.json"
+    return folder / "wordbricks.json"
+
+
+def read_config(folder):
+    target = project_path(folder)
+    if target.is_symlink() or not target.resolve().is_relative_to(folder.resolve()):
         raise ValueError("Проверьте путь проекта")
-    if target.exists():
-        previous = json.loads(target.read_bytes())
-        if not isinstance(previous, dict) or previous.get("format") != "wordbricks.phrases.v1":
-            raise ValueError("Файл wordbricks.json уже занят")
+    if not target.exists():
+        return None
+    if target.stat().st_size > 1024*1024:
+        raise ValueError("Слишком большой файл")
+    previous = json.loads(target.read_bytes())
+    try:
+        if previous["format"] == "wordbricks.phrases.v1":
+            expected = manifest(previous["source"], [row["locale"] for row in previous["languages"]])
+            if "detailed" in previous["dictionary"]:
+                expected["dictionary"] = dictionary_config(True)
+        else:
+            expected = {"format": "wordbricks.dictionary.v1", "dictionary": dictionary_config(True)}
+        if previous == expected:
+            return previous
+    except (KeyError, TypeError):
+        pass
+    raise ValueError("Файл wordbricks.json уже занят")
+
+
+def connect(folder, source=None, languages=None, *, cpp=False):
+    previous = read_config(folder)
+    root = folder.resolve()
+    target = project_path(folder)
+    if source is None:
+        config = previous or {"format": "wordbricks.dictionary.v1"}
+        config["dictionary"] = dictionary_config(True)
+        cpp = False
+    else:
+        config = manifest(source, languages)
+        if previous:
+            config["dictionary"] = previous["dictionary"]
+        cpp = cpp or target.parent.name == "WordBricks" and target.parent.parent.name == "Content"
+    data = encode(config)
     if cpp:
         header = root / "Source" / "WordBricksLanguages.h"
         if header.is_symlink() or not header.resolve().is_relative_to(root):
@@ -128,6 +155,36 @@ def connect(folder, source, languages, *, cpp=False):
     if not target.exists() or target.read_bytes() != data:
         save_result(target, data)
     return target
+
+
+def connections():
+    if not LINK.exists():
+        return []
+    saved = json.loads(LINK.read_bytes())
+    # The 0.4 desktop held a single record.
+    if isinstance(saved, dict):
+        saved = [saved]
+    if not isinstance(saved, list) or not all(
+            isinstance(link, dict) and isinstance(link.get("folder"), str)
+            and isinstance(link.get("target"), str)
+            and (link.get("arb") is None or isinstance(link.get("arb"), str)) for link in saved):
+        raise ValueError("Проверьте список проектов")
+    return saved
+
+
+def remember(folder, target, source=None, *, words=False):
+    folder = folder.resolve()
+    saved = connections()
+    other = []
+    for link in saved:
+        if Path(link["folder"]) == folder:
+            if words:
+                source = link.get("arb")
+        else:
+            other.append(link)
+    item = {"folder": str(folder), "target": str(target.resolve()),
+            "arb": str(Path(source).resolve()) if source else None}
+    save_result(LINK, encode([item, *other]))
 
 
 def coverage(source, config):
@@ -158,9 +215,17 @@ def translated(source, config, lang):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Create a WordBricks manifest for one game.")
     parser.add_argument("folder", type=Path)
-    parser.add_argument("source", help="Source language code or ARB file")
-    parser.add_argument("languages", nargs="+", choices=list(NAMES))
+    parser.add_argument("source", nargs="?", help="Source language code or ARB file")
+    parser.add_argument("languages", nargs="*")
+    parser.add_argument("--words", action="store_true", help="Link the full and basic dictionaries")
     parser.add_argument("--cpp", action="store_true", help="Also export the offline C++17 header")
     args = parser.parse_args()
-    source = read_source(Path(args.source))[0] if args.source.endswith(".arb") else args.source
-    print(connect(args.folder, source, args.languages, cpp=args.cpp))
+    if args.words:
+        if args.source or args.languages or args.cpp:
+            parser.error("Use --words separately from localization")
+        print(connect(args.folder))
+    elif args.source and args.languages:
+        source = read_source(Path(args.source))[0] if args.source.endswith(".arb") else args.source
+        print(connect(args.folder, source, args.languages, cpp=args.cpp))
+    else:
+        parser.error("Select a source and target languages or --words")
