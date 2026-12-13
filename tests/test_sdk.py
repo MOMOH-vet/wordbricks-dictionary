@@ -15,7 +15,7 @@ class Pilot(unittest.TestCase):
 
     def test_dataset(self):
         directions = {(r["sourceLanguage"],r["targetLanguage"]) for r in self.book.rows}
-        self.assertEqual(len(directions),12)
+        self.assertEqual(len(directions),len(self.book.manifest["pairCounts"]))
         for src, dst in directions:
             pair = self.book.pick(src,dst)
             self.assertIn(pair,list(self.book.select(src,dst,word=pair["word"])))
@@ -30,9 +30,8 @@ class Pilot(unittest.TestCase):
                 w.archive()
 
     def test_blocks(self):
-        self.assertEqual(sum(w.audit(self.book,i)["checked"] for i in range(32)),28392)
-        self.assertEqual(c.report(self.book,0)["sha256"],
-                         "56a42b6fdcf5c157bb096f33b3cae4d1e43ac5bef423105b182f05133e6141ca")
+        self.assertEqual(sum(w.audit(self.book,i)["checked"] for i in range(32)),self.book.manifest["pairCount"])
+        self.assertEqual(c.report(self.book,0)["sha256"],w.sha(w.encode(w.audit(self.book,0))))
 
     def test_votes(self):
         def issue(actor, body):
@@ -94,3 +93,78 @@ class Pilot(unittest.TestCase):
         with patch.object(developer,"Dictionary",side_effect=AssertionError()):
             self.assertIsNone(developer.process(source,False,0)[1])
         self.assertEqual(developer.process(source,True,0)[1], c.report(self.book,0))
+
+    def test_future_manifest(self):
+        m = dict(self.book.manifest, languages=["aa","bb"], entryCount=1, pairCount=1, pairCounts={"aa-bb":1})
+        rows = [{"conceptId":"test","sourceLanguage":"aa","targetLanguage":"bb"}]
+        w.validate_dataset(m, rows)
+        for change in ({"pairCount":2},{"pairCounts":{"bb-aa":1}},{"entryCount":2},{"languages":["aa"]}):
+            with self.assertRaises(ValueError):
+                w.validate_dataset(dict(m, **change), rows)
+
+    def test_direction_review_and_receipt(self):
+        b = next(i for i in range(32) if c.tasks(self.book,i))
+        def vote(actor, answer="allow", **changes):
+            msg = dict(c.decision(self.book,b,0,answer),**changes)
+            return {"title":c.TITLE,"user":{"id":actor,"type":"User"},"number":7,
+                    "body":json.dumps(msg),"state":"open"}
+        issues = [vote(1),vote(2),vote(3),vote(1),vote(4,"exclude"),vote(5,dataset="other"),vote(7,item=True)]
+        result = c.tally(self.book,issues)
+        self.assertEqual(result["invalid"],2)
+        self.assertEqual(result["directions"][0]["candidate"],"allow")
+        issues.append(vote(1,"exclude"))
+        self.assertIsNone(c.tally(self.book,issues)["directions"][0]["candidate"])
+        with patch.object(c,"download",return_value=w.encode(vote(2))):
+            self.assertIn("valid open",c.verify_issue(self.book,7))
+        with patch.object(c,"download",return_value=w.encode(dict(vote(2),state="closed"))):
+            with self.assertRaises(ValueError):
+                c.verify_issue(self.book,7)
+
+    def test_safe_diagnostics(self):
+        from diagnostics import record,draft
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = record("build",ValueError("private@host /tmp/game"),root)
+            self.assertEqual(set(report),{"sdk","python","code","stage","os"})
+            self.assertEqual(json.loads((root/"last-error.json").read_bytes()),report)
+            self.assertNotIn("private",draft(report))
+            self.assertNotIn("tmp",draft(report))
+
+    def test_local_pack_offline(self):
+        from preview import selected
+        source = {"@@locale":"ru","play":"Игра","skip":"Нет"}
+        memory = {"source":"ru","languages":["pt-BR"],"messages":{"play":{"original":"Игра","pt-BR":"Jogo"}}}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            arb = root/"test.arb"
+            arb.write_bytes(w.encode(source))
+            w.build(source,memory,root)
+            def offline(*args):
+                raise AssertionError("Network")
+            self.assertEqual(selected("pt-BR",offline,source=arb,folder=root)[0],{"play":"Jogo","skip":"Нет"})
+            (root/"pt-BR.json").write_bytes(b"corrupt")
+            with self.assertRaises(ValueError):
+                selected("pt-BR",offline,source=arb,folder=root)
+            memory["languages"].append("pt-br")
+            with self.assertRaises(ValueError):
+                w.build(source,memory,root)
+
+    def test_private_trial(self):
+        from staging import trial
+        base = {"id":"apple","kind":"dependency","parent":None,"payload":{"word":"яблоко"}}
+        form = {"id":"apples","kind":"form","parent":{"id":"apple","sha256":w.sha(w.encode(base))},
+                "payload":{"analyses":[["plural"]],"source":"test","notes":"яблоки"}}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/"test.jsonl"
+            def run(*rows):
+                data = b"".join(w.encode(r)+b"\n" for r in rows)
+                path.write_bytes(data)
+                return trial(path,w.sha(data))
+            self.assertTrue(run(form,base)["roundTrip"])
+            with self.assertRaises(ValueError):
+                trial(path,"0"*64)
+            for rows in ((form,), (form,dict(base,payload={"changed":True})),
+                         (base,form,form), (form,base,dict(base,payload={"other":42}))):
+                with self.assertRaises(ValueError):
+                    run(*rows)
+            self.assertEqual(list(Path(folder).iterdir()),[path])

@@ -1,6 +1,6 @@
-# WordBricks Dictionary · game developer preview
+# WordBricks Dictionary · 0.2 developer preview
 
-[Windows checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Русский](#проверка-на-windows)
+[Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Русский](#проверка-на-windows)
 
 Pick words by language, length and difficulty, or build small language packs for a game menu. Python 3.10+ with the standard library. The Unity client is independent of Python, GitHub and contributor jobs.
 
@@ -10,7 +10,12 @@ Open [Русский](PROMPT.md#русский) · [English](PROMPT.md#english) 
 
 ### First run
 
-Download and extract the source archive. In that folder run `python wordbricks.py check`. A single 4.1 MB ZIP is downloaded from WordBricks and verified against a pinned SHA-256. Keep the ZIP in `.work` for offline use. No account needed.
+Download the demo ZIP attached to the [release](https://github.com/MOMOH-vet/wordbricks-dictionary/releases), verify the asset SHA-256 and extract into a new folder. Run commands from there.
+
+* Offline menu demo — `python wordbricks.py build examples/ru.arb examples/memory.json .work/packs`. No dictionary download.
+* Desktop — `python launch.py` or `Windows.cmd`. Choose your own ARB and translation memory, build, then open “Мои пакеты” offline. “Демо GitHub” uses the public example only. The desktop interface is currently Russian.
+* Troubleshooting — `python wordbricks.py doctor` checks the current interpreter and opens a temporary Tk window. For a headless machine use the CLI. On Windows run `python -m tkinter` with a desktop installation and Tcl/Tk. Set WORDBRICKS_PYTHON to an absolute python.exe path for an alternative interpreter. No admin access needed for the SDK.
+* Dictionary — In that folder run `python wordbricks.py check`. A single 4.1 MB ZIP is downloaded from WordBricks and verified against a pinned SHA-256. Keep the ZIP in `.work` for offline use. No account needed.
 
 ```python
 from wordbricks import Dictionary
@@ -41,10 +46,27 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 ### Проверка на Windows
 
 1. Установите [Python 3.12](https://www.python.org/downloads/windows/) с Tcl/Tk и Python Launcher. Распакуйте весь архив в отдельную папку.
-2. Запустите Windows.cmd. В первый раз оставьте галочку выключенной и нажмите «Собрать пакеты». Проверьте три языка в .work/packs. Исходный файл остаётся локально.
-3. Кнопка «Демо языков» открывает экран настроек. Выберите EN, FR или UZ, затем повторите выбор без сети. Каждый язык загружается отдельно с GitHub и проверяется по SHA-256.
-4. Для добровольной проверки включите «Помочь словарю», выберите блок 0 и нажмите ту же кнопку. Ожидаются 822 направленные пары и 16 случаев без обратной пары. Асимметрия может быть намеренной. Для сравнения запишите время первого запуска и повторного с кешем.
+2. Запустите Windows.cmd. Для проверки графической среды запустите python wordbricks.py doctor. В первый раз оставьте галочку выключенной и нажмите «Собрать пакеты». Проверьте три языка в .work/packs. Исходный файл остаётся локально.
+3. Кнопка «Демо GitHub» открывает экран настроек. Выберите EN, FR или UZ, затем повторите выбор без сети. Каждый язык загружается отдельно с GitHub и проверяется по SHA-256.
+4. Для добровольной проверки включите «Помочь словарю», выберите блок 0 и нажмите ту же кнопку. Сравните результат с соответствующим блоком в .work/audit.json после полной проверки. Асимметрия может быть намеренной. Для сравнения запишите время первого запуска и повторного с кешем.
 5. Можно открыть черновик отчёта. GitHub получит только версию, номер блока и хеш при открытии ссылки. Проверьте и отправьте Issue, если хотите поделиться результатом публично со своего аккаунта. Без этого шага работа остаётся локальной.
+
+### Review an actual direction
+
+Run `python wordbricks.py contribute --all` for a single-pass local audit and .work/audit.json. It runs once, using one process. Choose a block with missing inverses. For example:
+
+```sh
+python wordbricks.py review --block 0
+python wordbricks.py review --block 0 --item 0 --decision unsure
+```
+
+Read the proposed reverse direction and the sense. Choose allow if valid for this game sense, exclude if unsuitable, or unsure to flag uncertainty. The command prints a link. Opening it passes the displayed answer and public task metadata to GitHub. Inspect the draft and submit only if you want a public record. A free GitHub account is needed to submit. Use `python wordbricks.py verify 123` with the actual issue number to check the open submission against the local release. This verifies eligibility only. `python contribute.py` counts open issues. Matching votes from at least three distinct accounts and a strict majority (including unsure in the denominator) create a candidate for editorial checks. The same account cannot vote twice. Conflicting open votes cancel each other. Missing inverse directions can be intentional. Do not automate votes or include project text. Anyone can copy a checksum. Independent evidence remains necessary.
+
+### Diagnostics and privacy
+
+Failures in the launcher, desktop build or CLI may overwrite .work/last-error.json locally. It contains only SDK version, OS family, Python major/minor, stage and a fixed error category. No device IDs, logs, paths, ARB strings or exception messages are collected in that report. No background uploads. Review it before sharing. If needed, open a public Issue titled “SDK failure” with only that JSON. Do not post screenshots, stack traces, private inputs or secret keys. Offline use and opting out of reports are supported.
+
+Maintainers can rehearse a private snapshot using [the isolated staging format](STAGING.md). Keep private material outside the SDK directory.
 
 ### Contributing without a meeting
 

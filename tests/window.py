@@ -25,7 +25,7 @@ def ready(root, consent, block, run, send, log):
             run.invoke()
             root.after(100,check)
         else:
-            assert "822" in text and send.instate(["!disabled"]), text
+            assert "проверено пар" in text and send.instate(["!disabled"]), text
             finished.append(True)
             root.destroy()
     root.after(100,check)

@@ -1,5 +1,6 @@
 """Game dictionary and bounded, opt-in contribution jobs. Python 3.10+, stdlib."""
 import argparse
+from diagnostics import record, SDK
 import collections
 import hashlib
 import io
@@ -46,7 +47,7 @@ def archive():
     if path.exists():
         data = path.read_bytes()
     else:
-        data = download(URL, 4109184)
+        data = download(URL, 32 * 1024 * 1024)
     if sha(data) != DIGEST:
         raise ValueError("Unexpected archive. Do not use it. Check " + str(path))
     if not path.exists():
@@ -60,10 +61,34 @@ def key(s):
         str.maketrans({c: "'" for c in "‘’ʻʼ"}))
 
 
+def validate_dataset(manifest, rows):
+    directions = collections.Counter(r["sourceLanguage"] + "-" + r["targetLanguage"] for r in rows)
+    if (manifest["version"] != VERSION or manifest["profile"] != "basic"
+            or manifest["schemaVersion"] != 1 or not rows
+            or len(rows) != manifest["pairCount"] or dict(directions) != manifest["pairCounts"]
+            or len({r["conceptId"] for r in rows}) != manifest["entryCount"]
+            or any(r[k] not in manifest["languages"] for r in rows for k in ("sourceLanguage", "targetLanguage"))):
+        raise ValueError("Dictionary manifest mismatch")
+
+
 class Dictionary:
     def __init__(self):
         with zipfile.ZipFile(io.BytesIO(archive())) as z:
+            self.manifest = json.loads(z.read("dataset.json"))
             self.rows = [json.loads(line) for line in z.open("pairs.jsonl")]
+        validate_dataset(self.manifest, self.rows)
+        self.blocks = None
+
+    def prepare(self):
+        if self.blocks is not None:
+            return
+        self.index = {(r["conceptId"], r["sourceLanguage"], r["targetLanguage"],
+                       key(r["word"]), key(r["translation"])) for r in self.rows}
+        if len(self.index) != len(self.rows):
+            raise ValueError("Duplicate dictionary records")
+        self.blocks = [[] for _ in range(32)]
+        for row in sorted(self.index):
+            self.blocks[hashlib.sha256(row[0].encode()).digest()[3] % 32].append(row)
 
     def select(self, source, target, *, word=None, length=None, difficulty=None):
         for row in self.rows:
@@ -85,14 +110,11 @@ def audit(book, part):
     """Find directed pairs without a matching inverse. They may be intentional."""
     if type(part) is not int or not 0 <= part < 32:
         raise ValueError("Block must be 0..31")
-    def identity(row):
-        return (row["conceptId"], row["sourceLanguage"], row["targetLanguage"],
-                key(row["word"]), key(row["translation"]))
-    index = {identity(r) for r in book.rows}
-    rows = sorted(t for t in index if int(sha(t[0].encode())[:8], 16) % 32 == part)
+    book.prepare()
+    rows = book.blocks[part]
     gaps = []
     for concept, src, dst, word, translation in rows:
-        if (concept, dst, src, translation, word) not in index:
+        if (concept, dst, src, translation, word) not in book.index:
             gaps.append([concept, src, dst])
     return {"version": VERSION, "block": part, "checked": len(rows),
             "digest": sha(encode(rows)), "missingReverse": gaps}
@@ -122,9 +144,11 @@ def build(source, memory, output):
     missing = {}
     if source["@@locale"] != memory["source"]:
         raise ValueError("Unexpected source locale")
+    locales = {memory["source"].casefold()}
     for lang in memory["languages"]:
-        if not LANG.fullmatch(lang) or lang in packs or lang == memory["source"]:
+        if not LANG.fullmatch(lang) or lang.casefold() in locales or lang.lower() in {"con", "prn", "aux", "nul"}:
             raise ValueError("Invalid language")
+        locales.add(lang.casefold())
         items = []
         missing[lang] = []
         for k, text in strings.items():
@@ -145,16 +169,48 @@ def build(source, memory, output):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     p = argparse.ArgumentParser()
     cmds = p.add_subparsers(dest="command", required=True)
     a = cmds.add_parser("contribute")
-    a.add_argument("--block", type=int, choices=range(32), required=True)
+    mode = a.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--block", type=int, choices=range(32))
+    mode.add_argument("--all", action="store_true")
+    cmds.add_parser("doctor")
+    v = cmds.add_parser("verify")
+    v.add_argument("issue", type=int)
+    review = cmds.add_parser("review")
+    review.add_argument("--block", type=int, choices=range(32), required=True)
+    review.add_argument("--item", type=int)
+    review.add_argument("--decision", choices=["allow", "exclude", "unsure"])
     cmds.add_parser("check")
     b = cmds.add_parser("build")
     b.add_argument("source", type=Path)
     b.add_argument("memory", type=Path)
     b.add_argument("out", type=Path)
     args = p.parse_args()
+    try:
+        run(args)
+    except Exception as exc:
+        print("Local report only:", record(args.command, exc), file=sys.stderr)
+        raise SystemExit(str(exc)) from None
+
+
+def run(args):
+    if args.command == "doctor":
+        print("SDK", SDK, "Python", sys.version.split()[0], "CLI ready")
+        try:
+            import tkinter as tk
+            root = tk.Tk()
+            root.withdraw()
+            root.destroy()
+        except Exception as exc:
+            print("GUI unavailable. Run python -m tkinter with a desktop and Tcl/Tk installed.")
+            print(record("startup", exc))
+            raise SystemExit(2)
+        print("GUI ready")
+        return
     if args.command == "build":
         print("Fallback keys:", build(json.loads(args.source.read_bytes()),
                                       json.loads(args.memory.read_bytes()), args.out))
@@ -165,8 +221,26 @@ def main():
     if args.command == "check":
         counts = collections.Counter((r["sourceLanguage"], r["targetLanguage"]) for r in book.rows)
         print(VERSION, len(book.rows), "pairs,", len(counts), "directions")
-        if len(book.rows) != 28392 or len(counts) != 12:
-            raise ValueError("Wrong dataset")
+        book.prepare()
+        print("Manifest verified", book.manifest["languages"])
+        return
+    if args.command in {"review", "verify"}:
+        from contribute import review_cli, verify_issue
+        if args.command == "verify":
+            print(verify_issue(book, args.issue))
+        else:
+            review_cli(book, args)
+        return
+    if args.all:
+        reports = [audit(book, i) for i in range(32)]
+        summary = {"version": VERSION, "dataset": DIGEST,
+                   "checked": sum(r["checked"] for r in reports),
+                   "missing": sum(len(r["missingReverse"]) for r in reports),
+                   "blocks": [{"block": r["block"], "checked": r["checked"],
+                               "missing": len(r["missingReverse"]), "sha256": sha(encode(r))} for r in reports]}
+        (CACHE / "audit.json").write_bytes(encode(summary))
+        print("Checked", summary["checked"], "Review", summary["missing"],
+              "Load %.3fs. Audit %.3fs. Local .work/audit.json" % (loaded-start, time.monotonic()-loaded))
         return
     result = audit(book, args.block)
     elapsed = time.monotonic() - loaded

@@ -3,9 +3,9 @@ import collections
 import json
 import re
 import urllib.parse
-from wordbricks import VERSION, LANG, Dictionary, audit, encode, sha, key, download
+from wordbricks import VERSION, DIGEST, LANG, Dictionary, audit, encode, sha, key, download
 
-REPO = "MOMOH-vet/wordbricks-dictionary"
+from diagnostics import REPO
 TITLE = "WordBricks pilot v1"
 
 
@@ -21,7 +21,7 @@ def issue_url(result):
 
 def ballot(book, item, language, translation):
     # Accept a proposed single word for a known sense, never a command or URL.
-    if not LANG.fullmatch(language) or not 1 <= len(translation) <= 64:
+    if not isinstance(translation, str) or not LANG.fullmatch(language) or not 1 <= len(translation) <= 64:
         raise ValueError("Invalid language or length")
     if not translation[0].isalpha() or any(not c.isalpha() and c not in "'’ʻʼ-" for c in translation):
         raise ValueError("Use a single word")
@@ -31,7 +31,72 @@ def ballot(book, item, language, translation):
             "translation": key(translation), "license": "CC-BY-SA-4.0"}
 
 
+def tasks(book, block):
+    """Stable ordering within one pinned version. No remote task instructions."""
+    gaps = audit(book, block)["missingReverse"]
+    return [{"version": VERSION, "dataset": DIGEST, "block": block,
+             "conceptId": cid, "source": dst, "target": src}
+            for cid, src, dst in gaps]
+
+
+def decision(book, block, item, answer):
+    if type(item) is not int or item < 0 or answer not in ("allow", "exclude", "unsure"):
+        raise ValueError("Invalid review")
+    rows = tasks(book, block)
+    if item >= len(rows):
+        raise ValueError("Unknown item")
+    return {**rows[item], "item": item, "decision": answer}
+
+
+def review_cli(book, args):
+    rows = tasks(book, args.block)
+    if args.decision is not None and args.item is None:
+        raise ValueError("Select --item from this block first")
+    if args.item is not None and not 0 <= args.item < len(rows):
+        raise ValueError("Unknown item")
+    by_key = {(r["conceptId"], r["targetLanguage"], r["sourceLanguage"]): r for r in book.rows}
+    print("Review the proposed reverse direction in this sense. Missing may be intentional.")
+    for i, task in enumerate(rows):
+        if args.item is not None and i != args.item:
+            continue
+        cid, src, dst = (task[k] for k in ("conceptId", "source", "target"))
+        original = by_key[cid, src, dst]
+        print(i, cid, src, original["translation"], "->", dst, original["word"], original.get("sense", ""))
+    if args.decision:
+        message = decision(book, args.block, args.item, args.decision)
+        print(encode(message).decode())
+        print("Nothing sent. Optional public GitHub draft:", issue_url(message))
+
+
+def verify_issue(book, number):
+    if type(number) is not int or number < 1:
+        raise ValueError("Invalid issue number")
+    path = f"https://api.github.com/repos/{REPO}/issues/{number}"
+    issue = json.loads(download(path, 200_000))
+    if issue.get("number") != number:
+        raise ValueError("Wrong issue")
+    result = tally(book, [issue])
+    if not any(result[k] for k in ("verifiedReports", "reviewOnly", "directions")):
+        raise ValueError("No valid open contribution found")
+    return f"#{number} is a valid open submission. Eligible for tally. No publication implied."
+
+
+def unique_keys(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Repeated fields")
+    return obj
+
+
+def majority(group, uncertainty=None):
+    counts = collections.Counter(v for v in group.values() if v)
+    best, count = counts.most_common(1)[0] if counts else (None, 0)
+    return {"counts": dict(counts), "conflicts": sum(v is None for v in group.values()),
+            "candidate": best if best != uncertainty and count >= 3 and count * 2 > sum(counts.values()) else None}
+
+
 def tally(book, issues):
+    decisions = collections.defaultdict(dict)
     audits = collections.defaultdict(set)
     votes = collections.defaultdict(dict)
     expected = {}
@@ -45,15 +110,23 @@ def tally(book, issues):
             continue
         body = issue.get("body") or ""
         try:
-            if len(body) > 1024:
+            if not isinstance(body, str) or len(body) > 1024:
                 raise ValueError()
-            message = json.loads(body)
+            message = json.loads(body, object_pairs_hook=unique_keys)
             if not isinstance(message, dict):
                 raise ValueError()
             if "block" in message:
                 block = message["block"]
                 if type(block) is not int or not 0 <= block < 32:
                     raise ValueError()
+                if "decision" in message:
+                    item, answer = message["item"], message["decision"]
+                    if message != decision(book, block, item, answer):
+                        raise ValueError()
+                    group = decisions[(block, item)]
+                    if group.setdefault(actor, answer) != answer:
+                        group[actor] = None
+                    continue
                 if block not in expected:
                     expected[block] = report(book, block)
                 if message != expected[block]:
@@ -70,14 +143,12 @@ def tally(book, issues):
             rejected += 1
     review = []
     for (concept, lang), group in sorted(votes.items()):
-        counts = collections.Counter(v for v in group.values() if v)
-        if not counts:
-            continue
-        best, count = counts.most_common(1)[0]
-        review.append({"conceptId": concept, "language": lang, "counts": dict(counts),
-                       "candidate": best if count >= 3 and count * 2 > sum(counts.values()) else None})
+        if any(group.values()):
+            review.append({"conceptId": concept, "language": lang, **majority(group)})
+    directions = [{**tasks(book, block)[item], "item": item, **majority(group, "unsure")}
+                  for (block, item), group in sorted(decisions.items())]
     return {"verifiedReports": {k: len(v) for k,v in audits.items()},
-            "reviewOnly": review, "invalid": rejected}
+            "directions": directions, "reviewOnly": review, "invalid": rejected}
 
 
 def public_issues():
