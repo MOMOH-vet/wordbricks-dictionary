@@ -1,0 +1,470 @@
+{
+  "locale": "fr",
+  "revision": "v1",
+  "items": [
+    {
+      "id": "1",
+      "value": "Paramètres du compte"
+    },
+    {
+      "id": "2",
+      "value": "Notifications"
+    },
+    {
+      "id": "3",
+      "value": "Changer de profil"
+    },
+    {
+      "id": "4",
+      "value": "Supprimer le compte"
+    },
+    {
+      "id": "5",
+      "value": "Confidentialité"
+    },
+    {
+      "id": "6",
+      "value": "Paramètres des annonces"
+    },
+    {
+      "id": "7",
+      "value": "Politique de suppression"
+    },
+    {
+      "id": "8",
+      "value": "Classement"
+    },
+    {
+      "id": "9",
+      "value": "Joueur {name}"
+    },
+    {
+      "id": "10",
+      "value": "Jouer"
+    },
+    {
+      "id": "11",
+      "value": "Nouvelle partie"
+    },
+    {
+      "id": "12",
+      "value": "Continuer"
+    },
+    {
+      "id": "13",
+      "value": "Commencer"
+    },
+    {
+      "id": "14",
+      "value": "Lancer la partie"
+    },
+    {
+      "id": "15",
+      "value": "Charger la partie"
+    },
+    {
+      "id": "16",
+      "value": "Sauvegarder la partie"
+    },
+    {
+      "id": "17",
+      "value": "Paramètres"
+    },
+    {
+      "id": "18",
+      "value": "Paramètres de jeu"
+    },
+    {
+      "id": "19",
+      "value": "Langue"
+    },
+    {
+      "id": "20",
+      "value": "Langue du jeu"
+    },
+    {
+      "id": "21",
+      "value": "Choisissez une langue"
+    },
+    {
+      "id": "22",
+      "value": "Son"
+    },
+    {
+      "id": "23",
+      "value": "Musique"
+    },
+    {
+      "id": "24",
+      "value": "Volume"
+    },
+    {
+      "id": "25",
+      "value": "Effets sonores"
+    },
+    {
+      "id": "26",
+      "value": "Vibration"
+    },
+    {
+      "id": "27",
+      "value": "Commandes"
+    },
+    {
+      "id": "28",
+      "value": "Graphismes"
+    },
+    {
+      "id": "29",
+      "value": "Plein écran"
+    },
+    {
+      "id": "30",
+      "value": "Retour"
+    },
+    {
+      "id": "31",
+      "value": "Avancer"
+    },
+    {
+      "id": "32",
+      "value": "Suivant"
+    },
+    {
+      "id": "33",
+      "value": "Menu principal"
+    },
+    {
+      "id": "34",
+      "value": "Menu"
+    },
+    {
+      "id": "35",
+      "value": "Retour au menu"
+    },
+    {
+      "id": "36",
+      "value": "Pause"
+    },
+    {
+      "id": "37",
+      "value": "Reprendre"
+    },
+    {
+      "id": "38",
+      "value": "Recommencer"
+    },
+    {
+      "id": "39",
+      "value": "Réessayer"
+    },
+    {
+      "id": "40",
+      "value": "Rejouer"
+    },
+    {
+      "id": "41",
+      "value": "Enregistrer"
+    },
+    {
+      "id": "42",
+      "value": "Annuler"
+    },
+    {
+      "id": "43",
+      "value": "Appliquer"
+    },
+    {
+      "id": "44",
+      "value": "Confirmer"
+    },
+    {
+      "id": "45",
+      "value": "Réinitialiser"
+    },
+    {
+      "id": "46",
+      "value": "Fermer"
+    },
+    {
+      "id": "47",
+      "value": "Quitter"
+    },
+    {
+      "id": "48",
+      "value": "Sortir"
+    },
+    {
+      "id": "49",
+      "value": "Quitter le jeu ?"
+    },
+    {
+      "id": "50",
+      "value": "Oui"
+    },
+    {
+      "id": "51",
+      "value": "Non"
+    },
+    {
+      "id": "52",
+      "value": "Terminé"
+    },
+    {
+      "id": "53",
+      "value": "Compris"
+    },
+    {
+      "id": "54",
+      "value": "Passer"
+    },
+    {
+      "id": "55",
+      "value": "Aide"
+    },
+    {
+      "id": "56",
+      "value": "Règles du jeu"
+    },
+    {
+      "id": "57",
+      "value": "Comment jouer"
+    },
+    {
+      "id": "58",
+      "value": "Tutoriel"
+    },
+    {
+      "id": "59",
+      "value": "À propos du jeu"
+    },
+    {
+      "id": "60",
+      "value": "Crédits"
+    },
+    {
+      "id": "61",
+      "value": "Succès"
+    },
+    {
+      "id": "62",
+      "value": "Meilleur score"
+    },
+    {
+      "id": "63",
+      "value": "Nouveau record !"
+    },
+    {
+      "id": "64",
+      "value": "Points"
+    },
+    {
+      "id": "65",
+      "value": "Score"
+    },
+    {
+      "id": "66",
+      "value": "Temps"
+    },
+    {
+      "id": "67",
+      "value": "Niveau"
+    },
+    {
+      "id": "68",
+      "value": "Niveau {level}"
+    },
+    {
+      "id": "69",
+      "value": "Points : {score}"
+    },
+    {
+      "id": "70",
+      "value": "Temps : {time}"
+    },
+    {
+      "id": "71",
+      "value": "Niveau suivant"
+    },
+    {
+      "id": "72",
+      "value": "Niveau terminé !"
+    },
+    {
+      "id": "73",
+      "value": "Choix du niveau"
+    },
+    {
+      "id": "74",
+      "value": "Difficulté"
+    },
+    {
+      "id": "75",
+      "value": "Victoire"
+    },
+    {
+      "id": "76",
+      "value": "Victoire !"
+    },
+    {
+      "id": "77",
+      "value": "Défaite"
+    },
+    {
+      "id": "78",
+      "value": "Partie terminée"
+    },
+    {
+      "id": "79",
+      "value": "Résultats"
+    },
+    {
+      "id": "80",
+      "value": "Récompenses"
+    },
+    {
+      "id": "81",
+      "value": "Récompense quotidienne"
+    },
+    {
+      "id": "82",
+      "value": "Récupérer"
+    },
+    {
+      "id": "83",
+      "value": "Récupérer la récompense"
+    },
+    {
+      "id": "84",
+      "value": "Boutique"
+    },
+    {
+      "id": "85",
+      "value": "Acheter"
+    },
+    {
+      "id": "86",
+      "value": "Gratuit"
+    },
+    {
+      "id": "87",
+      "value": "Restaurer les achats"
+    },
+    {
+      "id": "88",
+      "value": "Pièces"
+    },
+    {
+      "id": "89",
+      "value": "Inventaire"
+    },
+    {
+      "id": "90",
+      "value": "Personnages"
+    },
+    {
+      "id": "91",
+      "value": "Quêtes"
+    },
+    {
+      "id": "92",
+      "value": "Carte"
+    },
+    {
+      "id": "93",
+      "value": "Santé"
+    },
+    {
+      "id": "94",
+      "value": "Énergie"
+    },
+    {
+      "id": "95",
+      "value": "Attaque"
+    },
+    {
+      "id": "96",
+      "value": "Défense"
+    },
+    {
+      "id": "97",
+      "value": "Dégâts"
+    },
+    {
+      "id": "98",
+      "value": "Vitesse"
+    },
+    {
+      "id": "99",
+      "value": "Améliorer"
+    },
+    {
+      "id": "100",
+      "value": "Choisir"
+    },
+    {
+      "id": "101",
+      "value": "Profil"
+    },
+    {
+      "id": "102",
+      "value": "Amis"
+    },
+    {
+      "id": "103",
+      "value": "Se connecter"
+    },
+    {
+      "id": "104",
+      "value": "Se déconnecter"
+    },
+    {
+      "id": "105",
+      "value": "Jouer en invité"
+    },
+    {
+      "id": "106",
+      "value": "Partager"
+    },
+    {
+      "id": "107",
+      "value": "Assistance"
+    },
+    {
+      "id": "108",
+      "value": "Votre avis"
+    },
+    {
+      "id": "109",
+      "value": "Politique de confidentialité"
+    },
+    {
+      "id": "110",
+      "value": "Conditions d’utilisation"
+    },
+    {
+      "id": "111",
+      "value": "Chargement…"
+    },
+    {
+      "id": "112",
+      "value": "Erreur"
+    },
+    {
+      "id": "113",
+      "value": "Pas de connexion Internet"
+    },
+    {
+      "id": "114",
+      "value": "Serveur indisponible"
+    },
+    {
+      "id": "115",
+      "value": "Mettre à jour"
+    },
+    {
+      "id": "116",
+      "value": "Version"
+    }
+  ]
+}

@@ -1,0 +1,470 @@
+{
+  "locale": "uz",
+  "revision": "v1",
+  "items": [
+    {
+      "id": "1",
+      "value": "Hisob sozlamalari"
+    },
+    {
+      "id": "2",
+      "value": "Bildirishnomalar"
+    },
+    {
+      "id": "3",
+      "value": "Profilni almashtirish"
+    },
+    {
+      "id": "4",
+      "value": "Hisobni oʻchirish"
+    },
+    {
+      "id": "5",
+      "value": "Maxfiylik"
+    },
+    {
+      "id": "6",
+      "value": "Reklama sozlamalari"
+    },
+    {
+      "id": "7",
+      "value": "Oʻchirish siyosati"
+    },
+    {
+      "id": "8",
+      "value": "Reyting"
+    },
+    {
+      "id": "9",
+      "value": "Oʻyinchi {name}"
+    },
+    {
+      "id": "10",
+      "value": "Oʻynash"
+    },
+    {
+      "id": "11",
+      "value": "Yangi oʻyin"
+    },
+    {
+      "id": "12",
+      "value": "Davom etish"
+    },
+    {
+      "id": "13",
+      "value": "Boshlash"
+    },
+    {
+      "id": "14",
+      "value": "Oʻyinni boshlash"
+    },
+    {
+      "id": "15",
+      "value": "Oʻyinni yuklash"
+    },
+    {
+      "id": "16",
+      "value": "Oʻyinni saqlash"
+    },
+    {
+      "id": "17",
+      "value": "Sozlamalar"
+    },
+    {
+      "id": "18",
+      "value": "Oʻyin sozlamalari"
+    },
+    {
+      "id": "19",
+      "value": "Til"
+    },
+    {
+      "id": "20",
+      "value": "Oʻyin tili"
+    },
+    {
+      "id": "21",
+      "value": "Tilni tanlang"
+    },
+    {
+      "id": "22",
+      "value": "Ovoz"
+    },
+    {
+      "id": "23",
+      "value": "Musiqa"
+    },
+    {
+      "id": "24",
+      "value": "Ovoz balandligi"
+    },
+    {
+      "id": "25",
+      "value": "Ovoz effektlari"
+    },
+    {
+      "id": "26",
+      "value": "Tebranish"
+    },
+    {
+      "id": "27",
+      "value": "Boshqaruv"
+    },
+    {
+      "id": "28",
+      "value": "Grafika"
+    },
+    {
+      "id": "29",
+      "value": "Toʻliq ekran"
+    },
+    {
+      "id": "30",
+      "value": "Orqaga"
+    },
+    {
+      "id": "31",
+      "value": "Oldinga"
+    },
+    {
+      "id": "32",
+      "value": "Keyingi"
+    },
+    {
+      "id": "33",
+      "value": "Asosiy menyu"
+    },
+    {
+      "id": "34",
+      "value": "Menyu"
+    },
+    {
+      "id": "35",
+      "value": "Menyuga qaytish"
+    },
+    {
+      "id": "36",
+      "value": "Pauza"
+    },
+    {
+      "id": "37",
+      "value": "Davom ettirish"
+    },
+    {
+      "id": "38",
+      "value": "Qaytadan boshlash"
+    },
+    {
+      "id": "39",
+      "value": "Qayta urinish"
+    },
+    {
+      "id": "40",
+      "value": "Yana oʻynash"
+    },
+    {
+      "id": "41",
+      "value": "Saqlash"
+    },
+    {
+      "id": "42",
+      "value": "Bekor qilish"
+    },
+    {
+      "id": "43",
+      "value": "Qoʻllash"
+    },
+    {
+      "id": "44",
+      "value": "Tasdiqlash"
+    },
+    {
+      "id": "45",
+      "value": "Tiklash"
+    },
+    {
+      "id": "46",
+      "value": "Yopish"
+    },
+    {
+      "id": "47",
+      "value": "Oʻyindan chiqish"
+    },
+    {
+      "id": "48",
+      "value": "Chiqish"
+    },
+    {
+      "id": "49",
+      "value": "Oʻyindan chiqasizmi?"
+    },
+    {
+      "id": "50",
+      "value": "Ha"
+    },
+    {
+      "id": "51",
+      "value": "Yoʻq"
+    },
+    {
+      "id": "52",
+      "value": "Tayyor"
+    },
+    {
+      "id": "53",
+      "value": "Tushunarli"
+    },
+    {
+      "id": "54",
+      "value": "Oʻtkazib yuborish"
+    },
+    {
+      "id": "55",
+      "value": "Yordam"
+    },
+    {
+      "id": "56",
+      "value": "Oʻyin qoidalari"
+    },
+    {
+      "id": "57",
+      "value": "Qanday oʻynash kerak"
+    },
+    {
+      "id": "58",
+      "value": "Qoʻllanma"
+    },
+    {
+      "id": "59",
+      "value": "Oʻyin haqida"
+    },
+    {
+      "id": "60",
+      "value": "Mualliflar"
+    },
+    {
+      "id": "61",
+      "value": "Yutuqlar"
+    },
+    {
+      "id": "62",
+      "value": "Rekord"
+    },
+    {
+      "id": "63",
+      "value": "Yangi rekord!"
+    },
+    {
+      "id": "64",
+      "value": "Ochko"
+    },
+    {
+      "id": "65",
+      "value": "Hisob"
+    },
+    {
+      "id": "66",
+      "value": "Vaqt"
+    },
+    {
+      "id": "67",
+      "value": "Daraja"
+    },
+    {
+      "id": "68",
+      "value": "{level}-daraja"
+    },
+    {
+      "id": "69",
+      "value": "Ochko: {score}"
+    },
+    {
+      "id": "70",
+      "value": "Vaqt: {time}"
+    },
+    {
+      "id": "71",
+      "value": "Keyingi daraja"
+    },
+    {
+      "id": "72",
+      "value": "Daraja yakunlandi!"
+    },
+    {
+      "id": "73",
+      "value": "Darajani tanlash"
+    },
+    {
+      "id": "74",
+      "value": "Qiyinlik"
+    },
+    {
+      "id": "75",
+      "value": "Gʻalaba"
+    },
+    {
+      "id": "76",
+      "value": "Gʻalaba!"
+    },
+    {
+      "id": "77",
+      "value": "Magʻlubiyat"
+    },
+    {
+      "id": "78",
+      "value": "Oʻyin tugadi"
+    },
+    {
+      "id": "79",
+      "value": "Natijalar"
+    },
+    {
+      "id": "80",
+      "value": "Mukofotlar"
+    },
+    {
+      "id": "81",
+      "value": "Kunlik mukofot"
+    },
+    {
+      "id": "82",
+      "value": "Olish"
+    },
+    {
+      "id": "83",
+      "value": "Mukofotni olish"
+    },
+    {
+      "id": "84",
+      "value": "Doʻkon"
+    },
+    {
+      "id": "85",
+      "value": "Sotib olish"
+    },
+    {
+      "id": "86",
+      "value": "Bepul"
+    },
+    {
+      "id": "87",
+      "value": "Xaridlarni tiklash"
+    },
+    {
+      "id": "88",
+      "value": "Tangalar"
+    },
+    {
+      "id": "89",
+      "value": "Inventar"
+    },
+    {
+      "id": "90",
+      "value": "Qahramonlar"
+    },
+    {
+      "id": "91",
+      "value": "Topshiriqlar"
+    },
+    {
+      "id": "92",
+      "value": "Xarita"
+    },
+    {
+      "id": "93",
+      "value": "Salomatlik"
+    },
+    {
+      "id": "94",
+      "value": "Quvvat"
+    },
+    {
+      "id": "95",
+      "value": "Hujum"
+    },
+    {
+      "id": "96",
+      "value": "Himoya"
+    },
+    {
+      "id": "97",
+      "value": "Zarar"
+    },
+    {
+      "id": "98",
+      "value": "Tezlik"
+    },
+    {
+      "id": "99",
+      "value": "Yaxshilash"
+    },
+    {
+      "id": "100",
+      "value": "Tanlash"
+    },
+    {
+      "id": "101",
+      "value": "Profil"
+    },
+    {
+      "id": "102",
+      "value": "Doʻstlar"
+    },
+    {
+      "id": "103",
+      "value": "Kirish"
+    },
+    {
+      "id": "104",
+      "value": "Hisobdan chiqish"
+    },
+    {
+      "id": "105",
+      "value": "Mehmon sifatida oʻynash"
+    },
+    {
+      "id": "106",
+      "value": "Ulashish"
+    },
+    {
+      "id": "107",
+      "value": "Yordam xizmati"
+    },
+    {
+      "id": "108",
+      "value": "Fikr-mulohaza"
+    },
+    {
+      "id": "109",
+      "value": "Maxfiylik siyosati"
+    },
+    {
+      "id": "110",
+      "value": "Foydalanish shartlari"
+    },
+    {
+      "id": "111",
+      "value": "Yuklanmoqda…"
+    },
+    {
+      "id": "112",
+      "value": "Xato"
+    },
+    {
+      "id": "113",
+      "value": "Internet aloqasi yoʻq"
+    },
+    {
+      "id": "114",
+      "value": "Server mavjud emas"
+    },
+    {
+      "id": "115",
+      "value": "Yangilash"
+    },
+    {
+      "id": "116",
+      "value": "Versiya"
+    }
+  ]
+}

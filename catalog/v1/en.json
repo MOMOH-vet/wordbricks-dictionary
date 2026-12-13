@@ -1,0 +1,470 @@
+{
+  "locale": "en",
+  "revision": "v1",
+  "items": [
+    {
+      "id": "1",
+      "value": "Account settings"
+    },
+    {
+      "id": "2",
+      "value": "Notifications"
+    },
+    {
+      "id": "3",
+      "value": "Switch profile"
+    },
+    {
+      "id": "4",
+      "value": "Delete account"
+    },
+    {
+      "id": "5",
+      "value": "Privacy"
+    },
+    {
+      "id": "6",
+      "value": "Ad settings"
+    },
+    {
+      "id": "7",
+      "value": "Deletion policy"
+    },
+    {
+      "id": "8",
+      "value": "Leaderboard"
+    },
+    {
+      "id": "9",
+      "value": "Player {name}"
+    },
+    {
+      "id": "10",
+      "value": "Play"
+    },
+    {
+      "id": "11",
+      "value": "New game"
+    },
+    {
+      "id": "12",
+      "value": "Continue"
+    },
+    {
+      "id": "13",
+      "value": "Start"
+    },
+    {
+      "id": "14",
+      "value": "Start game"
+    },
+    {
+      "id": "15",
+      "value": "Load game"
+    },
+    {
+      "id": "16",
+      "value": "Save game"
+    },
+    {
+      "id": "17",
+      "value": "Settings"
+    },
+    {
+      "id": "18",
+      "value": "Game settings"
+    },
+    {
+      "id": "19",
+      "value": "Language"
+    },
+    {
+      "id": "20",
+      "value": "Game language"
+    },
+    {
+      "id": "21",
+      "value": "Choose a language"
+    },
+    {
+      "id": "22",
+      "value": "Sound"
+    },
+    {
+      "id": "23",
+      "value": "Music"
+    },
+    {
+      "id": "24",
+      "value": "Volume"
+    },
+    {
+      "id": "25",
+      "value": "Sound effects"
+    },
+    {
+      "id": "26",
+      "value": "Vibration"
+    },
+    {
+      "id": "27",
+      "value": "Controls"
+    },
+    {
+      "id": "28",
+      "value": "Graphics"
+    },
+    {
+      "id": "29",
+      "value": "Full screen"
+    },
+    {
+      "id": "30",
+      "value": "Back"
+    },
+    {
+      "id": "31",
+      "value": "Forward"
+    },
+    {
+      "id": "32",
+      "value": "Next"
+    },
+    {
+      "id": "33",
+      "value": "Main menu"
+    },
+    {
+      "id": "34",
+      "value": "Menu"
+    },
+    {
+      "id": "35",
+      "value": "Back to menu"
+    },
+    {
+      "id": "36",
+      "value": "Pause"
+    },
+    {
+      "id": "37",
+      "value": "Resume"
+    },
+    {
+      "id": "38",
+      "value": "Restart"
+    },
+    {
+      "id": "39",
+      "value": "Try again"
+    },
+    {
+      "id": "40",
+      "value": "Play again"
+    },
+    {
+      "id": "41",
+      "value": "Save"
+    },
+    {
+      "id": "42",
+      "value": "Cancel"
+    },
+    {
+      "id": "43",
+      "value": "Apply"
+    },
+    {
+      "id": "44",
+      "value": "Confirm"
+    },
+    {
+      "id": "45",
+      "value": "Reset"
+    },
+    {
+      "id": "46",
+      "value": "Close"
+    },
+    {
+      "id": "47",
+      "value": "Quit"
+    },
+    {
+      "id": "48",
+      "value": "Exit"
+    },
+    {
+      "id": "49",
+      "value": "Quit the game?"
+    },
+    {
+      "id": "50",
+      "value": "Yes"
+    },
+    {
+      "id": "51",
+      "value": "No"
+    },
+    {
+      "id": "52",
+      "value": "Done"
+    },
+    {
+      "id": "53",
+      "value": "Got it"
+    },
+    {
+      "id": "54",
+      "value": "Skip"
+    },
+    {
+      "id": "55",
+      "value": "Help"
+    },
+    {
+      "id": "56",
+      "value": "Game rules"
+    },
+    {
+      "id": "57",
+      "value": "How to play"
+    },
+    {
+      "id": "58",
+      "value": "Tutorial"
+    },
+    {
+      "id": "59",
+      "value": "About the game"
+    },
+    {
+      "id": "60",
+      "value": "Credits"
+    },
+    {
+      "id": "61",
+      "value": "Achievements"
+    },
+    {
+      "id": "62",
+      "value": "High score"
+    },
+    {
+      "id": "63",
+      "value": "New high score!"
+    },
+    {
+      "id": "64",
+      "value": "Points"
+    },
+    {
+      "id": "65",
+      "value": "Score"
+    },
+    {
+      "id": "66",
+      "value": "Time"
+    },
+    {
+      "id": "67",
+      "value": "Level"
+    },
+    {
+      "id": "68",
+      "value": "Level {level}"
+    },
+    {
+      "id": "69",
+      "value": "Points: {score}"
+    },
+    {
+      "id": "70",
+      "value": "Time: {time}"
+    },
+    {
+      "id": "71",
+      "value": "Next level"
+    },
+    {
+      "id": "72",
+      "value": "Level complete!"
+    },
+    {
+      "id": "73",
+      "value": "Level select"
+    },
+    {
+      "id": "74",
+      "value": "Difficulty"
+    },
+    {
+      "id": "75",
+      "value": "Victory"
+    },
+    {
+      "id": "76",
+      "value": "Victory!"
+    },
+    {
+      "id": "77",
+      "value": "Defeat"
+    },
+    {
+      "id": "78",
+      "value": "Game over"
+    },
+    {
+      "id": "79",
+      "value": "Results"
+    },
+    {
+      "id": "80",
+      "value": "Rewards"
+    },
+    {
+      "id": "81",
+      "value": "Daily reward"
+    },
+    {
+      "id": "82",
+      "value": "Claim"
+    },
+    {
+      "id": "83",
+      "value": "Claim reward"
+    },
+    {
+      "id": "84",
+      "value": "Shop"
+    },
+    {
+      "id": "85",
+      "value": "Buy"
+    },
+    {
+      "id": "86",
+      "value": "Free"
+    },
+    {
+      "id": "87",
+      "value": "Restore purchases"
+    },
+    {
+      "id": "88",
+      "value": "Coins"
+    },
+    {
+      "id": "89",
+      "value": "Inventory"
+    },
+    {
+      "id": "90",
+      "value": "Characters"
+    },
+    {
+      "id": "91",
+      "value": "Quests"
+    },
+    {
+      "id": "92",
+      "value": "Map"
+    },
+    {
+      "id": "93",
+      "value": "Health"
+    },
+    {
+      "id": "94",
+      "value": "Energy"
+    },
+    {
+      "id": "95",
+      "value": "Attack"
+    },
+    {
+      "id": "96",
+      "value": "Defense"
+    },
+    {
+      "id": "97",
+      "value": "Damage"
+    },
+    {
+      "id": "98",
+      "value": "Speed"
+    },
+    {
+      "id": "99",
+      "value": "Upgrade"
+    },
+    {
+      "id": "100",
+      "value": "Select"
+    },
+    {
+      "id": "101",
+      "value": "Profile"
+    },
+    {
+      "id": "102",
+      "value": "Friends"
+    },
+    {
+      "id": "103",
+      "value": "Sign in"
+    },
+    {
+      "id": "104",
+      "value": "Sign out"
+    },
+    {
+      "id": "105",
+      "value": "Play as guest"
+    },
+    {
+      "id": "106",
+      "value": "Share"
+    },
+    {
+      "id": "107",
+      "value": "Support"
+    },
+    {
+      "id": "108",
+      "value": "Feedback"
+    },
+    {
+      "id": "109",
+      "value": "Privacy policy"
+    },
+    {
+      "id": "110",
+      "value": "Terms of use"
+    },
+    {
+      "id": "111",
+      "value": "Loading…"
+    },
+    {
+      "id": "112",
+      "value": "Error"
+    },
+    {
+      "id": "113",
+      "value": "No internet connection"
+    },
+    {
+      "id": "114",
+      "value": "Server unavailable"
+    },
+    {
+      "id": "115",
+      "value": "Update"
+    },
+    {
+      "id": "116",
+      "value": "Version"
+    }
+  ]
+}
