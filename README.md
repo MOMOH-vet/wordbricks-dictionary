@@ -14,7 +14,7 @@ Download the demo ZIP attached to the [release](https://github.com/MOMOH-vet/wor
 
 * Offline menu demo — `python wordbricks.py build examples/ru.arb examples/memory.json .work/packs`. No dictionary download.
 * Desktop — `python launch.py` or `Windows.cmd`. Choose your own ARB and translation memory, build, then open “Мои пакеты” offline. “Демо GitHub” uses the public example only. The desktop interface is currently Russian.
-* Troubleshooting — `python wordbricks.py doctor` checks the current interpreter and opens a temporary Tk window. For a headless machine use the CLI. On Windows run `python -m tkinter` with a desktop installation and Tcl/Tk. Set WORDBRICKS_PYTHON to an absolute python.exe path for an alternative interpreter. No admin access needed for the SDK.
+* Troubleshooting — `python wordbricks.py doctor` checks the current interpreter and opens a temporary Tk window. For a headless machine use the CLI. Run `Windows.cmd doctor` to test Windows discovery. The launcher looks for installed Python with Tk and skips bare Store redirects. If Tk initialization fails, it can retry once with a temporary copy of the Tcl/Tk scripts shipped with the same interpreter. It does not install software or change system settings. Set WORDBRICKS_PYTHON to an absolute python.exe path for an alternative interpreter. No admin access needed for the SDK.
 * Dictionary — In that folder run `python wordbricks.py check`. A single 4.1 MB ZIP is downloaded from WordBricks and verified against a pinned SHA-256. Keep the ZIP in `.work` for offline use. No account needed.
 
 ```python
@@ -46,7 +46,7 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 ### Проверка на Windows
 
 1. Установите [Python 3.12](https://www.python.org/downloads/windows/) с Tcl/Tk и Python Launcher. Распакуйте весь архив в отдельную папку.
-2. Запустите Windows.cmd. Для проверки графической среды запустите python wordbricks.py doctor. В первый раз оставьте галочку выключенной и нажмите «Собрать пакеты». Проверьте три языка в .work/packs. Исходный файл остаётся локально.
+2. Запустите Windows.cmd. Для проверки автоматического выбора Python запустите `Windows.cmd doctor`. При ошибке запуска Tk возможна одна повторная попытка с временной копией скриптов Tcl/Tk установленного Python. Если нужно указать конкретный python.exe, задайте WORDBRICKS_PYTHON для текущего процесса. В первый раз оставьте галочку выключенной и нажмите «Собрать пакеты». Проверьте три языка в .work/packs. Исходный файл остаётся локально.
 3. Кнопка «Демо GitHub» открывает экран настроек. Выберите EN, FR или UZ, затем повторите выбор без сети. Каждый язык загружается отдельно с GitHub и проверяется по SHA-256.
 4. Для добровольной проверки включите «Помочь словарю», выберите блок 0 и нажмите ту же кнопку. Сравните результат с соответствующим блоком в .work/audit.json после полной проверки. Асимметрия может быть намеренной. Для сравнения запишите время первого запуска и повторного с кешем.
 5. Можно открыть черновик отчёта. GitHub получит только версию, номер блока и хеш при открытии ссылки. Проверьте и отправьте Issue, если хотите поделиться результатом публично со своего аккаунта. Без этого шага работа остаётся локальной.

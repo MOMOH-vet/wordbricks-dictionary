@@ -39,8 +39,9 @@ def process(source, opt_in, block, memory_path=Path("examples/memory.json")):
     return summary, receipt
 
 
-def main(on_ready=None):
-    root = tk.Tk()
+def main(on_ready=None, *, root=None):
+    if root is None:
+        root = tk.Tk()
     root.title("WordBricks   /   Game tools   ·   " + SDK)
     root.geometry("830x640")
     root.minsize(760, 600)

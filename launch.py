@@ -1,24 +1,68 @@
-"""Start with an installed desktop Python. Keep the CLI usable without Tk."""
-import sys
-from pathlib import Path
+"""Open the desktop app or test Tk, without changing installed runtimes."""
 import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
 
 if sys.version_info < (3, 10):
     sys.exit("Python 3.10+ required. Select an interpreter via WORDBRICKS_PYTHON.")
 
-from diagnostics import record, draft
+from diagnostics import SDK, record, draft
 
 
-def main():
-    os.chdir(Path(__file__).resolve().parent)
-    if sys.platform == "win32":
-        for var, name, script in (("TCL_LIBRARY", "tcl8.6", "init.tcl"), ("TK_LIBRARY", "tk8.6", "tk.tcl")):
-            path = Path(sys.base_prefix) / "tcl" / name
-            if (path / script).is_file():
-                os.environ.setdefault(var, str(path))
+def libraries(tk, prefix):
+    paths = {}
+    for var, name, script in (("TCL_LIBRARY", f"tcl{tk.TclVersion}", "init.tcl"),
+                              ("TK_LIBRARY", f"tk{tk.TkVersion}", "tk.tcl")):
+        folder = prefix / "tcl" / name
+        if not (folder / script).is_file():
+            return {}
+        paths[var] = folder
+    return paths
+
+
+def retry_local(paths, doctor):
+    # A failed Tcl initialization can leave the interpreter unusable. Retry once
+    # with a fresh process and only the scripts shipped by this same Python.
+    with tempfile.TemporaryDirectory(prefix="wb-tk-") as temp:
+        env = os.environ.copy()
+        for var, folder in paths.items():
+            target = Path(temp) / folder.name
+            shutil.copytree(folder, target)
+            env[var] = str(target)
+        command = [sys.executable, str(Path(__file__).resolve()), "--local-tk"]
+        if doctor:
+            command.append("doctor")
+        return subprocess.run(command, env=env).returncode
+
+
+def main(doctor=False, local=False):
+    if doctor:
+        print("SDK", SDK, "Python", sys.version.split()[0], "CLI ready", flush=True)
     try:
-        import developer
-        developer.main()
+        import tkinter as tk
+        paths = {}
+        if sys.platform == "win32" and not local:
+            paths = libraries(tk, Path(sys.base_prefix))
+            for var, path in paths.items():
+                os.environ.setdefault(var, str(path))
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            if not paths:
+                raise
+            print("Tk failed. Retrying once with a temporary copy of the installed Tcl/Tk scripts.", flush=True)
+            return retry_local(paths, doctor)
+        if doctor:
+            root.withdraw()
+            root.update_idletasks()
+            root.destroy()
+            print("GUI ready", "(temporary Tcl/Tk)" if local else "(installed Tcl/Tk)")
+        else:
+            import developer
+            developer.main(root=root)
     except Exception as exc:
         report = record("startup", exc)
         print("Cannot open the window. Check python -m tkinter on a desktop.")
@@ -26,9 +70,10 @@ def main():
         print("Offline alternative: python wordbricks.py build examples/ru.arb examples/memory.json .work/packs")
         print("Local diagnosis:", report)
         print("Optional public draft (nothing sent):", draft(report))
-        return 1
+        return 2 if doctor else 1
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    os.chdir(Path(__file__).resolve().parent)
+    sys.exit(main(doctor="doctor" in sys.argv[1:], local="--local-tk" in sys.argv[1:]))

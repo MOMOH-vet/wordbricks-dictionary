@@ -6,7 +6,7 @@ import urllib.error
 import urllib.parse
 from pathlib import Path
 
-SDK = "0.2.0-preview.1"
+SDK = "0.2.1-preview.1"
 REPO = "MOMOH-vet/wordbricks-dictionary"
 STAGES = ("startup", "check", "build", "preview", "contribute", "review", "doctor", "verify")
 CODES = ("tk", "network", "access", "file", "input", "unexpected")

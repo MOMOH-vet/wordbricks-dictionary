@@ -1,6 +1,6 @@
 """Game dictionary and bounded, opt-in contribution jobs. Python 3.10+, stdlib."""
 import argparse
-from diagnostics import record, SDK
+from diagnostics import record
 import collections
 import hashlib
 import io
@@ -199,18 +199,8 @@ def main():
 
 def run(args):
     if args.command == "doctor":
-        print("SDK", SDK, "Python", sys.version.split()[0], "CLI ready")
-        try:
-            import tkinter as tk
-            root = tk.Tk()
-            root.withdraw()
-            root.destroy()
-        except Exception as exc:
-            print("GUI unavailable. Run python -m tkinter with a desktop and Tcl/Tk installed.")
-            print(record("startup", exc))
-            raise SystemExit(2)
-        print("GUI ready")
-        return
+        from launch import main as desktop
+        raise SystemExit(desktop(doctor=True))
     if args.command == "build":
         print("Fallback keys:", build(json.loads(args.source.read_bytes()),
                                       json.loads(args.memory.read_bytes()), args.out))
