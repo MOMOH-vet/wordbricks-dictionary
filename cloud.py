@@ -11,6 +11,7 @@ import instance
 import pool
 import pool_link
 import weekly
+from diagnostics import SDK
 from wordbricks import encode, sha, save_result
 
 HOST = "us-central1-wordbricks-87497.cloudfunctions.net"
@@ -81,7 +82,7 @@ def exchange(host, raw, context):
     conn = http.client.HTTPSConnection(host, timeout=25, context=context)
     try:
         conn.request("POST", ROUTE, body=raw, headers={"Content-Type":"application/json",
-                     "Accept-Encoding":"identity","User-Agent":"WordBricks-Dictionary/0.12"})
+                     "Accept-Encoding":"identity","User-Agent":f"WordBricks-Dictionary/{SDK}"})
         response = conn.getresponse()
         if response.status in (500,502,503,504):
             raise ConnectionError("Transient queue outage")
@@ -134,6 +135,6 @@ def tick(root, paused, checkpoint, *, review, scope):
         text += " · ждём задания"
     elif not isinstance(result,pool.Accepted):
         text += " · " + result
-    if review and not review.available(q.week):
+    if review and getattr(review,"cancelled",False) is not True and not review.available(q.week):
         text += " · лимит ИИ"
     return Status(text, 25 if isinstance(result,pool.Accepted) and review else PERIOD)

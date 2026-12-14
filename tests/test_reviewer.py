@@ -23,9 +23,10 @@ class Review(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        self.agent = reviewer.Agent(reviewer.CODEX, self.root/"codex")
         for item in (patch("instance.home",return_value=self.root),
                      patch("weekly.monday",return_value=weekly.START),
-                     patch("reviewer.installed",return_value=self.root/"codex")):
+                     patch("reviewer.installed",return_value=self.agent)):
             item.start()
             self.addCleanup(item.stop)
         self.batch = self.q.packets["1-de-0"]
@@ -69,7 +70,49 @@ class Review(unittest.TestCase):
             def fake(args, **kwargs):
                 Path(args[args.index("--output-last-message")+1]).write_bytes(encode(value))
             with patch("subprocess.run",side_effect=fake), self.assertRaises(ValueError):
-                reviewer.translate(self.root/"codex",self.batch)
+                reviewer.translate(self.agent,self.batch)
+
+    def test_other_agents(self):
+        for name, field in ((reviewer.CLAUDE,"result"),(reviewer.GEMINI,"response")):
+            agent = reviewer.Agent(name,self.root/name)
+            def fake(args, **kw):
+                folder = Path(kw["cwd"])
+                self.assertFalse(kw.get("shell"))
+                self.assertNotIn("GEMINI_API_KEY",kw["env"])
+                self.assertNotIn("ANTHROPIC_API_KEY",kw["env"])
+                self.assertIn(b"boat",kw["input"])
+                self.assertNotIn(b"Boot",kw["input"])
+                self.assertIn("--output-format",args)
+                if name == reviewer.CLAUDE:
+                    for flag in ("--safe-mode","--no-session-persistence","--strict-mcp-config"):
+                        self.assertIn(flag,args)
+                    self.assertEqual(args[args.index("--tools")+1],"")
+                else:
+                    self.assertIn('decision = "deny"',(folder/"no-tools.toml").read_text())
+                    self.assertEqual(args[args.index("--extensions")+1],"none")
+                kw["stdout"].write(encode(envelope))
+            answers = ["Boot",None,None,None]
+            envelope = {field:"```json\n"+encode({"answers":answers}).decode()+"\n```"}
+            with patch.dict(os.environ, {"GEMINI_API_KEY":"test", "ANTHROPIC_API_KEY":"test"}), \
+                    patch("subprocess.run",side_effect=fake) as run:
+                self.assertEqual(reviewer.translate(agent,self.batch),answers)
+                self.assertFalse(Path(run.call_args.kwargs["cwd"]).exists())
+                for envelope in ({field:'{"answers":[]}'},{field:'{}',"is_error":True},{field:None}):
+                    with self.assertRaises(ValueError):
+                        reviewer.translate(agent,self.batch)
+
+    def test_no_switch_and_shared_budget(self):
+        worker = reviewer.Reviewer()
+        other = reviewer.Agent(reviewer.CLAUDE,self.root/"claude")
+        with patch("reviewer.installed",return_value=other), patch("reviewer.translate") as run:
+            with self.assertRaises(ValueError):
+                worker(self.batch,"lease")
+            run.assert_not_called()
+            self.assertFalse(worker.path.exists())
+            reviewer.Reviewer(other)(self.batch,"lease")
+            run.assert_called_once_with(other,self.batch)
+        with patch.object(reviewer,"LIMIT",1):
+            self.assertFalse(reviewer.Reviewer().available(self.q.week))
 
     def test_invitation_and_explicit_opt_in(self):
         program = weekly.schedule(self.root)
@@ -91,3 +134,23 @@ class Review(unittest.TestCase):
             worker.assert_not_called()
         with self.assertRaises(ValueError):
             pair(self.q,self.root,18460,True)
+
+
+class Discovery(unittest.TestCase):
+    def test_find_native_and_npm_without_execution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp).resolve()/"bin with spaces"
+            path.mkdir()
+            suffix = ".exe" if os.name == "nt" else ""
+            js = path/("node_modules" if os.name == "nt" else "../lib/node_modules")/"@google/gemini-cli/bundle/gemini.js"
+            js.parent.mkdir(parents=True)
+            for binary in [path/(n+suffix) for n in ("codex","claude","node")]+[js,path/"gemini.cmd"]:
+                binary.touch()
+                binary.chmod(0o755)
+            with patch("reviewer.folders",return_value=(path,)), patch("subprocess.run") as run:
+                agents = reviewer.discover()
+                self.assertEqual([a.name for a in agents],list(reviewer.NAMES))
+                self.assertEqual(agents[-1].command(),[str(path/("node"+suffix)),str(js.resolve())])
+                js.unlink()
+                self.assertNotIn(reviewer.GEMINI,[a.name for a in reviewer.discover()])
+                run.assert_not_called()

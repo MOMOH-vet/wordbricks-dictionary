@@ -71,7 +71,7 @@ def tick(root, paused, checkpoint, program, *, review=None):
 
 def process(queue, directory, call, paused, review):
     from pool import deliver
-    if review is not None and not any(directory.glob("*.pending.json")):
+    if review is not None and getattr(review,"cancelled",False) is not True and not any(directory.glob("*.pending.json")):
         pending = directory / "reviews"
         if any(pending.glob("*.pending.json")) or review.available(queue.week):
             result = deliver(queue, pending, call, paused, review=review)

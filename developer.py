@@ -142,11 +142,18 @@ class Desktop:
         self.pool_idle = 0
         self.review_worker = None
         self.ai_help = tk.BooleanVar(root, False)
-        self.ai_check = tk.Checkbutton(words, text=f"Проверять с моим Codex · до {reviewer.LIMIT} запусков в неделю",
+        ai = tk.Frame(words, bg=PAPER)
+        ai.pack(before=self.status, fill="x", pady=(p(5),0))
+        self.ai_hint = ""
+        self.ai_check = tk.Checkbutton(ai, text="Проверять с моим ИИ", cursor=ui.select,
                                        command=self.change_ai, variable=self.ai_help, font=ui.font(13),
                                        bg=PAPER, fg=INK, activebackground=PAPER, takefocus=1,
                                        highlightbackground=PAPER, highlightcolor=PRIMARY, highlightthickness=1, bd=0)
-        self.ai_check.pack(before=self.status, anchor="w", pady=(p(5),0))
+        self.ai_check.pack(side="left")
+        self.ai_info = ui.button(ai, "?", self.ai_guide, "Help")
+        self.ai_info.pack(side="left", padx=p(8))
+        self.ai_status = ui.label(ai, size=13, color=MUTED, wraplength=p(342), justify="left")
+        self.ai_status.pack(side="left")
         self.capacity = Capacity()
         self.load_timer = None
         self.saved = self.previous_audit()
@@ -310,6 +317,25 @@ class Desktop:
         win.bind("<Escape>", lambda _: win.destroy())
         return win, body
 
+    def ai_guide(self):
+        ui, p = self.ui, self.ui.px
+        win, body = self.dialogue("Проверка с ИИ")
+        def line(text, bold=False):
+            ui.label(body, text, 14, INK if bold else MUTED, bold, justify="left",
+                     wraplength=p(408)).pack(anchor="w", pady=(0,p(8)))
+        line("Как включить", True)
+        line("Поставьте галочку. WordBricks найдёт Codex CLI, Claude Code или Gemini CLI. "
+             "Если их несколько, выберите один. Если ни одного нет, галочка останется пустой.")
+        line("Как проходит проверка", True)
+        line("Когда придёт задание на проверку, агент запустится в фоне, предложит свой "
+             "перевод и завершит работу. Открывать чат не нужно.")
+        line("Агент получит только открытые слова, их значения и язык перевода. "
+             "Ответы других участников и файлы проектов ему не передаются.")
+        line(f"До {reviewer.LIMIT} запусков в неделю на этом компьютере", True)
+        line("Войдите в выбранный CLI заранее. Расход зависит от вашего тарифа. "
+             "Снимите галочку, чтобы остановить новые запуски. Начатый запрос может завершиться.")
+        ui.button(body, "Закрыть", win.destroy, "Soft").pack(anchor="e")
+
     def guide(self, topic, *, page=0):
         if topic != "audit":
             return setup_guide.open_guide(self, topic, page)
@@ -322,8 +348,8 @@ class Desktop:
 
         line("Включите помощь, чтобы искать переводы открытых слов в Wikidata и отправлять результаты "
              "в WordBricks. Тексты проектов остаются на компьютере.")
-        line("Галочка Codex запускает проверку чужих заданий за счёт вашего лимита. "
-             "Нужен вход в Codex CLI. Разрешение действует до выключения или выхода.")
+        line("Проверку с ИИ можно включить отдельно. При выключении помощи или выходе "
+             "из WordBricks разрешение сбрасывается.")
         line("При нагрузке помощь приостанавливается. Новую версию словаря ищем каждые 6 часов.")
         line("Режим помощи", True)
         folder = CACHE/"weekly"
@@ -353,7 +379,7 @@ class Desktop:
                 return
             try:
                 save_result(folder/"slot.json", encode(choices[roles.current()]))
-                self.ai_help.set(False)
+                self.stop_ai()
                 self.week_status = ""
                 self.render()
             except OSError:
@@ -724,24 +750,65 @@ class Desktop:
             self.root.after_cancel(self.timer)
             self.timer = None
 
-    def change_ai(self):
-        if self.state == "off":
-            if self.ai_help.get():
-                self.toggle_job()
-            return
-        if not self.ai_help.get():
-            if self.review_worker:
-                self.review_worker.cancelled = True
-            self.review_worker = None
+    def stop_ai(self, hint=""):
+        if self.review_worker:
+            self.review_worker.cancelled = True
+        self.review_worker = None
+        self.ai_help.set(False)
+        self.ai_hint = hint
+        self.render_ai()
+
+    def render_ai(self):
+        worker = self.review_worker
+        text = self.ai_hint or f"До {reviewer.LIMIT} запусков в неделю"
+        color = RED if self.ai_hint else MUTED
+        if worker:
+            used = worker.attempts if worker.week == weekly.monday().isoformat() else 0
+            status = ("Проверяет" if worker.running else "Пауза" if self.state == "paused"
+                      else "Лимит" if used >= reviewer.LIMIT else "Ждёт задания")
+            text = f"{worker.agent.name}  ·  {status}  ·  {used}/{reviewer.LIMIT}"
+            color = PRIMARY if worker.running else MUTED
+        self.ai_status.configure(text=text, fg=color)
+
+    def start_ai(self, agent):
+        if self.ai_check.cget("state") == "disabled" or self.review_worker:
             return
         try:
-            self.review_worker = reviewer.Reviewer()
-        except (ValueError,OSError):
-            self.ai_help.set(False)
-            self.problem("Установите Codex CLI и войдите в него. Базовая помощь продолжится без ИИ.")
+            if agent != reviewer.installed(agent.name):
+                self.stop_ai("Агент изменился. Выберите снова")
+                return
+            self.review_worker = reviewer.Reviewer(agent)
+        except (OSError, ValueError):
+            self.stop_ai("Проверьте настройки ИИ")
             return
-        if self.state == "waiting" and not self.week_busy:
+        self.ai_hint = ""
+        self.ai_help.set(True)
+        self.render_ai()
+        if self.state == "off":
+            self.toggle_job()
+        elif self.state == "waiting" and not self.week_busy:
             self.check_now()
+
+    def change_ai(self):
+        if not self.ai_help.get():
+            self.stop_ai()
+            return
+        self.ai_help.set(False)
+        agents = reviewer.discover()
+        if not agents:
+            self.stop_ai("Агент не найден. Откройте «?»")
+        elif len(agents) == 1:
+            self.start_ai(agents[0])
+        else:
+            win, body = self.dialogue("Выберите ИИ для проверки")
+            def select(agent):
+                win.destroy()
+                self.start_ai(agent)
+            for agent in agents:
+                self.ui.button(body, agent.name, lambda a=agent: select(a), "Soft").pack(
+                    fill="x", pady=(0,self.ui.px(7)))
+            self.ui.button(body, "Отмена", win.destroy).pack(anchor="e")
+            win.grab_set()
 
     def toggle_job(self):
         self.stop_load()
@@ -756,24 +823,15 @@ class Desktop:
                     weekly.write_once(folder/"slot.json",weekly.CLOUD)
                 self.help_scope = weekly.resume_scope(folder)
             except (ValueError, TypeError, OSError):
+                self.stop_ai()
                 self.problem("Проверьте режим помощи и папку обмена")
                 return
-            if self.ai_help.get():
-                try:
-                    self.review_worker = reviewer.Reviewer()
-                except (OSError, ValueError):
-                    self.ai_help.set(False)
-                    self.problem("Установите Codex CLI и войдите в него. Можно включить помощь без ИИ.")
-                    return
             self.pool_idle = 0
             self.capacity = Capacity()
             self.poll_release()
         else:
             self.help_scope = None
-            if self.review_worker:
-                self.review_worker.cancelled = True
-            self.review_worker = None
-            self.ai_help.set(False)
+            self.stop_ai()
             self.state = "off"
             self.render()
         if self.remember_help.get():
@@ -865,10 +923,9 @@ class Desktop:
                 except (OSError, ValueError):
                     coordinated = False
                 if worker and worker.failed and worker is self.review_worker and self.state == "waiting":
-                    self.week_status = "Codex приостановлен  ·  Сбор продолжится без ИИ"
+                    self.week_status = "Сбор продолжится без ИИ"
                     self.week_retry = self.root.after(15_000, lambda: self.run_week(True))
-                    self.review_worker = None
-                    self.ai_help.set(False)
+                    self.stop_ai(f"{worker.agent.name} · Проверьте вход и версию CLI")
                 elif coordinated and not after_error and self.state == "waiting":
                     self.week_status = "Партия недоступна  ·  Повтор через 5 минут"
                     self.week_retry = self.root.after(300_000, lambda: self.run_week(True, after_error=True))
@@ -925,6 +982,8 @@ class Desktop:
         self.load_timer = None
         old_reason = self.capacity.reason
         self.watch_load()
+        if self.review_worker:
+            self.render_ai()
         if self.state == "running" and self.timer is None and self.capacity.ready.is_set():
             self.step()
         elif self.capacity.reason != old_reason:
@@ -965,6 +1024,7 @@ class Desktop:
         except (OSError,ValueError):
             role, permitted = None, False
         self.ai_check.configure(state="normal" if permitted else "disabled")
+        self.render_ai()
         self.toggle.configure(text="Выключить" if active else "Включить")
         if active:
             self.pause.configure(text="Продолжить" if self.state == "paused" else "Пауза")
@@ -1034,6 +1094,8 @@ class Desktop:
         menu.add_command(label="Открыть WordBricks", command=self.show)
         menu.add_separator()
         menu.add_command(label=self.status.cget("text"), state="disabled")
+        if self.review_worker:
+            menu.add_command(label=self.ai_status.cget("text"), state="disabled")
         if self.state != "off":
             menu.add_command(label=self.pause.cget("text"), command=self.pause_job)
             menu.add_command(label="Выключить помощь", command=self.toggle_job)

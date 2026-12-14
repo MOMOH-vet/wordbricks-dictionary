@@ -1,4 +1,4 @@
-# WordBricks Dictionary · 0.12
+# WordBricks Dictionary · 0.13
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [Русский](#проверка-на-windows)
 
@@ -72,9 +72,9 @@ Open [Русский](PROMPT.md#русский) · [English](PROMPT.md#english) 
 
 «Помочь словарю» по умолчанию выключено. В **?** можно включить «Запоминать включение и паузу при открытии WordBricks». Это действует только при повторном открытии той же установки с тем же режимом обмена. После «Выключить» помощь остаётся выключенной.
 
-На новой установке **Включить** запускает облачный сбор. Галочка **Проверять с моим Codex** сразу включает и сбор, и проверку. Если раньше у вас был номер, при выключенной помощи выберите в **?** пункт **Облачная очередь**. Утилита ищет переводы открытых слов в Wikidata и отправляет ответы в WordBricks. Тексты и файлы проектов остаются у вас. [Как это работает](WEEKLY.md).
+На новой установке **Включить** запускает облачный сбор. Для дополнительной проверки отметьте **Проверять с моим ИИ**. Программа найдёт установленные Codex CLI, Claude Code и Gemini CLI. Если их несколько, выберите один. Если подходящего агента нет, галочка останется пустой. Кнопка **?** рядом с галочкой открывает справку. Если раньше у вас был номер, при выключенной помощи выберите в **?** пункт **Облачная очередь**. Утилита ищет переводы открытых слов в Wikidata и отправляет ответы в WordBricks. Тексты и файлы проектов остаются у вас. [Как это работает](WEEKLY.md).
 
-On Mac with Tk 9 and packaged Windows, close hides the window. Restore or quit from the icon. No tray means close exits. No OS autostart. Contribution defaults to off. Enable it to look up public titles on Wikidata and submit answers with a weekly pseudonym to WordBricks. Local project files are never part of tasks. Help pauses under load. In **?** you can remember basic participation across launches for the same profile. The optional checkbox also enables collection and uses your signed-in Codex CLI to independently review public words at your own expense (eight calls per week per local profile, permission ends on stop or exit). Only proposals reach the queue. No direct publication.
+On Mac with Tk 9 and packaged Windows, close hides the window. Restore or quit from the icon. No tray means close exits. No OS autostart. Contribution defaults to off. Enable it to look up public titles on Wikidata and submit answers with a weekly pseudonym to WordBricks. Local project files are never part of tasks. Help pauses under load. In **?** you can remember basic participation across launches for the same profile. The optional checkbox also enables collection and uses the installed CLI you choose (Codex CLI, Claude Code or Gemini CLI) to independently review public words at your own expense (eight calls per week per local profile, permission ends on stop or exit). Only proposals reach the queue. No direct publication.
 
 On Mac, run `python3 tools/mac_app.py` with a Tk 9 interpreter for an optional local **WordBricks SDK.app** Finder shortcut. It uses that Python and this directory. Recreate the shortcut after moving them. The source ZIP does not include a standalone macOS runtime.
 
@@ -99,7 +99,7 @@ Maintainers can rehearse a private snapshot using [the isolated staging format](
 
 ### Contributing without a meeting
 
-A job is one of 32 deterministic reverse-pair audits of the pinned dataset. Run `python wordbricks.py contribute --block 0` for one block or `python wordbricks.py contribute --all` for the local audit. The desktop instead defaults to cloud collection after opt-in, with an optional separate Codex review. The report proves reproducibility of a checksum, not identity, work performed or correctness of a translation. No contributor logic runs in the game.
+A job is one of 32 deterministic reverse-pair audits of the pinned dataset. Run `python wordbricks.py contribute --block 0` for one block or `python wordbricks.py contribute --all` for the local audit. The desktop instead defaults to cloud collection after opt-in, with an optional independent AI review. The report proves reproducibility of a checksum, not identity, work performed or correctness of a translation. No contributor logic runs in the game.
 
 To propose a single word, create a public issue titled **WordBricks pilot v1**. Paste just JSON, no markup. Example for a German proposal for the English concept "able":
 

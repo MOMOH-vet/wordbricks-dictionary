@@ -290,13 +290,41 @@ def ready(app):
         mode.event_generate("<<ComboboxSelected>>")
         assert developer.weekly.enabled(folder/"weekly") == developer.weekly.CLOUD
         guide.destroy()
-        with patch.object(developer.reviewer, "Reviewer") as worker, \
+        app.ai_info.invoke()
+        popup = dialog()
+        assert popup.title() == "WordBricks · Проверка с ИИ"
+        button(popup,"Закрыть").invoke()
+        agents = [developer.reviewer.Agent(name,folder/name) for name in developer.reviewer.NAMES]
+        with patch.object(developer.reviewer, "discover",return_value=[]) as find, \
+             patch.object(developer.reviewer, "installed",side_effect=lambda n:next(a for a in agents if a.name==n)), \
              patch.object(app,"poll_release",lambda:setattr(app,"state","loading")):
             ai.invoke()
-            assert app.ai_help.get() and app.review_worker is worker.return_value
+            assert not app.ai_help.get() and not app.review_worker and app.state=="off"
+            assert "не найден" in app.ai_status.cget("text")
+            find.return_value = agents
+            ai.invoke()
+            button(dialog(),"Отмена").invoke()
+            assert not app.ai_help.get() and app.state=="off"
+            ai.invoke()
+            button(dialog(),"Claude Code").invoke()
+            worker = app.review_worker
+            assert app.ai_help.get() and worker.agent==agents[1]
+            worker.running = True
+            app.render_ai()
+            assert "Проверяет" in app.ai_status.cget("text")
+            ai.invoke()
+            assert not app.ai_help.get() and worker.cancelled
+            find.return_value = []
+            ai.invoke()
+            assert not app.ai_help.get() and app.state=="loading"
+            app.toggle_job()
+            find.return_value = agents[-1:]
+            ai.invoke()
+            worker = app.review_worker
+            assert app.ai_help.get() and worker.agent==agents[-1]
             assert app.state == "loading"
             app.toggle_job()
-            assert app.state == "off" and not app.ai_help.get() and worker.return_value.cancelled
+            assert app.state == "off" and not app.ai_help.get() and worker.cancelled
         print("Tray", app.tray, "Tk", tk.TkVersion, "linked, paused, stopped, resumed, idle, exited")
         app.remove_tray()
         app.close()
