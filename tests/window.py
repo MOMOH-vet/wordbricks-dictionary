@@ -56,7 +56,7 @@ def available(previous, *, checkpoint):
         return None
     book = wordbricks.Dictionary()
     book.prepare()
-    book.release = {"version":book.version, "manifest":"fixture"}
+    book.release = {"version":book.version, "manifest":"a" * 64}
     return book
 
 developer.next_audit = available
@@ -177,12 +177,12 @@ def ready(app):
         assert not app.capacity.busy and len(requests) == 1
         assert [item["block"] for item in app.results] == list(range(len(app.results)))
         progress = len(app.results)
-        app.pause.invoke()
+        tray_command("Пауза")
         assert app.state == "paused" and app.load_timer is None
         if app.tray:
             root.tk.call(root.protocol("WM_DELETE_WINDOW"))
             assert root.state() == "withdrawn"
-        app.pause.invoke()
+        tray_command("Продолжить")
         wait_for(lambda: len(app.results) > progress, restore)
 
     def restore():
@@ -198,6 +198,11 @@ def ready(app):
     def done():
         assert len(app.results) == wordbricks.BLOCKS
         assert json.loads((folder/"latest-audit.json").read_bytes())["audit"] == wordbricks.audit_summary(app.results)
+        assert app.previous_audit() == app.saved
+        damaged = app.previous_audit()
+        damaged["release"]["version"] = damaged["audit"]["version"] = "damaged"
+        with patch.object(developer.weekly, "read", return_value=damaged):
+            assert app.previous_audit() is None
         assert app.timer is not None and app.load_timer is None
         app.pause.invoke()
         assert app.state == "paused" and app.timer is None
@@ -208,8 +213,14 @@ def ready(app):
         wait_for(lambda: app.state == "waiting", unchanged)
 
     def unchanged():
-        assert "Следующая проверка" in app.status.cget("text")
+        assert "на ПК" in app.status.cget("text") and "Следующая проверка" in app.status.cget("text")
         assert app.progress.find_all() and app.next_check is not None
+        with patch.object(developer, "record") as recorded, patch.object(
+                developer, "background", lambda root, task, done, **kw: done(None, TimeoutError())):
+            app.check_now()
+            recorded.assert_called_once()
+        assert app.state == "retry" and app.timer is not None
+        assert "Повтор" in app.status.cget("text")
         old = app.last_check
         app.guide("audit")
         info = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
@@ -220,7 +231,18 @@ def ready(app):
 
     def checked_again():
         assert not app.results
-        app.toggle.invoke()
+        assert not app.remember_help.get()
+        app.guide("audit")
+        info = dialog()
+        permission = next(w for w in descendants(info) if isinstance(w, tk.Checkbutton))
+        permission.invoke()
+        info.destroy()
+        preference = developer.instance.home() / "help.json"
+        assert json.loads(preference.read_bytes())["mode"] == "on"
+        app.pause.invoke()
+        assert json.loads(preference.read_bytes())["mode"] == "paused"
+        tray_command("Выключить помощь")
+        assert json.loads(preference.read_bytes())["mode"] == "off"
         root.update_idletasks()
         assert app.close_button.winfo_ismapped()
         assert app.root.winfo_height() >= app.root.winfo_reqheight(), (root.geometry(), root.winfo_reqheight())
@@ -281,6 +303,11 @@ def ready(app):
 
     def button(parent, text):
         return next(w for w in descendants(parent) if isinstance(w,ttk.Button) and w.cget("text")==text)
+
+    def tray_command(label):
+        with patch.object(app.menu, "tk_popup"):
+            app.popup()
+            app.menu.invoke(label)
 
     def dialog():
         children = [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)]
@@ -359,11 +386,40 @@ def ready(app):
     editor.destroy()
     app.settings.invoke()
     form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
-    with patch.object(developer.filedialog,"askopenfilename",return_value="examples/ru.arb"):
+    source = folder / "Мои строки.arb"
+    original = Path("examples/ru.arb").read_bytes()
+    source.write_bytes(original)
+    with patch.object(developer.filedialog,"askopenfilename",return_value=str(source)):
         button(form,"Выбрать ARB").invoke()
     button(form,"Сохранить").invoke()
     app.restore_project()
-    assert app.source == Path("examples/ru.arb").resolve()
+    assert app.source == source.resolve()
+    before = app.note.cget("text")
+    strings = json.loads(original)
+    strings["questHint"] = "Неопубликованная подсказка"
+    source.write_bytes(wordbricks.encode(strings))
+    root.event_generate("<FocusIn>")
+    assert app.note.cget("text") != before and app.note.cget("text").startswith("Переводы ")
+    source.unlink()
+    root.event_generate("<FocusIn>")
+    assert app.note.cget("text") == "Проверьте ARB"
+    assert app.local.instate(["disabled"])
+    app.settings.invoke()
+    form = dialog()
+    button(form, "Сохранить").invoke()
+    assert form.winfo_exists() and app.source == source.resolve()
+    saved_project = (folder / "wordbricks.json").read_bytes()
+    button(form, "Отвязать").invoke()
+    button(form, "Сохранить").invoke()
+    assert app.source is None and app.local.instate(["!disabled"])
+    assert (folder / "wordbricks.json").read_bytes() == saved_project
+    source.write_bytes(original)
+    app.settings.invoke()
+    form = dialog()
+    with patch.object(developer.filedialog, "askopenfilename", return_value=str(source)):
+        button(form, "Выбрать ARB").invoke()
+    button(form, "Сохранить").invoke()
+    assert app.note.cget("text") == before
     for topic in ("words", "phrases"):
         guide = app.guide(topic)
         agent = button(guide, "Скопировать промпт для агента")
@@ -420,9 +476,24 @@ def ready(app):
         guide.destroy()
     app.restore_project()
     assert len(app.word_folders) == 2 and app.folder == other.resolve()
+    moved = other.rename(folder / "Moved")
+    root.event_generate("<FocusIn>")
+    root.update()
+    assert app.note.cget("text") == "Проверьте проект"
+    assert app.local.instate(["disabled"])
+    guide = app.guide("phrases")
+    original_config = (moved / "wordbricks.json").read_bytes()
+    with patch.object(developer.setup_guide.messagebox, "askyesno", return_value=False):
+        button(guide, "Убрать из списка").invoke()
+    assert len(app.projects) == 2
+    with patch.object(developer.setup_guide.messagebox, "askyesno", return_value=True):
+        button(guide, "Убрать из списка").invoke()
+    guide.destroy()
+    assert (moved / "wordbricks.json").read_bytes() == original_config and not other.exists()
+    assert len(app.projects) == len(app.word_folders) == 1
     app.project_list.current(next(i for i,r in enumerate(app.projects) if r[0] == folder.resolve()))
     app.display_project()
-    assert app.source == Path("examples/ru.arb").resolve()
+    assert app.source == source.resolve()
     assert app.config["languages"][0]["locale"] == "en"
     root.update_idletasks()
     assert app.local.winfo_ismapped() and app.settings.winfo_ismapped()

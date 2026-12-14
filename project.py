@@ -14,6 +14,7 @@ PHRASES_ONLY = "153582b156525eedff3b3db7af40c1f8635ad7d5"
 COMMIT = "5b72a221de515258281af224fa6d2c8b523f459f"
 NAMES = {"ru": "Русский", "en": "English", "fr": "Français", "uz": "Oʻzbekcha"}
 LINK = CACHE / "project.json"
+LINK_LIMIT = 1024 * 1024
 
 
 def read_arb(path):
@@ -332,7 +333,9 @@ def write_config(root, config, previous, *, cpp=False):
 def connections():
     if not LINK.exists():
         return []
-    saved = json.loads(LINK.read_bytes())
+    if LINK.is_symlink() or not LINK.is_file() or LINK.stat().st_size > LINK_LIMIT:
+        raise ValueError("Проверьте список проектов")
+    saved = json.loads(LINK.read_bytes(), object_pairs_hook=unique_keys)
     # The 0.4 desktop held a single record.
     if isinstance(saved, dict):
         saved = [saved]
@@ -354,9 +357,22 @@ def remember(folder, target, source=None, *, words=False):
                 source = link.get("arb")
         else:
             other.append(link)
-    item = {"folder": str(folder), "target": str(target.resolve()), "localization": "source" in read_config(folder),
+    config = read_config(folder)
+    item = {"folder": str(folder), "target": str(target.resolve()), "localization": "source" in config,
+            "words": "detailed" in config["dictionary"],
             "arb": str(Path(source).resolve()) if source else None}
-    save_result(LINK, encode([item, *other]))
+    data = encode([item, *other])
+    if len(data) > LINK_LIMIT:
+        raise ValueError("Список проектов заполнен")
+    save_result(LINK, data)
+
+
+def forget(folder):
+    """Forget only the desktop reference, even if the project has moved."""
+    links = connections()
+    remaining = [row for row in links if Path(row["folder"]) != folder]
+    if len(remaining) != len(links):
+        save_result(LINK, encode(remaining))
 
 
 def source_rows(source, config):

@@ -38,6 +38,10 @@ class Install(unittest.TestCase):
         install.inventory(root, managed=True)
 
     def test_replace_only_managed_program(self):
+        preferences = self.home / "help.json"
+        projects = self.home / ".work" / "project.json"
+        preferences.write_bytes(b'{"mode":"paused"}')
+        projects.write_bytes(b'[{"folder":"game"}]')
         (self.next / ".work").mkdir()
         (self.next / ".work/draft.txt").write_text("private")
         self.assertEqual(install.install(self.next, self.home, self.probe), self.live)
@@ -45,6 +49,8 @@ class Install(unittest.TestCase):
         self.assertEqual((self.live / "launch.py").read_text(), "0.11.0-preview.2")
         self.assertFalse((self.live / ".work").exists())
         self.assertFalse((self.home / "previous").exists())
+        self.assertEqual(preferences.read_bytes(), b'{"mode":"paused"}')
+        self.assertEqual(projects.read_bytes(), b'[{"folder":"game"}]')
         self.assertTrue((self.first / "launch.py").exists())
         with self.assertRaises(ValueError):
             install.install(self.first, self.home, self.probe)

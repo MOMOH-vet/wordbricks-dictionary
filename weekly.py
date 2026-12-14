@@ -44,7 +44,20 @@ def read(path, limit=MAX_BYTES):
         raw = handle.read(limit + 1)
     if len(raw) > limit:
         raise ValueError("Oversize input")
-    return json.loads(raw, object_pairs_hook=unique_keys)
+    try:
+        data = json.loads(raw, object_pairs_hook=unique_keys)
+    except RecursionError as exc:
+        raise ValueError("Nested input") from exc
+    # Decoder recursion limits vary across Python builds. Local reports,
+    # receipts and preferences have shallow, fixed structures.
+    def check_depth(value, depth):
+        if isinstance(value, (list, dict)):
+            if depth > 12:
+                raise ValueError("Nested input")
+            for child in value.values() if isinstance(value, dict) else value:
+                check_depth(child, depth + 1)
+    check_depth(data, 1)
+    return data
 
 
 def distribute(jobs, team):
@@ -360,14 +373,25 @@ def approve(batch, comparison, decisions, root, catalog=None):
     return dest
 
 
-def reviewed(root):
+def reviewed(root, on_error=None):
     for path in sorted((root/"reviewed").glob("WB-????-??-??-?.json"))[-240:]:
-        doc = read(path)
-        if doc.get("dataset") != DIGEST:
+        try:
+            doc = read(path)
+            if doc["dataset"] != DIGEST:
+                continue
+            rows = doc["reviewed"]
+            if filename(doc) != path.name or not isinstance(rows, list) or not 1 <= len(rows) <= 32:
+                raise ValueError("Invalid local supplement")
+            for row in rows:
+                if (not isinstance(row, dict) or not language(row["lang"]) or not term(row["value"])
+                        or not all(isinstance(row[k], str) and row[k] for k in ("en", "ru", "sense"))):
+                    raise ValueError("Invalid local entry")
+        except (KeyError, TypeError, OSError, ValueError) as exc:
+            if on_error:
+                on_error(exc)
+                on_error = None
             continue
-        for entry in doc["reviewed"]:
-            if language(entry["lang"]):
-                yield entry
+        yield from rows
 
 
 def local_matches(lang, word, root):
@@ -397,6 +421,18 @@ def enabled(root):
         raise ValueError("Invalid participant slot")
 
 
+def resume_scope(root):
+    """Changing the profile or what it shares needs a new explicit start."""
+    slot = enabled(root)
+    destination = None
+    if slot == POOL:
+        destination = read(invitation(root), 4096)
+    elif slot and (root / "exchange.json").exists():
+        destination = read(root / "exchange.json", 4096)
+    # Keep paths and invitation material out of the preference file.
+    return sha(encode([str(root.resolve()), slot, destination]))
+
+
 def headings(program, week):
     def codes(limits):
         return " · ".join(code.upper() for code in limits) or "нет заданий"
@@ -409,7 +445,7 @@ def headings(program, week):
     return "\n".join(lines)
 
 
-def tick(root, paused=lambda: False, *, checkpoint=lambda: None):
+def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None):
     def boundary():
         checkpoint()
         return paused()
@@ -417,9 +453,14 @@ def tick(root, paused=lambda: False, *, checkpoint=lambda: None):
     slot = enabled(root)
     if not slot or boundary():
         return ""
+    changed = "Изменились настройки помощи. Проверьте их и включите помощь заново."
+    if scope is not None and scope != resume_scope(root):
+        return changed
     program = schedule(root, refresh=True)
     if boundary():
         return ""
+    if scope is not None and scope != resume_scope(root):
+        return changed
     if slot == POOL:
         from pool_link import tick as run_pool
         return run_pool(root, boundary, checkpoint, program)
@@ -430,10 +471,17 @@ def tick(root, paused=lambda: False, *, checkpoint=lambda: None):
         return ""
     items = report["items"]
     directory = exchange(root)
-    if items and directory and not boundary():
+    if items and directory:
+        if boundary():
+            return ""
+        if scope is not None and scope != resume_scope(root):
+            return changed
         write_once(directory / filename(batch), report)
     codes = " ".join(sorted({task["lang"].upper() for task in batch["tasks"]}))
-    return f"Партия {slot}  ·  {codes}  ·  найдено {sum(bool(i) for i in items)} из {len(items)}" if items else "Нет заданий на эту неделю"
+    if not items:
+        return "Нет заданий на эту неделю"
+    where = "В общей папке" if directory else "Сохранено на ПК"
+    return f"Партия {slot}  ·  {codes}  ·  найдено {sum(bool(i) for i in items)} из {len(items)}  ·  {where}"
 
 
 def main():

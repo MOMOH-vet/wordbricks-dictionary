@@ -17,7 +17,8 @@ import preview
 import project
 import weekly
 from workload import Capacity
-from wordbricks import BLOCKS, CACHE, PUBLICATION, WordCatalog, display_sense, next_audit, audit, audit_summary, encode, save_result
+from wordbricks import (BLOCKS, CACHE, PUBLICATION, WordCatalog, display_sense, next_audit,
+                        audit, audit_summary, valid_release, encode, save_result)
 
 
 def number(value):
@@ -114,6 +115,7 @@ class Desktop:
         self.add_words, self.search, self.word_list, self.word_note = module(
             "Словарь", "words", "Слова, значения и формы для игр и обучения", connect_words,
             self.search_window, "Найти слово")
+        self.word_list.bind("<<ComboboxSelected>>", self.display_words)
         self.restore_project()
         words = ui.card(page, gap=6)
         title = heading(words, "Помочь словарю", "audit", 17)
@@ -136,6 +138,8 @@ class Desktop:
         self.capacity = Capacity()
         self.load_timer = None
         self.saved = self.previous_audit()
+        self.remember_help = tk.BooleanVar(root, False)
+        self.help_scope = None
         footer = tk.Frame(page, bg=PAGE)
         footer.pack(side="bottom", fill="x")
         self.close_button = ui.button(footer, "Закрыть", self.close, "Quiet")
@@ -150,14 +154,20 @@ class Desktop:
         if sys.platform == "win32":
             root.iconphoto(True, ui.icon)
         root.resizable(True, False)
+        root.bind("<FocusIn>", self.refresh_selected, add="+")
         root.deiconify()
+
+    def refresh_selected(self, event):
+        # Re-read changes made in an editor while the utility was in the background.
+        if event.widget is self.root and (self.projects or self.word_folders):
+            self.restore_project()
 
     def restore_project(self, *, active=None, words=False):
         current = self.folder
         old_words = getattr(self, "word_folders", [])
         pos = self.word_list.current()
         current_words = old_words[pos] if 0 <= pos < len(old_words) else None
-        self.projects, self.word_folders = [], []
+        self.projects, self.word_folders, self.missing_words = [], [], set()
         try:
             links = project.connections()
         except (OSError, ValueError, TypeError):
@@ -176,6 +186,9 @@ class Desktop:
                 self.projects.append((folder, source, None))
             if config and "detailed" in config["dictionary"]:
                 self.word_folders.append(folder)
+            elif link.get("words") or (not config and link.get("localization") is False):
+                self.word_folders.append(folder)
+                self.missing_words.add(folder)
 
         def populate(widget, folders, selected):
             names = [f.name for f in folders]
@@ -202,14 +215,21 @@ class Desktop:
         self.add_words.configure(text="Добавить проект" if self.word_folders else "Выбрать проект")
         if self.word_folders:
             populate(self.word_list, self.word_folders, active if words and active else current_words)
+        self.display_words()
+        self.word_note.pack(side="left", padx=self.ui.px(8 if self.word_folders else 0))
+        if hasattr(self, "progress"):
+            self.resize()
+
+    def display_words(self, event=None):
+        pos = self.word_list.current()
+        if 0 <= pos < len(self.word_folders) and self.word_folders[pos] in self.missing_words:
+            self.word_note.configure(text="Проверьте проект", fg=RED)
+            return
         detail = PUBLICATION["detailed"]
         text = number(detail["entryCount"]) + " записей"
         if not self.word_folders:
             text += "  ·  " + number(detail["composition"]["forms"]) + " словоформ"
-        self.word_note.configure(text=text)
-        self.word_note.pack(side="left", padx=self.ui.px(8 if self.word_folders else 0))
-        if hasattr(self, "progress"):
-            self.resize()
+        self.word_note.configure(text=text, fg=MUTED)
 
     def resize(self):
         self.root.update_idletasks()
@@ -234,6 +254,7 @@ class Desktop:
             self.note.configure(text=status, fg=PRIMARY)
         except (OSError, ValueError):
             self.note.configure(text="Проверьте ARB", fg=RED)
+            self.local.configure(state="disabled")
 
     def problem(self, text):
         from tkinter import messagebox
@@ -323,6 +344,10 @@ class Desktop:
             except OSError:
                 self.problem("Не удалось сохранить режим помощи")
         roles.bind("<<ComboboxSelected>>", choose_role)
+        tk.Checkbutton(body, text="Запоминать включение и паузу при открытии WordBricks",
+                       variable=self.remember_help, command=self.save_help,
+                       font=ui.font(13), bg=PAPER, fg=INK, activebackground=PAPER,
+                       highlightthickness=0, bd=0).pack(anchor="w", pady=(0, p(8)))
         information = line("", True)
         check = ui.button(body, "Проверить сейчас", self.check_now, "Action")
         check.pack(anchor="w")
@@ -339,11 +364,13 @@ class Desktop:
                 lines.append(self.week_status)
             if self.saved:
                 lines.append("Версия " + self.saved["release"]["version"])
-                lines.append("Проверено пар · " + number(self.saved["audit"]["checked"]))
+                summary = self.saved["audit"]
+                lines.append("Пар " + number(summary["checked"]) +
+                             "  ·  Без обратной пары " + number(summary["missing"]))
             if self.last_check:
                 lines.append("Сверка с сайтом в " + self.last_check.strftime("%H:%M:%S"))
             information.configure(text="\n".join(lines))
-            check.configure(state="normal" if self.state in ("waiting", "retry") else "disabled")
+            check.configure(state="normal" if self.state in ("waiting", "retry") and not self.week_busy else "disabled")
             refresh_timer = win.after(400, update)
         update()
 
@@ -351,7 +378,10 @@ class Desktop:
         ui, p = self.ui, self.ui.px
         win, body = self.dialogue("Найти слово")
         names = dict(project.NAMES)
-        extra = {row["lang"] for row in weekly.reviewed(CACHE/"weekly")} - names.keys()
+        def warn(error):
+            record("lookup", error)
+            ui.label(body, "Часть локальных дополнений не удалось прочитать.", 13, RED).pack(anchor="w")
+        extra = {row["lang"] for row in weekly.reviewed(CACHE/"weekly", warn)} - names.keys()
         for code in sorted(extra):
             names[code] = ("Deutsch" if code == "de" else code.upper()) + " · пилот"
         languages = tk.Frame(body, bg=PAPER)
@@ -521,6 +551,15 @@ class Desktop:
         def apply():
             try:
                 src = choices[picker.current()]
+                if source:
+                    try:
+                        lang, _ = project.read_source(source)
+                    except (OSError, ValueError):
+                        info.configure(text="Выберите доступный ARB или отвяжите файл")
+                        return
+                    if lang != src:
+                        info.configure(text="Исходный язык должен совпадать с языком ARB")
+                        return
                 project.connections()
                 target = project.connect(folder, src, [code for code in choices if code in selected], words=use_words)
                 project.remember(folder, target, source)
@@ -543,6 +582,10 @@ class Desktop:
                 button.configure(style=("Action" if code in selected else "Light") + ".TButton",
                                  state="disabled" if code == original else "normal")
             attach.configure(text=(source.name[:18] if source else "Выбрать ARB"))
+            if source:
+                detach.pack(side="left", padx=p(6))
+            else:
+                detach.pack_forget()
             submit.configure(state="normal" if selected else "disabled")
             info.configure(text="")
 
@@ -565,6 +608,11 @@ class Desktop:
 
         attach = ui.button(bottom, "", choose_arb)
         attach.pack(side="left")
+        def detach_arb():
+            nonlocal source
+            source = None
+            refresh()
+        detach = ui.button(bottom, "Отвязать", detach_arb, "Link")
         submit = ui.button(bottom, "Сохранить" if same else "Подключить", apply, "Action")
         submit.pack(side="right")
         options = {}
@@ -594,19 +642,61 @@ class Desktop:
 
     def previous_audit(self):
         try:
-            saved = json.loads((CACHE / "latest-audit.json").read_bytes())
+            saved = weekly.read(CACHE / "latest-audit.json", 1024 * 1024)
             release, result = saved["release"], saved["audit"]
-            if (isinstance(release["version"], str) and isinstance(release["manifest"], str)
+            if (valid_release(release["version"], release["manifest"])
                     and release["version"] == result["version"] and type(result["checked"]) == int
+                    and result["checked"] > 0 and type(result["missing"]) == int
                     and [row["block"] for row in result["blocks"]] == list(range(BLOCKS))
+                    and all(type(row["checked"]) == int and type(row["missing"]) == int
+                            and 0 <= row["missing"] <= row["checked"] for row in result["blocks"])
+                    and sum(row["missing"] for row in result["blocks"]) == result["missing"]
                     and sum(row["checked"] for row in result["blocks"]) == result["checked"]):
                 return saved
-        except (OSError, ValueError, TypeError, KeyError):
+        except (OSError, ValueError, TypeError, KeyError, IndexError):
             pass
         return None
 
+    def save_help(self):
+        # Only explicit desktop actions grant permission. Never read consent
+        # from a downloadable package, a project or a shared output folder.
+        path = instance.home() / "help.json"
+        try:
+            if not self.remember_help.get():
+                path.unlink(missing_ok=True)
+                return
+            mode = self.state if self.state in ("off", "paused") else "on"
+            scope = self.help_scope or weekly.resume_scope(CACHE / "weekly")
+            save_result(path, encode(dict(mode=mode, scope=scope)))
+        except (OSError, ValueError, TypeError):
+            self.remember_help.set(False)
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                self.problem("Проверьте права на настройки. После выхода может сохраниться старый режим помощи.")
+            else:
+                self.problem("Не удалось запомнить режим. При следующем запуске помощь будет выключена.")
+
+    def restore_help(self):
+        path = instance.home() / "help.json"
+        try:
+            saved = weekly.read(path, 512)
+            if (not isinstance(saved, dict) or set(saved) != {"mode", "scope"}
+                    or saved["mode"] not in ("on", "off", "paused")
+                    or saved["scope"] != weekly.resume_scope(CACHE / "weekly")):
+                return
+        except (OSError, ValueError, TypeError):
+            return
+        self.remember_help.set(True)
+        self.help_scope = saved["scope"]
+        if saved["mode"] == "paused":
+            self.state, self.resume_state = "paused", "restart"
+            self.render()
+        elif saved["mode"] == "on":
+            self.poll_release()
+
     def check_now(self):
-        if self.state in ("waiting", "retry"):
+        if self.state in ("waiting", "retry") and not self.week_busy:
             self.cancel_timer()
             self.poll_release()
 
@@ -626,11 +716,19 @@ class Desktop:
         self.cancel_timer()
         self.book, self.results, self.resume_state = None, [], None
         if self.state == "off":
+            try:
+                self.help_scope = weekly.resume_scope(CACHE / "weekly")
+            except (ValueError, TypeError, OSError):
+                self.problem("Проверьте режим помощи и папку обмена")
+                return
             self.capacity = Capacity()
             self.poll_release()
         else:
+            self.help_scope = None
             self.state = "off"
             self.render()
+        if self.remember_help.get():
+            self.save_help()
 
     def poll_release(self):
         self.timer = None
@@ -661,11 +759,16 @@ class Desktop:
 
     def pause_job(self):
         if self.state == "paused":
-            self.resume(self.resume_state)
+            if self.resume_state == "restart":
+                self.poll_release()
+            else:
+                self.resume(self.resume_state)
         elif self.state != "off":
             self.cancel_timer()
             self.resume_state, self.state = self.state, "paused"
             self.render()
+        if self.remember_help.get():
+            self.save_help()
 
     def resume(self, state):
         self.state = state
@@ -711,7 +814,8 @@ class Desktop:
                 self.week_status = message
             self.render()
         self.watch_load()
-        background(self.root, lambda: weekly.tick(folder, checkpoint=gate.checkpoint), done, gate=gate)
+        scope = self.help_scope
+        background(self.root, lambda: weekly.tick(folder, checkpoint=gate.checkpoint, scope=scope), done, gate=gate)
 
     def stop_load(self):
         self.capacity.stop()
@@ -781,7 +885,7 @@ class Desktop:
         caption = {"off": "Выключено", "loading": "Проверяем обновления…", "running": "Проверено " + progress,
                    "paused": "Пауза" + ("  ·  " + progress if self.resume_state == "running" else ""),
                    "retry": "Проверка недоступна  ·  Повтор в " + when,
-                   "waiting": f"Готово  ·  {done}  ·  Новых данных нет  ·  Следующая проверка в {when}"}[self.state]
+                   "waiting": f"Сверено {done} на ПК  ·  Следующая проверка в {when}"}[self.state]
         if self.capacity.reason and self.state in ("loading", "running", "waiting"):
             caption = self.capacity.reason
             if self.state == "running":
@@ -882,6 +986,7 @@ def main(on_ready=None, *, root=None):
 
 def run(on_ready, root, signal_path):
     app = Desktop(root if root is not None else tk.Tk())
+    app.restore_help()
     def reopen():
         try:
             if signal_path.is_file():

@@ -56,7 +56,8 @@ class Theme:
             def cursor(name):
                 suffix = "-mac.cur" if sys.platform == "darwin" else ".cur"
                 path = "@" + (brand / (name + suffix)).as_posix()
-                return (path,) if sys.platform == "win32" else path
+                # Tk parses the cursor spec as a Tcl list on both platforms.
+                return (path,)
             try:
                 root.configure(cursor=cursor("echo-select"))
                 root.configure(cursor=cursor("echo"))

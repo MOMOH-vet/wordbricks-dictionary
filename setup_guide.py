@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import sys
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from desktop_style import PAPER, CLOUD, MUTED, INK, PRIMARY, RED, language_flag
 import project
@@ -121,11 +121,17 @@ def open_guide(app, topic, initial=0):
         section = "WORDS" if words else "PHRASES"
         copy(agent, block("<!-- " + section + " -->", "text"))
 
+    def listed_folder():
+        if not words:
+            return app.folder
+        pos = app.word_list.current()
+        return app.word_folders[pos] if 0 <= pos < len(app.word_folders) else None
+
     def folder():
         if not words:
             return app.folder if app.config else None
-        pos = app.word_list.current()
-        return app.word_folders[pos] if 0 <= pos < len(app.word_folders) else None
+        path = listed_folder()
+        return None if path in app.missing_words else path
 
     def illustration():
         src, dest, first, last = ("ru", "en", "лодка", "boat") if words else sample(app.config)
@@ -164,6 +170,7 @@ def open_guide(app, topic, initial=0):
     def start():
         illustration()
         current = folder()
+        listed = listed_folder()
         line("Папка проекта" if current else "Выберите папку проекта", size=17, color=INK, bold=True)
         if words:
             line("В wordbricks.json появятся ссылки на словарь и контрольные суммы. "
@@ -175,12 +182,28 @@ def open_guide(app, topic, initial=0):
                  "с Assets, для Unreal с .uproject, для остальных корень проекта.")
         if current:
             line("Выбран проект  ·  " + current.name[:44], color=PRIMARY, bold=True)
+        elif listed:
+            line("Проверьте проект  ·  " + listed.name[:44], color=RED, bold=True)
         row = tk.Frame(panel, bg=PAPER)
         row.pack(fill="x")
         ui.button(row, "Другой проект" if current else "Выбрать проект", connect,
                   "Light" if current else "Action").pack(side="left")
         if current and not words:
             ui.button(row, "Языки", lambda: app.configure(completed=lambda: render(0))).pack(side="left", padx=p(8))
+        if listed:
+            def forget():
+                if not messagebox.askyesno("Убрать проект из списка?",
+                        f"{listed}\n\nЗапись исчезнет из обоих разделов. Файлы и переводы проекта сохранятся.",
+                        parent=win, default="no"):
+                    return
+                try:
+                    project.forget(listed)
+                except (OSError, ValueError):
+                    messagebox.showerror("WordBricks", "Не удалось обновить список проектов", parent=win)
+                    return
+                app.restore_project()
+                render(0)
+            ui.button(row, "Убрать из списка", forget, "Link").pack(side="right")
 
     def fit():
         # Code samples, platform notes and their wrapping differ by OS and DPI.

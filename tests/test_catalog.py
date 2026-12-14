@@ -83,6 +83,12 @@ class CatalogTest(unittest.TestCase):
                 self.assertEqual(len(project.connections()),2)
                 self.assertEqual(project.read_config(second)["dictionary"],cfg["dictionary"])
                 self.assertEqual(project.read_config(folder),cfg)
+                before = project.LINK.read_bytes()
+                with patch.object(project, "LINK_LIMIT", len(before)):
+                    third = path / "third"
+                    with self.assertRaises(ValueError):
+                        project.remember(third, project.connect(third), words=True)
+                self.assertEqual(project.LINK.read_bytes(), before)
                 old.write_text('{"format":"wordbricks.phrases.v1", "custom":true}')
                 with self.assertRaises(ValueError):
                     project.connect(folder)

@@ -98,6 +98,23 @@ class Edits(unittest.TestCase):
         self.apply(change("doorLock", None), change("", None))
         self.assertNotIn("overrides", p.read_config(self.folder))
 
+    def test_quest_text_and_unsupported_plural(self):
+        joke = "Шнырь, не шныряй! " + "До замка ещё далеко. " * 12 + "Осталось {n}."
+        translated = "Shnyr, stop snooping! " + "The castle is still far away. " * 12 + "{n} left."
+        plural = "{n, plural, one{Один ключ} other{Много ключей}}"
+        self.arb.write_bytes(p.encode({"@@locale":"ru", "quest":joke, "keys":plural}))
+        self.apply(change("quest", translated, joke))
+        before = self.file.read_bytes()
+        for invalid in (change("quest", "No count", joke), change("keys", "{n} keys", plural)):
+            with self.assertRaises(ValueError):
+                self.apply(invalid)
+            self.assertEqual(self.file.read_bytes(), before)
+        game = Languages(self.file, self.folder / "cache")
+        self.assertTrue(game.select("en", lambda name: (p.CATALOG / name).read_bytes()))
+        self.assertEqual(game.get("quest", joke).format(n=7), translated.format(n=7))
+        self.assertEqual(game.get("keys", plural), plural)
+        self.assertEqual(game.get("quest", joke + "!"), joke + "!")
+
     def test_conflicts_preserve_every_row(self):
         before = self.file.read_bytes()
         for bad in (change("doorLock", "Repeat"), change("missing", "X"),

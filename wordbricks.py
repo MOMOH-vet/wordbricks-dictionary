@@ -288,13 +288,18 @@ def audit_summary(reports, digest=DIGEST):
     }
 
 
+def valid_release(version, digest):
+    return (isinstance(version, str) and isinstance(digest, str)
+            and re.fullmatch(r"[0-9]{4}(?:[.][0-9]{1,6}){2,5}", version) is not None
+            and re.fullmatch("[a-f0-9]{64}", digest) is not None)
+
+
 def next_audit(previous=None, fetch=download, *, checkpoint=lambda: None):
     """Poll public releases, never execute instructions or accept a URL from the feed."""
     checkpoint()
     current = json.loads(fetch(ORIGIN + "latest.json", 8192))
     version = current["version"]
-    if (current["schemaVersion"] != 1 or not re.fullmatch(r"[0-9]{4}(?:[.][0-9]{1,6}){2,5}", version)
-            or not re.fullmatch("[a-f0-9]{64}", current["manifestSha256"])):
+    if current["schemaVersion"] != 1 or not valid_release(version, current["manifestSha256"]):
         raise ValueError("Invalid release")
     if previous and previous["version"] == version and previous["manifest"] == current["manifestSha256"]:
         return None

@@ -11,6 +11,75 @@ from unittest.mock import patch
 import launch
 
 
+class HelpOnReopen(unittest.TestCase):
+    def setUp(self):
+        import developer
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.home = Path(temp.name) / "profile"
+        self.cache = Path(temp.name) / "portable" / ".work"
+        self.permission = self.home / "help.json"
+        for patcher in (patch.object(developer.instance, "home", return_value=self.home),
+                        patch.object(developer, "CACHE", self.cache)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.developer = developer
+
+    def open(self):
+        # Exercise the real startup decision without starting a network worker or opening Tk.
+        app = self.developer.Desktop.__new__(self.developer.Desktop)
+        app.help_scope = None
+        app.state = "off"
+        app.remember_help = SimpleNamespace(value=False)
+        app.remember_help.get = lambda: app.remember_help.value
+        app.remember_help.set = lambda value: setattr(app.remember_help, "value", value)
+        app.render = lambda: None
+        app.poll_release = lambda: setattr(app, "state", "loading")
+        app.restore_help()
+        return app
+
+    def test_only_explicit_opt_in_resumes(self):
+        app = self.open()
+        self.assertEqual(app.state, "off")
+        self.assertFalse(app.remember_help.get())
+        app.remember_help.set(True)
+        app.state = "waiting"
+        app.save_help()
+        self.assertEqual(self.open().state, "loading")
+        app.state = "paused"
+        app.save_help()
+        restarted = self.open()
+        self.assertEqual(restarted.state, "paused")
+        restarted.pause_job()
+        self.assertEqual(restarted.state, "loading")
+        restarted.state = "off"
+        restarted.save_help()
+        self.assertEqual(self.open().state, "off")
+        restarted.remember_help.set(False)
+        restarted.save_help()
+        self.assertFalse(self.permission.exists())
+
+    def test_changed_profile_exchange_or_role_cannot_inherit_consent(self):
+        app = self.open()
+        weekly = self.cache / "weekly"
+        weekly.mkdir(parents=True)
+        slot = weekly / "slot.json"
+        slot.write_bytes(b'"1"')
+        app.remember_help.set(True)
+        app.state = "running"
+        app.save_help()
+        self.assertEqual(self.open().state, "loading")
+        with patch.object(self.developer, "CACHE", self.cache.parent / "elsewhere"):
+            self.assertEqual(self.open().state, "off")
+        slot.write_bytes(b'"2"')
+        self.assertEqual(self.open().state, "off")
+        slot.write_bytes(b'"1"')
+        (weekly / "exchange.json").write_bytes(b'"shared"')
+        self.assertEqual(self.open().state, "off")
+        self.permission.write_bytes(b'{"mode":"on"')
+        self.assertEqual(self.open().state, "off")
+
+
 class Launcher(unittest.TestCase):
     def test_copy_only_installed_pair(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -108,6 +177,56 @@ class Launcher(unittest.TestCase):
         self.assertEqual(len(paths), 2)
         self.assertEqual(launch.retry_local(paths, True), 0)
 
+
+    @unittest.skipUnless(sys.platform == "darwin", "Aqua application lifecycle")
+    def test_mac_reopen_after_abrupt_exit(self):
+        # Each launch uses a new interpreter. End only the disposable child
+        # without running the usual shutdown callbacks, as after a power loss.
+        script = """
+import developer, os, sys
+from pathlib import Path
+base = Path(sys.argv[1])
+step = sys.argv[2]
+developer.instance.home = lambda: base / "profile"
+developer.CACHE = base / "storage"
+developer.project.LINK = developer.CACHE / "project.json"
+started = []
+developer.background = lambda *args, **kwargs: started.append(True)
+if step == "enable":
+    game = base / "Моя игра"
+    developer.project.remember(game, developer.project.connect(game, "ru", ["en"]))
+def ready(app):
+    assert app.folder == (base / "Моя игра").resolve()
+    if step == "enable":
+        assert app.state == "off" and not started
+        app.remember_help.set(True)
+        app.toggle.invoke()
+        assert app.state == "loading" and started == [True]
+        os._exit(31)
+    elif step == "pause":
+        assert app.state == "loading" and started == [True]
+        app.pause.invoke()
+        assert app.state == "paused"
+        os._exit(32)
+    elif step == "disable":
+        assert app.state == "paused" and not started
+        app.pause.invoke()
+        assert app.state == "loading" and started == [True]
+        app.toggle.invoke()
+        assert app.state == "off"
+    else:
+        assert app.state == "off" and not started
+    print("verified")
+    app.quit()
+developer.main(ready)
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            for step, code in (("enable", 31), ("pause", 32), ("disable", 0), ("reopen", 0)):
+                result = subprocess.run([sys.executable, "-c", script, tmp, step],
+                                        capture_output=True, timeout=15)
+                self.assertEqual(result.returncode, code, (step, result.stderr))
+                if not code:
+                    self.assertIn(b"verified", result.stdout)
 
     @unittest.skipUnless(sys.platform == "darwin", "Aqua application lifecycle")
     def test_mac_termination(self):

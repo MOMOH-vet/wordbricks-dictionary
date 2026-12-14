@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import timedelta
 
 import project
@@ -29,6 +30,31 @@ class Weekly(unittest.TestCase):
         self.assertEqual(len({w.ticket(j) for rows in slots.values() for j in rows}),len(jobs))
         self.assertTrue(all(len(rows)==13 and all(j["lang"] in roster[k] for j in rows)
                             for k,rows in slots.items()))
+
+    def test_repeat_reports_actual_destination_without_recollecting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shared = root / "shared"
+            shared.mkdir()
+            w.write_once(root / "slot.json", "1")
+            with patch.object(w, "monday", return_value=w.START), \
+                    patch.object(w, "schedule", return_value=w.stages(w.read(w.SCHEDULE, w.SCHEDULE_SIZE))), \
+                    patch.object(w, "wikidata", side_effect=lambda titles, languages: self.source(titles)) as fetch:
+                self.assertIn("Сохранено на ПК", w.tick(root))
+                first = fetch.call_count
+                self.assertGreater(first, 0)
+                path = root / w.filename(self.batch)
+                received = path.read_bytes()
+                scope = w.resume_scope(root)
+                w.write_once(root / "exchange.json", str(shared.resolve()))
+                self.assertIn("Изменились настройки", w.tick(root, scope=scope))
+                self.assertFalse((shared / path.name).exists())
+                with patch.object(w, "exchange", wraps=w.exchange) as destination:
+                    self.assertEqual(w.tick(root, paused=lambda: destination.called), "")
+                self.assertFalse((shared / path.name).exists())
+                self.assertIn("В общей папке", w.tick(root))
+                self.assertEqual((shared / path.name).read_bytes(), received)
+                self.assertEqual(fetch.call_count, first)
 
     def source(self, titles):
         self.assertIn('Boat', titles)
@@ -67,7 +93,13 @@ class Weekly(unittest.TestCase):
             self.assertEqual(w.local_matches("de","boot",root)[0]["terms"]["ru"],"лодка")
             self.assertEqual(w.local_matches("en","boat",root)[0]["terms"]["de"],"Boot")
             self.assertEqual(w.local_matches("ru","кошка",root),[])
-            for raw in (b'{"a":1,"a":2}', b'x'*(w.MAX_BYTES+1)):
+            errors = []
+            broken = dest.with_name("WB-2026-12-21-1.json")
+            broken.write_bytes(b'{"reviewed":[')
+            self.assertEqual([row["value"] for row in w.reviewed(root, errors.append)], ["Boot"])
+            self.assertEqual(len(errors), 1)
+            self.assertEqual(w.local_matches("de", "boot", root)[0]["terms"]["ru"], "лодка")
+            for raw in (b'{"a":1,"a":2}', b'x'*(w.MAX_BYTES+1), b'['*24 + b']'*24):
                 (root/"input.json").write_bytes(raw)
                 with self.assertRaises(ValueError):
                     w.read(root/"input.json")
