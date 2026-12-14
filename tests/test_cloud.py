@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 import cloud
 import weekly
@@ -67,3 +67,23 @@ class Cloud(unittest.TestCase):
             self.assertNotIn(installation.encode(),body)
             self.assertEqual(set(json.loads(body)["data"]),{"action","device","stamp","message"})
             conn.close.assert_called_once()
+
+    def test_regional_retry_replays_exact_bytes_and_respects_denials(self):
+        msg = cloud.queue(self.book,weekly.START).request("claim")
+        for status in (503, 403, 429):
+            first, second = Mock(), Mock()
+            first.getresponse.return_value.status = status
+            reply = second.getresponse.return_value
+            reply.status = 200
+            reply.getheader.return_value = "identity"
+            reply.read.return_value = b'{"result":{"idle":true}}'
+            with patch("cloud.http.client.HTTPSConnection",side_effect=[first,second]) as connect:
+                if status == 503:
+                    self.assertEqual(cloud.post(msg,cloud.device()),{"idle":True})
+                    self.assertEqual([a.args[0] for a in connect.call_args_list],[cloud.HOST,cloud.SECONDARY])
+                    self.assertEqual(first.request.call_args, second.request.call_args)
+                else:
+                    with self.assertRaises(ValueError):
+                        cloud.post(msg,cloud.device())
+                    second.request.assert_not_called()
+                first.close.assert_called_once()

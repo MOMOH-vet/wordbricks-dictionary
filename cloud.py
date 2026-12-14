@@ -13,7 +13,8 @@ import pool_link
 import weekly
 from wordbricks import encode, sha, save_result
 
-HOST = "europe-west1-wordbricks-87497.cloudfunctions.net"
+HOST = "us-central1-wordbricks-87497.cloudfunctions.net"
+SECONDARY = "europe-west1-wordbricks-87497.cloudfunctions.net"
 ROUTE = "/dictionaryDiscussion"
 WEEKS = 8
 PERIOD = 900
@@ -55,7 +56,7 @@ def device():
 
 
 def scope():
-    return [HOST, ROUTE, sha(device().encode()), weekly.DIGEST]
+    return [HOST, SECONDARY, ROUTE, sha(device().encode()), weekly.DIGEST]
 
 
 def post(msg, installation):
@@ -68,11 +69,22 @@ def post(msg, installation):
     context = ssl.create_default_context()
     if Path("/etc/ssl/cert.pem").is_file():
         context.load_verify_locations("/etc/ssl/cert.pem")
-    conn = http.client.HTTPSConnection(HOST, timeout=25, context=context)
+    try:
+        return exchange(HOST, raw, context)
+    except (OSError, http.client.HTTPException):
+        # Same message, pseudonym and timestamp. Both regions share the same
+        # transaction, so losing the reply cannot turn a retry into another job.
+        return exchange(SECONDARY, raw, context)
+
+
+def exchange(host, raw, context):
+    conn = http.client.HTTPSConnection(host, timeout=25, context=context)
     try:
         conn.request("POST", ROUTE, body=raw, headers={"Content-Type":"application/json",
                      "Accept-Encoding":"identity","User-Agent":"WordBricks-Dictionary/0.12"})
         response = conn.getresponse()
+        if response.status in (500,502,503,504):
+            raise ConnectionError("Transient queue outage")
         if response.status != 200 or response.getheader("Content-Encoding","identity") != "identity":
             raise ValueError("Cloud service unavailable")
         reply = pool.decode(response.read(pool.MAX_BODY+1))
