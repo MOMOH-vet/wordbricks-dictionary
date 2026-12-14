@@ -24,7 +24,8 @@ def main():
     roster = {k: ["de", "fr"] for k in keys}
     incoming = tempfile.TemporaryDirectory()
     inbox = Path(incoming.name) / "inbox"
-    service = Service(q, board.apply, roster, Path(incoming.name)/"budget.sqlite3", inbox)
+    service = Service(q, board.apply, roster, Path(incoming.name)/"budget.sqlite3", inbox,
+                      reviewers=keys[-2:])
     fixture = Path(sys.argv[1]) if len(sys.argv) == 2 else None
     expected = {}
     seed = {}
@@ -39,7 +40,7 @@ def main():
         def send(k, msg):
             return post(httpd.server_port, k, msg)
         try:
-            # Two operators with separate transactions race for the same last packet.
+            # Separate Firestore clients compete for the last packet.
             claims = [(k, send(k, q.request("claim"))) for k in keys[:len(q.packets)-1]]
             peers = [FirestoreBoard(q), FirestoreBoard(q)]
             gate = threading.Barrier(2)
@@ -62,12 +63,40 @@ def main():
                 assert send(k,q.request("claim")) == offer
                 msg = q.request("send",packet=name,lease=offer["lease"],report=seed[name]["report"])
                 assert send(k,msg) == send(k,msg)
+            # Synthetic blind positions only. No paid model, and no approval.
+            pairs = sum(any(v["report"]["items"]) for v in seed.values())
+            if pairs:
+                gate = threading.Barrier(2)
+                def blind(i):
+                    from pool_link import identity
+                    k = keys[-2+i]
+                    gate.wait(timeout=10)
+                    return peers[i].apply(lambda rows: q.transact(
+                        rows, identity(k), roster[k], q.request("claim_review"), int(time.time())))
+                with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                    first, second = pool.map(blind, [0,1])
+                assert first["packet"] == second["packet"] and first["lease"] != second["lease"]
+                assert send(keys[-2],q.request("claim_review")) == first
+                assert send(keys[-1],q.request("claim_review")) == second
+            for key in keys[-2:]:
+                for _ in range(pairs):
+                    offer = send(key, q.request("claim_review"))
+                    assert set(offer) == {"packet", "assignment", "lease"}
+                    name = offer["packet"]
+                    votes = ["Boot" if t["lang"] == "de" and t["id"] == "boat" else None
+                             for t in q.packets[name]["tasks"]]
+                    answer = q.request("send_review", packet=name, lease=offer["lease"], report=votes)
+                    assert "receipt" in send(key, answer)
+                assert send(key, q.request("claim_review")) == {"idle": True}
+            assert len(list((inbox/"reviews").glob("*.json"))) == pairs
+            print(f"paired reviews={pairs}, responses={2*pairs}")
             for peer in peers:
                 peer.db.close()
         finally:
             httpd.shutdown()
             listener.join()
-    assert {p.name:p.read_bytes() for p in inbox.iterdir()} == expected
+    assert {p.name:p.read_bytes() for p in inbox.glob("*.json")} == expected
+    reviews = {p.name:p.read_bytes() for p in (inbox/"reviews").glob("*.json")}
     print("automatic review inbox verified")
     incoming.cleanup()
     board.db.close()
@@ -75,10 +104,12 @@ def main():
     restart = FirestoreBoard(q)
     entries = restart.apply(lambda rows:rows)
     assert q.summary(entries,time.time())["received"] == len(q.packets)
+    assert q.summary(entries,time.time())["reviews"]["paired"] == pairs
     with tempfile.TemporaryDirectory() as root:
         dest = Path(root)
         export(q,entries,dest)
-        assert {p.name:p.read_bytes() for p in dest.iterdir()} == expected
+        assert {p.name:p.read_bytes() for p in dest.glob("*.json")} == expected
+        assert {p.name:p.read_bytes() for p in (dest/"reviews").glob("*.json")} == reviews
         print("restored and verified",len(expected),"complete reports, bytes",len(weekly.encode(entries)))
     restart.db.close()
 

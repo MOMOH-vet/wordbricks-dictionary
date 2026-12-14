@@ -38,6 +38,30 @@ class HelpOnReopen(unittest.TestCase):
         app.restore_help()
         return app
 
+    def test_queue_timer_is_separate_from_release_check(self):
+        app = self.open()
+        folder = self.cache/"weekly"
+        folder.mkdir(parents=True)
+        (folder/"slot.json").write_bytes(b'"pool"')
+        events = []
+        app.root = SimpleNamespace(after=lambda delay,fn: events.append((delay,fn)) or fn,
+                                   after_cancel=lambda fn: events.pop())
+        app.state, app.capacity = "waiting", SimpleNamespace(stopped=False)
+        app.watch_load = lambda: None
+        app.week_busy, app.pool_idle = False, 0
+        app.timer = app.week_retry = app.review_worker = app.next_check = None
+        outcome = iter([self.developer.pool.Accepted("проверено"),self.developer.pool.IDLE,self.developer.pool.IDLE])
+        with patch.object(self.developer, "background", lambda root, task, done, **kw: done(next(outcome),None)):
+            app.run_week()
+            for expected in [15,900]:
+                delay, callback = events.pop()
+                self.assertEqual(delay,expected*1000)
+                callback()
+            self.assertEqual(events[0][0],1800_000)
+            app.pause_job()
+            self.assertEqual(app.state,"paused")
+            self.assertFalse(events)
+
     def test_only_explicit_opt_in_resumes(self):
         app = self.open()
         self.assertEqual(app.state, "off")

@@ -262,7 +262,8 @@ def ready(app):
         guide.destroy()
         assert before - set(root.tk.call("after", "info")), "Guide polling must stop on close"
         invite = developer.weekly.invitation(folder/"weekly")
-        developer.weekly.write_once(invite, {})
+        developer.weekly.write_once(invite, dict(week=developer.weekly.monday().isoformat(),
+                                                port=18460, secret="a"*64, review=True))
         app.guide("audit")
         guide = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
         mode = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
@@ -270,9 +271,18 @@ def ready(app):
         mode.current(3)
         mode.event_generate("<<ComboboxSelected>>")
         assert developer.weekly.enabled(folder/"weekly") == developer.weekly.POOL
+        guide.destroy()
+        app.guide("audit")
+        guide = dialog()
+        mode = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
+        ai = next(w for w in descendants(guide) if isinstance(w, tk.Checkbutton) and "Codex" in w.cget("text"))
+        assert not app.ai_help.get() and ai.cget("state") == "normal"
+        ai.invoke()
+        assert app.ai_help.get()
         mode.current(0)
         mode.event_generate("<<ComboboxSelected>>")
         assert developer.weekly.enabled(folder/"weekly") is None
+        assert not app.ai_help.get()
         guide.destroy()
         print("Tray", app.tray, "Tk", tk.TkVersion, "linked, paused, stopped, resumed, idle, exited")
         app.remove_tray()

@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import weekly
-from pool import ATTEMPTS, CAP, Conflict, MAX_BODY, Queue, TTL, deliver
+from pool import ATTEMPTS, CAP, Conflict, MAX_BODY, Queue, TTL, REVIEW_TTL, deliver
 from pool_link import ROUTE, identity, post, signature
 from tools.coordinator import Budget, FirestoreBoard, Service, export, server
 from wordbricks import encode, sha
@@ -71,6 +71,82 @@ class Tickets(unittest.TestCase):
             self.q.seed(rebuilt, slot, report)
         self.assertEqual(list(self.q.completed(rebuilt)), list(self.q.completed(self.rows)))
         self.assertEqual(self.q.transact(rebuilt, "C", ["fr"], self.request, 10), {"idle": True})
+
+    def review_packet(self):
+        for i in range(4):
+            offer = self.send(self.request, "a"*64)
+            self.send(self.answer(offer), "a"*64)
+        return self.q.request("claim_review")
+
+    def vote(self, offer, word="Boot"):
+        tasks = self.q.packets[offer["packet"]]["tasks"]
+        return self.q.request("send_review", packet=offer["packet"], lease=offer["lease"],
+                              report=[word if t["id"] == "boat" else None for t in tasks])
+
+    def test_blind_two_reviewers_and_timeouts(self):
+        self.assertEqual((TTL, REVIEW_TTL), (900, 1800))
+        request = self.review_packet()
+        a, b, c, d = (k*64 for k in "abcd")
+        self.assertEqual(self.send(request, a), {"idle": True})
+        self.assertEqual(self.send(request, b, ["fr"]), {"idle": True})
+        first, second = self.send(request, b), self.send(request, c)
+        self.assertEqual(set(first), {"packet","lease","assignment"})
+        self.assertEqual(self.send(request, b), first)
+        self.assertNotEqual(first["lease"], second["lease"])
+        self.assertEqual(self.send(request, d), {"idle":True})
+        answer = self.vote(first)
+        for bad in ([], answer["report"][:-1], ["http://bad"]*4, [0]*4, None):
+            with self.assertRaises(ValueError):
+                self.send(dict(answer, report=bad), b)
+        with self.assertRaises(Conflict):
+            self.send(answer, c)
+        self.assertEqual(self.send(answer, b), self.send(answer, b))
+        with self.assertRaises(Conflict):
+            self.send(self.vote(first, "Schiff"), b)
+        self.assertEqual(list(self.q.evidence(self.rows)), [])
+        self.now += REVIEW_TTL
+        self.assertEqual(self.q.summary(self.rows,self.now)["reviews"],
+                         dict(ready=1, active=0, received=1, held=0, paired=0))
+        with self.assertRaises(Conflict):
+            self.send(self.vote(second), c)
+        self.assertEqual(self.send(request, b), {"idle": True})
+        replacement = self.send(request, d)
+        self.assertNotEqual(second["lease"], replacement["lease"])
+        self.send(self.vote(replacement), d)
+        self.assertEqual(self.q.summary(self.rows,self.now)["reviews"]["paired"], 1)
+        export(self.q, self.rows, self.root)
+        comparison = self.q.compare("1", self.root, evidence)
+        self.assertEqual([t["value"] for t in comparison["ready"]], ["Boot"])
+        self.assertEqual(comparison["ready"][0]["reviewers"], [b,d])
+        path = next((self.root/"reviews").iterdir())
+        doc = weekly.read(path)
+        self.assertNotIn(first["lease"], path.read_text())
+        for changed in (dict(doc,collector=b),dict(doc,plan="x"),dict(doc,report="x"),dict(doc,votes={b:[]})):
+            path.write_bytes(encode(changed))
+            with self.assertRaises(ValueError):
+                self.q.compare("1", self.root, evidence)
+
+    def test_disagreement_and_lost_review_receipt(self):
+        request = self.review_packet()
+        b, c = "b"*64, "c"*64
+        send_second = self.send(request, c)
+        def transport(msg):
+            response = self.send(msg, b)
+            if msg["op"] == "send_review":
+                raise ConnectionError()
+            return response
+        def reviewer(batch, lease):
+            return ["Boot" if t["id"] == "boat" else None for t in batch["tasks"]]
+        with self.assertRaises(ConnectionError):
+            deliver(self.q, self.root, transport, review=reviewer)
+        self.assertIn("принята", deliver(self.q, self.root, lambda msg:self.send(msg,b),
+                                          review=lambda *_:self.fail("A second model call")))
+        self.send(self.vote(send_second, "Schiff"), c)
+        export(self.q,self.rows,self.root)
+        result = self.q.compare("1", self.root, evidence)
+        self.assertFalse(result["ready"])
+        self.assertEqual(result["deferred"]["de/boat"],"disagreement")
+        self.assertFalse(list(self.root.glob("*.pending.json")))
 
     def test_lost_lease_expiration_and_limits(self):
         first = self.send(self.request, "A", ["fr"])
@@ -224,6 +300,7 @@ class Tickets(unittest.TestCase):
                 self.assertEqual(request(raw,{"X-Signature":"0"*64}),403)
                 self.assertEqual(request(raw,{"X-Member":"x"}),403)
                 self.assertEqual(request(raw,{"Content-Encoding":"gzip"}),400)
+                self.assertEqual(request(encode(self.q.request("claim_review"))),403)
                 for invalid in [b"PK\x03\x04", b"x"*(MAX_BODY+1), b"["*1600, b'{"op":"claim","op":"send"}']:
                     self.assertEqual(request(invalid),400)
                 self.assertFalse(calls)

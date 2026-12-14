@@ -319,6 +319,14 @@ def verify(batch, report, proposed=None, fetch=None, *, opinions=()):
         answers[reviewer] = peer["answers"]
     if not answers:
         raise ValueError("Provide at least one independent opinion")
+    return compare(batch, report, answers, fetch)
+
+
+def compare(batch, report, answers, fetch=None):
+    """Use the same fresh reference and disagreement rules for both transports."""
+    validate(batch, report)
+    for draft in answers.values():
+        check_draft(batch, draft)
     reference = collect(batch, fetch)
     ready, deferred, conflicts = [], {}, []
     checks = {name: {"answered": len(draft), "matched": 0, "different": 0}
@@ -445,7 +453,7 @@ def headings(program, week):
     return "\n".join(lines)
 
 
-def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None):
+def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None, refresh=True, review=None):
     def boundary():
         checkpoint()
         return paused()
@@ -456,14 +464,14 @@ def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None):
     changed = "Изменились настройки помощи. Проверьте их и включите помощь заново."
     if scope is not None and scope != resume_scope(root):
         return changed
-    program = schedule(root, refresh=True)
+    program = schedule(root, refresh=refresh)
     if boundary():
         return ""
     if scope is not None and scope != resume_scope(root):
         return changed
     if slot == POOL:
         from pool_link import tick as run_pool
-        return run_pool(root, boundary, checkpoint, program)
+        return run_pool(root, boundary, checkpoint, program, review=review)
     week = monday()
     batch = plan(Dictionary(checkpoint=checkpoint), week, program=program)[slot]
     report = work(batch, root, paused=boundary)
@@ -492,6 +500,7 @@ def main():
     parser.add_argument("--draft", type=Path)
     parser.add_argument("--reviewer", action="append", choices=REVIEWERS, default=[])
     parser.add_argument("--peer", action="append", type=Path, default=[])
+    parser.add_argument("--pool", action="store_true", help="Use this coordinator's private inbox and paired reviews")
     parser.add_argument("--explain", action="store_true",
                         help="Show agreement counts and reasons for deferred words")
     parser.add_argument("--file", type=Path)
@@ -500,6 +509,8 @@ def main():
     args = parser.parse_args()
     if args.explain and args.command != "check":
         parser.error("Use --explain with check")
+    if args.pool and (args.command not in ("check", "approve") or args.draft or args.reviewer or args.peer):
+        parser.error("Use --pool only with check or approve, without manual opinions")
     if args.command == "review":
         if len(args.reviewer) != 1 or not args.draft or args.peer or args.slot in args.reviewer:
             parser.error("Provide --draft and a different --reviewer")
@@ -508,7 +519,7 @@ def main():
                 or args.slot in args.reviewer):
             parser.error("Pair each --peer with one distinct --reviewer other than the collector")
         count = len(args.peer) + int(args.draft is not None)
-        if not count or (args.command == "approve" and count < 2):
+        if not args.pool and (not count or (args.command == "approve" and count < 2)):
             parser.error("Provide independent answers. Approval requires two reviewers")
         if args.command == "approve" and not args.decisions:
             parser.error("Explicit --decisions required")
@@ -527,7 +538,12 @@ def main():
     if not START <= args.week <= monday():
         parser.error("Week outside pilot")
     program = schedule(ROOT, refresh=args.command != "review")
-    batch = plan(Dictionary(), args.week, program=program)[args.slot]
+    if args.pool:
+        from pool import Queue
+        queue = Queue(Dictionary(), args.week, program=program)
+        batch = queue.original[args.slot]
+    else:
+        batch = plan(Dictionary(), args.week, program=program)[args.slot]
     if args.command == "receive":
         source = args.file
         if not source:
@@ -552,8 +568,11 @@ def main():
         write_once(dest, result)
         print(dest)
         return
-    opinions = [(number, read(path)) for number, path in zip(args.reviewer, args.peer)]
-    comparison = verify(batch, read(path), read(args.draft) if args.draft else None, opinions=opinions)
+    if args.pool:
+        comparison = queue.compare(args.slot, ROOT / "incoming")
+    else:
+        opinions = [(number, read(path)) for number, path in zip(args.reviewer, args.peer)]
+        comparison = verify(batch, read(path), read(args.draft) if args.draft else None, opinions=opinions)
     if args.command == "check":
         print(encode(comparison if args.explain else comparison["ready"]).decode())
     else:

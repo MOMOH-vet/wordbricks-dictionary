@@ -31,8 +31,7 @@ class FirestoreBoard:
         self.ref = self.db.collection("dictionaryPilotWeeks").document(queue.week)
         self.queue = queue
 
-    def _apply(self, tx, change):
-        snapshot = self.ref.get(transaction=tx)
+    def _apply(self, snapshot, change):
         old = snapshot.to_dict() if snapshot.exists else None
         if old is not None and old["plan"] != self.queue.plan:
             raise Conflict("Cannot switch plans during a week")
@@ -42,13 +41,26 @@ class FirestoreBoard:
         if len(raw) > weekly.MAX_BYTES:
             raise ValueError("Weekly capacity exceeded")
         if raw != (old["entries"] if old else b"{}"):
-            tx.set(self.ref, {"plan": self.queue.plan, "entries": raw})
+            data = {"plan": self.queue.plan, "entries": raw}
+            if snapshot.exists:
+                option = self.db.write_option(last_update_time=snapshot.update_time)
+                self.ref.update(data, option=option, retry=None, timeout=3)
+            else:
+                self.ref.create(data, retry=None, timeout=3)
         return result
 
     def apply(self, change):
-        # Transactional objects carry retry state. Never share one across requests.
-        from google.cloud import firestore
-        return firestore.transactional(self._apply)(self.db.transaction(max_attempts=5), change)
+        # All assignments live in one document. Conditional writes let two
+        # simultaneous readers compete without both upgrading a read lock.
+        from google.api_core import exceptions
+        for attempt in range(5):
+            snapshot = self.ref.get(retry=None, timeout=3)
+            try:
+                return self._apply(snapshot, change)
+            except (exceptions.Conflict, exceptions.FailedPrecondition, exceptions.Aborted):
+                if attempt == 4:
+                    raise
+                time.sleep((1 + secrets.randbelow(5)) * 2**attempt / 1000)
 
 
 class Budget:
@@ -86,7 +98,7 @@ class Budget:
 
 
 class Service:
-    def __init__(self, queue, apply, roster, budget_path, incoming=None):
+    def __init__(self, queue, apply, roster, budget_path, incoming=None, *, reviewers=()):
         if not 1 <= len(roster) <= 100:
             raise ValueError("Provide between 1 and 100 invitations")
         self.queue, self.apply, self.incoming = queue, apply, incoming
@@ -95,11 +107,14 @@ class Service:
             # Recover from a crash between the database commit and the local write.
             export(queue, apply(lambda rows: rows), incoming)
         self.authorized = {}
+        self.reviewers = {identity(secret) for secret in reviewers}
         for secret, languages in roster.items():
             if (not re.fullmatch("[a-f0-9]{64}", secret) or not languages
                     or not set(languages) <= set(queue.languages)):
                 raise ValueError("Invalid invitation")
             self.authorized[identity(secret)] = (secret, languages)
+        if not self.reviewers <= self.authorized.keys():
+            raise ValueError("Unknown reviewer")
 
     def handle(self, member, nonce, proof, raw):
         auth = self.authorized.get(member)
@@ -116,13 +131,15 @@ class Service:
         try:
             msg = decode(raw)
             self.queue.check(msg)  # No malformed submission can cause a database read.
-            if not self.budget.reserve(member, nonce, msg["op"] == "send"):
+            if msg["op"] in ("claim_review", "send_review") and member not in self.reviewers:
+                return response(403)
+            if not self.budget.reserve(member, nonce, msg["op"] in ("send", "send_review")):
                 return response(429)
             def change(entries):
                 result = self.queue.transact(entries, member, auth[1], msg, int(time.time()))
                 return result, entries
             result, committed = self.apply(change)
-            if self.incoming is not None and msg["op"] == "send":
+            if self.incoming is not None and msg["op"] in ("send", "send_review"):
                 export(self.queue, committed, self.incoming)
             return response(200, result)
         except Conflict:
@@ -176,6 +193,21 @@ def server(port, service):
 def export(queue, entries, dest):
     for batch, report in queue.completed(entries):
         weekly.write_once(dest / weekly.filename(batch), report)
+    for name, evidence in queue.evidence(entries):
+        weekly.write_once(dest / "reviews" / name, evidence)
+
+
+def pair(queue, root, port, review):
+    path = weekly.invitation(root)
+    if not path.exists():
+        invite = dict(port=port, week=queue.week, secret=secrets.token_hex(32))
+        if review:
+            invite["review"] = True
+        weekly.write_once(path, invite)
+    current = credentials(root)
+    if current["port"] != port or current.get("review", False) != review:
+        raise ValueError("Port or role differs from the existing invitation. Use the original role and port.")
+    return current["secret"]
 
 
 def main():
@@ -183,7 +215,12 @@ def main():
     parser.add_argument("command", choices=("serve", "import", "export", "status"))
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--port", type=int, default=18460)
+    parser.add_argument("--allow-review", action="store_true", help="Offer reviews in the local desktop profile")
+    parser.add_argument("--reviewer-root", action="append", type=Path, default=[],
+                        help="Private weekly directory for another paired local reviewer")
     args = parser.parse_args()
+    if args.command != "serve" and (args.allow_review or args.reviewer_root):
+        parser.error("Invitations are only for serve")
     week = weekly.monday()
     queue = Queue(weekly.Dictionary(), week, program=weekly.schedule(weekly.ROOT, refresh=True))
     board = FirestoreBoard(queue)
@@ -202,13 +239,15 @@ def main():
         if not 1024 <= args.port <= 65535:
             parser.error("Invalid loopback port")
         invite = weekly.invitation(weekly.ROOT)
-        if not invite.exists():
-            weekly.write_once(invite, dict(port=args.port, week=queue.week, secret=secrets.token_hex(32)))
-        current = credentials(weekly.ROOT)
-        if current["port"] != args.port:
-            parser.error("Use the port in the existing invitation")
-        service = Service(queue, board.apply, {current["secret"]: list(queue.languages)},
-                          invite.parent.parent / "budget.sqlite3", args.folder or weekly.ROOT/"incoming")
+        current = pair(queue, weekly.ROOT, args.port, args.allow_review)
+        reviewers = [pair(queue, root, args.port, True) for root in args.reviewer_root]
+        if args.allow_review:
+            reviewers.append(current)
+        roster = {k:list(queue.languages) for k in [current, *reviewers]}
+        if len(roster) != 1 + len(args.reviewer_root):
+            parser.error("Use separate private profiles")
+        service = Service(queue, board.apply, roster, invite.parent.parent / "budget.sqlite3",
+                          args.folder or weekly.ROOT/"incoming", reviewers=reviewers)
         with server(args.port, service) as local:
             print("Local pilot active. Select the coordinator in the desktop app.", flush=True)
             try:

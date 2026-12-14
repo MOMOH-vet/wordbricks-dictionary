@@ -7,7 +7,7 @@ import secrets
 import time
 
 import weekly
-from pool import Conflict, MAX_BODY, Queue, decode
+from pool import Conflict, IDLE, MAX_BODY, Queue, decode
 from wordbricks import encode, sha
 
 ROUTE = "/weekly/v1"
@@ -23,7 +23,8 @@ def identity(secret):
 
 def credentials(root):
     invite = weekly.read(weekly.invitation(root), 1024)
-    if (not isinstance(invite, dict) or set(invite) != {"week", "secret", "port"}
+    if (not isinstance(invite, dict) or set(invite) - {"review"} != {"week", "secret", "port"}
+            or invite.get("review", True) is not True
             or not isinstance(invite["secret"], str) or not re.fullmatch("[0-9a-f]{64}", invite["secret"])
             or type(invite["port"]) is not int or not 1024 <= invite["port"] <= 65535
             or invite["week"] != weekly.monday().isoformat()):
@@ -56,11 +57,20 @@ def post(port, secret, msg):
         conn.close()
 
 
-def tick(root, paused, checkpoint, program):
+def tick(root, paused, checkpoint, program, *, review=None):
     from pool import deliver
     invite = credentials(root)
     queue = Queue(weekly.Dictionary(checkpoint=checkpoint), weekly.monday(), program=program)
     if queue.week != invite["week"]:
         return "Проверьте приглашение"
     directory = root / "outbox" / queue.week / identity(invite["secret"])
-    return deliver(queue, directory, lambda msg: post(invite["port"], invite["secret"], msg), paused)
+    def call(msg):
+        return post(invite["port"], invite["secret"], msg)
+
+    if review is not None and invite.get("review") and not any(directory.glob("*.pending.json")):
+        pending = directory / "reviews"
+        if any(pending.glob("*.pending.json")) or review.available(queue.week):
+            result = deliver(queue, pending, call, paused, review=review)
+            if result != IDLE:
+                return result
+    return deliver(queue, directory, call, paused)
