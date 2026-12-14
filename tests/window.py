@@ -22,6 +22,7 @@ temp = tempfile.TemporaryDirectory()
 folder = Path(temp.name)
 developer.instance.home = lambda: folder / "profile"
 developer.CACHE = folder
+developer.weekly.write_once(folder/"weekly"/"slot.json",None)
 developer.project.LINK = folder / "project.json"
 
 
@@ -254,7 +255,8 @@ def ready(app):
         app.guide("audit")
         guide = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
         slot = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
-        assert len(slot.cget("values")) == 3
+        assert slot.cget("values")[-1] == "Облачная очередь"
+        assert len(slot.cget("values")) == len(developer.weekly.TEAM) + 2
         slot.current(2)
         slot.event_generate("<<ComboboxSelected>>")
         assert developer.weekly.enabled(folder/"weekly") == "2"
@@ -275,15 +277,26 @@ def ready(app):
         app.guide("audit")
         guide = dialog()
         mode = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
-        ai = next(w for w in descendants(guide) if isinstance(w, tk.Checkbutton) and "Codex" in w.cget("text"))
+        ai = app.ai_check
         assert not app.ai_help.get() and ai.cget("state") == "normal"
-        ai.invoke()
+        app.ai_help.set(True)
         assert app.ai_help.get()
         mode.current(0)
         mode.event_generate("<<ComboboxSelected>>")
         assert developer.weekly.enabled(folder/"weekly") is None
         assert not app.ai_help.get()
+        assert mode.cget("values")[4] == "Облачная очередь"
+        mode.current(4)
+        mode.event_generate("<<ComboboxSelected>>")
+        assert developer.weekly.enabled(folder/"weekly") == developer.weekly.CLOUD
         guide.destroy()
+        with patch.object(developer.reviewer, "Reviewer") as worker, \
+             patch.object(app,"poll_release",lambda:setattr(app,"state","loading")):
+            ai.invoke()
+            assert app.ai_help.get() and app.review_worker is worker.return_value
+            assert app.state == "loading"
+            app.toggle_job()
+            assert app.state == "off" and not app.ai_help.get() and worker.return_value.cancelled
         print("Tray", app.tray, "Tk", tk.TkVersion, "linked, paused, stopped, resumed, idle, exited")
         app.remove_tray()
         app.close()

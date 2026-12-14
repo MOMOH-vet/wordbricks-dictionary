@@ -16,6 +16,7 @@ import instance
 import preview
 import project
 import weekly
+import cloud
 import pool
 import pool_link
 import reviewer
@@ -141,6 +142,11 @@ class Desktop:
         self.pool_idle = 0
         self.review_worker = None
         self.ai_help = tk.BooleanVar(root, False)
+        self.ai_check = tk.Checkbutton(words, text=f"Проверять с моим Codex · до {reviewer.LIMIT} запусков в неделю",
+                                       command=self.change_ai, variable=self.ai_help, font=ui.font(13),
+                                       bg=PAPER, fg=INK, activebackground=PAPER, takefocus=1,
+                                       highlightbackground=PAPER, highlightcolor=PRIMARY, highlightthickness=1, bd=0)
+        self.ai_check.pack(before=self.status, anchor="w", pady=(p(5),0))
         self.capacity = Capacity()
         self.load_timer = None
         self.saved = self.previous_audit()
@@ -314,10 +320,12 @@ class Desktop:
             label.pack(anchor="w", pady=(0, p(9)))
             return label
 
-        line("Сверка ищет пропущенные переводы. В пилоте сверяем открытые слова с Wikidata. "
-             "Тексты проектов остаются на компьютере.")
+        line("Включите помощь, чтобы искать переводы открытых слов в Wikidata и отправлять результаты "
+             "в WordBricks. Тексты проектов остаются на компьютере.")
+        line("Галочка Codex запускает проверку чужих заданий за счёт вашего лимита. "
+             "Нужен вход в Codex CLI. Разрешение действует до выключения или выхода.")
         line("При нагрузке помощь приостанавливается. Новую версию словаря ищем каждые 6 часов.")
-        line("Еженедельные задания  ·  пилот", True)
+        line("Режим помощи", True)
         folder = CACHE/"weekly"
         choices = [None, *weekly.TEAM]
         labels = ["Только сверка"] + [f"Участник {k}" for k in weekly.TEAM]
@@ -325,22 +333,19 @@ class Desktop:
             line(weekly.headings(weekly.schedule(folder), weekly.monday()))
         except (OSError, ValueError):
             line("Расписание временно недоступно")
-        can_review = False
         if weekly.invitation(folder).is_file():
             choices.append(weekly.POOL)
             labels.append("Локальный координатор")
             line("На сбор даётся 15 минут, на проверку 30. Следующая партия приходит после сдачи.")
-            try:
-                can_review = pool_link.credentials(folder).get("review", False)
-            except (ValueError, OSError):
-                pass
+        choices.append(weekly.CLOUD)
+        labels.append("Облачная очередь")
         if (folder/"exchange.json").exists():
             line("Для номерных заданий включена передача в общую папку.")
-        line("Выберите режим при выключенной помощи. Без приглашения оставьте только сверку.")
+        line("Режим можно сменить при выключенной помощи. Номера предназначены для прежних заданий.")
         roles = ttk.Combobox(body, state="readonly", font=ui.font(14), style="W.TCombobox", values=labels)
         roles.pack(fill="x", pady=(0, p(10)))
         try:
-            roles.current(choices.index(weekly.enabled(folder)))
+            roles.current(choices.index(weekly.enabled(folder)) if (folder/"slot.json").exists() else len(choices)-1)
         except (OSError, ValueError):
             roles.current(0)
         def choose_role(event):
@@ -358,12 +363,6 @@ class Desktop:
                        variable=self.remember_help, command=self.save_help,
                        font=ui.font(13), bg=PAPER, fg=INK, activebackground=PAPER,
                        highlightthickness=0, bd=0).pack(anchor="w", pady=(0, p(8)))
-        if can_review:
-            ai = tk.Checkbutton(body, text=f"Проверять в моём Codex · до {reviewer.LIMIT} запусков в неделю",
-                                variable=self.ai_help, font=ui.font(13), bg=PAPER, fg=INK,
-                                activebackground=PAPER, highlightthickness=0, bd=0)
-            ai.pack(anchor="w")
-            line("Codex CLI получит открытые слова. Расходуется ваш лимит. До выхода из утилиты.")
         information = line("", True)
         check = ui.button(body, "Проверить сейчас", self.check_now, "Action")
         check.pack(anchor="w")
@@ -375,9 +374,6 @@ class Desktop:
         def update():
             nonlocal refresh_timer
             roles.configure(state="readonly" if self.state == "off" else "disabled")
-            if can_review:
-                enabled = self.state == "off" and choices[roles.current()] == weekly.POOL
-                ai.configure(state="normal" if enabled else "disabled")
             lines = [self.status.cget("text")]
             if self.week_status:
                 lines.append(self.week_status)
@@ -728,6 +724,25 @@ class Desktop:
             self.root.after_cancel(self.timer)
             self.timer = None
 
+    def change_ai(self):
+        if self.state == "off":
+            if self.ai_help.get():
+                self.toggle_job()
+            return
+        if not self.ai_help.get():
+            if self.review_worker:
+                self.review_worker.cancelled = True
+            self.review_worker = None
+            return
+        try:
+            self.review_worker = reviewer.Reviewer()
+        except (ValueError,OSError):
+            self.ai_help.set(False)
+            self.problem("Установите Codex CLI и войдите в него. Базовая помощь продолжится без ИИ.")
+            return
+        if self.state == "waiting" and not self.week_busy:
+            self.check_now()
+
     def toggle_job(self):
         self.stop_load()
         self.week_status = ""
@@ -736,25 +751,27 @@ class Desktop:
         self.book, self.results, self.resume_state = None, [], None
         if self.state == "off":
             try:
-                self.help_scope = weekly.resume_scope(CACHE / "weekly")
+                folder = CACHE / "weekly"
+                if not (folder/"slot.json").exists():
+                    weekly.write_once(folder/"slot.json",weekly.CLOUD)
+                self.help_scope = weekly.resume_scope(folder)
             except (ValueError, TypeError, OSError):
                 self.problem("Проверьте режим помощи и папку обмена")
                 return
             if self.ai_help.get():
                 try:
-                    if (weekly.enabled(CACHE/"weekly") != weekly.POOL
-                            or not pool_link.credentials(CACHE/"weekly").get("review")):
-                        raise ValueError()
                     self.review_worker = reviewer.Reviewer()
                 except (OSError, ValueError):
                     self.ai_help.set(False)
-                    self.problem("Проверьте приглашение и установку Codex CLI. Можно включить помощь без ИИ.")
+                    self.problem("Установите Codex CLI и войдите в него. Можно включить помощь без ИИ.")
                     return
             self.pool_idle = 0
             self.capacity = Capacity()
             self.poll_release()
         else:
             self.help_scope = None
+            if self.review_worker:
+                self.review_worker.cancelled = True
             self.review_worker = None
             self.ai_help.set(False)
             self.state = "off"
@@ -824,6 +841,12 @@ class Desktop:
         folder = CACHE/"weekly"
         if self.state != "waiting" or self.week_busy or not (folder/"slot.json").is_file():
             return
+        try:
+            if weekly.read(folder/"slot.json",128) is None:
+                return
+        except (OSError,ValueError):
+            self.week_status = "Проверьте настройки помощи"
+            return
         self.week_busy = True
         gate = self.capacity
         worker = self.review_worker
@@ -838,10 +861,10 @@ class Desktop:
             if error:
                 record("contribute", error)
                 try:
-                    coordinated = weekly.enabled(folder) == weekly.POOL
+                    coordinated = weekly.enabled(folder) in (weekly.POOL,weekly.CLOUD)
                 except (OSError, ValueError):
                     coordinated = False
-                if worker and worker.failed and self.state == "waiting":
+                if worker and worker.failed and worker is self.review_worker and self.state == "waiting":
                     self.week_status = "Codex приостановлен  ·  Сбор продолжится без ИИ"
                     self.week_retry = self.root.after(15_000, lambda: self.run_week(True))
                     self.review_worker = None
@@ -853,7 +876,11 @@ class Desktop:
                     self.week_status = "Партия недоступна  ·  Повтор при следующей сверке"
             else:
                 self.week_status = message
-                if self.state == "waiting" and (isinstance(message, pool.Accepted) or message == pool.IDLE):
+                if self.state == "waiting" and isinstance(message,cloud.Status):
+                    if message.seconds <= cloud.PERIOD:
+                        self.week_status += " · далее в " + (datetime.now()+timedelta(seconds=message.seconds)).strftime("%H:%M")
+                    self.week_retry = self.root.after(message.seconds*1000, lambda: self.run_week(True))
+                elif self.state == "waiting" and (isinstance(message, pool.Accepted) or message == pool.IDLE):
                     if message == pool.IDLE:
                         minutes = min(15 * 2**self.pool_idle, 360)
                         self.pool_idle = min(self.pool_idle + 1, 5)
@@ -931,6 +958,13 @@ class Desktop:
     def render(self):
         self.watch_load()
         active = self.state != "off"
+        folder = CACHE/"weekly"
+        try:
+            role = weekly.enabled(folder) if (folder/"slot.json").exists() else weekly.CLOUD
+            permitted = role == weekly.CLOUD or (role == weekly.POOL and pool_link.credentials(folder).get("review"))
+        except (OSError,ValueError):
+            role, permitted = None, False
+        self.ai_check.configure(state="normal" if permitted else "disabled")
         self.toggle.configure(text="Выключить" if active else "Включить")
         if active:
             self.pause.configure(text="Продолжить" if self.state == "paused" else "Пауза")
@@ -940,10 +974,11 @@ class Desktop:
         progress = f"{len(self.results)} из {BLOCKS}"
         when = self.next_check.strftime("%H:%M") if self.next_check else ""
         done = f"{BLOCKS}/{BLOCKS}" if self.saved else ""
-        caption = {"off": "Выключено", "loading": "Проверяем обновления…", "running": "Проверено " + progress,
+        caption = {"off": "Облако · отправляются только ответы на открытые задания" if role == weekly.CLOUD else "Выключено",
+                   "loading": "Проверяем обновления…", "running": "Проверено " + progress,
                    "paused": "Пауза" + ("  ·  " + progress if self.resume_state == "running" else ""),
                    "retry": "Проверка недоступна  ·  Повтор в " + when,
-                   "waiting": f"Сверено {done} на ПК  ·  Следующая проверка в {when}"}[self.state]
+                   "waiting": f"Сверено {done} на ПК  ·  Следующая проверка словаря в {when}"}[self.state]
         if self.capacity.reason and self.state in ("loading", "running", "waiting"):
             caption = self.capacity.reason
             if self.state == "running":

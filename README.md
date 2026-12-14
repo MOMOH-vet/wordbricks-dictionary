@@ -1,4 +1,4 @@
-# WordBricks Dictionary · 0.11 developer preview
+# WordBricks Dictionary · 0.12
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [Русский](#проверка-на-windows)
 
@@ -10,9 +10,9 @@ For word games, the same manifest also describes the separate dictionary with wo
 
 ### First run
 
-Choose one demo ZIP attached to the [release](https://github.com/MOMOH-vet/wordbricks-dictionary/releases), verify **that file’s** SHA-256 and extract the whole archive into a new folder.
+Choose one ZIP attached to the [release](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest), verify **that file’s** SHA-256 and extract the whole archive into a new folder.
 
-* **Windows x64** — download the ZIP ending in `-Windows-x64.zip` and double-click `Windows.cmd`. No installation or system Python needed. Test startup with `.\Windows.cmd doctor`. In all commands below replace `python` with `.\runtime\python.exe -B -X utf8`. For example, run `.\runtime\python.exe -B -X utf8 wordbricks.py check`.
+* **Windows x64** — download the ZIP ending in `-Windows-x64.zip` and double-click `Install.cmd`. The installer opens the managed copy. No system Python needed. Test startup with `.\Windows.cmd doctor`. In all commands below replace `python` with `.\runtime\python.exe -B -X utf8`. For example, run `.\runtime\python.exe -B -X utf8 wordbricks.py check`.
 * **macOS, Linux or your own Python** — use the smaller ZIP without the platform suffix. Run commands from that folder with Python 3.10+ (usually `python3` on macOS and Linux).
 
 * Offline menu demo — `python wordbricks.py build examples/ru.arb examples/memory.json .work/packs`. No dictionary download.
@@ -50,7 +50,7 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 
 ### Проверка на Windows
 
-1. На Windows x64 скачайте архив с окончанием `-Windows-x64.zip` из [выпуска](https://github.com/MOMOH-vet/wordbricks-dictionary/releases). Сверьте SHA-256 именно этого файла, распакуйте его целиком в новую папку и откройте `Windows.cmd`. Python и Tk уже внутри. Если распаковка неполная, проверьте архив и распакуйте заново. Устанавливать Python или изменять PATH не требуется.
+1. На Windows x64 скачайте архив с окончанием `-Windows-x64.zip` из [выпуска](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest). Сверьте SHA-256 именно этого файла, распакуйте его целиком в новую папку и откройте `Install.cmd`. Python и Tk уже внутри. Если распаковка неполная, проверьте архив и распакуйте заново. Устанавливать Python или изменять PATH не требуется.
 2. Для пробы создайте пустую папку. В разделе «Локализация» нажмите «Выбрать проект», укажите папку, исходный язык и языки перевода. Нажмите «Подключить» и откройте «Переводы». Для своего проекта один раз [подключите код игры](CONNECT.md). Можно добавить несколько проектов и переключаться между ними. Каждый хранит свои настройки. В «Словарь» можно отдельно подключить игровой набор и полный словарь со словоформами. Для проверки откройте «Найти слово» и введите «лодки». Кнопки «?» открывают [пошаговую инструкцию](CONNECT.md#как-подключить-вручную) с примерами кода. По желанию можно скопировать [промпт для агента](CONNECT.md#подключение-с-агентом).
 3. Для диагностики в PowerShell выполните `.\Windows.cmd doctor`. Для проверки словаря выполните `.\runtime\python.exe -B -X utf8 wordbricks.py check`. В первый раз потребуется сеть.
 
@@ -64,7 +64,7 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 
 ### [Copy a setup prompt · Скопировать промпт](PROMPT.md)
 
-Open [Русский](PROMPT.md#русский) · [English](PROMPT.md#english) · [Français](PROMPT.md#français) · [O‘zbek](PROMPT.md), copy the block and paste it into an agent with terminal access. It verifies the preview archive, runs the dictionary and builds demo language packs. Contribution stays off. No GitHub login required.
+Open [Русский](PROMPT.md#русский) · [English](PROMPT.md#english) · [Français](PROMPT.md#français) · [O‘zbek](PROMPT.md), copy the block and paste it into an agent with terminal access. It checks the latest stable release and opens the desktop app. Choose whether to contribute yourself. No GitHub login required.
 
 ### Фоновый режим · Menu bar and tray
 
@@ -72,9 +72,9 @@ Open [Русский](PROMPT.md#русский) · [English](PROMPT.md#english) 
 
 «Помочь словарю» по умолчанию выключено. В **?** можно включить «Запоминать включение и паузу при открытии WordBricks». Это действует только при повторном открытии той же установки с тем же режимом обмена. После «Выключить» помощь остаётся выключенной.
 
-После включения утилита проверяет опубликованный набор данных. На свободном компьютере она ускоряется, при высокой загрузке процессора или нехватке памяти сама делает паузу. Ручная пауза сохраняется, пока вы сами не продолжите работу. Когда все блоки проверены, утилита ждёт обновления и раз в шесть часов сверяет версию. Пауза приостанавливает дальнейшую обработку, выключение отменяет остаток задания. Начатая загрузка может завершиться. Хранится один локальный результат в `.work/latest-audit.json`. Без назначения компьютера сохраняется только сверка. В [недельном пилоте](WEEKLY.md) назначенный компьютер получает расписание языков с GitHub и запрашивает Wikidata по открытым словам. Проверяющий по желанию пользуется своим агентом и своими лимитами. Номерной режим сохраняет ответ локально или в выбранной частной папке. В исходниках есть [локальный стенд координатора](WEEKLY.md#локальный-координатор), для него требуется отдельное приглашение. В «?» рядом с помощью можно увидеть результат и проверить обновления сразу.
+На новой установке **Включить** запускает облачный сбор. Галочка **Проверять с моим Codex** сразу включает и сбор, и проверку. Если раньше у вас был номер, при выключенной помощи выберите в **?** пункт **Облачная очередь**. Утилита ищет переводы открытых слов в Wikidata и отправляет ответы в WordBricks. Тексты и файлы проектов остаются у вас. [Как это работает](WEEKLY.md).
 
-On Mac with Tk 9 and portable Windows, close hides the window. Restore or quit from the icon. On systems without tray support, close exits. No OS autostart. The optional local audit starts off. In the help dialog you can explicitly remember on, paused or off across launches for the same data folder and sharing configuration. It speeds up with spare capacity and automatically pauses under heavy CPU load or memory pressure. Only you can resume a manual pause. While enabled it checks the public dictionary feed every six hours, retries errors after 30 minutes and skips unchanged releases. Pause or stop prevents further work after any in-flight request. The [weekly pilot](WEEKLY.md) is separately opt-in. It checks the language schedule on GitHub, sends public dictionary titles to Wikidata and writes results locally or to an explicitly configured private folder. A separate operator test in the source tree uses a loopback-only coordinator with a Firestore emulator.
+On Mac with Tk 9 and packaged Windows, close hides the window. Restore or quit from the icon. No tray means close exits. No OS autostart. Contribution defaults to off. Enable it to look up public titles on Wikidata and submit answers with a weekly pseudonym to WordBricks. Local project files are never part of tasks. Help pauses under load. In **?** you can remember basic participation across launches for the same profile. The optional checkbox also enables collection and uses your signed-in Codex CLI to independently review public words at your own expense (eight calls per week per local profile, permission ends on stop or exit). Only proposals reach the queue. No direct publication.
 
 On Mac, run `python3 tools/mac_app.py` with a Tk 9 interpreter for an optional local **WordBricks SDK.app** Finder shortcut. It uses that Python and this directory. Recreate the shortcut after moving them. The source ZIP does not include a standalone macOS runtime.
 
@@ -99,7 +99,7 @@ Maintainers can rehearse a private snapshot using [the isolated staging format](
 
 ### Contributing without a meeting
 
-A job is one of 32 deterministic reverse-pair audits of the pinned dataset. Run `python wordbricks.py contribute --block 0` or click “Включить” under “Помочь словарю” to check all blocks for each new release locally. No external models or arbitrary downloaded jobs. The report proves reproducibility of a checksum, not identity, work performed or correctness of a translation. No contributor logic runs in the game.
+A job is one of 32 deterministic reverse-pair audits of the pinned dataset. Run `python wordbricks.py contribute --block 0` for one block or `python wordbricks.py contribute --all` for the local audit. The desktop instead defaults to cloud collection after opt-in, with an optional separate Codex review. The report proves reproducibility of a checksum, not identity, work performed or correctness of a translation. No contributor logic runs in the game.
 
 To propose a single word, create a public issue titled **WordBricks pilot v1**. Paste just JSON, no markup. Example for a German proposal for the English concept "able":
 
@@ -126,7 +126,7 @@ The optional Windows runtime (CPython, Tcl/Tk and bundled dependencies) retains 
 
 This repository's code and original examples are MIT. The WordBricks name and artwork in `brand/`, including both Echo cursors, identify the product and are separate from the code license. The separate downloaded dictionary and the selected dictionary labels in the language files and generated output are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Credit WordBricks editors and Wiktionary contributors, processed via Wiktextract and Kaikki.org. Preserve licenses.json and license-references, including source-specific notices. Indicate changes and apply ShareAlike to shared adaptations.
 
-Run `python -m unittest discover -s tests -v` to test the preview. Report suspected security problems privately via GitHub private vulnerability reporting when enabled. Do not post sensitive details in public issues.
+Run `python -m unittest discover -s tests -v` to test the SDK. Report suspected security problems privately via GitHub private vulnerability reporting when enabled. Do not post sensitive details in public issues.
 
 The word entries (`w.` and `t.` IDs) are an adapted selection with additional capitalization from the pinned basic dataset. [Source data and attribution](https://wordbricks.vet-ka.uz/dictionary) · [license and source references in the original dataset](https://wordbricks.vet-ka.uz/data/dictionary/2026.11.28.1.1/wordbricks-basic.zip). Keep the wordSource credit, notices, license and source references with these data. For projects that only require the original UI phrases, turn off «Слова из словаря» or use `--no-word-labels`.
 

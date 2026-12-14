@@ -58,7 +58,6 @@ def post(port, secret, msg):
 
 
 def tick(root, paused, checkpoint, program, *, review=None):
-    from pool import deliver
     invite = credentials(root)
     queue = Queue(weekly.Dictionary(checkpoint=checkpoint), weekly.monday(), program=program)
     if queue.week != invite["week"]:
@@ -67,7 +66,12 @@ def tick(root, paused, checkpoint, program, *, review=None):
     def call(msg):
         return post(invite["port"], invite["secret"], msg)
 
-    if review is not None and invite.get("review") and not any(directory.glob("*.pending.json")):
+    return process(queue, directory, call, paused, review if invite.get("review") else None)
+
+
+def process(queue, directory, call, paused, review):
+    from pool import deliver
+    if review is not None and not any(directory.glob("*.pending.json")):
         pending = directory / "reviews"
         if any(pending.glob("*.pending.json")) or review.available(queue.week):
             result = deliver(queue, pending, call, paused, review=review)

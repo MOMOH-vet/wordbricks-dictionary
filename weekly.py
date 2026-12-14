@@ -17,6 +17,7 @@ ROOT = CACHE / "weekly"
 START = date(2026, 12, 14)
 ZONE = timezone(timedelta(hours=5))
 POOL = "pool"
+CLOUD = "cloud"
 # Each member has an agreed slot. Changing a roster starts a different plan.
 TEAM = ("1", "2")
 # A review-only computer must not change the two collectors' assignments.
@@ -133,7 +134,7 @@ def allocation(week, program):
     return active, offsets
 
 
-def plan(book, week, team=None, *, program=None):
+def plan(book, week, team=None, *, program=None, reverse=False):
     if book.digest != DIGEST or week != monday(week) or week < START:
         raise ValueError("Wrong dataset or week")
     limits, offsets = allocation(week, program or stages(read(SCHEDULE, SCHEDULE_SIZE)))
@@ -149,6 +150,8 @@ def plan(book, week, team=None, *, program=None):
         choices = sorted((cid for cid in terms if (cid, lang) not in seen),
                          key=lambda cid: (priority.index(cid) if cid in priority else len(priority),
                                           "(noun)" not in terms[cid]["sense"], sha(cid.encode())))
+        if reverse:
+            choices.reverse()
         jobs.extend(dict(terms[cid], lang=lang) for cid in choices[offsets[lang]:offsets[lang]+count])
     roster = team if team is not None else {slot: tuple(limits) for slot in TEAM}
     slots = distribute(jobs, roster)
@@ -424,6 +427,8 @@ def enabled(root):
             return None
         if slot == POOL:
             return POOL if invitation(root).is_file() else None
+        if slot == CLOUD:
+            return CLOUD
         if isinstance(slot,str) and slot in TEAM:
             return slot
         raise ValueError("Invalid participant slot")
@@ -435,6 +440,9 @@ def resume_scope(root):
     destination = None
     if slot == POOL:
         destination = read(invitation(root), 4096)
+    elif slot == CLOUD:
+        import cloud
+        destination = cloud.scope()
     elif slot and (root / "exchange.json").exists():
         destination = read(root / "exchange.json", 4096)
     # Keep paths and invitation material out of the preference file.
@@ -464,6 +472,9 @@ def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None, ref
     changed = "Изменились настройки помощи. Проверьте их и включите помощь заново."
     if scope is not None and scope != resume_scope(root):
         return changed
+    if slot == CLOUD:
+        import cloud
+        return cloud.tick(root, boundary, checkpoint, review=review, scope=scope)
     program = schedule(root, refresh=refresh)
     if boundary():
         return ""

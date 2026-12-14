@@ -16,9 +16,25 @@ TIMEOUT = 180
 
 
 def installed():
-    # Only a native executable on the user's absolute PATH. Never shell wrappers
+    # Only a native executable on an absolute path. Never shell wrappers
     # or files supplied by the project, an invitation, or the SDK archive.
-    for folder in os.get_exec_path():
+    folders = list(os.get_exec_path())
+    if os.name == "nt":
+        windows_apps = Path(os.environ.get("LOCALAPPDATA","")) / "Microsoft" / "WindowsApps"
+        if windows_apps.is_absolute():
+            folders.append(str(windows_apps))
+        npm = Path(os.environ.get("APPDATA","")) / "npm/node_modules/@openai/codex"
+        if npm.is_absolute():
+            for arch, target in (("x64","x86_64"), ("arm64","aarch64")):
+                vendor = f"vendor/{target}-pc-windows-msvc/codex"
+                folders.extend([str(npm/"node_modules"/"@openai"/("codex-win32-"+arch)/vendor),
+                                str(npm/vendor)])
+    else:
+        for base in (Path("/Applications"),Path.home()/"Applications",Path.home()/"Desktop"):
+            for product in ("Codex.app","ChatGPT.app"):
+                resources = base/product/"Contents/Resources"
+                folders.extend([str(resources),str(resources/"codex-cli/CodexCLI.app/Contents/MacOS")])
+    for folder in folders:
         if not Path(folder).is_absolute():
             continue
         found = shutil.which("codex.exe" if os.name == "nt" else "codex", path=folder)
@@ -66,6 +82,7 @@ class Reviewer:
     def __init__(self):
         self.binary = installed()
         self.failed = False
+        self.cancelled = False
         self.path = instance.home() / "review-budget.json"
 
     def _used(self, week):
@@ -82,12 +99,12 @@ class Reviewer:
         return state["used"] if state["week"] == week else []
 
     def available(self, week):
-        return not self.failed and len(self._used(week)) < LIMIT
+        return not self.cancelled and not self.failed and len(self._used(week)) < LIMIT
 
     def __call__(self, batch, lease):
         try:
             with instance.exclusive(self.path.with_suffix(".lock")) as locked:
-                if not locked or self.failed or self.binary != installed():
+                if not locked or self.failed or self.cancelled or self.binary != installed():
                     raise ValueError("Review unavailable")
                 week = batch["week"]
                 used = self._used(week)

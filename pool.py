@@ -35,10 +35,10 @@ def decode(raw):
 
 
 class Queue:
-    def __init__(self, book, week, *, program=None):
+    def __init__(self, book, week, *, program=None, team=None, reverse=False):
         program = program or weekly.stages(weekly.read(weekly.SCHEDULE, weekly.SCHEDULE_SIZE))
         self.languages = tuple(weekly.allocation(week, program)[0])
-        self.original = weekly.plan(book, week, program=program)
+        self.original = weekly.plan(book, week, team, program=program, reverse=reverse)
         self.week = week.isoformat()
         self.packets = {}
         self.positions = {}
