@@ -4,15 +4,16 @@ import platform
 import sys
 import urllib.error
 import urllib.parse
-from pathlib import Path
+from instance import data_folder
 
-SDK = "0.10.0-preview.1"
+SDK = "0.11.0-preview.1"
 REPO = "MOMOH-vet/wordbricks-dictionary"
 STAGES = ("startup", "check", "lookup", "build", "preview", "contribute", "review", "doctor", "verify")
 CODES = ("tk", "network", "access", "file", "input", "unexpected")
 
 
-def record(stage, error, folder=Path(".work")):
+def record(stage, error, folder=None):
+    folder = folder or data_folder()
     code = ("tk" if stage == "startup" and type(error).__name__ in
             {"ImportError", "ModuleNotFoundError", "TclError"} else
             "network" if isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError)) else

@@ -3,7 +3,6 @@ import argparse
 from datetime import date, datetime, timedelta, timezone
 import json
 import os
-import tempfile
 from pathlib import Path
 import re
 import ssl
@@ -12,7 +11,7 @@ import urllib.parse
 import urllib.request
 
 from contribute import unique_keys
-from wordbricks import CACHE, DIGEST, Dictionary, WordCatalog, encode, key, save_result, sha
+from wordbricks import CACHE, DIGEST, Dictionary, WordCatalog, encode, key, save_result, sha, staged_result
 
 ROOT = CACHE / "weekly"
 START = date(2026, 12, 14)
@@ -237,17 +236,12 @@ def write_once(dest, value):
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.parent.is_symlink():
         raise ValueError("Invalid output directory")
-    with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as stream:
-        temp = Path(stream.name)
-        stream.write(data)
-    try:
+    with staged_result(dest, data) as temp:
         try:
             os.link(temp, dest)
         except FileExistsError:
             if encode(read(dest)) != data:
                 raise ValueError("Conflicting data for this assignment")
-    finally:
-        temp.unlink(missing_ok=True)
 
 
 def exchange(root):

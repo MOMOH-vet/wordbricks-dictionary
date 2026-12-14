@@ -43,9 +43,13 @@ class Packs {
             Require(connected.Text("Лодка") == "Boat" && connected.Text("лодка") == "boat");
             Require(connected.Text("Лодка","Skiff") == "Skiff" && connected.Text("Играть","Start now") == "Start now");
             Require(connected.Text("Замок") == "Замок" && connected.Text("Лодка {n}") == "Лодка {n}");
+            Require(connected.Get("doorLock","Замок") == "Lock" && connected.Get("mapCastle","Замок") == "Castle");
+            Require(connected.Get("doorLock","Играть") == "Play" && connected.Get("nickname","Брыкля") == "Bryk");
+            Require(connected.Text("Брыкля") == "Bryklia" && connected.Text("Брыкля","Mine") == "Mine");
             Require(connected.Text("Уровень {level}") == "Level {level}");
             Require(await connected.Select("en", s => { throw new Exception("offline"); }));
             Require(await connected.Select("ru") && connected.Text("Играть") == "Играть");
+            Require(connected.Get("doorLock","Замок") == "Замок");
             if (Environment.GetEnvironmentVariable("WB_LIVE_PACK") == "1") {
                 Require(await connected.Select("fr"));
                 Require(connected.Text("Новая игра") == "Nouvelle partie");

@@ -1,10 +1,13 @@
 """Game dictionary and bounded, opt-in contribution jobs. Python 3.10+, stdlib."""
 import argparse
 from diagnostics import record
+from instance import data_folder
 import collections
+from contextlib import contextmanager
 import hashlib
 import io
 import json
+import os
 import random
 import re
 import time
@@ -22,7 +25,7 @@ DIGEST = PUBLICATION["basic"]["sha256"]
 ORIGIN = "https://wordbricks.vet-ka.uz/data/dictionary/"
 URL = ORIGIN + VERSION + "/wordbricks-basic.zip"
 BLOCKS = 32
-CACHE = Path(".work")
+CACHE = data_folder()
 LANG = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")
 SLOTS = re.compile(r"\{[a-zA-Z][a-zA-Z0-9_]*\}")
 
@@ -158,17 +161,26 @@ class WordCatalog:
         return results, len(pages) > 4
 
 
-def save_result(path, data):
-    """Keep the previous verified file readable even if the app exits mid-write."""
+@contextmanager
+def staged_result(path, data):
+    """Flush the complete file before publishing it under its final name."""
     path.parent.mkdir(parents=True, exist_ok=True)
     f = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
     temp = Path(f.name)
     try:
         with f:
             f.write(data)
-        temp.replace(path)
+            f.flush()
+            os.fsync(f.fileno())
+        yield temp
     finally:
         temp.unlink(missing_ok=True)
+
+
+def save_result(path, data):
+    """Keep the previous verified file readable even if the app exits mid-write."""
+    with staged_result(path, data) as temp:
+        temp.replace(path)
 
 
 def archive():

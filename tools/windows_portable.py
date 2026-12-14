@@ -1,7 +1,9 @@
 """Package a tracked SDK export and the pinned official CPython Windows runtime."""
 import hashlib
 import io
+import json
 from pathlib import Path
+import re
 import sys
 import urllib.request
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -35,14 +37,18 @@ def build(source, archive):
     name = source.stem + "-Windows-x64"
     output = source.with_name(name + ".zip")
     manifest = hashlib.sha256()
+    files = {}
     with ZipFile(source) as src, io.BytesIO() as buf:
         with ZipFile(buf, "w") as dst:
             def add(key, data):
                 entry = ZipInfo(name + "/" + key)
                 entry.create_system = 3
                 dst.writestr(entry, data, compress_type=ZIP_DEFLATED)
+                files[key] = hashlib.sha256(data).hexdigest()
                 manifest.update(key.encode() + b"\0" + hashlib.sha256(data).digest())
 
+            version_file = src.read(source.stem + "/diagnostics.py").decode()
+            version = re.search(r'^SDK = "([0-9a-z.-]+)"$', version_file, re.MULTILINE)[1]
             for entry in src.infolist():
                 if entry.is_dir():
                     continue
@@ -58,6 +64,12 @@ def build(source, archive):
                 add(key, data)
             for key, data in runtime(archive):
                 add("runtime/" + key, data)
+            add("Install.cmd", b'@echo off\r\nsetlocal DisableDelayedExpansion\r\n'
+                b'cd /d "%~dp0" || exit /b 1\r\n'
+                b'"runtime\\python.exe" -B -X utf8 install.py\r\n'
+                b'if errorlevel 1 (\r\n  pause\r\n  exit /b 1\r\n)\r\n'
+                b'call "%LOCALAPPDATA%\\WordBricks\\SDK\\Windows.cmd"\r\n')
+            add("wordbricks-package.json", json.dumps(dict(sdk=version, files=files), sort_keys=True).encode())
         output.write_bytes(buf.getvalue())
     print(output.name, "content SHA-256", manifest.hexdigest())
     print("ZIP SHA-256", hashlib.sha256(output.read_bytes()).hexdigest())

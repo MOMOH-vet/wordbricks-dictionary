@@ -6,11 +6,16 @@ export class WordBricks {
   #keys;
   #hashes;
   #names;
+  #edits = new Map();
   #selected;
   constructor(config) {
     if (config.format !== 'wordbricks.phrases.v1' || config.revision !== 'v1' ||
         !/^[a-f0-9]{40}$/.test(config.catalog)) throw Error('Invalid WordBricks catalog');
     this.source = config.source;
+    for (const row of config.overrides ?? []) {
+      if (row.source === this.source)
+        this.#edits.set(JSON.stringify([row.locale, row.id, row.original]), row.value);
+    }
     this.#catalog = config.catalog;
     this.#keys = new Map(config.originals.map(row => [row.value, row.id]));
     this.#hashes = new Map(config.languages.map(row => [row.locale, row.sha256]));
@@ -20,10 +25,17 @@ export class WordBricks {
   }
   text(original, authored) {
     if (this.#selected != null && authored != null) return authored;
-    return this.#active.get(this.#keys.get(original)) ?? original;
+    return this.get('', original);
+  }
+  get(id, original) {
+    const edit = this.#edits.get(JSON.stringify([this.#selected, id, original]));
+    if (edit != null) return edit;
+    if (id.startsWith('name_')) return this.name(original);
+    return (id ? this.get('', original) : this.#active.get(this.#keys.get(original))) ?? original;
   }
   name(original) {
-    return this.#names.get(this.#selected)?.get(original) ?? original;
+    return this.#edits.get(JSON.stringify([this.#selected, '', original]))
+      ?? this.#names.get(this.#selected)?.get(original) ?? original;
   }
   async select(locale, download = globalThis.fetch) {
     const ticket = ++this.#ticket;

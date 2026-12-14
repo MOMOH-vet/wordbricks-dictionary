@@ -27,7 +27,15 @@ Future<void> main() async {
     assert(ui.text('Лодка', 'Skiff') == 'Skiff');
     assert(ui.text('Играть', 'Start now') == 'Start now');
     assert(ui.text('Замок') == 'Замок' && ui.text('Лодка {n}') == 'Лодка {n}');
+    assert(ui.get('doorLock', 'Замок') == 'Lock');
+    assert(ui.get('mapCastle', 'Замок') == 'Castle');
+    assert(ui.get('doorLock', 'Играть') == 'Play');
+    assert(ui.get('nickname', 'Брыкля') == 'Bryk');
+    assert(
+      ui.text('Брыкля') == 'Bryklia' && ui.text('Брыкля', 'Mine') == 'Mine',
+    );
     assert(!await ui.select('fr', fetch: (_) async => [0]));
+    assert(ui.get('doorLock', 'Замок') == 'Замок');
     assert(ui.text('Играть') == 'Играть');
     final pending = Completer<List<int>>();
     final started = Completer<void>();

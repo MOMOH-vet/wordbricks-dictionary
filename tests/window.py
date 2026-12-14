@@ -20,6 +20,7 @@ if sys.stderr is not None:
 finished = []
 temp = tempfile.TemporaryDirectory()
 folder = Path(temp.name)
+developer.instance.home = lambda: folder / "profile"
 developer.CACHE = folder
 developer.project.LINK = folder / "project.json"
 
@@ -96,20 +97,47 @@ def ready(app):
                 yield child
                 yield from widgets(child)
 
-        picker = next(w for w in widgets(win) if isinstance(w, ttk.Combobox))
-        text = next(w for w in widgets(win) if isinstance(w, tk.Text))
+        picker, filters = [w for w in widgets(win) if isinstance(w, ttk.Combobox)]
+        table = next(w for w in widgets(win) if isinstance(w, ttk.Treeview))
+        search = next(w for w in widgets(win) if type(w) is tk.Entry)
 
         def change():
             import gc
             gc.collect()
             root.update_idletasks()
-            assert picker.current() == 0 and picker.get() == "Русский", picker.get()
+            assert picker.current() == 0 and picker.get() == "English", picker.get()
+            search.insert(0, "рейтинг")
+            assert len(table.get_children()) == 1
+            assert table.set(table.selection()[0], "value") == "Leaderboard"
+            visible(button(win, "Изменить"))
+            button(win, "Изменить").invoke()
+            form = root.grab_current()
+            original, target = [w for w in widgets(form) if isinstance(w, tk.Text)]
+            assert original.get("1.0", "end-1c") == "Рейтинг"
+            target.delete("1.0", "end")
+            target.insert("1.0", "High scores")
+            visible(button(form, "Сохранить"))
+            button(form, "Сохранить").invoke()
+            assert table.set(table.selection()[0], "value") == "High scores"
+            filters.current(2)
+            filters.event_generate("<<ComboboxSelected>>")
+            assert len(table.get_children()) == 1
+            button(win, "Изменить").invoke()
+            button(root.grab_current(), "Удалить правку").invoke()
+            assert not table.get_children()
+            filters.current(0)
+            filters.event_generate("<<ComboboxSelected>>")
+            assert table.set(table.selection()[0], "value") == "Leaderboard"
+            with patch.object(root, "clipboard_clear"), patch.object(root, "clipboard_append") as write:
+                button(win, "Скопировать промпт").invoke()
+                command = json.loads(write.call_args.args[0].splitlines()[-1])
+                assert command[-3:] == [str(app.folder), "--arb", str(app.source)]
             picker.current(1)
             picker.event_generate("<<ComboboxSelected>>")
             wait_for(lambda: picker.instate(["!disabled"]), checked)
 
         def checked():
-            assert "Leaderboard" in text.get("1.0", "end")
+            assert table.set(table.selection()[0], "value") == "Classement"
             win.destroy()
             app.toggle.invoke()
             wait_for(lambda: app.capacity.busy, auto_paused)
@@ -271,6 +299,10 @@ def ready(app):
             widget = widget.master
 
     assert app.folder is None
+    # Reopening another SDK folder must signal the first window, even in the tray.
+    duplicate = []
+    developer.main(lambda _: duplicate.append(True))
+    assert not duplicate and (developer.instance.home() / "show").is_file()
     widths = {w.winfo_width() for w in (app.change, app.add_words, app.local, app.search, app.toggle)}
     assert len(widths) == 1 and widths != {1}, widths
     app.local.invoke()
@@ -313,6 +345,18 @@ def ready(app):
     wizard = dialog()
     button(wizard, "Скопировать код")
     wizard.destroy()
+    app.local.invoke()
+    editor = dialog()
+    button(editor, "Добавить").invoke()
+    form = root.grab_current()
+    key = next(w for w in descendants(form) if isinstance(w, tk.Entry))
+    key.insert(0, "doorLock")
+    base, dest = [w for w in descendants(form) if isinstance(w, tk.Text)]
+    base.insert("1.0", "Замок")
+    dest.insert("1.0", "Lock")
+    button(form, "Сохранить").invoke()
+    assert app.config["overrides"][0]["value"] == "Lock"
+    editor.destroy()
     app.settings.invoke()
     form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
     with patch.object(developer.filedialog,"askopenfilename",return_value="examples/ru.arb"):

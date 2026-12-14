@@ -1,5 +1,6 @@
 """Interactive manual setup. The distributed CONNECT.md is also the source for copyable examples."""
 from pathlib import Path
+import json
 import sys
 import tkinter as tk
 from tkinter import filedialog, ttk
@@ -58,14 +59,25 @@ def example(choice, config=None):
     return note, code.replace("Играть", original), path
 
 
-def python_command():
-    if sys.platform != "win32":
-        return "python3 -B example.py"
+def console_python():
     # pythonw starts the UI without a console. The example needs its console sibling.
     executable = Path(sys.executable)
     if executable.name.lower() == "pythonw.exe":
         executable = executable.with_name("python.exe")
-    path = str(executable)
+    return str(executable)
+
+
+def review_prompt(folder, source):
+    command = [console_python(), "-B", "-X", "utf8", str(SDK_ROOT / "project.py"), str(folder)]
+    if source:
+        command.extend(["--arb", str(source)])
+    return block("<!-- REVIEW -->", "text") + "\n" + json.dumps(command, ensure_ascii=False)
+
+
+def python_command():
+    if sys.platform != "win32":
+        return "python3 -B example.py"
+    path = console_python()
     if any(ch in path for ch in "\r\n‘’‚‛"):
         return None
     return "& '" + path.replace("'", "''") + "' -B -X utf8 .\\example.py"
@@ -111,7 +123,7 @@ def open_guide(app, topic, initial=0):
 
     def folder():
         if not words:
-            return app.folder
+            return app.folder if app.config else None
         pos = app.word_list.current()
         return app.word_folders[pos] if 0 <= pos < len(app.word_folders) else None
 
@@ -158,7 +170,7 @@ def open_guide(app, topic, initial=0):
                  "Для кроссворда можно взять только пары для уровня. Для поиска есть словоформы.")
         else:
             line("Укажите исходный язык, отметьте нужные переводы и нажмите «Подключить». "
-                 "Файл ARB нужен только для просмотра своих строк.")
+                 "Подключите ARB, чтобы видеть свои строки и править переводы по ключам.")
             line("Для отдельных подписей включите «Слова из словаря». Для Unity выберите папку "
                  "с Assets, для Unreal с .uproject, для остальных корень проекта.")
         if current:
@@ -284,8 +296,8 @@ def open_guide(app, topic, initial=0):
         else:
             line("Откройте «Переводы» и переключите язык. Затем повторите это в своём приложении. "
                  "При смене языка загружается выбранный пакет. В C++ языки уже встроены.")
-            line("Свяжите выбор языка с обновлением надписей. Проверьте отдельное слово, "
-                 "неизвестную фразу и возврат к исходному языку. Свои переводы ставьте первыми.")
+            line("Выберите строку и нажмите «Изменить». Для разных значений одного слова передавайте ключ "
+                 "и оригинал через ui.get или ui.Get. Обновите файл SDK и конфигурацию в приложении.")
             ui.button(panel, "Переводы", app.preview, "Action").pack(anchor="w")
 
     def render(page):

@@ -27,6 +27,14 @@ namespace WordBricks {
             [DataMember] public string catalog;
             [DataMember] public string source;
             [DataMember] public Entry[] originals;
+            [DataMember] public Edit[] overrides;
+        }
+        [DataContract] public class Edit {
+            [DataMember] public string source;
+            [DataMember] public string locale;
+            [DataMember] public string id;
+            [DataMember] public string original;
+            [DataMember] public string value;
         }
         [DataContract] public class Entry {
             [DataMember] public string id;
@@ -40,12 +48,20 @@ namespace WordBricks {
         readonly Manifest manifest;
         readonly string cache;
         readonly Dictionary<string,string> phrases = new Dictionary<string,string>();
+        readonly Dictionary<Tuple<string,string,string>,string> edits = new Dictionary<Tuple<string,string,string>,string>();
         public string Source { get { return manifest.source; } }
         public string[] Locales { get { return Array.ConvertAll(manifest.languages, x => x.locale); } }
         Dictionary<string,string> active = new Dictionary<string,string>();
         int selection;
         Language selected;
+        string Translation(string id, string original) {
+            if (selected == null || edits.Count == 0) return null;
+            string value;
+            return edits.TryGetValue(Tuple.Create(selected.locale, id, original), out value) ? value : null;
+        }
         public string Name(string original) {
+            var edit = Translation("", original);
+            if (edit != null) return edit;
             if (selected == null || selected.names == null) return original;
             foreach (var item in selected.names) if (item.id == original) return item.value;
             return original;
@@ -64,11 +80,20 @@ namespace WordBricks {
                     || !Regex.IsMatch(manifest.catalog ?? "", @"\A[a-f0-9]{40}\z"))
                     throw new InvalidDataException("Invalid WordBricks catalog");
                 foreach (var row in manifest.originals) phrases.Add(row.value, row.id);
+                if (manifest.overrides != null) foreach (var row in manifest.overrides)
+                    if (row.source == Source) edits.Add(Tuple.Create(row.locale, row.id, row.original), row.value);
             }
         }
 
         public string Get(string id, string original) {
-            if (manifest.format != null && !phrases.TryGetValue(original, out id)) return original;
+            if (manifest.format != null) {
+                var edit = String.IsNullOrEmpty(id) ? null : Translation(id, original);
+                if (edit != null) return edit;
+                if (id != null && id.StartsWith("name_", StringComparison.Ordinal)) return Name(original);
+                edit = Translation("", original);
+                if (edit != null) return edit;
+                if (!phrases.TryGetValue(original, out id)) return original;
+            }
             string text;
             return id != null && active.TryGetValue(id, out text) ? text : original;
         }

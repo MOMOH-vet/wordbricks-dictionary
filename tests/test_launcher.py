@@ -112,12 +112,16 @@ class Launcher(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "darwin", "Aqua application lifecycle")
     def test_mac_termination(self):
         script = """
-import developer, os, signal
+import developer, os, signal, tempfile
+from pathlib import Path
+tmp = tempfile.TemporaryDirectory()
+developer.instance.home = lambda: Path(tmp.name)
 def ready(app):
     app.close()
     app.root.after(120, os.kill, os.getpid(), signal.SIGTERM)
     app.root.after(4000, app.quit)
 developer.main(ready)
+tmp.cleanup()
 print("exited cleanly")
 """
         result = subprocess.run([sys.executable, "-c", script], capture_output=True, timeout=20)

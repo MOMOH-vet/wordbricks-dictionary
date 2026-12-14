@@ -57,8 +57,19 @@ def main(doctor=False, local=False):
             return retry_local(paths, doctor)
         if doctor:
             root.withdraw()
-            root.update_idletasks()
-            root.destroy()
+            import developer
+            with tempfile.TemporaryDirectory() as folder:
+                previous = developer.CACHE, developer.project.LINK
+                try:
+                    developer.CACHE = Path(folder)
+                    developer.project.LINK = developer.CACHE / "project.json"
+                    app = developer.Desktop(root)
+                    root.withdraw()
+                    root.update_idletasks()
+                    app.remove_tray()
+                finally:
+                    developer.CACHE, developer.project.LINK = previous
+                    root.destroy()
             print("GUI ready", "(temporary Tcl/Tk)" if local else "(installed Tcl/Tk)")
         else:
             import developer

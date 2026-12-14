@@ -1,0 +1,12 @@
+{
+  "@@locale": "ru",
+  "doorLock": "Замок",
+  "@doorLock": {"description": "Предмет на двери. Его открывают ключом."},
+  "mapCastle": "Замок",
+  "@mapCastle": {"description": "Место на карте. Там живёт король."},
+  "play": "Играть",
+  "nickname": "Брыкля",
+  "@nickname": {"description": "Выдуманное прозвище героя."},
+  "line": "Привет, {name}",
+  "@line": {"description": "Обращение к игроку.", "placeholders": {"name": {}}}
+}

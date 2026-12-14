@@ -90,3 +90,230 @@ def open_window(root, source, config, *, ui):
     window.update_idletasks()
     window.minsize(window.winfo_reqwidth(), window.winfo_reqheight())
     return window
+
+
+def edit_project(app, folder, source):
+    """Keep this window bound to its original project even if the main selection changes."""
+    import tkinter as tk
+    from tkinter import ttk
+    from desktop_style import PAPER, INK, MUTED, PRIMARY, CLOUD, RED, BORDER, SOFT
+    import project
+    import setup_guide
+
+    report = project.review(folder, source)
+    ui, p = app.ui, app.ui.px
+    title = folder.name if len(folder.name) <= 38 else folder.name[:37] + "…"
+    win, body = app.dialogue("Переводы  ·  " + title)
+    win.title("WordBricks · " + str(folder))
+    bar = tk.Frame(body, bg=PAPER)
+    bar.pack(fill="x")
+    scope = ui.label(bar, size=14, color=MUTED)
+    scope.pack(side="left")
+    picker = ttk.Combobox(bar, width=13, state="readonly", font=ui.font(14), style="W.TCombobox")
+    picker.pack(side="right")
+    ui.label(bar, "Перевод на", 14, INK).pack(side="right", padx=p(8))
+
+    search = tk.Frame(body, bg=PAPER)
+    search.pack(fill="x", pady=p(10))
+    ui.label(search, "Поиск", 14, INK, True).pack(side="left")
+    query = tk.StringVar(win)
+
+    def field(parent, **opts):
+        return tk.Entry(parent, bg=CLOUD, fg=INK, insertbackground=INK, bd=0, highlightthickness=p(1),
+                        highlightbackground=BORDER, highlightcolor=PRIMARY, font=ui.font(15), **opts)
+
+    entry = field(search, textvariable=query)
+    entry.pack(side="left", fill="x", expand=True, ipady=p(7), padx=p(10))
+    mode = ttk.Combobox(search, state="readonly", width=15, font=ui.font(14), style="W.TCombobox",
+                        values=["Все строки", "На проверку", "Мои правки"])
+    mode.current(0)
+    mode.pack(side="right")
+    surface = tk.Frame(body, bg=PAPER)
+    surface.pack(fill="both", expand=True)
+    ui.style.configure("Edit.Treeview", font=ui.font(14), foreground=INK, background=PAPER,
+                       fieldbackground=PAPER, rowheight=p(33), borderwidth=0)
+    ui.style.configure("Edit.Treeview.Heading", font=ui.font(13, True), foreground=INK,
+                       background=CLOUD, relief="flat", padding=p(6))
+    ui.style.map("Edit.Treeview", background=[("selected", SOFT)], foreground=[("selected", INK)])
+    table = ttk.Treeview(surface, columns=("key", "original", "value", "status"), show="headings",
+                         height=9, selectmode="browse", style="Edit.Treeview")
+    for col, label, width in (("key", "Ключ", 142), ("original", "Оригинал", 180),
+                              ("value", "Перевод", 180), ("status", "Статус", 136)):
+        table.column(col, width=p(width), minwidth=p(85), anchor="w")
+        table.heading(col, text=label, anchor="w")
+    scroll = ttk.Scrollbar(surface, orient="vertical", command=table.yview)
+    table.configure(yscrollcommand=scroll.set)
+    scroll.pack(side="right", fill="y")
+    table.pack(side="left", fill="both", expand=True)
+    table.tag_configure("attention", foreground=RED)
+    table.tag_configure("alternate", background=CLOUD)
+    note = ui.label(body, size=13, color=MUTED, wraplength=p(640), justify="left")
+    note.pack(anchor="w", pady=p(10))
+    buttons = tk.Frame(body, bg=PAPER)
+    buttons.pack(fill="x")
+    kinds = {"original": "Нет перевода", "catalog": "Библиотека", "key": "Моя строка",
+             "project": "Весь проект", "name": "Имя"}
+
+    def locale():
+        return report["languages"][picker.current()]
+
+    def selected():
+        ids = table.selection()
+        return report["rows"][int(ids[0])] if ids else None
+
+    def filter_rows(*_):
+        code, find, group = locale(), query.get().strip().casefold(), mode.current()
+        table.delete(*table.get_children())
+        count = 0
+        for i, row in enumerate(report["rows"]):
+            if row["locale"] != code or (group == 1 and not row["issues"]):
+                continue
+            if group == 2 and (row["kind"] not in ("project", "key") or
+                               row["kind"] == "project" and row["id"]):
+                continue
+            if find and not any(find in row[k].casefold() for k in ("id", "original", "value", "description")):
+                continue
+            count += 1
+            if count > 500:
+                continue
+            status = kinds[row["kind"]]
+            if "stale" in row["issues"]:
+                status = "Устарело"
+            elif "context" in row["issues"]:
+                status = "Нужен контекст"
+            tags = (["alternate"] if count % 2 == 0 else []) + (["attention"] if row["issues"] else [])
+            values = [row["id"] or "—", row["original"], row["value"], status]
+            table.insert("", "end", iid=str(i), values=[" ".join(x.split()) for x in values], tags=tags)
+        if count:
+            table.selection_set(table.get_children()[0])
+        edit.configure(state="normal" if count else "disabled")
+        info = f"Найдено {count}" if count else "Совпадений нет. Можно добавить свою строку."
+        if count > 500:
+            info += "  ·  Показаны первые 500. Уточните поиск."
+        note.configure(text=info, fg=MUTED)
+
+    def load(new, code=None):
+        nonlocal report
+        report = new
+        codes = report["languages"]
+        picker.configure(values=[project.NAMES[c] for c in codes])
+        picker.current(codes.index(code) if code in codes else 0)
+        scope.configure(text=report["source"].upper() + "  ·  " +
+                        (source.name[:30] if source else "Библиотека и мои строки"))
+        filter_rows()
+
+    def refresh():
+        try:
+            load(project.review(folder, source), locale())
+            app.restore_project()
+        except (ValueError, OSError):
+            note.configure(text="Проверьте настройки проекта и исходный файл.", fg=RED)
+
+    def copy():
+        app.root.clipboard_clear()
+        app.root.clipboard_append(setup_guide.review_prompt(folder, source))
+        note.configure(text="Промпт для проверки всех языков скопирован", fg=PRIMARY)
+
+    def editor(row=None):
+        code, revision = locale(), report["revision"]
+        stale = bool(row and "stale" in row["issues"])
+        key = row["id"] if row else ""
+        original = row["original"] if row else query.get()
+        form, panel = app.dialogue("Своя строка  ·  " + project.NAMES[code])
+        form.transient(win)
+        form.grab_set()
+        form.title("WordBricks · " + title)
+        key_field = None
+        if key or not source:
+            ui.label(panel, "Ключ строки" if source else "Ключ строки  ·  пустой для всего проекта",
+                     14, INK, True).pack(anchor="w")
+            key_field = field(panel)
+            key_field.pack(fill="x", ipady=p(6), pady=(p(5), p(10)))
+            key_field.insert(0, key)
+            if source or key or row and row["kind"] == "project":
+                key_field.configure(state="readonly", readonlybackground=CLOUD)
+        if row and row["description"]:
+            ui.label(panel, row["description"][:240], 13, MUTED, wraplength=p(430),
+                     justify="left").pack(anchor="w", pady=(0, p(8)))
+
+        def area(label, value, locked):
+            ui.label(panel, label, 14, INK, True).pack(anchor="w")
+            text = tk.Text(panel, width=43, height=3, wrap="word", font=ui.font(15), bg=CLOUD,
+                           fg=INK, insertbackground=INK, bd=0, padx=p(8), pady=p(7), undo=True,
+                           highlightthickness=p(1), highlightbackground=BORDER, highlightcolor=PRIMARY)
+            text.pack(fill="x", pady=(p(5), p(10)))
+            text.insert("1.0", value)
+            if locked:
+                text.configure(state="disabled")
+            return text
+
+        base = area("Оригинал", original, bool(row))
+        target = area("Перевод", row["value"] if row and row["kind"] != "original" else "", stale)
+        whole = tk.BooleanVar(form, value=not key)
+        if key and not stale and row["kind"] not in ("key", "project"):
+            switch = ttk.Checkbutton(panel, text="Для всего проекта", variable=whole,
+                                     style="Edit.TCheckbutton", cursor=ui.select)
+            ui.style.configure("Edit.TCheckbutton", background=PAPER, foreground=INK, font=ui.font(14))
+            switch.pack(anchor="w")
+        elif not key and source:
+            ui.label(panel, "Для всего проекта · точное совпадение", 14, MUTED).pack(anchor="w")
+        message = ui.label(panel, size=13, color=RED, wraplength=p(430), justify="left")
+        message.pack(anchor="w", pady=p(7))
+        controls = tk.Frame(panel, bg=PAPER)
+        controls.pack(fill="x")
+
+        def save(reset=False):
+            ident = key_field.get() if key_field and (not key or not whole.get()) else ""
+            change = dict(locale=code, id=ident, original=base.get("1.0", "end-1c"),
+                          value=None if reset else target.get("1.0", "end-1c"))
+            if not row and any(old["locale"] == code and old["id"] == ident
+                               and old["original"] == change["original"] and old["kind"] in ("project", "key")
+                               for old in report["rows"]):
+                message.configure(text="Такая правка уже есть. Выберите её в «Моих правках».")
+                return
+            try:
+                project.apply_changes(folder, source, dict(revision=revision, changes=[change]), manual=True)
+            except ValueError as exc:
+                message.configure(text=str(exc))
+                return
+            except OSError:
+                message.configure(text="Не удалось записать файлы проекта")
+                return
+            form.destroy()
+            refresh()
+            note.configure(text="Правка удалена" if reset else "Сохранено в проекте · " + code.upper(), fg=PRIMARY)
+
+        ui.button(controls, "Отмена", form.destroy, "Link").pack(side="left")
+        if stale:
+            message.configure(text="Ключ или исходный текст изменился. Эта правка больше не действует.")
+        else:
+            ui.button(controls, "Сохранить", save, "Action").pack(side="right")
+        if row and (row["kind"] == "key" or row["kind"] == "project" and not key):
+            undo = ui.button(controls, "Удалить правку", lambda: save(True))
+            undo.pack(side="right", padx=p(6))
+        if not stale:
+            (target if original else base).focus_set()
+        form.update_idletasks()
+        form.minsize(form.winfo_reqwidth(), form.winfo_reqheight())
+
+    def change(event=None):
+        row = selected()
+        if row and (event is None or event.keysym == "Return" or table.identify_row(event.y)):
+            editor(row)
+
+    ui.button(buttons, "Скопировать промпт", copy, "Link").pack(side="left")
+    ui.button(buttons, "Обновить", refresh).pack(side="left", padx=p(6))
+    edit = ui.button(buttons, "Изменить", change, "Action")
+    edit.pack(side="right")
+    ui.button(buttons, "Добавить", editor).pack(side="right", padx=p(8))
+    picker.bind("<<ComboboxSelected>>", filter_rows)
+    mode.bind("<<ComboboxSelected>>", filter_rows)
+    table.bind("<Double-1>", change)
+    table.bind("<Return>", change)
+    entry.bind("<Return>", change)
+    query.trace_add("write", filter_rows)
+    load(report)
+    entry.focus_set()
+    win.update_idletasks()
+    win.minsize(win.winfo_reqwidth(), win.winfo_reqheight())
+    return win

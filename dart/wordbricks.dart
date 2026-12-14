@@ -14,6 +14,7 @@ class WordBricks {
   List<String> get locales => [source, ..._hashes.keys];
   Map<String, String> _active = const {};
   final Map<String, Map<String, String>> _names;
+  final Map<(String, String, String), String> _edits;
   String? _locale;
   int _selection = 0;
   static const _limit = 4194304;
@@ -25,6 +26,7 @@ class WordBricks {
     this._index,
     this._hashes,
     this._names,
+    this._edits,
   );
   factory WordBricks(String manifest, Directory cache) {
     final config = jsonDecode(manifest);
@@ -46,13 +48,30 @@ class WordBricks {
             for (final row in lang['names'] ?? []) row['id']: row['value'],
           },
       },
+      {
+        for (final row in config['overrides'] ?? [])
+          if (row['source'] == config['source'])
+            (
+              row['locale'] as String,
+              row['id'] as String,
+              row['original'] as String,
+            ): row['value'],
+      },
     );
   }
 
-  String name(String original) => _names[_locale]?[original] ?? original;
+  String name(String original) =>
+      _edits[(_locale, '', original)] ?? _names[_locale]?[original] ?? original;
+
+  String get(String id, String original) =>
+      _edits[(_locale, id, original)] ??
+      (id.startsWith('name_') ? name(original) : text(original));
+
   String text(String original, [String? authored]) {
     if (_locale != null && authored != null) return authored;
-    return _active[_index[original]] ?? original;
+    return _edits[(_locale, '', original)] ??
+        _active[_index[original]] ??
+        original;
   }
 
   Future<List<int>> _download(String file) async {

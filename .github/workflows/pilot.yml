@@ -26,8 +26,7 @@ jobs:
       - run: python tools/word_labels.py --check
       - run: python -m unittest discover -s tests -v
       - run: python wordbricks.py contribute --all
-      - run: python -c "from pathlib import Path; import shutil; Path('.work/game').mkdir(exist_ok=True); shutil.copyfile('examples/wordbricks.names.json', '.work/game/wordbricks.names.json')"
-      - run: python project.py .work/game examples/ru.arb en fr --cpp
+      - run: python -c "from pathlib import Path; import sys; sys.path.insert(0,'tests'); from test_edits import runtime_fixture; runtime_fixture(Path('.work/game'))"
       - if: runner.os == 'Linux'
         run: |
           node tests/packs.mjs
@@ -65,6 +64,11 @@ jobs:
           $env:WORDBRICKS_PYTHON = 'missing.exe'
           $env:PYTHONHOME = 'missing'
           & .\Windows.cmd doctor
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "WB-managed"
+          & .\runtime\python.exe -B -X utf8 install.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:LOCALAPPDATA\WordBricks\SDK\Windows.cmd" doctor
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & .\runtime\python.exe -B -X utf8 -c "import sys; assert sys.flags.isolated and sys.flags.no_site"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

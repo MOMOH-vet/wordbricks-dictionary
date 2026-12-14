@@ -12,6 +12,7 @@ from tkinter import filedialog, ttk
 from desktop_style import Theme, language_flag, PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK
 from diagnostics import SDK, record
 import setup_guide
+import instance
 import preview
 import project
 import weekly
@@ -164,17 +165,17 @@ class Desktop:
             links = []
         for link in links:
             folder = Path(link["folder"])
+            source = Path(link["arb"]) if link.get("arb") else None
             try:
                 config = project.read_config(folder)
-                if not config:
-                    continue
-                if "source" in config:
-                    source = Path(link["arb"]) if link.get("arb") else None
-                    self.projects.append((folder, source, config))
-                if "detailed" in config["dictionary"]:
-                    self.word_folders.append(folder)
             except (OSError, ValueError, TypeError):
-                continue
+                config = None
+            if config and "source" in config:
+                self.projects.append((folder, source, config))
+            elif link.get("localization") or source:
+                self.projects.append((folder, source, None))
+            if config and "detailed" in config["dictionary"]:
+                self.word_folders.append(folder)
 
         def populate(widget, folders, selected):
             names = [f.name for f in folders]
@@ -191,6 +192,7 @@ class Desktop:
             self.display_project()
         else:
             self.settings.pack_forget()
+            self.local.configure(state="normal")
             self.folder = self.source = self.config = None
             phrases, words = project.counts()
             self.note.configure(text=f"{phrases} фраз  ·  {words} слов  ·  " +
@@ -218,8 +220,20 @@ class Desktop:
 
     def display_project(self, event=None):
         self.folder, self.source, self.config = self.projects[self.project_list.current()]
-        codes = [self.config["source"]] + [row["locale"] for row in self.config["languages"]]
-        self.note.configure(text="  ".join(code.upper() for code in codes), fg=PRIMARY)
+        self.local.configure(state="normal" if self.config else "disabled")
+        if not self.config:
+            self.note.configure(text="Проверьте проект", fg=RED)
+            return
+        try:
+            if self.source:
+                matched, total = project.coverage(self.source, self.config)
+                status = f"Переводы {matched}/{total}"
+            else:
+                codes = [row["locale"].upper() for row in self.config["languages"]]
+                status = "Настроено · " + " ".join(codes)
+            self.note.configure(text=status, fg=PRIMARY)
+        except (OSError, ValueError):
+            self.note.configure(text="Проверьте ARB", fg=RED)
 
     def problem(self, text):
         from tkinter import messagebox
@@ -449,13 +463,16 @@ class Desktop:
     def configure(self, folder=None, completed=None):
         ui, p = self.ui, self.ui.px
         folder = folder or self.folder
+        if not folder or not folder.is_dir():
+            self.problem("Папка недоступна. Выберите текущее расположение проекта.")
+            return
         try:
             current = project.read_config(folder) or {}
         except (OSError, ValueError, TypeError):
             self.problem("Проверьте доступ к папке и файл wordbricks.json")
             return
         same = "source" in current
-        source = self.source if same and folder == self.folder else None
+        source = self.source if folder == self.folder else None
         choices = list(project.NAMES)
         selected = {row["locale"] for row in current.get("languages", [])}
         win, form = self.dialogue("Языки проекта")
@@ -513,7 +530,7 @@ class Desktop:
                     completed()
             except (OSError, ValueError) as exc:
                 record("build", exc)
-                info.configure(text="Не удалось сохранить wordbricks.json")
+                info.configure(text=str(exc) if isinstance(exc, ValueError) else "Не удалось сохранить wordbricks.json")
 
         def refresh(event=None):
             nonlocal source
@@ -563,8 +580,17 @@ class Desktop:
         return win
 
     def preview(self):
-        config = self.config or project.manifest("ru", [code for code in project.NAMES if code != "ru"])
-        return preview.open_window(self.root, self.source, config, ui=self.ui)
+        if self.folder:
+            try:
+                return preview.edit_project(self, self.folder, self.source)
+            except ValueError as exc:
+                self.problem(str(exc))
+                return
+            except OSError:
+                self.problem("Проверьте wordbricks.json и исходный ARB в настройках языков")
+                return
+        config = project.manifest("ru", [code for code in project.NAMES if code != "ru"])
+        return preview.open_window(self.root, None, config, ui=self.ui)
 
     def previous_audit(self):
         try:
@@ -843,7 +869,28 @@ class Desktop:
 
 
 def main(on_ready=None, *, root=None):
+    state = instance.home()
+    signal_path = state / "show"
+    with instance.exclusive(state / "desktop.lock") as acquired:
+        if not acquired:
+            save_result(signal_path, b"")
+            if root is not None:
+                root.destroy()
+            return
+        run(on_ready, root, signal_path)
+
+
+def run(on_ready, root, signal_path):
     app = Desktop(root if root is not None else tk.Tk())
+    def reopen():
+        try:
+            if signal_path.is_file():
+                signal_path.unlink()
+                app.show()
+        except OSError:
+            pass
+        app.root.after(1200, reopen)
+    reopen()
     if on_ready:
         app.root.after(20, on_ready, app)
     # Aqua installs a native SIGTERM handler which can tear down Tk while

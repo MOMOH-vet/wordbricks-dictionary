@@ -1,5 +1,8 @@
 """Link a project to public phrase packs. No project strings leave the computer."""
 from pathlib import Path
+from collections import Counter
+from contribute import unique_keys
+from instance import project_write
 import argparse
 import json
 import re
@@ -13,10 +16,10 @@ NAMES = {"ru": "Русский", "en": "English", "fr": "Français", "uz": "Oʻz
 LINK = CACHE / "project.json"
 
 
-def read_source(path):
+def read_arb(path):
     if path.suffix.lower() != ".arb" or path.stat().st_size > 4 * 1024 * 1024:
         raise ValueError("Нужен ARB до 4 МБ")
-    raw = json.loads(path.read_bytes())
+    raw = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
     if not isinstance(raw, dict):
         raise ValueError("Неверный формат ARB")
     inferred = re.search(r"(?:^|_)([a-z]{2})(?:[_-][A-Z]{2})?$", path.stem)
@@ -27,7 +30,11 @@ def read_source(path):
     labels = {k: v for k, v in raw.items() if not k.startswith("@")}
     if not labels or not all(isinstance(v, str) for v in labels.values()):
         raise ValueError("Проверьте строки ARB")
-    return lang, labels
+    return lang, labels, raw
+
+
+def read_source(path):
+    return read_arb(path)[:2]
 
 
 def phrases(lang, *, words=True):
@@ -112,7 +119,34 @@ def apply_names(config, names):
                              for name, values in sorted(names.items())]
 
 
-def cpp_header(config):
+def overrides(config):
+    """Index only the current source. Keep other directions when languages change."""
+    rows = config.get("overrides", [])
+    if not isinstance(rows, list):
+        raise ValueError("Проверьте правки проекта")
+    result, seen = {}, set()
+    for row in rows:
+        if (not isinstance(row, dict) or set(row) != {"source", "locale", "id", "original", "value"}
+                or not all(isinstance(v, str) for v in row.values())):
+            raise ValueError("Неверный формат правки")
+        src, lang, key, text = (row[k] for k in ("source", "locale", "id", "original"))
+        if (src not in NAMES or lang not in NAMES or src == lang or
+                key and (key.startswith("@") or key != key.strip() or len(key) > 256
+                         or not key.isprintable())):
+            raise ValueError("Проверьте язык и ключ строки")
+        try:
+            validate_message(text, row["value"])
+        except ValueError as exc:
+            raise ValueError("Нужен обычный текст до 1000 символов с теми же переменными {имя}") from exc
+        if (src, lang, key, text) in seen:
+            raise ValueError("Повторная правка одной строки")
+        seen.add((src, lang, key, text))
+        if src == config["source"]:
+            result[lang, key, text] = row["value"]
+    return result
+
+
+def cpp_header(config, *, legacy=False):
     """Portable UTF-8 C++17 adapter for engines without a common HTTP runtime."""
     locales = [config["source"]] + [p["locale"] for p in config["languages"]]
     def literal(text):
@@ -123,10 +157,12 @@ def cpp_header(config):
     name_columns = [{item["id"]:item["value"] for item in lang.get("names", [])} for lang in config["languages"]]
     aliases = ["        {" + ", ".join(literal(v) for v in [name, *(c[name] for c in name_columns)]) + "},"
                for name in sorted(config.get("names", {}))]
+    edits = ["        {" + ", ".join(map(literal, [code, key, text, value])) + "},"
+             for (code, key, text), value in overrides(config).items() if code in locales]
     credit = ("// Selected labels adapted from WordBricks editors and Wiktionary contributors "
               "via Wiktextract and Kaikki.org. CC BY-SA 4.0. https://wordbricks.vet-ka.uz/dictionary\n"
               if config["catalog"] == COMMIT else "")
-    return ("""// WordBricks generated game phrases v1
+    template = ("""// WordBricks generated game phrases v1
 """ + credit + """#pragma once
 #include <string_view>
 
@@ -143,20 +179,37 @@ public:
         }
         return false;
     }
-    View Text(View original) const {
-        if (active) for (const auto& row : Rows) if (row[0] == original) return row[active];
+""" + ("""    View Text(View original) const {
+""" if legacy else """    View Get(View id, View original) const {
+        if (!active) return original;
+        View replacement;
+        for (const auto& edit : Edits) {
+            if (edit[0] != Locales[active] || edit[2] != original) continue;
+            if (edit[1] == id) return edit[3];
+            if (edit[1].empty()) replacement = edit[3];
+        }
+        if (!replacement.empty()) return replacement;
+        if (id.substr(0, 5) == "name_") return Name(original);
+""") + """        if (active) for (const auto& row : Rows) if (row[0] == original) return row[active];
         return original;
     }
-    // For a reviewed project-specific translation, including an intentionally empty label.
+""" + ("" if legacy else """    View Text(View original) const { return Get({}, original); }
+""") + """    // For a reviewed project-specific translation, including an intentionally empty label.
     View Text(View original, View authored) const {
         return active ? authored : original;
     }
     View Name(View original) const {
-        if (active) for (const auto& row : Names) if (row[0] == original) return row[active];
+""" + ("" if legacy else """        if (active) for (const auto& edit : Edits)
+            if (edit[0] == Locales[active] && edit[1].empty() && edit[2] == original) return edit[3];
+""") + """        if (active) for (const auto& row : Names) if (row[0] == original) return row[active];
         return original;
     }
 private:
-    inline static constexpr View Names[][sizeof(Locales)/sizeof(View)] = {
+""" + ("" if legacy else """    inline static constexpr View Edits[][4] = {
+        {},
+""" + "\n".join(edits) + """
+    };
+""") + """    inline static constexpr View Names[][sizeof(Locales)/sizeof(View)] = {
         {},
 """ + "\n".join(aliases) + """
     };
@@ -166,6 +219,9 @@ private:
 };
 }
 """).encode()
+    if legacy:
+        return template
+    return b"// WordBricks generated SHA256 " + sha(template).encode() + b"\n" + template
 
 
 def project_path(folder):
@@ -184,12 +240,15 @@ def read_config(folder):
         return None
     if target.stat().st_size > 1024*1024:
         raise ValueError("Слишком большой файл")
-    previous = json.loads(target.read_bytes())
+    previous = json.loads(target.read_bytes(), object_pairs_hook=unique_keys)
     try:
         if previous["format"] == "wordbricks.phrases.v1":
             expected = manifest(previous["source"], [row["locale"] for row in previous["languages"]],
                                 words=previous["catalog"] != PHRASES_ONLY)
             apply_names(expected, previous.get("names", {}))
+            if "overrides" in previous:
+                overrides(previous)
+                expected["overrides"] = previous["overrides"]
             if "detailed" in previous["dictionary"]:
                 expected["dictionary"] = dictionary_config(True)
         else:
@@ -202,9 +261,13 @@ def read_config(folder):
 
 
 def connect(folder, source=None, languages=None, *, cpp=False, words=None):
+    with project_write(folder):
+        return _connect(folder, source, languages, cpp=cpp, words=words)
+
+
+def _connect(folder, source, languages, *, cpp, words):
     previous = read_config(folder)
     root = folder.resolve()
-    target = project_path(folder)
     if source is None:
         config = previous or {"format": "wordbricks.dictionary.v1"}
         config["dictionary"] = dictionary_config(True)
@@ -224,21 +287,45 @@ def connect(folder, source=None, languages=None, *, cpp=False, words=None):
             raise ValueError("Restore wordbricks.names.json or explicitly clear with {}")
         if previous:
             config["dictionary"] = previous["dictionary"]
-        cpp = cpp or target.parent.name == "WordBricks" and target.parent.parent.name == "Content"
+            if previous.get("overrides"):
+                config["overrides"] = previous["overrides"]
+    write_config(root, config, previous, cpp=cpp)
+    return project_path(folder)
+
+
+def write_config(root, config, previous, *, cpp=False):
+    target = project_path(root)
+    header = root / "Source" / "WordBricksLanguages.h"
     data = encode(config)
     if len(data) > 1024*1024:
         raise ValueError("Manifest too large")
-    if cpp:
-        header = root / "Source" / "WordBricksLanguages.h"
+    old_header = code = None
+    if "source" in config and (cpp or target.parent == root / "Content" / "WordBricks" or header.exists()):
         if header.is_symlink() or not header.resolve().is_relative_to(root):
             raise ValueError("Проверьте путь заголовка")
         code = cpp_header(config)
-        if header.exists() and not header.read_bytes().startswith(b"// WordBricks generated game phrases v1\n"):
-            raise ValueError("Файл WordBricksLanguages.h уже занят")
-        if not header.exists() or header.read_bytes() != code:
+        if header.exists():
+            if not header.is_file() or header.stat().st_size > 8 * 1024 * 1024:
+                raise ValueError("Проверьте файл WordBricksLanguages.h")
+            old_header = header.read_bytes()
+            mark, _, body = old_header.partition(b"\n")
+            generated = (mark == b"// WordBricks generated SHA256 " + sha(body).encode()
+                         and body.startswith(b"// WordBricks generated game phrases v1\n"))
+            if not generated and not (previous and "source" in previous
+                                      and old_header == cpp_header(previous, legacy=True)):
+                raise ValueError("Файл WordBricksLanguages.h изменён вручную. Сохраните его отдельно")
+        if old_header != code:
             save_result(header, code)
-    if not target.exists() or target.read_bytes() != data:
-        save_result(target, data)
+    try:
+        if not target.exists() or target.read_bytes() != data:
+            save_result(target, data)
+    except OSError:
+        if code != old_header and header.read_bytes() == code:
+            if old_header is None:
+                header.unlink()
+            else:
+                save_result(header, old_header)
+        raise
     return target
 
 
@@ -267,38 +354,151 @@ def remember(folder, target, source=None, *, words=False):
                 source = link.get("arb")
         else:
             other.append(link)
-    item = {"folder": str(folder), "target": str(target.resolve()),
+    item = {"folder": str(folder), "target": str(target.resolve()), "localization": "source" in read_config(folder),
             "arb": str(Path(source).resolve()) if source else None}
     save_result(LINK, encode([item, *other]))
 
 
+def source_rows(source, config):
+    if source:
+        lang, labels, raw = read_arb(source)
+        if lang != config["source"]:
+            raise ValueError("Изменился исходный язык")
+        return labels, raw
+    return {item["id"]: item["value"] for item in config["originals"]}, {}
+
+
+def lookup(config, lang):
+    strings, digest = phrases(lang, words=config["catalog"] == COMMIT)
+    pack = next((p for p in config["languages"] if p["locale"] == lang and p["sha256"] == digest), None)
+    if not pack:
+        raise ValueError("Проверьте подключение проекта")
+    index = {x["value"]: strings[x["id"]] for x in config["originals"]}
+    aliases = {row["id"]: row["value"] for row in pack.get("names", [])}
+    edits = overrides(config)
+
+    def resolve(key, text):
+        if key and (lang, key, text) in edits:
+            return edits[lang, key, text], "key"
+        if (lang, "", text) in edits:
+            return edits[lang, "", text], "project"
+        if key.startswith("name_"):
+            return (aliases[text], "name") if text in aliases else (text, "original")
+        return (index[text], "catalog") if text in index else (text, "original")
+    return resolve
+
+
 def coverage(source, config):
-    lang, labels = read_source(source)
-    if lang != config["source"]:
-        raise ValueError("Изменился исходный язык")
-    known = {item["value"] for item in config["originals"]}
-    return sum(text in (config.get("names", {}) if key.startswith("name_") else known)
-               for key, text in labels.items()), len(labels)
+    labels, _ = source_rows(source, config)
+    targets = [lookup(config, row["locale"]) for row in config["languages"]]
+    return sum(all(get(k, v)[1] != "original" for get in targets)
+               for k, v in labels.items()), len(labels)
 
 
 def translated(source, config, lang):
-    src = config["source"]
-    if source:
-        src, labels = read_source(source)
-    else:
-        labels = {item["id"]: item["value"] for item in config["originals"]}
-    if src != config["source"]:
-        raise ValueError("Изменился исходный язык")
-    if lang == src:
+    labels, _ = source_rows(source, config)
+    if lang == config["source"]:
         return labels
-    strings, digest = phrases(lang, words=config["catalog"] == COMMIT)
-    if not any(p["locale"] == lang and p["sha256"] == digest for p in config["languages"]):
-        raise ValueError("Проверьте подключение проекта")
-    index = {x["value"]: strings[x["id"]] for x in config["originals"]}
-    aliases = {row["id"]:row["value"] for p in config["languages"] if p["locale"]==lang
-               for row in p.get("names", [])}
-    return {k: aliases.get(v, v) if k.startswith("name_") else index.get(v, v)
-            for k, v in labels.items()}
+    get = lookup(config, lang)
+    return {key: get(key if source else "", value)[0] for key, value in labels.items()}
+
+
+def snapshot(folder, source):
+    config = read_config(folder)
+    if not config or "source" not in config:
+        raise ValueError("Сначала подключите локализацию")
+    header = folder / "Source" / "WordBricksLanguages.h"
+    if header.exists() or project_path(folder).parent == folder / "Content" / "WordBricks":
+        if (header.is_symlink() or not header.resolve().is_relative_to(folder.resolve())
+                or not header.is_file() or header.stat().st_size > 8 * 1024 * 1024
+                or header.read_bytes() not in (cpp_header(config), cpp_header(config, legacy=True))):
+            raise ValueError("Проверьте заголовок C++ и заново сохраните языки проекта")
+    labels, raw = source_rows(source, config)
+    revision = sha(encode([str(project_path(folder).resolve()), config,
+                           str(source.resolve()) if source else None, raw]))
+    return config, labels, raw, revision
+
+
+def review(folder, source=None):
+    """Show exact matches and candidates for human or agent review, never infer a sense."""
+    config, labels, raw, revision = snapshot(folder, source)
+    locales = [p["locale"] for p in config["languages"]]
+    repeated = Counter(labels.values())
+    edits = overrides(config)
+    rows = []
+    for lang in locales:
+        get = lookup(config, lang)
+        for label, text in labels.items():
+            key = label if source else ""
+            value, kind = get(key, text)
+            issues = []
+            if kind == "original":
+                issues.append("missing")
+            if repeated[text] > 1 and kind != "key":
+                issues.append("context")
+            meta = raw.get("@" + key)
+            description = meta.get("description") if isinstance(meta, dict) else None
+            rows.append(dict(locale=lang, id=key, original=text, value=value, kind=kind,
+                             issues=issues, description=description if isinstance(description, str) else ""))
+        # Show manually added strings and orphaned keys so they can be removed.
+        for (code, key, text), value in edits.items():
+            if code != lang or (key and source and labels.get(key) == text):
+                continue
+            if not key and not source and text in repeated:
+                continue
+            stale = bool(key and source)
+            rows.append(dict(locale=lang, id=key, original=text, value=value,
+                             kind="key" if key else "project", issues=["stale"] if stale else [],
+                             description=""))
+    return dict(revision=revision, source=config["source"], languages=locales,
+                scope="arb" if source else "catalog", rows=rows)
+
+
+def apply_changes(folder, source, batch, *, manual=False):
+    """Apply one reviewed batch. A stale editor, changed ARB or different project invalidates it."""
+    with project_write(folder):
+        return _apply_changes(folder, source, batch, manual)
+
+
+def _apply_changes(folder, source, batch, manual):
+    config, labels, _, revision = snapshot(folder, source)
+    previous = config.copy()
+    if (not isinstance(batch, dict) or set(batch) != {"revision", "changes"}
+            or batch["revision"] != revision):
+        raise ValueError("Проект изменился. Заново откройте переводы")
+    if not isinstance(batch["changes"], list) or not batch["changes"]:
+        raise ValueError("Пустой список правок")
+    src = config["source"]
+    enabled = {row["locale"] for row in config["languages"]}
+    edits = overrides(config)
+    seen = set()
+    for row in batch["changes"]:
+        if (not isinstance(row, dict) or set(row) != {"locale", "id", "original", "value"}
+                or not all(isinstance(row[k], str) for k in ("locale", "id", "original"))):
+            raise ValueError("Проверьте формат правок")
+        slot = lang, key, text = row["locale"], row["id"], row["original"]
+        if lang not in enabled or slot in seen:
+            raise ValueError("Язык отключён или строка повторяется")
+        seen.add(slot)
+        if manual and row["value"] is None and slot in edits:
+            del edits[slot]
+            continue
+        if key and source and labels.get(key) != text:
+            raise ValueError("Ключ и оригинал должны совпадать с ARB")
+        alias = config.get("names", {}).get(text, {})
+        if not manual and (slot in edits or (source and not key) or (lang, "", text) in edits
+                           or lang in alias and (not key or key.startswith("name_"))):
+            raise ValueError("Для замены своей правки или всего проекта откройте редактор")
+        edits[slot] = row["value"]
+    rows = [r for r in config.get("overrides", []) if r["source"] != src]
+    rows.extend(dict(source=src, locale=lang, id=key, original=text, value=value)
+                for (lang, key, text), value in sorted(edits.items()))
+    if rows:
+        config["overrides"] = rows
+        overrides(config)
+    else:
+        config.pop("overrides", None)
+    return write_config(folder.resolve(), config, previous)
 
 
 if __name__ == "__main__":
@@ -310,8 +510,27 @@ if __name__ == "__main__":
     parser.add_argument("--word-labels", action=argparse.BooleanOptionalAction, default=None,
                         help="Include reviewed individual words, on for new projects")
     parser.add_argument("--cpp", action="store_true", help="Also export the offline C++17 header")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--review", action="store_true", help="Print a local translation review as JSON")
+    mode.add_argument("--apply", type=Path, help="Apply checked project translations from a JSON batch")
+    parser.add_argument("--arb", type=Path, help="Source for --review or --apply")
     args = parser.parse_args()
-    if args.words:
+    if args.review or args.apply:
+        if args.source or args.languages or args.cpp or args.word_labels is not None or args.words:
+            parser.error("Review and apply are separate from project setup")
+        try:
+            if args.review:
+                print(json.dumps(review(args.folder, args.arb), ensure_ascii=False))
+            else:
+                if not args.apply.is_file() or args.apply.stat().st_size > 1024*1024:
+                    raise ValueError("Нужен файл правок до 1 МБ")
+                batch = json.loads(args.apply.read_bytes(), object_pairs_hook=unique_keys)
+                print(apply_changes(args.folder, args.arb, batch))
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+    elif args.arb:
+        parser.error("--arb requires --review or --apply")
+    elif args.words:
         if args.source or args.languages or args.cpp or args.word_labels is not None:
             parser.error("Use --words separately from localization")
         print(connect(args.folder))

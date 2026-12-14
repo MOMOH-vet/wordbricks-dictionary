@@ -25,6 +25,8 @@ class Languages:
                 or not re.fullmatch("[a-f0-9]{40}", self._catalog)):
             raise ValueError("Invalid WordBricks catalog")
         self.source = game["source"]
+        self._edits = {(r["locale"], r["id"], r["original"]): r["value"]
+                       for r in game.get("overrides", []) if r["source"] == self.source}
         self._index = {r["value"]: r["id"] for r in game["originals"]}
         self._digests = {r["locale"]: r["sha256"] for r in game["languages"]}
         self.locales = (self.source, *self._digests)
@@ -39,10 +41,25 @@ class Languages:
         with self._lock:
             if self._selected is not None and authored is not None:
                 return authored
-            return self._active.get(self._index.get(original), original)
+            return self._resolve("", original)
+
+    def get(self, key, original):
+        with self._lock:
+            return self._resolve(key, original)
+
+    def _resolve(self, key, original):
+        for scope in (key, "") if key else ("",):
+            edit = self._edits.get((self._selected, scope, original))
+            if edit is not None:
+                return edit
+        if key.startswith("name_"):
+            return self._names.get(self._selected, {}).get(original, original)
+        return self._active.get(self._index.get(original), original)
 
     def name(self, original):
-        return self._names.get(self._selected, {}).get(original, original)
+        with self._lock:
+            return self._edits.get((self._selected, "", original),
+                                   self._names.get(self._selected, {}).get(original, original))
 
     def _download(self, name):
         context = ssl.create_default_context()
