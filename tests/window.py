@@ -3,6 +3,7 @@ import faulthandler
 import json
 from pathlib import Path
 import sys
+import subprocess
 import time
 import tempfile
 from unittest.mock import patch
@@ -575,9 +576,6 @@ def ready(app):
     opened()
 
 
-developer.main(ready)
-assert finished
-finished.clear()
 
 def help_only(app):
     assert app.only_help and not app.projects and not app.word_folders
@@ -594,13 +592,19 @@ def help_only(app):
     finished.append(True)
     app.quit()
 
-with patch.object(developer.project,"connections") as projects, \
-     patch.object(developer.reviewer,"discover") as agents, \
-     patch.object(developer.Desktop,"restore_help") as restore:
-    developer.main(help_only,only_help=True)
-    projects.assert_not_called()
-    agents.assert_not_called()
-    restore.assert_not_called()
+if "--only-help-test" in sys.argv:
+    with patch.object(developer.project,"connections") as projects, \
+         patch.object(developer.reviewer,"discover") as agents, \
+         patch.object(developer.Desktop,"restore_help") as restore:
+        developer.main(help_only,only_help=True)
+        projects.assert_not_called()
+        agents.assert_not_called()
+        restore.assert_not_called()
+else:
+    developer.main(ready)
+    assert finished
+    subprocess.run([sys.executable,"-B",str(Path(__file__).resolve()),"--only-help-test"],
+                   check=True,timeout=30)
 temp.cleanup()
 assert finished
 if sys.stderr is not None:

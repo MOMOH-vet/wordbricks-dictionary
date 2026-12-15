@@ -1241,14 +1241,16 @@ def run(on_ready, root, signal_path, *, only_help=False):
     app = Desktop(root if root is not None else tk.Tk(), only_help=only_help)
     if not only_help:
         app.restore_help()
+    reopen_timer = None
     def reopen():
+        nonlocal reopen_timer
         try:
             if signal_path.is_file():
                 signal_path.unlink()
                 app.show()
         except OSError:
             pass
-        app.root.after(1200, reopen)
+        reopen_timer = app.root.after(1200, reopen)
     reopen()
     if on_ready:
         app.root.after(20, on_ready, app)
@@ -1261,6 +1263,7 @@ def run(on_ready, root, signal_path, *, only_help=False):
     finally:
         if sys.platform == "darwin":
             signal.signal(signal.SIGTERM, previous)
+        app.root.after_cancel(reopen_timer)
         app.remove_tray()
         app.root.destroy()
 
