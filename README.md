@@ -179,7 +179,11 @@ The optional Windows runtime (CPython, Tcl/Tk and bundled dependencies) retains 
 
 This repository's code and original examples are MIT. The WordBricks name and artwork in `brand/`, including both Echo cursors, identify the product and are separate from the code license. The separate downloaded dictionary and the selected dictionary labels in the language files and generated output are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Credit WordBricks editors and Wiktionary contributors, processed via Wiktextract and Kaikki.org. Preserve licenses.json and license-references, including source-specific notices. Indicate changes and apply ShareAlike to shared adaptations.
 
-Run `python -m unittest discover -s tests -v` to test the SDK. Report suspected security problems privately via GitHub private vulnerability reporting when enabled. Do not post sensitive details in public issues.
+Run `python -m unittest discover -s tests -v` to test the SDK.
+
+**[Report a vulnerability privately · Сообщить об уязвимости приватно](https://github.com/MOMOH-vet/wordbricks-dictionary/security/advisories/new)**
+
+Keep sensitive details out of public issues and pull requests. [Security policy · Что указать в отчёте](SECURITY.md)
 
 The word entries (`w.` and `t.` IDs) are an adapted selection with additional capitalization from the pinned basic dataset. [Source data and attribution](https://wordbricks.vet-ka.uz/dictionary) · [license and source references in the original dataset](https://wordbricks.vet-ka.uz/data/dictionary/2026.11.28.1.1/wordbricks-basic.zip). Keep the wordSource credit, notices, license and source references with these data. For projects that only require the original UI phrases, turn off «Слова из словаря» or use `--no-word-labels`.
 

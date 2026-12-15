@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability privately · Сообщить об уязвимости
+    url: https://github.com/MOMOH-vet/wordbricks-dictionary/security/advisories/new
+    about: Send security details privately to the maintainers. Сообщение получат разработчики проекта.
