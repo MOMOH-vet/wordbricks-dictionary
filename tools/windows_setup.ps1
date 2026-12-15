@@ -11,7 +11,7 @@ $header = [byte[]](0,0,1,0,1,0,128,128,0,0,1,0,32,0) + [BitConverter]::GetBytes(
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 & $compiler /nologo /target:winexe /platform:x64 /optimize+ /utf8output /codepage:65001 /win32icon:.work\app.ico `
     /r:System.IO.Compression.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.CSharp.dll `
-    /resource:$package,Desktop.zip /resource:.work\Desktop.sha256,Desktop.sha256 `
+    "/resource:$package,Desktop.zip" /resource:.work\Desktop.sha256,Desktop.sha256 `
     /out:.work\WordBricks-Setup-x64.exe tools\WindowsSetup.cs
 if ($LASTEXITCODE) { throw 'Windows setup build failed' }
 Get-FileHash .work\WordBricks-Setup-x64.exe
