@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import stat
 import subprocess
 import tempfile
 import unittest
@@ -259,6 +260,89 @@ class Review(unittest.TestCase):
 
 
 class Discovery(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "Windows app packages")
+    def test_execution_alias_does_not_hide_packaged_cli(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp).resolve()
+            alias = folder/"codex.exe"
+            alias.touch()
+            binary = folder/"app/resources/codex.exe"
+            binary.parent.mkdir(parents=True)
+            binary.touch()
+            original = Path.lstat
+
+            def attributes(path):
+                if path == alias:
+                    return Mock(st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+                return original(path)
+
+            with (patch("reviewer.folders", return_value=(folder,)),
+                  patch("reviewer._codex_package_roots", return_value=[folder]),
+                  patch.object(Path, "lstat", attributes)):
+                self.assertEqual(reviewer.installed().binary, binary)
+
+    @unittest.skipUnless(os.name == "nt", "Windows app packages")
+    def test_unavailable_package_api_and_registration_change(self):
+        with (patch("reviewer.folders", return_value=()),
+              patch("ctypes.WinDLL", side_effect=OSError("unavailable"))):
+            self.assertEqual(reviewer.discover(), [])
+
+        def packages(family, count, names, length, buffer):
+            self.assertEqual(family, "OpenAI.Codex_2p2nqsd0c76g0")
+            count.value, length.value = 1, 64
+            return 122 if names is None else 5  # Access denied after the size query.
+
+        with patch("ctypes.WinDLL") as dll, patch("reviewer.folders", return_value=()):
+            kernel = dll.return_value
+            kernel.GetPackagesByPackageFamily.side_effect = packages
+            self.assertEqual(reviewer.discover(), [])
+            self.assertEqual(kernel.GetPackagesByPackageFamily.call_count, 2)
+            kernel.GetPackagePathByFullName.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "Windows app packages")
+    def test_codex_desktop_rejects_redirected_binary(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            with (patch("reviewer.folders", return_value=()),
+                  patch("reviewer._codex_package_roots", return_value=[root]),
+                  patch("reviewer._file", return_value=root/"outside.exe")):
+                self.assertEqual(reviewer.discover(), [])
+
+    @unittest.skipUnless(os.name == "nt", "Windows app packages")
+    def test_codex_desktop_fallback_and_update(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp).resolve()
+            roots = [base/"old install", base/"new install"]
+            binaries = [root/"app/resources/codex.exe" for root in roots]
+            for binary in binaries:
+                binary.parent.mkdir(parents=True)
+                binary.write_bytes(b"fixture")
+            with (patch("reviewer.folders", return_value=()),
+                  patch("reviewer._codex_package_roots", side_effect=[
+                      [base/"missing", roots[0]], [roots[1]], []]),
+                  patch("subprocess.Popen") as launch):
+                self.assertEqual(reviewer.discover(), [reviewer.Agent(reviewer.CODEX, binaries[0])])
+                self.assertEqual(reviewer.installed().binary, binaries[1])
+                self.assertEqual(reviewer.discover(), [])
+                launch.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "Windows app packages")
+    def test_codex_desktop_preserves_native_and_npm_priority(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp).resolve()
+            native = folder/"codex.exe"
+            npm = folder/("node_modules/@openai/codex-win32-x64/"
+                          "vendor/x86_64-pc-windows-msvc/codex/codex.exe")
+            npm.parent.mkdir(parents=True)
+            native.touch()
+            npm.touch()
+            with (patch("reviewer.folders", return_value=(folder,)),
+                  patch("reviewer._codex_package_roots") as packages):
+                self.assertEqual(reviewer.installed().binary, native)
+                native.unlink()
+                self.assertEqual(reviewer.installed().binary, npm)
+                packages.assert_not_called()
+
     def test_find_native_and_npm_without_execution(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp).resolve()/"bin with spaces"
