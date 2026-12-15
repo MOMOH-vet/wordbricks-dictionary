@@ -19,8 +19,10 @@ def fixture(release="0.17.0", extra=()):
         for name in sorted(u.REQUIRED):
             z.writestr(name, f'SDK = "{release}"')
         for name in extra:
-            z.writestr(name,b"x")
-    return release.encode()+b" 1800000000 "+b"A"*512+b"\n"+buf.getvalue()
+            # Windows ZipInfo normalizes backslashes when constructing an entry.
+            # Restore the literal separator in the serialized central/local names.
+            z.writestr(name.replace(chr(92), "~"),b"x")
+    return release.encode()+b" 1800000000 "+b"A"*512+b"\n"+buf.getvalue().replace(b"bad~name",b"bad\\name")
 
 
 class Update(unittest.TestCase):
