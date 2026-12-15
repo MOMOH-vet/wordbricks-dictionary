@@ -1,0 +1,73 @@
+name: Package and test Windows setup
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published SDK tag
+        type: string
+        required: true
+      sha256:
+        description: Published Windows x64 ZIP SHA-256
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build from verified release bytes
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+          EXPECTED_SHA: ${{ inputs.sha256 }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ($env:TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid release' }
+          New-Item -ItemType Directory -Force .work
+          Invoke-WebRequest "https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/$env:TAG/WordBricks-Windows-x64.zip" -OutFile .work/WordBricks-Windows-x64.zip
+          ./tools/windows_setup.ps1 -Sha256 $env:EXPECTED_SHA
+      - name: Fresh installation, launch from shortcut and reinstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WordBricks test'
+          $env:PATH = "$env:WINDIR\System32"
+          $sdk = Join-Path $env:LOCALAPPDATA 'WordBricks\SDK'
+          $shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) 'WordBricks SDK.lnk'
+          $launcher = Join-Path $sdk 'runtime\pythonw.exe'
+          function Confirm-Window {
+            for ($i=0; $i -lt 40; $i++) {
+              $apps = @(Get-Process -Name pythonw -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $launcher -and $_.MainWindowHandle -ne 0 })
+              if ($apps.Count -eq 1) {
+                Write-Output "WordBricks window opened"
+                $apps[0].Kill()
+                $apps[0].WaitForExit()
+                return
+              }
+              Start-Sleep 1
+            }
+            throw 'WordBricks window did not appear'
+          }
+          foreach ($pass in 1,2) {
+            $process = Start-Process .work/WordBricks-Setup-x64.exe -PassThru
+            if (!$process.WaitForExit(60000) -or $process.ExitCode -ne 0) { throw 'Setup failed' }
+            if (!(Test-Path "$sdk\.managed-wordbricks")) { throw 'Missing managed installation' }
+            Confirm-Window
+            $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
+            if ($link.TargetPath -ne $launcher -or $link.WorkingDirectory -ne $sdk -or $link.Arguments -ne '-B -X utf8 launch.py') { throw 'Incorrect shortcut' }
+            Start-Process -FilePath $link.TargetPath -WorkingDirectory $link.WorkingDirectory -ArgumentList $link.Arguments
+            Confirm-Window
+            & "$sdk\runtime\python.exe" -B -X utf8 "$sdk\launch.py" doctor
+            if ($LASTEXITCODE) { throw 'Doctor failed' }
+          }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Windows-setup
+          path: .work/WordBricks-Setup-x64.exe
+          if-no-files-found: error
+          retention-days: 3

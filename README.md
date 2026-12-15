@@ -143,6 +143,14 @@ Use your own contributions that you can share under CC BY-SA 4.0. Keep attributi
 
 Run `python contribute.py` to check open reports and tally proposals via the public GitHub API. One vote per GitHub user ID per sense and language. Conflicts from the same account invalidate that vote. A strict majority with at least three matching accounts creates a review candidate only. Accounts can collude or share a model. No automatic merge or release. Inspect independent sources and licensing before accepting a candidate. For corrections to existing entries you can also use comments on the dictionary website.
 
+### Windows setup
+
+For Windows x64 the optional `WordBricks-Setup-x64.exe` contains the same ZIP, runs the existing per-user installer and opens the managed app. Quit the tray app before updating. Reopen it from **Start → WordBricks SDK**. It does not enable contribution, AI or startup. This distribution has no Authenticode signature. Keep OS protections enabled. The browser helper needs no installer.
+
+Чтобы установить утилиту на личный ПК с Windows x64, откройте скачанный `WordBricks-Setup-x64.exe`. Дождитесь открытия окна. Затем используйте меню «Пуск» → WordBricks SDK. Установщик без подписи Authenticode. Если запуск заблокирован, оставьте защиту включённой. Для помощи в браузере установка не требуется.
+
+Maintainers can run **Package and test Windows setup** on main with the published tag and Windows ZIP SHA-256. Publish the tested EXE and its digest alongside that release. For a local build put the released ZIP at `.work/WordBricks-Windows-x64.zip` and run `./tools/windows_setup.ps1 -Sha256 <published-digest>` in PowerShell. The setup is a separate wrapper and does not change the tagged SDK.
+
 ### Rebuild the Windows archive
 
 From a clean checkout of the release tag, run the following with Git and Python. The packaging tool downloads the [official CPython Windows ZIP](https://www.python.org/ftp/python/3.14.11/) and checks its pinned SHA-256 before reading it. An optional second argument supplies a cached ZIP. The tool switches the launcher to portable mode, adds a restricted module path and keeps the original runtime license. No binary is checked into Git. The source ZIP, Unity client and game language packs do not contain the runtime.
