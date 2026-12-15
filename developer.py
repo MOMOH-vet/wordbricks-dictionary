@@ -875,6 +875,7 @@ class Desktop:
         self.turbo.set(turbo)
         self.capacity.turbo = turbo
         ai = saved.get("ai")
+        rejected = False
         if ai is not None and not self.only_help and self.ai_check.cget("state")!="disabled":
             try:
                 if not isinstance(ai,dict) or set(ai)!={"name","stamp"} or ai["name"] not in reviewer.NAMES:
@@ -886,12 +887,16 @@ class Desktop:
                 self.review_worker = worker
                 self.ai_help.set(True)
             except (OSError,ValueError,TypeError):
-                self.ai_hint = "Подтвердите ИИ заново"
+                rejected = True
+                self.ai_hint = "Агент или разрешение изменились либо недоступны · подтвердите ИИ заново"
         if saved["mode"] == "paused":
             self.state, self.resume_state = "paused", "restart"
             self.render()
         else:
             self.poll_release()
+        if rejected:
+            # A rollback to the previous executable must not silently revive consent.
+            self.save_help()
         return True
 
     def check_now(self):
@@ -1158,10 +1163,12 @@ class Desktop:
                     coordinated = weekly.enabled(folder) in (weekly.POOL,weekly.CLOUD)
                 except (OSError, ValueError):
                     coordinated = False
-                if worker and worker.failed and worker is self.review_worker and self.state == "waiting":
+                if worker and worker.failed and worker is self.review_worker:
                     self.week_status = "Сбор продолжится без ИИ"
-                    self.week_retry = self.root.after(15_000, lambda: self.run_week(True))
-                    self.stop_ai(f"{worker.agent.name} · Проверьте вход и версию CLI")
+                    if self.state == "waiting":
+                        self.week_retry = self.root.after(15_000, lambda: self.run_week(True))
+                    self.stop_ai(f"{worker.agent.name} · Агент изменился или недоступен. Подтвердите заново"
+                                 if worker.agent_changed else f"{worker.agent.name} · Проверьте вход и версию CLI")
                     self.save_help()
                 elif coordinated and not after_error and self.state == "waiting":
                     self.week_status = "Партия недоступна  ·  Повтор через 5 минут"

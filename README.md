@@ -1,4 +1,4 @@
-# WordBricks Dictionary · 0.17
+# WordBricks Dictionary · 0.18
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [Русский](#проверка-на-windows)
 
@@ -7,6 +7,10 @@
 Choose a project, original language and translation languages. Connect the game's text renderer once. The game can switch languages without running the desktop app or rebuilding a translation pack for each text edit. Adapters for C#, Dart, Python, JavaScript and offline C++17. Shared UI phrases and a switchable set of [reviewed object labels](CONNECT.md#слова-из-словаря). Unrecognized strings stay in the original language. [Project names](CONNECT.md#proper-names) support explicit aliases and optional Cyrillic transliteration.
 
 For word games, the same manifest also describes the separate dictionary with word pairs, senses and difficulty. Players never run contributor jobs.
+
+**0.18.0** · Previously reviewed packets no longer disable AI review on repeat delivery. Try the [two localization demos](CONNECT.md#два-варианта-одного-экрана) or the [local Codex plugin](CONNECT.md#локальный-плагин-codex) from the full SDK.
+
+**Новое в 0.18.0** · Повторная выдача уже учтённых пакетов больше не отключает ИИ. В полном SDK доступны [два примера локализации](CONNECT.md#два-варианта-одного-экрана) и [локальный плагин Codex](CONNECT.md#локальный-плагин-codex).
 
 ### Before installing · До установки
 

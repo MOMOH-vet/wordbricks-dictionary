@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from functools import lru_cache
 import hashlib
+import json
 import os
 import stat
 from pathlib import Path
@@ -12,13 +13,24 @@ import tempfile
 
 import instance
 import weekly
-from pool import MAX_BODY, Queue, decode
+from pool import CAP, MAX_BODY, Queue
 from wordbricks import encode, save_result, sha
 
 LIMIT = 40
 TIMEOUT = 180
+# Group transport allows 8192 bytes, including all eight leases and the wrapper.
+GROUP_REPLY_BYTES = 7 * 1024
 CODEX, CLAUDE, GEMINI = "Codex", "Claude Code", "Gemini CLI"
 NAMES = {CODEX: "codex", CLAUDE: "claude", GEMINI: "gemini"}
+
+
+class ReviewDeferred(ValueError):
+    """A local guard refused this attempt before any CLI could be started."""
+
+
+class RepeatReview(ReviewDeferred):
+    def __init__(self):
+        super().__init__("Повтор задания · ИИ не запускался")
 
 
 @dataclass(frozen=True)
@@ -216,9 +228,9 @@ def _arguments(agent, folder, env, schema):
                    "--policy", str(policy)]
 
 
-def _reply(agent, folder, output):
+def _reply(agent, folder, output, limit=MAX_BODY):
     if agent.name == CODEX:
-        return weekly.read(folder/"reply.json", MAX_BODY)
+        return weekly.read(folder/"reply.json", limit)
     envelope = weekly.read(output, 256*1024)
     if not isinstance(envelope,dict) or envelope.get("error") or envelope.get("is_error"):
         raise ValueError("CLI request failed")
@@ -227,7 +239,13 @@ def _reply(agent, folder, output):
         raise ValueError("Missing CLI reply")
     text = text.strip()
     fenced = re.fullmatch(r'\x60{3}(?:json)?\s*(\{.*\})\s*\x60{3}',text,re.S)
-    return decode((fenced[1] if fenced else text).encode())
+    raw = fenced[1] if fenced else text
+    if len(raw.encode()) > limit:
+        raise ValueError("Oversized CLI reply")
+    try:
+        return json.loads(raw, object_pairs_hook=weekly.unique_keys)
+    except RecursionError as exc:
+        raise ValueError("Nested CLI reply") from exc
 
 
 def translate(agent, batch):
@@ -255,7 +273,8 @@ def translate(agent, batch):
             subprocess.run(args, input=prompt, env=env, cwd=tmp, timeout=TIMEOUT, check=True,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                            stdout=stream, stderr=subprocess.DEVNULL)
-        result = _reply(agent,folder,output)
+        grouped = set(batch)=={"week","plan","tasks"} and len(tasks)>CAP
+        result = _reply(agent,folder,output,GROUP_REPLY_BYTES if grouped else MAX_BODY)
         if not isinstance(result, dict) or set(result) != {"answers"}:
             raise ValueError("Unexpected review output")
         Queue.check_answers(batch, result["answers"])
@@ -272,6 +291,7 @@ class Reviewer:
         self.identity = fingerprint(self.agent)
         self.running = False
         self.failed = False
+        self.agent_changed = False
         self.cancelled = False
         self.path = instance.home() / "review-budget.json"
         self.week = weekly.monday().isoformat()
@@ -311,35 +331,76 @@ class Reviewer:
         return self.turbo or self.attempts < LIMIT
 
     def __call__(self, batch, lease):
+        return self._review(batch,lease)[1]
+
+    def review_group(self, week, plan, packets):
+        """Return original packet indices and a single batch of answers, without lease data."""
+        if not 1 <= len(packets) <= 8 or any(not 1 <= len(p) <= CAP for p in packets):
+            raise ValueError("Invalid review packets")
+        batch = dict(week=week,plan=plan,tasks=[task for packet in packets for task in packet])
+        return self._review(batch,None,packets)
+
+    def _fresh_group(self, batch, packets, used):
+        # Check the original key too. Older journals may contain only whole groups.
+        def group_key(job):
+            return sha(encode([job["plan"],sorted(weekly.ticket(t) for t in job["tasks"])]))
+        key = group_key(batch)
+        if key in used:
+            raise RepeatReview()
+        # A caller without packet boundaries must submit the group intact.
+        packets = packets if packets is not None else [batch["tasks"]]
+        selected,items = [],set()
+        for index,packet in enumerate(packets):
+            tickets = {sha(weekly.ticket(t).encode()) for t in packet}
+            if tickets.isdisjoint(self.items):
+                selected.append(index)
+                items.update(tickets)
+        if not selected:
+            raise RepeatReview()
+        if len(selected) != len(packets):
+            batch = dict(batch,tasks=[t for i in selected for t in packets[i]])
+            key = group_key(batch)
+        return batch,selected,items,key
+
+    def _review(self, batch, lease, packets=None):
         try:
             with instance.exclusive(self.path.with_suffix(".lock")) as locked:
-                if not locked or self.failed or self.cancelled or self.agent != installed(self.agent.name):
+                if not locked:
+                    raise ReviewDeferred("Проверка занята")
+                if self.failed or self.cancelled:
                     raise ValueError("Review unavailable")
                 approved_tasks(batch)
-                if fingerprint(self.agent) != self.identity:
+                try:
+                    trusted = self.agent == installed(self.agent.name) and fingerprint(self.agent) == self.identity
+                except (OSError,ValueError):
+                    trusted = False
+                if not trusted:
+                    self.agent_changed = True
                     raise ValueError("Confirm the updated CLI")
                 week = batch["week"]
                 used = self._used(week)
-                # A fresh lease for the same packet must not trigger a second paid attempt.
-                key = sha(encode(batch))
-                items = set()
+                # Select and reserve under one lock, before launching any CLI.
                 if lease is None and set(batch)=={"week","plan","tasks"}:
-                    # Changing the order or splitting a group cannot buy a second attempt.
-                    items = {sha(weekly.ticket(t).encode()) for t in batch["tasks"]}
-                    if items & self.items:
-                        raise ValueError("Already reviewed")
-                    key=sha(encode([batch["plan"],sorted(weekly.ticket(t) for t in batch["tasks"])]))
-                if (not self.turbo and self.attempts >= LIMIT) or key in used or self.cancelled:
-                    raise ValueError("Review already attempted or limit reached")
+                    batch,selected,items,key = self._fresh_group(batch,packets,used)
+                else:
+                    selected,items,key = None,set(),sha(encode(batch))
+                if key in used:
+                    raise RepeatReview()
+                if not self.turbo and self.attempts >= LIMIT:
+                    raise ReviewDeferred("Лимит ИИ на сегодня")
+                if self.cancelled:
+                    raise ReviewDeferred("Проверка отменена")
                 save_result(self.path, encode(dict(week=week, day=self.day,
                                                    today=self.attempts+1, used=used+[key],
                                                    items=sorted(self.items | items))))
                 self.attempts += 1
             self.running = True
             try:
-                return translate(self.agent, batch)
+                return selected,translate(self.agent, batch)
             finally:
                 self.running = False
+        except ReviewDeferred:
+            raise
         except Exception:
             self.failed = True
             raise ValueError("Agent review paused") from None

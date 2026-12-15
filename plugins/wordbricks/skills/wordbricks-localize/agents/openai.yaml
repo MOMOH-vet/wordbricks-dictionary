@@ -1,0 +1,4 @@
+interface:
+  display_name: "WordBricks Localization"
+  short_description: "Preview coverage and connect UI language packs"
+  default_prompt: "Use $wordbricks-localize to check this game’s UI strings and show a plan for adding English."

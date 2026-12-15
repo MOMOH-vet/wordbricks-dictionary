@@ -127,6 +127,64 @@ class Review(unittest.TestCase):
             with self.assertRaises(ValueError):
                 worker(dict(group,tasks=group["tasks"][1:]),None)
             run.assert_called_once()
+            self.assertTrue(worker.available(self.q.week))
+            worker(dict(group,tasks=self.q.packets["1-de-1"]["tasks"]),None)
+            self.assertEqual(run.call_count,2)
+
+    def test_busy_budget_does_not_revoke_consent_or_spend(self):
+        worker = reviewer.Reviewer()
+        with reviewer.instance.exclusive(worker.path.with_suffix(".lock")) as acquired, \
+                patch("reviewer.translate") as run:
+            self.assertTrue(acquired)
+            with self.assertRaises(reviewer.ReviewDeferred):
+                worker(self.batch,None)
+            self.assertFalse(worker.failed)
+            self.assertFalse(worker.path.exists())
+            run.assert_not_called()
+
+    def test_mixed_packet_is_indivisible_and_spent_subset_stays_blocked(self):
+        worker = reviewer.Reviewer()
+        first = self.batch["tasks"]
+        fresh = self.q.packets["1-de-1"]["tasks"]
+        group = dict(week=self.q.week,plan=self.q.plan,tasks=first[:1])
+        with patch("reviewer.translate",side_effect=[["Boot"],["A"]*4]) as model:
+            worker(group,None)
+            indices,answers = worker.review_group(self.q.week,self.q.plan,[first,fresh])
+            self.assertEqual((indices,answers),([1],["A"]*4))
+            self.assertEqual(model.call_args.args[1]["tasks"],fresh)
+            state = weekly.read(worker.path)
+            self.assertEqual((state["today"],len(state["items"])),(2,5))
+            # Even a journal without individual tickets for the second attempt
+            # must keep blocking the key of the filtered subset.
+            state["items"] = [reviewer.sha(weekly.ticket(first[0]).encode())]
+            weekly.save_result(worker.path,encode(state))
+            with self.assertRaises(reviewer.RepeatReview):
+                worker.review_group(self.q.week,self.q.plan,[fresh,first])
+            self.assertEqual(model.call_count,2)
+            self.assertFalse(worker.failed)
+
+    def test_full_group_utf8_reply_and_strict_schema(self):
+        import cloud_stream
+        q = cloud_stream.Page("b002")
+        tasks = [t for i in range(8) for t in q.packets[f"p{i}"]["tasks"]]
+        batch = dict(week=self.q.week,plan=q.plan,tasks=tasks)
+        answers = ["Ж"*64]*32
+        valid = encode(dict(answers=answers))
+        self.assertGreater(len(valid),pool.MAX_BODY)
+        for name,field in ((reviewer.CODEX,None),(reviewer.CLAUDE,"result"),(reviewer.GEMINI,"response")):
+            agent = reviewer.Agent(name,self.agent.binary)
+            def fake(args,**kwargs):
+                if field:
+                    kwargs["stdout"].write(encode({field:value.decode()}))
+                else:
+                    Path(args[args.index("--output-last-message")+1]).write_bytes(value)
+            with patch("subprocess.run",side_effect=fake):
+                value = valid
+                self.assertEqual(reviewer.translate(agent,batch),answers)
+                for value in (valid[:-1]+b',"answers":[]}',encode(dict(answers=answers[:-1])),
+                              encode(dict(answers=answers[:-1]+["Ж"*65])),b"{"+b" "*8192+valid[1:]):
+                    with self.assertRaises(ValueError):
+                        reviewer.translate(agent,batch)
 
     def test_invalid_or_partial_output(self):
         for value in ({"answers":[]},{"answers":["x"]*4,"cmd":"bad"},{"answers":["http://bad"]*4}):

@@ -65,6 +65,35 @@ jobs:
             & "$sdk\runtime\python.exe" -B -X utf8 "$sdk\launch.py" doctor
             if ($LASTEXITCODE) { throw 'Doctor failed' }
           }
+      - name: Verify the signed candidate on a managed Windows 0.17.0 installation
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WordBricks candidate test'
+          $zip = Join-Path $env:RUNNER_TEMP 'previous.zip'
+          Invoke-WebRequest "https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.17.0/WordBricks-Windows-x64.zip" -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '95d4901d8fe9ea4621ffcfd3ef992873eed7054b1625937e285b67e74938335e') { throw 'Wrong baseline ZIP' }
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/previous"
+          Set-Location "$env:RUNNER_TEMP/previous/WordBricks-0.17.0-Windows-x64"
+          $env:PATH = "$env:WINDIR\System32"
+          & .\runtime\python.exe -B -X utf8 install.py
+          if ($LASTEXITCODE) { throw 'Baseline installation failed' }
+          Set-Location "$env:LOCALAPPDATA/WordBricks/SDK"
+          @'
+          import desktop_update as update, diagnostics, subprocess, os
+          tag = os.environ["TAG"]
+          assert diagnostics.SDK == "0.17.0"
+          update.URL = "https://github.com" + update.RELEASES + "download/" + tag + "/" + update.NAME
+          prepared = update.prepare(diagnostics.SDK)
+          assert prepared and "v" + prepared[0] == tag
+          update.activate(prepared, diagnostics.SDK)
+          output = subprocess.check_output(update.command("doctor"), text=True, timeout=60)
+          assert "SDK " + prepared[0] + " Python" in output and "GUI ready" in output, output
+          print("Signed update from", diagnostics.SDK, "to", prepared[0], "passed")
+          '@ | & .\runtime\python.exe -B -X utf8 -
+          if ($LASTEXITCODE) { throw 'Signed candidate failed' }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Windows-setup

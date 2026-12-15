@@ -178,12 +178,13 @@ class Cloud(unittest.TestCase):
         pending = self.root / "reviews"
         offers = [dict(packet=k,assignment=sha(encode(v)),lease="%032x"%i)
                   for i,(k,v) in enumerate(list(q.packets.items())[:8])]
-        worker = Mock(cancelled=False,return_value=[None]*32)
+        worker = Mock(cancelled=False)
+        worker.review_group.return_value = (list(range(8)),[None]*32)
         for invalid in ([], offers[:1]*2, offers+[offers[1]], [dict(offers[0],assignment="0"*64)],
                         [dict(offers[0],packet="../other")], [dict(offers[0],command="extra")]):
             with self.assertRaises(ValueError):
                 cloud_stream.group(q,pending,lambda msg:dict(offers=invalid),lambda:False,worker,True)
-        worker.assert_not_called()
+        worker.review_group.assert_not_called()
         sent = []
         def call(message):
             if message["op"]=="claim_group":
@@ -196,12 +197,134 @@ class Cloud(unittest.TestCase):
             cloud_stream.group(q,pending,call,lambda:False,worker,True)
         self.assertTrue((pending/"group.pending").exists())
         self.assertIsInstance(cloud_stream.group(q,pending,call,lambda:False,worker,True),pool.Accepted)
-        worker.assert_called_once()
-        self.assertEqual(set(worker.call_args.args[0]),{"tasks","week","plan"})
+        worker.review_group.assert_called_once_with(q.week,q.plan,[q.packets[o["packet"]]["tasks"] for o in offers])
         self.assertEqual(sent[0],sent[1])
         self.assertFalse((pending/"group.pending").exists())
         self.assertEqual(len(list((self.root/"receipts").glob("*.json"))),8)
 
+    def review_fixture(self):
+        import reviewer, cloud_stream
+        weekly.write_once(self.root/"slot.json",weekly.CLOUD)
+        scope = weekly.resume_scope(self.root)
+        agent = reviewer.Agent(reviewer.CODEX,self.root/"fixture")
+        agent.binary.write_bytes(b"no executable")
+        installed = patch.object(reviewer,"installed",return_value=agent)
+        installed.start()
+        self.addCleanup(installed.stop)
+        worker = reviewer.Reviewer(agent)
+        worker.turbo = True
+        q = cloud_stream.Page("b002")
+        offers = [dict(packet=f"p{i}",assignment=q.spec[i],lease="%032x"%i) for i in (4,0,6,2,7,1,5,3)]
+        return q,offers,worker,scope
+
+    def test_mixed_group_sends_only_fresh_packets_and_skips_page(self):
+        self.check_mixed_group(disconnect=False)
+
+    def test_mixed_group_resumes_delivery_and_skips_page_after_disconnect(self):
+        self.check_mixed_group(disconnect=True)
+
+    def check_mixed_group(self, disconnect):
+        import reviewer
+        q,offers,worker,scope = self.review_fixture()
+        previous = [t for i in range(5) for t in q.packets[f"p{i}"]["tasks"]]
+        # Simulate the existing weekly journal. Interleaving makes a slice of the
+        # first or last 12 positions incorrect.
+        prior = [sha(weekly.ticket(t).encode()) for t in previous]
+        weekly.write_once(worker.path,dict(week=worker.week,day=worker.day,used=["a"*64],today=1,items=prior))
+        fresh = [o for o in offers if o["packet"] in {"p5","p6","p7"}]
+        expected = [t for o in fresh for t in q.packets[o["packet"]]["tasks"]]
+        answers = ["А","Б",None,"Г","Д","Е","Ж","З","И","К","Л","М"]
+        calls,submissions = [],[]
+        def post(msg,installation):
+            calls.append(msg["op"])
+            if msg["op"] == "route":
+                if submissions:
+                    self.assertEqual(msg["skip"],q.week)
+                    return {"page":"b003"}
+                return {"page":q.week}
+            if msg["op"] == "claim_group":
+                return {"idle":True} if submissions else dict(offers=offers)
+            if msg["op"] == "claim":
+                self.assertEqual(msg["week"],"b003")
+                return {"idle":True}
+            self.assertEqual(msg["op"],"send_group")
+            submissions.append(msg)
+            if disconnect and len(submissions)==1:
+                raise ConnectionError("receipt lost")
+            return {"receipt":sha(encode(msg))}
+        def tick():
+            return weekly.tick(self.root,scope=scope,review=worker,turbo=True)
+        with patch("cloud.post",side_effect=post), patch("reviewer.translate",return_value=answers) as model:
+            if disconnect:
+                with self.assertRaises(ConnectionError):
+                    tick()
+                pending, = self.root.rglob("group.pending")
+                self.assertEqual(weekly.read(pending),submissions[0])
+                worker = reviewer.Reviewer(worker.agent)
+            tick()
+            model.assert_called_once_with(worker.agent,dict(week=worker.week,plan=q.plan,tasks=expected))
+            self.assertEqual(calls,["route","claim_group","send_group"]+(["send_group"] if disconnect else []))
+            for msg in submissions:
+                self.assertEqual(msg,q.request("send_group",parts=[
+                    dict(packet=o["packet"],lease=o["lease"],report=answers[i*4:i*4+4]) for i,o in enumerate(fresh)]))
+            self.assertFalse(list(self.root.rglob("group.pending")))
+            self.assertEqual({p.name for p in self.root.rglob("send_review-*.json")},
+                             {f"send_review-p{i}.json" for i in (5,6,7)})
+            state = weekly.read(worker.path)
+            self.assertEqual((state["today"],len(state["used"]),len(state["items"])),(2,2,32))
+            self.assertTrue(set(prior).issubset(state["items"]))
+            tick()
+            self.assertEqual(calls[-3:],["route","claim_group","claim"])
+            model.assert_called_once()
+
+    def test_busy_and_repeated_group_do_not_send_or_block_collection_on_last_page(self):
+        import instance
+        q,offers,worker,scope = self.review_fixture()
+        calls = []
+        def post(msg,installation):
+            calls.append(msg["op"])
+            if msg["op"] == "route":
+                self.assertEqual(msg["skip"],q.week if calls.count("route")==3 else "")
+                return {"page":q.week}
+            if msg["op"] == "claim_group":
+                return {"offers":offers}
+            self.assertEqual(msg["op"],"claim")
+            return {"idle":True}
+        def tick():
+            return weekly.tick(self.root,scope=scope,review=worker,turbo=True)
+        with patch("cloud.post",side_effect=post),patch("reviewer.translate") as model:
+            with instance.exclusive(worker.path.with_suffix(".lock")) as locked:
+                self.assertTrue(locked)
+                self.assertIn("занята",tick())
+                self.assertFalse(worker.path.exists())
+            items = [sha(weekly.ticket(q.packets[o["packet"]]["tasks"][0]).encode()) for o in offers]
+            weekly.write_once(worker.path,dict(week=worker.week,day=worker.day,used=["a"*64],today=1,items=items))
+            before = worker.path.read_bytes()
+            self.assertIn("Повтор",tick())
+            self.assertEqual(tick().seconds,180)
+            self.assertEqual(calls,["route","claim_group"]*2+["route","claim"])
+            self.assertEqual(worker.path.read_bytes(),before)
+            self.assertFalse(worker.failed)
+            self.assertFalse(list(self.root.rglob("group.pending")))
+            self.assertFalse(list(self.root.rglob("send_review-*.json")))
+            model.assert_not_called()
+
+    def test_bad_filtered_reply_and_damaged_pending_group_never_leave_client(self):
+        import cloud_stream
+        q,offers,worker,scope = self.review_fixture()
+        pending = self.root/"pending"
+        for selected,answers in (([2,2],["A"]*8),([1],["A"]*3),([1],["A"]*5),([1],["A"]*3+["?"])):
+            call = Mock(return_value={"offers":offers})
+            with patch.object(worker,"review_group",return_value=(selected,answers)),self.assertRaises(ValueError):
+                cloud_stream.group(q,pending,call,lambda:False,worker,True)
+            call.assert_called_once()
+            self.assertFalse((pending/"group.pending").exists())
+        parts = [dict(packet=o["packet"],lease=offers[0]["lease"],report=["A"]*4) for o in offers[:2]]
+        weekly.write_once(pending/"group.pending",q.request("send_group",parts=parts))
+        call = Mock()
+        with self.assertRaises(ValueError):
+            cloud_stream.group(q,pending,call,lambda:False,worker,True)
+        call.assert_not_called()
     def test_dictionary_only_accepts_known_origins_and_no_redirects(self):
         import wordbricks
         with patch("urllib.request.build_opener") as build:
@@ -246,6 +369,40 @@ class Cloud(unittest.TestCase):
             self.assertEqual([t["en"] for p in page.packets.values() for t in p["tasks"]],
                              words[i*200:(i+1)*200])
         self.assertFalse({"ru/discover-"+w for w in words}.intersection(previous))
+
+    def test_local_receipts_are_offline_deduplicated_and_scoped_to_tashkent(self):
+        import cloud_stream
+        import os
+        start = weekly.datetime(2026,12,14,tzinfo=weekly.ZONE).timestamp()
+        def receipt(profile,packet,offset,op="send_group"):
+            prefix = "send" if op=="send" else "send_review"
+            path = self.root/"cloud"/"b000"/profile/"receipts"/(prefix+"-"+packet+".json")
+            value = dict(operation=op,packet=packet,receipt="f"*64,found=2)
+            if op!="send":
+                value["positions"] = 4
+            weekly.write_once(path,value)
+            os.utime(path,(start+offset,)*2)
+            return path
+        receipt("private","p0",-1)
+        receipt("private","p1",0)
+        receipt("copy","p1",0)
+        receipt("private","p2",1)
+        receipt("private","p3",7*86400)
+        legacy = receipt("private","p1",12,"send")
+        with patch("cloud.device") as profile, patch("cloud.post") as post, patch("wordbricks.archive") as archive:
+            data = cloud_stream.receipt_summary(self.root,weekly.START)
+            self.assertEqual(data["duplicates"],1)
+            self.assertEqual(data["totals"]["reviews"],dict(submissions=1,packets=2,positions=8,nonempty=4))
+            self.assertEqual(data["byDirection"]["en-ru"]["collection"]["positions"],4)
+            for marker in ("private","f"*64,"b000","p1"):
+                self.assertNotIn(marker,json.dumps(data))
+            profile.assert_not_called()
+            post.assert_not_called()
+            archive.assert_not_called()
+        legacy.write_bytes(encode(dict(weekly.read(legacy),found=5)))
+        os.utime(legacy,(start,)*2)
+        with self.assertRaises(ValueError):
+            cloud_stream.receipt_summary(self.root,weekly.START)
 
     def test_crash_between_send_and_receipt_preserves_page_and_privacy(self):
         import cloud_stream

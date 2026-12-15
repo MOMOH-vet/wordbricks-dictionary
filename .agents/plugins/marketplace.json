@@ -1,0 +1,12 @@
+{
+  "name": "wordbricks-local",
+  "interface": { "displayName": "WordBricks SDK" },
+  "plugins": [
+    {
+      "name": "wordbricks",
+      "source": { "source": "local", "path": "./plugins/wordbricks" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

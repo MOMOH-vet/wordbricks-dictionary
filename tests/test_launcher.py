@@ -138,12 +138,91 @@ class HelpOnReopen(unittest.TestCase):
             self.assertIsNone(stopped.review_worker)
             self.assertTrue(stopped.turbo.get())
             agent.binary.write_bytes(b"old")
+            self.assertIsNone(self.open(login=True).review_worker)
+            self.assertIn("заново",stopped.ai_hint)
             restored.ai_help.set(False)
             restored.render_ai=lambda:None
             restored.change_ai()
             self.assertIsNone(self.open(login=True).review_worker)
             self.assertNotIn(str(agent.binary).encode(),self.permission.read_bytes())
             call.assert_not_called()
+
+    def test_review_refusal_and_pause_during_cli_failure(self):
+        import cloud_stream
+        d = self.developer
+        folder = self.cache/"weekly"
+        d.weekly.write_once(folder/"slot.json",d.weekly.CLOUD)
+        app = self.open()
+        app.help_scope = d.weekly.resume_scope(folder)
+        app.state, app.effort = "waiting", 0
+        app.turbo.set(True)
+        agent = d.reviewer.Agent("Codex",self.home/"trusted")
+        agent.binary.write_bytes(b"trusted")
+        app.review_worker = d.reviewer.Reviewer(agent)
+        app.save_help(register=True)
+        q = cloud_stream.Page("b001")
+        offers = [dict(packet="p0",lease="1"*32,assignment=q.spec[0])]
+        calls = []
+        def queue(msg, installation):
+            calls.append(msg["op"])
+            if msg["op"] == "route":
+                return dict(page=q.week)
+            if msg["op"] == "claim_group":
+                return dict(offers=offers)
+            self.fail("Unexpected submission")
+        def background(root, task, done, **kwargs):
+            try:
+                value = task()
+            except Exception as error:
+                done(None,error)
+            else:
+                done(value,None)
+        with patch.object(d.weekly,"monday",side_effect=lambda day=None: day or d.weekly.START), \
+                patch.object(d.reviewer,"installed",return_value=agent), \
+                patch.object(d.reviewer,"translate",return_value=[None]*4) as translate, \
+                patch.object(d.cloud,"post",side_effect=queue), patch.object(d,"background",background), \
+                patch.object(d,"record"), patch("subprocess.run") as cli:
+            app = self.open(login=True)
+            self.assertEqual(app.effort,0)
+            app.root = SimpleNamespace(after=lambda *args: None)
+            app.render_ai = app.watch_load = lambda: None
+            app.state, app.week_busy, app.week_retry, app.timer = "waiting", False, None, None
+            app.capacity = SimpleNamespace(stopped=False,turbo=True,checkpoint=lambda:None,auto_effort=10)
+            # Previous process spent one attempt, then crashed before persisting the response.
+            app.review_worker(dict(week=d.weekly.monday().isoformat(),plan=q.plan,
+                                   tasks=q.packets["p0"]["tasks"]),None)
+            app.run_week()
+            translate.assert_called_once()
+            self.assertEqual(calls,["route","claim_group"])
+            self.assertTrue(app.ai_help.get())
+            self.assertFalse(app.review_worker.failed)
+            self.assertIn("повтор",app.week_status.lower())
+            app.pause_job()
+            paused = self.open(login=True)
+            self.assertEqual(paused.state,"paused")
+            self.assertTrue(paused.review_worker.turbo)
+            self.assertEqual(paused.effort,0)
+            paused.pause_job()
+            self.assertTrue(self.open().ai_help.get())
+
+            # A real failure during a pause must not restore a failed CLI on restart.
+            app.state = "waiting"
+            q = cloud_stream.Page("b002")
+            offers[0] = dict(packet="p1",lease="2"*32,assignment=q.spec[1])
+            def fail(*args):
+                app.pause_job()
+                raise TimeoutError()
+            translate.side_effect = fail
+            app.run_week()
+            self.assertEqual(translate.call_count,2)
+            self.assertEqual(app.state,"paused")
+            self.assertFalse(app.ai_help.get())
+            restored = self.open(login=True)
+            self.assertEqual(restored.state,"paused")
+            self.assertIsNone(restored.review_worker)
+            self.assertTrue(restored.turbo.get())
+            self.assertEqual(restored.effort,0)
+            cli.assert_not_called()
 
     def test_no_silent_login_upgrade_or_turbo_grant(self):
         d=self.developer

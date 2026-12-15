@@ -503,8 +503,8 @@ def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None, ref
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["plan","run","check","approve","receive","share","unshare","review"])
-    parser.add_argument("slot", choices=list(TEAM))
+    parser.add_argument("command", choices=["plan","run","check","approve","receive","share","unshare","review","receipts"])
+    parser.add_argument("slot", nargs="?", choices=list(TEAM))
     parser.add_argument("--week", type=date.fromisoformat, default=monday())
     parser.add_argument("--draft", type=Path)
     parser.add_argument("--reviewer", action="append", choices=REVIEWERS, default=[])
@@ -516,6 +516,16 @@ def main():
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--decisions", type=Path)
     args = parser.parse_args()
+    if args.command == "receipts":
+        if (args.slot or args.week != monday(args.week) or not START <= args.week <= monday()
+                or args.pool or args.draft or args.reviewer or args.peer or args.explain
+                or args.file or args.folder or args.decisions):
+            parser.error("Use receipts [--week YYYY-MM-DD] with a pilot Monday")
+        import cloud_stream
+        print(encode(cloud_stream.receipt_summary(ROOT,args.week)).decode())
+        return
+    if not args.slot:
+        parser.error("Specify a participant slot")
     if args.explain and args.command != "check":
         parser.error("Use --explain with check")
     if args.pool and (args.command not in ("check", "approve") or args.draft or args.reviewer or args.peer):

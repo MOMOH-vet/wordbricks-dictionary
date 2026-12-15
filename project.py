@@ -4,11 +4,12 @@ from collections import Counter
 from contribute import unique_keys
 from instance import project_write
 import argparse
+import ast
 import json
 import re
 import stat
 
-from wordbricks import CACHE, DIGEST, dictionary_config, encode, save_result, sha, validate_message
+from wordbricks import CACHE, DIGEST, SLOTS, dictionary_config, encode, save_result, sha, validate_message
 
 CATALOG = Path(__file__).resolve().parent / "catalog" / "v1"
 PHRASES_ONLY = "153582b156525eedff3b3db7af40c1f8635ad7d5"
@@ -24,21 +25,48 @@ def regular(path, limit):
             and not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def read_arb(path):
-    if path.suffix.lower() != ".arb" or not regular(path, 4 * 1024 * 1024):
-        raise ValueError("Нужен ARB до 4 МБ")
-    raw = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+def _labels(path, raw):
     if not isinstance(raw, dict):
-        raise ValueError("Неверный формат ARB")
+        raise ValueError("Неверный формат строк")
     inferred = re.search(r"(?:^|_)([a-z]{2})(?:[_-][A-Z]{2})?$", path.stem)
     lang = raw.get("@@locale", inferred[1] if inferred else "")
     lang = re.split("[-_]", lang)[0] if isinstance(lang, str) else ""
     if lang not in NAMES:
-        raise ValueError("Язык ARB пока не поддерживается")
+        raise ValueError("Язык строк пока не поддерживается")
     labels = {k: v for k, v in raw.items() if not k.startswith("@")}
     if not labels or not all(isinstance(v, str) for v in labels.values()):
-        raise ValueError("Проверьте строки ARB")
+        raise ValueError("Проверьте строки проекта")
     return lang, labels, raw
+
+
+def read_arb(path):
+    if path.suffix.lower() != ".arb" or not regular(path, 4 * 1024 * 1024):
+        raise ValueError("Нужен ARB до 4 МБ")
+    return _labels(path, json.loads(path.read_bytes(), object_pairs_hook=unique_keys))
+
+
+def read_strings(path):
+    """A small literal Python resource module, never imported or executed by the SDK."""
+    if path.suffix.lower() != ".py":
+        return read_arb(path)
+    if not regular(path, 256 * 1024):
+        raise ValueError("Нужен модуль Python до 256 КБ")
+    try:
+        body = ast.parse(path.read_text(encoding="utf-8-sig")).body
+    except (SyntaxError, RecursionError) as exc:
+        raise ValueError("Проверьте синтаксис модуля со строками") from exc
+    if (len(body) != 1 or not isinstance(body[0], ast.Assign) or len(body[0].targets) != 1
+            or not isinstance(body[0].targets[0], ast.Name) or body[0].targets[0].id != "UI_TEXT"
+            or not isinstance(body[0].value, ast.Dict)):
+        raise ValueError("Нужен модуль только с UI_TEXT = {ключ: строка}")
+    table = body[0].value
+    if not all(isinstance(node, ast.Constant) and isinstance(node.value, str)
+               for node in table.keys + table.values):
+        raise ValueError("Нужны строковые литералы")
+    raw = unique_keys([(k.value, v.value) for k, v in zip(table.keys, table.values)])
+    if any(not k or k.startswith("@") for k in raw):
+        raise ValueError("Нужны непустые ключи без @ в начале")
+    return _labels(path, raw)
 
 
 def read_source(path):
@@ -276,10 +304,15 @@ def connect(folder, source=None, languages=None, *, cpp=False, words=None):
 def _connect(folder, source, languages, *, cpp, words):
     previous = read_config(folder)
     root = folder.resolve()
+    config = proposed_config(root, previous, source, languages, words)
+    write_config(root, config, previous, cpp=cpp and source is not None)
+    return project_path(folder)
+
+
+def proposed_config(root, previous, source, languages, words=None):
     if source is None:
         config = previous.copy() if previous else {"format": "wordbricks.dictionary.v1"}
         config["dictionary"] = dictionary_config(True)
-        cpp = False
     else:
         if words is None:
             words = not previous or previous.get("catalog") != PHRASES_ONLY
@@ -297,8 +330,7 @@ def _connect(folder, source, languages, *, cpp, words):
             config["dictionary"] = previous["dictionary"]
             if previous.get("overrides"):
                 config["overrides"] = previous["overrides"]
-    write_config(root, config, previous, cpp=cpp)
-    return project_path(folder)
+    return config
 
 
 def write_config(root, config, previous, *, cpp=False):
@@ -388,7 +420,7 @@ def forget(folder):
 
 def source_rows(source, config):
     if source:
-        lang, labels, raw = read_arb(source)
+        lang, labels, raw = read_strings(source)
         if lang != config["source"]:
             raise ValueError("Изменился исходный язык")
         return labels, raw
@@ -430,7 +462,28 @@ def translated(source, config, lang):
     return {key: get(key if source else "", value)[0] for key, value in labels.items()}
 
 
-def snapshot(folder, source):
+def authored_rows(paths, source, config):
+    result = {}
+    enabled = {p["locale"] for p in config["languages"]}
+    for path in paths:
+        lang, _, raw = read_strings(path)
+        if not source or lang not in enabled or lang in result:
+            raise ValueError("Для авторских строк нужен исходник и один файл на выбранный язык")
+        result[lang] = raw
+    return result
+
+
+def check_authored(text, value):
+    if text == value:
+        return
+    # The host may intentionally blank a plain label, but never drop a variable.
+    if value == "" and not SLOTS.search(text):
+        validate_message(text, text)
+    else:
+        validate_message(text, value)
+
+
+def snapshot(folder, source, authored=()):
     config = read_config(folder)
     if not config or "source" not in config:
         raise ValueError("Сначала подключите локализацию")
@@ -441,28 +494,56 @@ def snapshot(folder, source):
                 or header.read_bytes() not in (cpp_header(config), cpp_header(config, legacy=True))):
             raise ValueError("Проверьте заголовок C++ и заново сохраните языки проекта")
     labels, raw = source_rows(source, config)
-    revision = sha(encode([str(project_path(folder).resolve()), config,
-                           str(source.resolve()) if source else None, raw]))
-    return config, labels, raw, revision
+    host = authored_rows(authored, source, config)
+    inputs = [str(project_path(folder).resolve()), config, str(source.resolve()) if source else None, raw]
+    if host:
+        inputs.append(host)
+    return config, labels, raw, host, sha(encode(inputs))
 
 
-def review(folder, source=None):
+def review(folder, source=None, *, authored=()):
     """Show exact matches and candidates for human or agent review, never infer a sense."""
-    config, labels, raw, revision = snapshot(folder, source)
+    config, labels, raw, host, revision = snapshot(folder, source, authored)
+    return dict(revision=revision, **report(config, source, labels, raw, host))
+
+
+def plan(folder, language, languages, source, *, words=None, authored=()):
+    """Preview the same catalog, glossary and retained edits as connect, without writing."""
+    config = proposed_config(folder.resolve(), read_config(folder), language, languages, words)
+    labels, raw = source_rows(source, config)
+    return dict(manifest=str(project_path(folder)), catalog=config["catalog"],
+                **report(config, source, labels, raw, authored_rows(authored, source, config)))
+
+
+def report(config, source, labels, raw, host):
     locales = [p["locale"] for p in config["languages"]]
     repeated = Counter(labels.values())
     edits = overrides(config)
-    rows = []
+    rows, summary = [], {}
     for lang in locales:
+        kinds, flags = Counter(), Counter()
         get = lookup(config, lang)
         for label, text in labels.items():
             key = label if source else ""
             value, kind = get(key, text)
+            if key in host.get(lang, {}):
+                value, kind = host[lang][key], "authored"
             issues = []
             if kind == "original":
                 issues.append("missing")
-            if repeated[text] > 1 and kind != "key":
+            if repeated[text] > 1 and kind not in ("key", "authored"):
                 issues.append("context")
+            try:
+                validate_message(text, text)
+            except ValueError:
+                issues.append("unsupported")
+            if kind == "authored":
+                try:
+                    check_authored(text, value)
+                except ValueError:
+                    issues.append("check-author")
+            kinds[kind] += 1
+            flags.update(issues)
             meta = raw.get("@" + key)
             description = meta.get("description") if isinstance(meta, dict) else None
             rows.append(dict(locale=lang, id=key, original=text, value=value, kind=kind,
@@ -474,21 +555,75 @@ def review(folder, source=None):
             if not key and not source and text in repeated:
                 continue
             stale = bool(key and source)
+            if stale:
+                flags["stale"] += 1
             rows.append(dict(locale=lang, id=key, original=text, value=value,
                              kind="key" if key else "project", issues=["stale"] if stale else [],
                              description=""))
-    return dict(revision=revision, source=config["source"], languages=locales,
-                scope="arb" if source else "catalog", rows=rows)
+        summary[lang] = dict(total=len(labels), kinds=dict(kinds), issues=dict(flags))
+    return dict(source=config["source"], languages=locales, summary=summary,
+                scope=source.suffix[1:].lower() if source else "catalog", rows=rows)
 
 
-def apply_changes(folder, source, batch, *, manual=False):
-    """Apply one reviewed batch. A stale editor, changed ARB or different project invalidates it."""
+def changes_since(before, after):
+    """One entry per changed key. Keep old overrides separate from active text."""
+    def indexed(data):
+        def slot(row):
+            extra = not row["id"] or "stale" in row["issues"]
+            return row["locale"], row["id"], row["original"] if extra else None
+        return {slot(row): row for row in data["rows"]}
+    try:
+        if any(before[key] != after[key] for key in ("scope", "source")):
+            raise ValueError("Выберите отчёт с тем же типом и языком исходника")
+        old, new = indexed(before), indexed(after)
+    except (KeyError, TypeError) as exc:
+        raise ValueError("Нужен сохранённый отчёт --review") from exc
+    return [dict(before=old.get(k), after=new.get(k)) for k in dict.fromkeys([*old, *new])
+            if old.get(k) != new.get(k)]
+
+
+def export_arb(folder, source, lang, destination, *, authored=()):
+    """An optional new resource for a host generator. Never overwrite source or author files."""
+    if not source or source.suffix.lower() != ".arb" or destination.suffix.lower() != ".arb":
+        raise ValueError("Укажите исходный и новый ARB")
+    config, labels, raw, host, _ = snapshot(folder, source, authored)
+    get = lookup(config, lang)
+    result = {**raw, "@@locale": lang}
+    author = host.get(lang, {})
+    for key, text in labels.items():
+        if key in author:
+            try:
+                check_authored(text, author[key])
+            except ValueError as exc:
+                raise ValueError(f"Проверьте формат и переменные авторского перевода {key}") from exc
+            result[key] = author[key]
+        else:
+            result[key] = get(key, text)[0]
+    for key, value in author.items():
+        if key.startswith("@") and key[1:] in labels:
+            original = result.get(key, {})
+            if not isinstance(original, dict) or not isinstance(value, dict):
+                raise ValueError("Проверьте метаданные ARB")
+            if "placeholders" in value:
+                slots = original.get("placeholders", {})
+                if (not isinstance(slots, dict) or not isinstance(value["placeholders"], dict)
+                        or slots.keys() != value["placeholders"].keys()):
+                    raise ValueError(f"Проверьте метаданные переменных {key}")
+            result[key] = {**original, **value}
+    data = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode()
+    with destination.open("xb") as out:
+        out.write(data)
+    return destination
+
+
+def apply_changes(folder, source, batch, *, manual=False, authored=()):
+    """Apply one reviewed batch. A stale editor, changed input or different project invalidates it."""
     with project_write(folder):
-        return _apply_changes(folder, source, batch, manual)
+        return _apply_changes(folder, source, batch, manual, authored)
 
 
-def _apply_changes(folder, source, batch, manual):
-    config, labels, _, revision = snapshot(folder, source)
+def _apply_changes(folder, source, batch, manual, authored):
+    config, labels, _, host, revision = snapshot(folder, source, authored)
     previous = config.copy()
     if (not isinstance(batch, dict) or set(batch) != {"revision", "changes"}
             or batch["revision"] != revision):
@@ -511,7 +646,9 @@ def _apply_changes(folder, source, batch, manual):
             del edits[slot]
             continue
         if key and source and labels.get(key) != text:
-            raise ValueError("Ключ и оригинал должны совпадать с ARB")
+            raise ValueError("Ключ и оригинал должны совпадать с исходником")
+        if key in host.get(lang, {}):
+            raise ValueError("Сохраните авторский перевод")
         alias = config.get("names", {}).get(text, {})
         if not manual and (slot in edits or (source and not key) or (lang, "", text) in edits
                            or lang in alias and (not key or key.startswith("name_"))):
@@ -538,25 +675,52 @@ if __name__ == "__main__":
                         help="Include reviewed individual words, on for new projects")
     parser.add_argument("--cpp", action="store_true", help="Also export the offline C++17 header")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--plan", action="store_true", help="Preview localization setup without writing")
     mode.add_argument("--review", action="store_true", help="Print a local translation review as JSON")
     mode.add_argument("--apply", type=Path, help="Apply checked project translations from a JSON batch")
-    parser.add_argument("--arb", type=Path, help="Source for --review or --apply")
+    mode.add_argument("--export-arb", nargs=2, metavar=("LOCALE", "NEW_FILE"), help="Create a separate ARB")
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--arb", type=Path, help="Original ARB")
+    inputs.add_argument("--python", type=Path, help="Literal UI_TEXT resource module, e.g. game_ru.py")
+    parser.add_argument("--authored", type=Path, action="append", default=[], help="Existing target ARB or UI_TEXT module")
+    parser.add_argument("--since", type=Path, help="Compare with a saved --review report")
     args = parser.parse_args()
-    if args.review or args.apply:
-        if args.source or args.languages or args.cpp or args.word_labels is not None or args.words:
-            parser.error("Review and apply are separate from project setup")
+    strings = args.arb or args.python
+    if ((args.python and args.python.suffix.lower() != ".py") or
+            (args.arb and args.arb.suffix.lower() != ".arb")):
+        parser.error("Check the extension of --arb or --python")
+    if args.since and not args.review:
+        parser.error("--since requires --review")
+    if args.plan or args.review or args.apply or args.export_arb:
+        if args.cpp or args.words or (not args.plan and (args.source or args.languages or args.word_labels is not None)):
+            parser.error("Separate project setup from review, export and edits")
         try:
-            if args.review:
-                print(json.dumps(review(args.folder, args.arb), ensure_ascii=False))
+            if args.plan:
+                if not args.source or not args.languages:
+                    parser.error("--plan requires source and target language codes")
+                result = plan(args.folder, args.source, args.languages, strings,
+                              words=args.word_labels, authored=args.authored)
+                print(json.dumps(result, ensure_ascii=False))
+            elif args.review:
+                result = review(args.folder, strings, authored=args.authored)
+                if args.since:
+                    if not regular(args.since, 32 * 1024 * 1024):
+                        raise ValueError("Нужен отчёт до 32 МБ")
+                    before = json.loads(args.since.read_bytes(), object_pairs_hook=unique_keys)
+                    result["changes"] = changes_since(before, result)
+                print(json.dumps(result, ensure_ascii=False))
+            elif args.export_arb:
+                lang, path = args.export_arb
+                print(export_arb(args.folder, strings, lang, Path(path), authored=args.authored))
             else:
-                if not args.apply.is_file() or args.apply.stat().st_size > 1024*1024:
+                if not regular(args.apply, 1024*1024):
                     raise ValueError("Нужен файл правок до 1 МБ")
                 batch = json.loads(args.apply.read_bytes(), object_pairs_hook=unique_keys)
-                print(apply_changes(args.folder, args.arb, batch))
+                print(apply_changes(args.folder, strings, batch, authored=args.authored))
         except (ValueError, OSError) as exc:
             parser.error(str(exc))
-    elif args.arb:
-        parser.error("--arb requires --review or --apply")
+    elif strings or args.authored:
+        parser.error("Specify --plan, --review, --apply or --export-arb")
     elif args.words:
         if args.source or args.languages or args.cpp or args.word_labels is not None:
             parser.error("Use --words separately from localization")

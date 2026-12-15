@@ -110,6 +110,7 @@ class Status(str):
 
 def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, count=None):
     import cloud_stream
+    from reviewer import ReviewDeferred, RepeatReview
     if type(effort) is not int or effort not in EFFORTS:
         raise ValueError("Invalid effort")
     if count is None:
@@ -140,6 +141,7 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
                               dict(packet=msg["packet"],operation=msg["op"],found=count,**response))
         return response
     can_review = checking and review.available(week.isoformat())
+    skip = ""
     if page is None:
         skip = weekly.read(cursor,64) if can_review and cursor.exists() else ""
         if skip:
@@ -149,7 +151,7 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
         if reply=={"idle":True}:
             if skip:
                 cursor.unlink(missing_ok=True)
-            return Status("Облако · ждём задания", PERIOD)
+            return Status("Облако · ждём задания", 180 if skip else PERIOD)
         if not isinstance(reply,dict) or set(reply)!={"page"}:
             raise ValueError("Unexpected queue route")
         page=reply["page"]
@@ -157,9 +159,17 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
     directory = base / q.week / profile
     if any(path.is_symlink() for path in (base,directory.parent,directory,directory/"reviews",directory/"receipts")):
         raise ValueError("Unexpected queue folder")
-    result = cloud_stream.process(q,directory,call,paused,review,turbo,effort,count)
+    try:
+        # When the router falls back to the same unfinished page, use this turn
+        # for collection instead of reclaiming the known blocked reservation.
+        result = cloud_stream.process(q,directory,call,paused,None if page==skip else review,turbo,effort,count)
+    except RepeatReview as refusal:
+        save_result(cursor, encode(page))
+        return Status(str(refusal),180)
+    except ReviewDeferred as refusal:
+        return Status(str(refusal),180)
     if can_review and result:
-        if result==pool.IDLE:
+        if (result==pool.IDLE and page != skip) or getattr(result,"skip_review",False):
             save_result(cursor, encode(page))
         else:
             cursor.unlink(missing_ok=True)

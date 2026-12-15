@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "wordbricks",
+  "version": "0.1.0",
+  "description": "Connect WordBricks language packs to a game, app or website and check the resulting UI.",
+  "author": { "name": "MOMOH-vet" },
+  "repository": "https://github.com/MOMOH-vet/wordbricks-dictionary",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "WordBricks",
+        "shortDescription": "Integrate and check UI language packs",
+        "defaultPrompt": [
+          "Inspect this project's UI strings and show WordBricks coverage before making changes."
+        ]
+      }
+    }
+  }
+}

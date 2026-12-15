@@ -148,34 +148,43 @@ def collect_batch(q, directory, call, paused, turbo, effort, count):
 def group(q, directory, call, paused, review, turbo):
     path = directory/"group.pending"
     if path.exists():
+        # An older pending envelope cannot tell us which reservations were skipped.
+        skip_review = True
         message = weekly.read(path, 8192)
-        if set(message) != {"op","plan","week","parts"} or message["op"]!="send_group":
+        if not isinstance(message,dict) or set(message) != {"op","plan","week","parts"} or message["op"]!="send_group":
             raise ValueError("Malformed pending group")
         parts = message["parts"]
         if not isinstance(parts,list) or not 1<=len(parts)<=8:
             raise ValueError("Invalid group size")
-        names = set()
+        names,leases = set(),set()
         for part in parts:
+            if not isinstance(part,dict) or set(part)!={"packet","lease","report"}:
+                raise ValueError("Invalid saved review")
             q.check(dict(op="send_review",plan=message["plan"],week=message["week"],**part))
-            if part["packet"] in names:
+            if part["packet"] in names or part["lease"] in leases:
                 raise ValueError("Duplicate group entry")
             names.add(part["packet"])
+            leases.add(part["lease"])
     else:
         reply = call(q.request("claim_group",stream=q.stream,turbo=turbo))
         if reply == {"idle": True}:
             return pool.IDLE
         offers = pinned_offers(q,reply,8)
-        tasks = [job for offer in offers for job in q.packets[offer["packet"]]["tasks"]]
+        packets = [q.packets[offer["packet"]]["tasks"] for offer in offers]
         parts = []
         if paused() or review.cancelled:
             return ""
         # No server-provided text, review answers, project paths or leases in the prompt.
-        job = dict(week=weekly.monday().isoformat(),plan=q.plan,tasks=tasks)
-        answers = review(job,None)
-        q.check_answers(job,answers)
+        selected,answers = review.review_group(weekly.monday().isoformat(),q.plan,packets)
+        if (not selected or any(type(i) is not int or not 0<=i<len(offers) for i in selected)
+                or selected != sorted(set(selected))):
+            raise ValueError("Invalid review selection")
+        skip_review = len(selected) < len(offers)
+        q.check_answers({"tasks":[t for i in selected for t in packets[i]]},answers)
         offset = 0
-        for offer in offers:
-            end = offset+len(q.packets[offer["packet"]]["tasks"])
+        for i in selected:
+            offer = offers[i]
+            end = offset+len(packets[i])
             parts.append(dict(packet=offer["packet"],lease=offer["lease"],report=answers[offset:end]))
             offset = end
         message = q.request("send_group",parts=parts)
@@ -195,7 +204,9 @@ def group(q, directory, call, paused, review, turbo):
                           dict(packet=part["packet"],operation="send_group",found=sum(bool(x) for x in part["report"]),
                                positions=len(part["report"]),**receipt))
     path.unlink(missing_ok=True)
-    return pool.Accepted("Проверено позиций · "+str(sum(len(p["report"]) for p in parts)))
+    result = pool.Accepted("Проверено позиций · "+str(sum(len(p["report"]) for p in parts)))
+    result.skip_review = skip_review
+    return result
 
 
 def process(q,directory,call,paused,review,turbo,effort=1,count=1):
@@ -295,3 +306,72 @@ def pending_page(base,profile,review):
                        any((folder/"reviews").glob("*.pending.json"))):
             return page.name
     return None
+
+
+def receipt_summary(root, week, *, verify=None):
+    """Local files only. Old acknowledgements have no date or position count."""
+    from collections import Counter, defaultdict
+    from datetime import datetime, timedelta
+    from wordbricks import VERSION
+    start = datetime.combine(week, datetime.min.time(), weekly.ZONE)
+    end = start + timedelta(days=7)
+    groups = defaultdict(dict)
+    result = dict(week=week.isoformat(), dateSource="fileMtime+05:00", duplicates=0,
+                  byDirection={}, totals={})
+    if root.is_symlink() or (root/"cloud").is_symlink():
+        raise ValueError("Unexpected local receipt folder")
+    for page in (root/"cloud").glob("*"):
+        if page.is_symlink() or not page.is_dir():
+            continue
+        for profile in page.glob("*"):
+            folder = profile/"receipts"
+            if profile.is_symlink() or folder.is_symlink() or not folder.is_dir():
+                continue
+            for path in folder.glob("*.json"):
+                if path.is_symlink() or not start.timestamp() <= path.stat().st_mtime < end.timestamp():
+                    continue
+                row = weekly.read(path, 1024)
+                if (not isinstance(row,dict) or set(row)-{"positions"} != {"operation","found","receipt","packet"}
+                        or row["operation"] not in ("send","send_batch","send_review","send_group")
+                        or not isinstance(row["receipt"],str) or not re.fullmatch("[0-9a-f]{64}",row["receipt"])
+                        or not isinstance(row["packet"],str)):
+                    raise ValueError("Invalid local receipt")
+                prefix = "send_review" if row["operation"] in ("send_review","send_group") else "send"
+                if path.name != prefix+"-"+row["packet"]+".json":
+                    raise ValueError("Unexpected local receipt name")
+                group = groups[page.name,row["operation"],row["receipt"]]
+                if row["packet"] in group:
+                    if group[row["packet"]][1] != row:
+                        raise ValueError("Conflicting local receipts")
+                    result["duplicates"] += 1
+                else:
+                    group[row["packet"]] = (path.stat().st_mtime_ns,row)
+    book = queue_page = None
+    for (page,op,digest), group in sorted(groups.items()):
+        if not page.startswith("b") and book is None:
+            # Do not let archive() download or populate a participant's cache.
+            book = weekly.Dictionary(data=(root.parent/(VERSION+".zip")).read_bytes())
+        if not queue_page or queue_page.week != page:
+            queue_page = select(page,book,week)
+        rows = [row for _,row in sorted(group.values(),key=lambda item:item[0])]
+        if len(rows) > {"send_batch":cloud.BATCH_SIZE, "send_group":8}.get(op,1):
+            raise ValueError("Too many local receipts for one submission")
+        kind = "reviews" if op in ("send_review","send_group") else "collection"
+        matched = verify(queue_page,op,digest,rows) if verify else None
+        total = result["totals"].setdefault(kind,Counter())
+        total["submissions"] += 1
+        for row in rows:
+            tasks = queue_page.packets.get(row["packet"],{}).get("tasks",[])
+            if (not tasks or type(row["found"]) is not int or not 0 <= row["found"] <= len(tasks)
+                    or type(row.get("positions",0)) is not int or row.get("positions",len(tasks)) != len(tasks)):
+                raise ValueError("Receipt does not match the pinned packet")
+            languages = {t["lang"] for t in tasks}
+            if len(languages) != 1:
+                raise ValueError("Unexpected mixed-language packet")
+            delta = Counter(packets=1,positions=len(tasks),nonempty=row["found"])
+            if verify:
+                delta["matchedPackets"] = int(bool(matched))
+            direction = result["byDirection"].setdefault("en-"+languages.pop(),{})
+            direction.setdefault(kind,Counter()).update(delta)
+            total.update(delta)
+    return result
