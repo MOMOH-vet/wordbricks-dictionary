@@ -1,4 +1,4 @@
-# WordBricks Dictionary · 0.18
+# WordBricks Dictionary · 0.18.1
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [For agents / Агентам](AGENTS.md) · [Русский](#проверка-на-windows)
 
@@ -8,9 +8,9 @@ Choose a project, original language and translation languages. Connect the game'
 
 For word games, the same manifest also describes the separate dictionary with word pairs, senses and difficulty. Players never run contributor jobs.
 
-**0.18.0** · Previously reviewed packets no longer disable AI review on repeat delivery. Try the [two localization demos](CONNECT.md#два-варианта-одного-экрана) or the [local Codex plugin](CONNECT.md#локальный-плагин-codex) from the full SDK.
+**0.18.1** · On Windows, WordBricks can now find the CLI bundled with Codex Desktop when no standalone or npm installation is available. Try the [two localization demos](CONNECT.md#два-варианта-одного-экрана) or the [local Codex plugin](CONNECT.md#локальный-плагин-codex) from the full SDK.
 
-**Новое в 0.18.0** · Повторная выдача уже учтённых пакетов больше не отключает ИИ. В полном SDK доступны [два примера локализации](CONNECT.md#два-варианта-одного-экрана) и [локальный плагин Codex](CONNECT.md#локальный-плагин-codex).
+**Новое в 0.18.1** · Если в Windows нет отдельной установки Codex CLI или версии из npm, WordBricks ищет встроенный CLI в приложении Codex Desktop. В полном SDK доступны [два примера локализации](CONNECT.md#два-варианта-одного-экрана) и [локальный плагин Codex](CONNECT.md#локальный-плагин-codex).
 
 ### Before installing · До установки
 
