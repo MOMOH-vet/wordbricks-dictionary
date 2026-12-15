@@ -37,6 +37,8 @@ def retry_local(paths, doctor):
             command.append("doctor")
         elif "--contribute-only" in sys.argv[1:]:
             command.append("--contribute-only")
+        if not doctor and "--at-login" in sys.argv[1:]:
+            command.append("--at-login")
         return subprocess.run(command, env=env).returncode
 
 
@@ -75,7 +77,8 @@ def main(doctor=False, local=False):
             print("GUI ready", "(temporary Tcl/Tk)" if local else "(installed Tcl/Tk)")
         else:
             import developer
-            developer.main(root=root, only_help="--contribute-only" in sys.argv[1:])
+            developer.main(root=root, only_help="--contribute-only" in sys.argv[1:],
+                           at_login="--at-login" in sys.argv[1:])
     except Exception as exc:
         report = record("startup", exc)
         print("Cannot open the window. Check python -m tkinter on a desktop.")

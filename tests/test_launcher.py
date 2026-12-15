@@ -24,18 +24,28 @@ class HelpOnReopen(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.developer = developer
+        registration = patch.object(developer.login_start,"configure")
+        self.configure = registration.start()
+        self.addCleanup(registration.stop)
 
-    def open(self):
+    def open(self, *, login=False, only_help=False):
         # Exercise the real startup decision without starting a network worker or opening Tk.
         app = self.developer.Desktop.__new__(self.developer.Desktop)
         app.help_scope = None
         app.state = "off"
-        app.remember_help = SimpleNamespace(value=False)
-        app.remember_help.get = lambda: app.remember_help.value
-        app.remember_help.set = lambda value: setattr(app.remember_help, "value", value)
+        app.only_help = only_help
+        app.review_worker = None
+        app.capacity = SimpleNamespace(turbo=False)
+        app.ai_check = SimpleNamespace(cget=lambda key:"normal")
+        def flag():
+            obj = SimpleNamespace(value=False)
+            obj.get = lambda: obj.value
+            obj.set = lambda value: setattr(obj,"value",value)
+            return obj
+        app.turbo,app.ai_help = flag(),flag()
         app.render = lambda: None
         app.poll_release = lambda: setattr(app, "state", "loading")
-        app.restore_help()
+        app.restore_help(at_login=login)
         return app
 
     def test_queue_timer_is_separate_from_release_check(self):
@@ -65,10 +75,11 @@ class HelpOnReopen(unittest.TestCase):
     def test_only_explicit_opt_in_resumes(self):
         app = self.open()
         self.assertEqual(app.state, "off")
-        self.assertFalse(app.remember_help.get())
-        app.remember_help.set(True)
+        self.configure.assert_not_called()
+        app.help_scope = self.developer.weekly.resume_scope(self.cache/"weekly")
         app.state = "waiting"
-        app.save_help()
+        app.save_help(register=True)
+        self.configure.assert_called_once_with(True,False)
         self.assertEqual(self.open().state, "loading")
         app.state = "paused"
         app.save_help()
@@ -79,9 +90,63 @@ class HelpOnReopen(unittest.TestCase):
         restarted.state = "off"
         restarted.save_help()
         self.assertEqual(self.open().state, "off")
-        restarted.remember_help.set(False)
-        restarted.save_help()
+        restarted.save_help(register=True)
+        self.configure.assert_called_with(False,False)
         self.assertFalse(self.permission.exists())
+
+    def test_reopen_ai_turbo_and_changed_binary(self):
+        d=self.developer
+        folder=self.cache/"weekly"
+        d.weekly.write_once(folder/"slot.json",d.weekly.CLOUD)
+        app=self.open()
+        app.help_scope=d.weekly.resume_scope(folder)
+        app.state="waiting"
+        app.turbo.set(True)
+        agent=d.reviewer.Agent("Codex",self.home/"local-program")
+        agent.binary.write_bytes(b"old")
+        app.review_worker=d.reviewer.Reviewer(agent)
+        with patch.object(d.reviewer,"installed",return_value=agent), patch("subprocess.run") as call:
+            app.save_help(register=True)
+            restored=self.open(login=True)
+            self.assertEqual(restored.state,"loading")
+            self.assertTrue(restored.review_worker.turbo and restored.capacity.turbo)
+            self.assertTrue(restored.ai_help.get())
+            self.assertEqual(self.open(login=True,only_help=True).state,"off")
+            restored.state="paused"
+            restored.save_help()
+            self.assertEqual(self.open(login=True).state,"paused")
+            agent.binary.write_bytes(b"changed")
+            stopped=self.open(login=True)
+            self.assertFalse(stopped.ai_help.get())
+            self.assertIsNone(stopped.review_worker)
+            self.assertTrue(stopped.turbo.get())
+            agent.binary.write_bytes(b"old")
+            restored.ai_help.set(False)
+            restored.render_ai=lambda:None
+            restored.change_ai()
+            self.assertIsNone(self.open(login=True).review_worker)
+            self.assertNotIn(str(agent.binary).encode(),self.permission.read_bytes())
+            call.assert_not_called()
+
+    def test_no_silent_login_upgrade_or_turbo_grant(self):
+        d=self.developer
+        folder=self.cache/"weekly"
+        d.weekly.write_once(folder/"slot.json",d.weekly.CLOUD)
+        scope=d.weekly.resume_scope(folder)
+        d.weekly.write_once(self.permission,dict(mode="on",scope=scope))
+        self.assertEqual(self.open(login=True).state,"off")
+        active=self.open()
+        self.assertEqual(active.state,"loading")
+        self.configure.assert_not_called()
+        agent=d.reviewer.Agent("Codex",self.home/"local-program")
+        agent.binary.write_bytes(b"fixture")
+        active.review_worker=d.reviewer.Reviewer(agent)
+        active.save_help(register=True)
+        saved=d.weekly.read(self.permission)
+        saved["turbo"]=True
+        d.save_result(self.permission,d.encode(saved))
+        with patch.object(d.reviewer,"installed",return_value=agent):
+            self.assertIsNone(self.open(login=True).review_worker)
 
     def test_changed_profile_exchange_or_role_cannot_inherit_consent(self):
         app = self.open()
@@ -89,7 +154,7 @@ class HelpOnReopen(unittest.TestCase):
         weekly.mkdir(parents=True)
         slot = weekly / "slot.json"
         slot.write_bytes(b'"1"')
-        app.remember_help.set(True)
+        app.help_scope = self.developer.weekly.resume_scope(weekly)
         app.state = "running"
         app.save_help()
         self.assertEqual(self.open().state, "loading")
@@ -227,6 +292,7 @@ base = Path(sys.argv[1])
 step = sys.argv[2]
 developer.instance.home = lambda: base / "profile"
 developer.CACHE = base / "storage"
+developer.login_start.configure = lambda *_: None
 developer.project.LINK = developer.CACHE / "project.json"
 started = []
 developer.background = lambda *args, **kwargs: started.append(True)
@@ -237,7 +303,6 @@ def ready(app):
     assert app.folder == (base / "Моя игра").resolve()
     if step == "enable":
         assert app.state == "off" and not started
-        app.remember_help.set(True)
         app.toggle.invoke()
         assert app.state == "loading" and started == [True]
         os._exit(31)

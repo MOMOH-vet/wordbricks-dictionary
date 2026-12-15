@@ -23,6 +23,8 @@ temp = tempfile.TemporaryDirectory()
 folder = Path(temp.name)
 developer.instance.home = lambda: folder / "profile"
 developer.CACHE = folder
+registrations = []
+developer.login_start.configure = lambda enabled,only: registrations.append((enabled,only))
 developer.weekly.write_once(folder/"weekly"/"slot.json",None)
 developer.project.LINK = folder / "project.json"
 
@@ -233,18 +235,17 @@ def ready(app):
 
     def checked_again():
         assert not app.results
-        assert not app.remember_help.get()
+        assert app.login_enabled and registrations[-1]==(True,False)
         app.guide("audit")
         info = dialog()
-        permission = next(w for w in descendants(info) if isinstance(w, tk.Checkbutton))
-        permission.invoke()
+        assert not any(isinstance(w, tk.Checkbutton) for w in descendants(info))
         info.destroy()
         preference = developer.instance.home() / "help.json"
         assert json.loads(preference.read_bytes())["mode"] == "on"
         app.pause.invoke()
         assert json.loads(preference.read_bytes())["mode"] == "paused"
         tray_command("Выключить помощь")
-        assert json.loads(preference.read_bytes())["mode"] == "off"
+        assert not preference.exists() and registrations[-1]==(False,False)
         root.update_idletasks()
         assert app.close_button.winfo_ismapped()
         assert app.root.winfo_height() >= app.root.winfo_reqheight(), (root.geometry(), root.winfo_reqheight())
@@ -578,28 +579,27 @@ def ready(app):
 
 
 def help_only(app):
+    app.root.after(9000,app.quit)
     assert app.only_help and not app.projects and not app.word_folders
     assert app.state == "off" and app.ai_check.cget("state") == "disabled"
     app.ai_check.invoke()
     app.change_ai()
     app.start_ai(None)
     assert not app.review_worker
-    with patch.object(app,"poll_release") as start:
+    with patch.object(app,"poll_release",side_effect=lambda:setattr(app,"state","loading")) as start:
         (folder/"weekly"/"slot.json").write_bytes(b'"cloud"')
         app.toggle.invoke()
         start.assert_called_once()
-        assert app.help_scope
+        assert app.help_scope and registrations[-1]==(True,True)
     finished.append(True)
     app.quit()
 
 if "--only-help-test" in sys.argv:
     with patch.object(developer.project,"connections") as projects, \
-         patch.object(developer.reviewer,"discover") as agents, \
-         patch.object(developer.Desktop,"restore_help") as restore:
+         patch.object(developer.reviewer,"discover") as agents:
         developer.main(help_only,only_help=True)
         projects.assert_not_called()
         agents.assert_not_called()
-        restore.assert_not_called()
 else:
     developer.main(ready)
     assert finished

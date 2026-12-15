@@ -1,4 +1,4 @@
-# WordBricks Dictionary · 0.14
+# WordBricks Dictionary · 0.15
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [Русский](#проверка-на-windows)
 
@@ -16,7 +16,7 @@ Use a separate personal device without access to confidential data or restricted
 
 ### Только помощь · Contribute only
 
-**Только для сбора слов** откройте `HelpOnly.cmd` из распакованного архива Windows или запустите `python3 -E -s launch.py --contribute-only` на Mac или Linux. Сначала выйдите из обычной версии через значок. Нажмите **Включить**. Программа пропускает восстановление проектов и не ищет ИИ. При следующем запуске сбор снова выключен. Это режим приложения с обычными правами пользователя.
+**Только для сбора слов** откройте `HelpOnly.cmd` из распакованного архива Windows или запустите `python3 -E -s launch.py --contribute-only` на Mac или Linux. Сначала выйдите из обычной версии через значок. Нажмите **Включить**. Программа пропускает восстановление проектов и не ищет ИИ. При входе в систему возобновится этот же режим. Для отмены нажмите **Выключить**. Это режим приложения с обычными правами пользователя.
 
 **Optional collection only.** Quit the regular app. Run `HelpOnly.cmd` from the extracted Windows ZIP or `python3 -E -s launch.py --contribute-only` on macOS or Linux. Click **Включить** to begin. The app skips project restoration and AI discovery in this mode. This does not restrict OS permissions.
 
@@ -84,13 +84,15 @@ Open [Русский](PROMPT.md#русский) · [English](PROMPT.md#english) 
 
 ### Фоновый режим · Menu bar and tray
 
-На Mac с Tk 9 и в переносной версии Windows крестик и «Закрыть» скрывают окно. Значок доступен до выхода из приложения. Щелчок возвращает окно. Правая кнопка открывает управление и «Выйти». Без поддержки значка закрытие завершает приложение. Автозапуска после перезагрузки нет.
+На Mac с Tk 9 и в переносной версии Windows крестик и «Закрыть» скрывают окно. Значок доступен до выхода из приложения. Щелчок возвращает окно. Правая кнопка открывает управление и «Выйти». Без поддержки значка закрытие завершает приложение.
 
-«Помочь словарю» по умолчанию выключено. В **?** можно включить «Запоминать включение и паузу при открытии WordBricks». Это действует только при повторном открытии той же установки с тем же режимом обмена. После «Выключить» помощь остаётся выключенной.
+Помощь по умолчанию выключена. **Включить** запускает сбор и добавляет WordBricks в автозапуск текущего пользователя. **Выключить** отменяет оба действия. **Пауза** сохраняется после перезагрузки. **Выйти** завершает текущий сеанс, настройки сохраняются. Перед удалением или переносом SDK выключите помощь. После перехода со старого режима запоминания нажмите «Выключить» и «Включить», чтобы разрешить запуск при входе.
+
+При входе в учётную запись восстановятся подтверждённый ИИ и «Турбо», в том числе работа без лимита WordBricks, если вы её разрешили. Снимите галочку ИИ для отмены платных проверок. Если изменился агент, потребуется повторное согласие. В режиме «Только помощь» ИИ недоступен. Настройки Windows, macOS или Linux могут ограничивать автозапуск. До входа в систему утилита не работает.
 
 На новой установке **Включить** запускает облачный сбор. Для дополнительной проверки отметьте **Проверять с моим ИИ**. Программа найдёт установленные Codex CLI, Claude Code и Gemini CLI. Если их несколько, выберите один. Если подходящего агента нет, галочка останется пустой. Кнопка **?** рядом с галочкой открывает справку. Если раньше у вас был номер, при выключенной помощи выберите в **?** пункт **Облачная очередь**. Утилита ищет переводы открытых слов в Wikidata и отправляет ответы в WordBricks. Тексты и файлы проектов остаются у вас. [Как это работает](WEEKLY.md).
 
-On Mac with Tk 9 and packaged Windows, close hides the window. Restore or quit from the icon. No tray means close exits. No OS autostart. Contribution defaults to off. Enable it to look up public titles on Wikidata and submit answers with a weekly routing pseudonym and a pseudonym scoped to each batch to WordBricks. Local project files are never part of tasks. Help pauses under load. In **?** you can remember basic participation across launches for the same profile. The optional checkbox also enables collection and uses the installed CLI you choose (Codex CLI, Claude Code or Gemini CLI) to independently review public words at your own expense (40 attempts per day per local profile, reset at midnight in Tashkent, optional Turbo removes the SDK limit after confirmation, permission ends on stop or exit). Only proposals reach the queue. No direct publication.
+On Mac with Tk 9 and packaged Windows, close hides the window. Restore or quit from the icon. No tray means close exits. Contribution defaults to off. Enabling it also registers WordBricks for this user's login. Disable it to remove the entry before uninstalling or moving the SDK. Enable it to look up public titles on Wikidata and submit answers with a weekly routing pseudonym and a pseudonym scoped to each batch to WordBricks. Local project files are never part of tasks. Help pauses under load. Pause, Turbo and approved AI checks persist across exits and logins. The optional checkbox also enables collection and uses the installed CLI you choose (Codex CLI, Claude Code or Gemini CLI) to independently review public words at your own expense (40 attempts per day per local profile, reset at midnight in Tashkent, optional Turbo removes the SDK limit after confirmation, uncheck AI or disable help to revoke). Only proposals reach the queue. No direct publication.
 
 On Mac, run `python3 tools/mac_app.py` with a Tk 9 interpreter for an optional local **WordBricks SDK.app** Finder shortcut. It uses that Python and this directory. Recreate the shortcut after moving them. The source ZIP does not include a standalone macOS runtime.
 

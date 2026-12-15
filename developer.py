@@ -13,6 +13,7 @@ from desktop_style import Theme, language_flag, PAGE, PAPER, PRIMARY, MUTED, RED
 from diagnostics import SDK, record
 import setup_guide
 import instance
+import login_start
 import preview
 import project
 import weekly
@@ -22,7 +23,7 @@ import pool_link
 import reviewer
 from workload import Capacity
 from wordbricks import (BLOCKS, CACHE, PUBLICATION, WordCatalog, display_sense, next_audit,
-                        audit, audit_summary, valid_release, encode, save_result)
+                        audit, audit_summary, valid_release, encode, save_result, sha)
 
 
 def number(value):
@@ -57,8 +58,11 @@ def background(root, task, callback, *, gate=None):
 
 class Desktop:
     only_help = False
+    login_enabled = False
+    login_warning = ""
+    deferred_projects = False
 
-    def __init__(self, root, *, only_help=False):
+    def __init__(self, root, *, only_help=False, at_login=False):
         self.only_help = only_help
         self.root = root
         root.withdraw()
@@ -72,6 +76,7 @@ class Desktop:
         self.tray = False
         self.menu = tk.Menu(root, tearoff=False)
         self.install_tray()
+        self.deferred_projects = at_login and not only_help
 
         page = tk.Frame(root, bg=PAGE, padx=p(22), pady=p(14))
         page.pack(fill="both", expand=True)
@@ -126,7 +131,10 @@ class Desktop:
                 "Словарь", "words", "Слова, значения и формы для игр и обучения", connect_words,
                 self.search_window, "Найти слово")
             self.word_list.bind("<<ComboboxSelected>>", self.display_words)
-            self.restore_project()
+            if self.deferred_projects:
+                self.projects, self.word_folders = [], []
+            else:
+                self.restore_project()
         words = ui.card(page, gap=6)
         title = heading(words, "Помочь словарю", "audit", 17)
         controls = tk.Frame(title, bg=PAPER)
@@ -171,7 +179,6 @@ class Desktop:
         self.capacity = Capacity()
         self.load_timer = None
         self.saved = self.previous_audit()
-        self.remember_help = tk.BooleanVar(root, False)
         self.help_scope = None
         footer = tk.Frame(page, bg=PAGE)
         footer.pack(side="bottom", fill="x")
@@ -190,7 +197,8 @@ class Desktop:
         root.resizable(True, False)
         if not only_help:
             root.bind("<FocusIn>", self.refresh_selected, add="+")
-        root.deiconify()
+        if not at_login:
+            root.deiconify()
 
     def refresh_selected(self, event):
         # Re-read changes made in an editor while the utility was in the background.
@@ -365,7 +373,7 @@ class Desktop:
         line(f"Обычно до {reviewer.LIMIT} запусков в сутки, до 32 слов за запуск. "
              "Счётчик обновляется в полночь по Ташкенту.", True)
         line("В «Турбо» лимит WordBricks снимается. Сохраняются ограничения вашего провайдера.")
-        line("Войдите в выбранный CLI заранее. Расход зависит от вашего тарифа. "
+        line("После входа в систему выбранные ИИ и «Турбо» возобновятся. Расход зависит от вашего тарифа. "
              "Снимите галочку, чтобы остановить новые запуски. Начатый запрос может завершиться.")
         ui.button(body, "Закрыть", win.destroy, "Soft").pack(anchor="e")
 
@@ -383,14 +391,15 @@ class Desktop:
              "и временный псевдоним. Сервисам виден IP-адрес. Проекты для помощи не нужны.")
         line("У программы есть права вашей учётной записи. Не используйте её на устройствах "
              "с доступом к банковским системам или конфиденциальным базам.", True)
+        line("«Включить» добавляет запуск при входе. «Пауза» сохраняется. "
+             "«Выключить» убирает автозапуск. «Выйти» завершает текущий сеанс.")
         if self.only_help:
             line("Только помощь · без проектов и ИИ", True)
             line("Нажмите «Включить» для сбора. «Турбо» получает задания чаще. "
-                 "«Выключить» остановит сбор. При новом запуске сбор выключен.")
+                 "В этом режиме ИИ не запускается.")
             ui.button(body, "Закрыть", win.destroy, "Soft").pack(anchor="e")
             return
-        line("Проверку с ИИ можно включить отдельно. При выключении помощи или выходе "
-             "из WordBricks разрешение сбрасывается.")
+        line("После входа восстанавливаются выбранные ИИ и «Турбо». Снимите галочку ИИ для отмены.")
         line("Турбо ускоряет получение заданий. При высокой нагрузке помощь приостанавливается. "
              "При включённом ИИ в Турбо нет суточного лимита WordBricks.")
         line("Режим помощи", True)
@@ -430,10 +439,6 @@ class Desktop:
             except OSError:
                 self.problem("Не удалось сохранить режим помощи")
         roles.bind("<<ComboboxSelected>>", choose_role)
-        tk.Checkbutton(body, text="Запоминать включение и паузу при открытии WordBricks",
-                       variable=self.remember_help, command=self.save_help,
-                       font=ui.font(13), bg=PAPER, fg=INK, activebackground=PAPER,
-                       highlightthickness=0, bd=0).pack(anchor="w", pady=(0, p(8)))
         information = line("", True)
         check = ui.button(body, "Проверить сейчас", self.check_now, "Action")
         check.pack(anchor="w")
@@ -743,43 +748,97 @@ class Desktop:
             pass
         return None
 
-    def save_help(self):
-        # Only explicit desktop actions grant permission. Never read consent
-        # from a downloadable package, a project or a shared output folder.
+    def agent_stamp(self, worker):
+        return sha(encode([worker.agent.command(), [x.hex() for x in worker.identity],
+                           worker.agent.name, self.help_scope, self.turbo.get()]))
+
+    def save_help(self, *, register=False):
+        # Only a local, explicit start can grant login or recurring review consent.
         path = instance.home() / "help.json"
+        mode = self.state if self.state in ("off","paused") else "on"
+        enabled = mode != "off"
+        if register:
+            self.login_enabled = enabled
+            self.login_warning = ""
         try:
-            if not self.remember_help.get():
+            if not enabled:
                 path.unlink(missing_ok=True)
-                return
-            mode = self.state if self.state in ("off", "paused") else "on"
-            scope = self.help_scope or weekly.resume_scope(CACHE / "weekly")
-            save_result(path, encode(dict(mode=mode, scope=scope)))
+            else:
+                worker = self.review_worker
+                save_result(path, encode(dict(mode=mode,scope=self.help_scope,
+                    login=self.login_enabled,onlyHelp=self.only_help,turbo=self.turbo.get(),
+                    ai=None if not worker else dict(name=worker.agent.name,stamp=self.agent_stamp(worker)))))
         except (OSError, ValueError, TypeError):
-            self.remember_help.set(False)
+            self.login_enabled = False
+            self.login_warning = "Проверьте настройки запуска при входе"
             try:
                 path.unlink(missing_ok=True)
             except OSError:
-                self.problem("Проверьте права на настройки. После выхода может сохраниться старый режим помощи.")
-            else:
-                self.problem("Не удалось запомнить режим. При следующем запуске помощь будет выключена.")
+                self.problem("Не удалось удалить старые настройки помощи. Проверьте права на папку WordBricks.")
+            register = True
+        if register:
+            try:
+                login_start.configure(self.login_enabled, self.only_help)
+            except (OSError,ValueError):
+                self.login_warning = ("Автозапуск недоступен · проверьте настройки входа" if enabled
+                                      else "Проверьте отключение WordBricks в автозапуске системы")
+                self.login_enabled = False
+                if enabled:
+                    try:
+                        state = weekly.read(path,1024)
+                        state["login"] = False
+                        save_result(path,encode(state))
+                    except (OSError,TypeError,ValueError):
+                        self.problem("Проверьте разрешение запуска при входе в настройках системы.")
+        self.render()
 
-    def restore_help(self):
+    def restore_help(self, *, at_login=False):
         path = instance.home() / "help.json"
         try:
-            saved = weekly.read(path, 512)
-            if (not isinstance(saved, dict) or set(saved) != {"mode", "scope"}
-                    or saved["mode"] not in ("on", "off", "paused")
-                    or saved["scope"] != weekly.resume_scope(CACHE / "weekly")):
-                return
+            saved = weekly.read(path, 1024)
+            if not isinstance(saved,dict) or saved.get("mode") not in ("on","paused"):
+                return False
+            legacy = set(saved) == {"mode","scope"}
+            if legacy:
+                # Prior releases only offered resumption on manual launch.
+                if self.only_help or at_login:
+                    return False
+            elif (set(saved)!={"mode","scope","login","onlyHelp","turbo","ai"}
+                    or saved["onlyHelp"] is not self.only_help or type(saved["turbo"]) is not bool
+                    or type(saved["login"]) is not bool or (at_login and not saved["login"])):
+                return False
+            folder = CACHE/"weekly"
+            if ((self.only_help and weekly.enabled(folder)!=weekly.CLOUD)
+                    or saved["scope"] != weekly.resume_scope(folder)):
+                return False
         except (OSError, ValueError, TypeError):
-            return
-        self.remember_help.set(True)
+            return False
         self.help_scope = saved["scope"]
+        self.login_enabled = saved.get("login",False)
+        if not self.login_enabled:
+            self.login_warning = "Без автозапуска · выключите и включите помощь"
+        turbo = saved.get("turbo",False) and weekly.enabled(folder)==weekly.CLOUD
+        self.turbo.set(turbo)
+        self.capacity.turbo = turbo
+        ai = saved.get("ai")
+        if ai is not None and not self.only_help and self.ai_check.cget("state")!="disabled":
+            try:
+                if not isinstance(ai,dict) or set(ai)!={"name","stamp"} or ai["name"] not in reviewer.NAMES:
+                    raise ValueError("Bad consent")
+                worker = reviewer.Reviewer(reviewer.installed(ai["name"]))
+                if self.agent_stamp(worker)!=ai["stamp"]:
+                    raise ValueError("CLI or consent changed")
+                worker.turbo = turbo
+                self.review_worker = worker
+                self.ai_help.set(True)
+            except (OSError,ValueError,TypeError):
+                self.ai_hint = "Подтвердите ИИ заново"
         if saved["mode"] == "paused":
             self.state, self.resume_state = "paused", "restart"
             self.render()
-        elif saved["mode"] == "on":
+        else:
             self.poll_release()
+        return True
 
     def check_now(self):
         if self.state in ("waiting", "retry") and not self.week_busy:
@@ -805,7 +864,7 @@ class Desktop:
         from tkinter import messagebox
         return messagebox.askokcancel("Турбо и ИИ",
             "ИИ будет проверять задания без суточного лимита WordBricks. "
-            "Запуски расходуют вашу подписку или баланс провайдера. Продолжить?",
+            "Режим сохранится после входа в систему и расходует ваш тариф. Продолжить?",
             parent=self.root, default="cancel")
 
     def change_turbo(self):
@@ -815,6 +874,8 @@ class Desktop:
         if self.review_worker:
             self.review_worker.turbo = self.turbo.get()
         self.capacity.turbo = self.turbo.get()
+        if self.state!="off":
+            self.save_help()
         if self.state=="waiting" and not self.week_busy:
             self.cancel_week()
             self.run_week()
@@ -848,7 +909,7 @@ class Desktop:
             f"{agent.name} получит открытые слова, их значения и язык перевода. "
             "Запросы могут уходить провайдеру и расходуют ваш тариф. "
             "Агент работает под вашей учётной записью. Разрешайте только знакомую программу."
-            f"\n\n{entry}\n\nДо выключения помощи или выхода из WordBricks.",
+            f"\n\n{entry}\n\nВключится автозапуск. ИИ продолжит работу после входа в систему, пока вы не снимете галочку или не выключите помощь.",
             parent=self.root, default="cancel")
 
     def start_ai(self, agent):
@@ -872,12 +933,16 @@ class Desktop:
         self.render_ai()
         if self.state == "off":
             self.toggle_job()
-        elif self.state == "waiting" and not self.week_busy:
-            self.check_now()
+        else:
+            self.save_help()
+            if self.state == "waiting" and not self.week_busy:
+                self.check_now()
 
     def change_ai(self):
         if self.only_help or not self.ai_help.get():
             self.stop_ai()
+            if self.state != "off":
+                self.save_help()
             return
         self.ai_help.set(False)
         agents = reviewer.discover()
@@ -924,8 +989,7 @@ class Desktop:
             self.stop_ai()
             self.state = "off"
             self.render()
-        if self.remember_help.get():
-            self.save_help()
+        self.save_help(register=True)
 
     def poll_release(self):
         self.timer = None
@@ -965,8 +1029,7 @@ class Desktop:
             self.cancel_timer()
             self.resume_state, self.state = self.state, "paused"
             self.render()
-        if self.remember_help.get():
-            self.save_help()
+        self.save_help()
 
     def resume(self, state):
         self.state = state
@@ -1014,6 +1077,7 @@ class Desktop:
                     self.week_status = "Сбор продолжится без ИИ"
                     self.week_retry = self.root.after(15_000, lambda: self.run_week(True))
                     self.stop_ai(f"{worker.agent.name} · Проверьте вход и версию CLI")
+                    self.save_help()
                 elif coordinated and not after_error and self.state == "waiting":
                     self.week_status = "Партия недоступна  ·  Повтор через 5 минут"
                     self.week_retry = self.root.after(300_000, lambda: self.run_week(True, after_error=True))
@@ -1128,7 +1192,7 @@ class Desktop:
         progress = f"{len(self.results)} из {BLOCKS}"
         when = self.next_check.strftime("%H:%M") if self.next_check else ""
         done = f"{BLOCKS}/{BLOCKS}" if self.saved else ""
-        caption = {"off": "Облако · отправляются только ответы на открытые задания" if role == weekly.CLOUD else "Выключено",
+        caption = {"off": "Включить помощь и запуск при входе в систему",
                    "loading": "Проверяем обновления…", "running": "Проверено " + progress,
                    "paused": "Пауза" + ("  ·  " + progress if self.resume_state == "running" else ""),
                    "retry": "Проверка недоступна  ·  Повтор в " + when,
@@ -1138,7 +1202,11 @@ class Desktop:
             if self.state == "running":
                 caption += "  ·  " + progress
         self.draw_progress()
-        self.status.configure(text=caption, fg=RED if self.state == "retry" else PRIMARY if active else MUTED)
+        if self.login_warning:
+            caption = self.login_warning
+        elif active and self.login_enabled:
+            caption += " · Автозапуск"
+        self.status.configure(text=caption, fg=RED if self.state == "retry" or self.login_warning else PRIMARY if active else MUTED)
         visible = self.week_status if self.state == "waiting" and not self.capacity.reason else ""
         self.week_note.configure(text=visible)
         if bool(visible) != bool(self.week_note.winfo_manager()):
@@ -1194,7 +1262,7 @@ class Desktop:
             menu.add_command(label=self.pause.cget("text"), command=self.pause_job)
             menu.add_command(label="Выключить помощь", command=self.toggle_job)
         else:
-            menu.add_command(label="Включить помощь", command=self.toggle_job)
+            menu.add_command(label="Включить помощь и автозапуск", command=self.toggle_job)
         menu.add_separator()
         menu.add_command(label="Выйти", command=self.quit)
         try:
@@ -1203,6 +1271,9 @@ class Desktop:
             menu.grab_release()
 
     def show(self):
+        if self.deferred_projects:
+            self.deferred_projects = False
+            self.restore_project()
         self.root.deiconify()
         self.root.lift()
         self.root.focus_force()
@@ -1221,11 +1292,15 @@ class Desktop:
         self.root.quit()
 
 
-def main(on_ready=None, *, root=None, only_help=False):
+def main(on_ready=None, *, root=None, only_help=False, at_login=False):
     state = instance.home()
     signal_path = state / "show"
     with instance.exclusive(state / "desktop.lock") as acquired:
         if not acquired:
+            if at_login:
+                if root is not None:
+                    root.destroy()
+                return
             if only_help:
                 from tkinter import messagebox
                 messagebox.showinfo("WordBricks", "Сначала выйдите из запущенной версии через меню значка.", parent=root)
@@ -1234,13 +1309,17 @@ def main(on_ready=None, *, root=None, only_help=False):
             if root is not None:
                 root.destroy()
             return
-        run(on_ready, root, signal_path, only_help=only_help)
+        run(on_ready, root, signal_path, only_help=only_help, at_login=at_login)
 
 
-def run(on_ready, root, signal_path, *, only_help=False):
-    app = Desktop(root if root is not None else tk.Tk(), only_help=only_help)
-    if not only_help:
-        app.restore_help()
+def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
+    app = Desktop(root if root is not None else tk.Tk(), only_help=only_help, at_login=at_login)
+    if not app.restore_help(at_login=at_login) and at_login:
+        app.remove_tray()
+        app.root.destroy()
+        return
+    if at_login and not app.tray:
+        app.show()
     reopen_timer = None
     def reopen():
         nonlocal reopen_timer
