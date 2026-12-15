@@ -24,6 +24,7 @@ class Review(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.agent = reviewer.Agent(reviewer.CODEX, self.root/"codex")
+        self.agent.binary.write_bytes(b"fixture")
         for item in (patch("instance.home",return_value=self.root),
                      patch("weekly.monday",return_value=weekly.START),
                      patch("reviewer.installed",return_value=self.agent)):
@@ -40,13 +41,16 @@ class Review(unittest.TestCase):
                 self.assertIn(option,args)
             self.assertFalse(kw.get("shell"))
             self.assertNotIn("OPENAI_API_KEY",kw["env"])
+            self.assertEqual(kw["env"]["TMP"],kw["cwd"])
+            self.assertNotIn("NODE_OPTIONS",kw["env"])
+            self.assertNotIn("untrusted-path",kw["env"]["PATH"])
             self.assertNotIn(b"lease-secret",kw["input"])
             self.assertNotIn(b"Boot",kw["input"])
             self.assertIn(b"boat",kw["input"])
             self.assertLess(kw["timeout"],pool.REVIEW_TTL)
             self.assertEqual(len(list(Path(kw["cwd"]).iterdir())),1)
             Path(args[args.index("--output-last-message")+1]).write_bytes(encode(dict(answers=answers)))
-        with patch.dict(os.environ, {"OPENAI_API_KEY":"test"}), patch("subprocess.run",side_effect=fake) as run:
+        with patch.dict(os.environ, {"OPENAI_API_KEY":"test","PATH":"untrusted-path","NODE_OPTIONS":"test"}), patch("subprocess.run",side_effect=fake) as run:
             self.assertEqual(reviewer.Reviewer()(self.batch,"lease-secret"),answers)
             with self.assertRaises(ValueError):
                 reviewer.Reviewer()(self.batch,"other-lease")
@@ -89,6 +93,41 @@ class Review(unittest.TestCase):
         with patch.object(reviewer,"LIMIT",1):
             self.assertFalse(reviewer.Reviewer().available(self.q.week))
 
+    def test_reject_unpinned_content_before_spending(self):
+        import cloud_stream
+        for queue in (cloud_stream.queue(self.book,weekly.START),cloud_stream.Page("b001")):
+            for batch in queue.packets.values():
+                self.assertTrue(reviewer.approved_tasks(batch))
+        for field in ("en","ru","sense","lang","id"):
+            bad = dict(self.batch,tasks=[dict(self.batch["tasks"][0],**{field:"unverified text"})])
+            worker = reviewer.Reviewer()
+            with patch("subprocess.run") as run, self.assertRaises(ValueError):
+                worker(bad,"lease")
+            run.assert_not_called()
+            self.assertFalse(worker.path.exists())
+
+    def test_changed_binary_or_script_stops(self):
+        script = self.root/"cli.js"
+        script.write_bytes(b"fixture")
+        for entry in (self.agent.binary, script):
+            agent = reviewer.Agent(reviewer.GEMINI,self.agent.binary,script)
+            worker = reviewer.Reviewer(agent)
+            entry.write_bytes(b"updated")
+            with patch("reviewer.installed",return_value=agent), patch("subprocess.run") as run, self.assertRaises(ValueError):
+                worker(self.batch,"lease")
+            run.assert_not_called()
+            self.assertFalse(worker.path.exists())
+
+    def test_partial_repeat_not_billable_in_turbo(self):
+        group = {k:self.batch[k] for k in ("week","plan","tasks")}
+        worker = reviewer.Reviewer()
+        worker.turbo = True
+        with patch("reviewer.translate",return_value=[None]*4) as run:
+            worker(group,None)
+            with self.assertRaises(ValueError):
+                worker(dict(group,tasks=group["tasks"][1:]),None)
+            run.assert_called_once()
+
     def test_invalid_or_partial_output(self):
         for value in ({"answers":[]},{"answers":["x"]*4,"cmd":"bad"},{"answers":["http://bad"]*4}):
             def fake(args, **kwargs):
@@ -128,6 +167,7 @@ class Review(unittest.TestCase):
     def test_no_switch_and_shared_budget(self):
         worker = reviewer.Reviewer()
         other = reviewer.Agent(reviewer.CLAUDE,self.root/"claude")
+        other.binary.write_bytes(b"fixture")
         with patch("reviewer.installed",return_value=other), patch("reviewer.translate") as run:
             with self.assertRaises(ValueError):
                 worker(self.batch,"lease")

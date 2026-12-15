@@ -31,6 +31,21 @@ class Edits(unittest.TestCase):
                           changes=[change("doorLock", "Lock"), change("mapCastle", "Castle"),
                                    change("nickname", "Bryklia", "Брыкля")])
 
+    def test_stale_write_and_link(self):
+        old = p.read_config(self.folder)
+        p.connect(self.folder,"ru",["uz"])
+        current = self.file.read_bytes()
+        with self.assertRaises(ValueError):
+            p.write_config(self.folder.resolve(), old, old)
+        self.assertEqual(current,self.file.read_bytes())
+        link = self.folder/"link.arb"
+        try:
+            link.symlink_to(self.arb)
+        except OSError:
+            self.skipTest("Links unavailable")
+        with self.assertRaises(ValueError):
+            p.read_arb(link)
+
     def apply(self, *rows, manual=True):
         return p.apply_changes(self.folder, self.arb,
                                dict(revision=p.review(self.folder, self.arb)["revision"], changes=list(rows)),

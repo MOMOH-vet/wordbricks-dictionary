@@ -105,6 +105,20 @@ class HelpOnReopen(unittest.TestCase):
 
 
 class Launcher(unittest.TestCase):
+    def test_standalone_contribution_entrypoints(self):
+        import xml.etree.ElementTree as ET
+        sandbox = ET.parse("WordBricks.wsb").getroot()
+        self.assertEqual(sandbox.tag,"Configuration")
+        self.assertEqual({e.tag:e.text for e in sandbox},dict(
+            VGpu="Disable",Networking="Default",ProtectedClient="Enable",AudioInput="Disable",
+            VideoInput="Disable",PrinterRedirection="Disable",ClipboardRedirection="Disable"))
+        self.assertEqual(len(sandbox),7)
+        self.assertIn("call Windows.cmd --contribute-only",Path("HelpOnly.cmd").read_text())
+        self.assertIn("launch.py %WB_HELP%",Path("Windows.cmd").read_text())
+        with patch.object(sys,"argv",["launch.py","--contribute-only"]), patch("subprocess.run") as run:
+            launch.retry_local({},False)
+            self.assertEqual(run.call_args.args[0][-1],"--contribute-only")
+
     def test_copy_only_installed_pair(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder) / "Python проба"

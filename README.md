@@ -14,6 +14,16 @@ For word games, the same manifest also describes the separate dictionary with wo
 
 Use a separate personal device without access to confidential data or restricted networks. The SDK runs with your OS user permissions. A project connection can access project files. Contributions do not require a project. Check the source and the archive before running any program or setup agent. A matching checksum alone does not establish that the publisher or build pipeline is trustworthy.
 
+### Только помощь · Contribute only
+
+**Только для сбора слов** откройте `HelpOnly.cmd` из распакованного архива Windows или запустите `python3 -E -s launch.py --contribute-only` на Mac или Linux. Сначала выйдите из обычной версии через значок. Нажмите **Включить**. Программа пропускает восстановление проектов и не ищет ИИ. При следующем запуске сбор снова выключен. Это режим приложения с обычными правами пользователя.
+
+**Optional collection only.** Quit the regular app. Run `HelpOnly.cmd` from the extracted Windows ZIP or `python3 -E -s launch.py --contribute-only` on macOS or Linux. Click **Включить** to begin. The app skips project restoration and AI discovery in this mode. This does not restrict OS permissions.
+
+**Windows Sandbox** (optional). On a compatible personal PC with [Windows Sandbox](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file) already available, inspect and open `WordBricks.wsb`. No host folders are mapped, redirection of audio input, camera, printers and clipboard is disabled, and no command runs automatically. Inside the sandbox, open the official GitHub release in the browser, verify and extract the Windows ZIP there, then run `HelpOnly.cmd`. Networking is needed and may reach your local network. Closing the sandbox discards its profile, receipts and unfinished work. Do not use it on a sensitive network or to obtain a new contributor identity.
+
+Для отдельной пробной сессии в Windows Sandbox откройте проверенный файл `WordBricks.wsb` на личном ПК с уже доступной песочницей. В браузере **внутри песочницы** скачайте и проверьте архив выпуска, распакуйте и запустите `HelpOnly.cmd`. Общих папок и автозапуска нет. Сеть остаётся доступной, включая возможный доступ к локальной сети. При закрытии песочницы её данные исчезнут. Для постоянной помощи нужен постоянный профиль.
+
 ### First run
 
 Choose one ZIP attached to the [release](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest), verify **that file’s** SHA-256 and extract the whole archive into a new folder.

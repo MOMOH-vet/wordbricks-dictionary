@@ -56,7 +56,10 @@ def background(root, task, callback, *, gate=None):
 
 
 class Desktop:
-    def __init__(self, root):
+    only_help = False
+
+    def __init__(self, root, *, only_help=False):
+        self.only_help = only_help
         self.root = root
         root.withdraw()
         root.title("WordBricks SDK")
@@ -76,7 +79,7 @@ class Desktop:
         header.pack(fill="x", pady=(p(3), p(17)))
         ui.label(header, image=ui.logo).pack(side="left")
         ui.label(header, "WordBricks", 22, PAPER, True).pack(side="left", padx=(p(12), p(8)))
-        ui.label(header, "SDK", 16, CLOUD).pack(side="left")
+        ui.label(header, "Только помощь" if only_help else "SDK", 16, CLOUD).pack(side="left")
 
         def heading(parent, title, topic, size=20):
             row = tk.Frame(parent, bg=PAPER)
@@ -112,15 +115,18 @@ class Desktop:
             if self.choose_words():
                 self.guide("words", page=1)
 
-        self.change, self.local, self.project_list, self.note = module(
-            "Локализация", "phrases", "Перевод кнопок, меню и сообщений", connect, self.preview, "Переводы")
-        self.settings = ui.button(self.project_list.master, "Языки", self.configure)
-        self.project_list.bind("<<ComboboxSelected>>", self.display_project)
-        self.add_words, self.search, self.word_list, self.word_note = module(
-            "Словарь", "words", "Слова, значения и формы для игр и обучения", connect_words,
-            self.search_window, "Найти слово")
-        self.word_list.bind("<<ComboboxSelected>>", self.display_words)
-        self.restore_project()
+        if only_help:
+            self.projects, self.word_folders = [], []
+        else:
+            self.change, self.local, self.project_list, self.note = module(
+                "Локализация", "phrases", "Перевод кнопок, меню и сообщений", connect, self.preview, "Переводы")
+            self.settings = ui.button(self.project_list.master, "Языки", self.configure)
+            self.project_list.bind("<<ComboboxSelected>>", self.display_project)
+            self.add_words, self.search, self.word_list, self.word_note = module(
+                "Словарь", "words", "Слова, значения и формы для игр и обучения", connect_words,
+                self.search_window, "Найти слово")
+            self.word_list.bind("<<ComboboxSelected>>", self.display_words)
+            self.restore_project()
         words = ui.card(page, gap=6)
         title = heading(words, "Помочь словарю", "audit", 17)
         controls = tk.Frame(title, bg=PAPER)
@@ -159,6 +165,9 @@ class Desktop:
         self.turbo_check.pack(side="right")
         self.ai_status = ui.label(ai, size=13, color=MUTED, wraplength=p(265), justify="left")
         self.ai_status.pack(side="left")
+        if only_help:
+            self.ai_check.pack_forget()
+            self.ai_info.pack_forget()
         self.capacity = Capacity()
         self.load_timer = None
         self.saved = self.previous_audit()
@@ -179,7 +188,8 @@ class Desktop:
         if sys.platform == "win32":
             root.iconphoto(True, ui.icon)
         root.resizable(True, False)
-        root.bind("<FocusIn>", self.refresh_selected, add="+")
+        if not only_help:
+            root.bind("<FocusIn>", self.refresh_selected, add="+")
         root.deiconify()
 
     def refresh_selected(self, event):
@@ -373,6 +383,12 @@ class Desktop:
              "и временный псевдоним. Сервисам виден IP-адрес. Проекты для помощи не нужны.")
         line("У программы есть права вашей учётной записи. Не используйте её на устройствах "
              "с доступом к банковским системам или конфиденциальным базам.", True)
+        if self.only_help:
+            line("Только помощь · без проектов и ИИ", True)
+            line("Нажмите «Включить» для сбора. «Турбо» получает задания чаще. "
+                 "«Выключить» остановит сбор. При новом запуске сбор выключен.")
+            ui.button(body, "Закрыть", win.destroy, "Soft").pack(anchor="e")
+            return
         line("Проверку с ИИ можно включить отдельно. При выключении помощи или выходе "
              "из WordBricks разрешение сбрасывается.")
         line("Турбо ускоряет получение заданий. При высокой нагрузке помощь приостанавливается. "
@@ -810,6 +826,9 @@ class Desktop:
             self.week_retry = None
 
     def render_ai(self):
+        if self.only_help:
+            self.ai_status.configure(text="Без проектов и ИИ")
+            return
         worker = self.review_worker
         text = self.ai_hint or ("Без лимита WordBricks" if self.turbo.get() else f"До {reviewer.LIMIT} запусков в сутки")
         color = RED if self.ai_hint else MUTED
@@ -822,16 +841,28 @@ class Desktop:
             color = PRIMARY if worker.running else MUTED
         self.ai_status.configure(text=text, fg=color)
 
+    def confirm_agent(self, agent):
+        from tkinter import messagebox
+        entry = "\n".join(agent.command())
+        return messagebox.askokcancel("Разрешить проверку с ИИ?",
+            f"{agent.name} получит открытые слова, их значения и язык перевода. "
+            "Запросы могут уходить провайдеру и расходуют ваш тариф. "
+            "Агент работает под вашей учётной записью. Разрешайте только знакомую программу."
+            f"\n\n{entry}\n\nДо выключения помощи или выхода из WordBricks.",
+            parent=self.root, default="cancel")
+
     def start_ai(self, agent):
-        if self.ai_check.cget("state") == "disabled" or self.review_worker:
+        if self.only_help or self.ai_check.cget("state") == "disabled" or self.review_worker:
             return
         try:
             if agent != reviewer.installed(agent.name):
                 self.stop_ai("Агент изменился. Выберите снова")
                 return
-            if self.turbo.get() and not self.confirm_turbo():
+            candidate = reviewer.Reviewer(agent)
+            if not self.confirm_agent(agent) or (self.turbo.get() and not self.confirm_turbo()):
+                self.stop_ai()
                 return
-            self.review_worker = reviewer.Reviewer(agent)
+            self.review_worker = candidate
             self.review_worker.turbo = self.turbo.get()
         except (OSError, ValueError):
             self.stop_ai("Проверьте настройки ИИ")
@@ -845,7 +876,7 @@ class Desktop:
             self.check_now()
 
     def change_ai(self):
-        if not self.ai_help.get():
+        if self.only_help or not self.ai_help.get():
             self.stop_ai()
             return
         self.ai_help.set(False)
@@ -876,6 +907,8 @@ class Desktop:
                 folder = CACHE / "weekly"
                 if not (folder/"slot.json").exists():
                     weekly.write_once(folder/"slot.json",weekly.CLOUD)
+                if self.only_help and weekly.enabled(folder) != weekly.CLOUD:
+                    raise ValueError("This mode needs a cloud profile")
                 self.help_scope = weekly.resume_scope(folder)
             except (ValueError, TypeError, OSError):
                 self.stop_ai()
@@ -1076,7 +1109,8 @@ class Desktop:
         folder = CACHE/"weekly"
         try:
             role = weekly.enabled(folder) if (folder/"slot.json").exists() else weekly.CLOUD
-            permitted = role == weekly.CLOUD or (role == weekly.POOL and pool_link.credentials(folder).get("review"))
+            permitted = not self.only_help and (role == weekly.CLOUD or
+                         (role == weekly.POOL and pool_link.credentials(folder).get("review")))
         except (OSError,ValueError):
             role, permitted = None, False
         self.turbo_check.configure(state="normal" if role==weekly.CLOUD else "disabled")
@@ -1187,21 +1221,26 @@ class Desktop:
         self.root.quit()
 
 
-def main(on_ready=None, *, root=None):
+def main(on_ready=None, *, root=None, only_help=False):
     state = instance.home()
     signal_path = state / "show"
     with instance.exclusive(state / "desktop.lock") as acquired:
         if not acquired:
-            save_result(signal_path, b"")
+            if only_help:
+                from tkinter import messagebox
+                messagebox.showinfo("WordBricks", "Сначала выйдите из запущенной версии через меню значка.", parent=root)
+            else:
+                save_result(signal_path, b"")
             if root is not None:
                 root.destroy()
             return
-        run(on_ready, root, signal_path)
+        run(on_ready, root, signal_path, only_help=only_help)
 
 
-def run(on_ready, root, signal_path):
-    app = Desktop(root if root is not None else tk.Tk())
-    app.restore_help()
+def run(on_ready, root, signal_path, *, only_help=False):
+    app = Desktop(root if root is not None else tk.Tk(), only_help=only_help)
+    if not only_help:
+        app.restore_help()
     def reopen():
         try:
             if signal_path.is_file():

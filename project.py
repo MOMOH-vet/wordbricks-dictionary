@@ -6,6 +6,7 @@ from instance import project_write
 import argparse
 import json
 import re
+import stat
 
 from wordbricks import CACHE, DIGEST, dictionary_config, encode, save_result, sha, validate_message
 
@@ -17,8 +18,14 @@ LINK = CACHE / "project.json"
 LINK_LIMIT = 1024 * 1024
 
 
+def regular(path, limit):
+    info = path.lstat()
+    return (stat.S_ISREG(info.st_mode) and info.st_size <= limit
+            and not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def read_arb(path):
-    if path.suffix.lower() != ".arb" or path.stat().st_size > 4 * 1024 * 1024:
+    if path.suffix.lower() != ".arb" or not regular(path, 4 * 1024 * 1024):
         raise ValueError("Нужен ARB до 4 МБ")
     raw = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
     if not isinstance(raw, dict):
@@ -239,7 +246,7 @@ def read_config(folder):
         raise ValueError("Проверьте путь проекта")
     if not target.exists():
         return None
-    if target.stat().st_size > 1024*1024:
+    if not regular(target,1024*1024):
         raise ValueError("Слишком большой файл")
     previous = json.loads(target.read_bytes(), object_pairs_hook=unique_keys)
     try:
@@ -270,7 +277,7 @@ def _connect(folder, source, languages, *, cpp, words):
     previous = read_config(folder)
     root = folder.resolve()
     if source is None:
-        config = previous or {"format": "wordbricks.dictionary.v1"}
+        config = previous.copy() if previous else {"format": "wordbricks.dictionary.v1"}
         config["dictionary"] = dictionary_config(True)
         cpp = False
     else:
@@ -281,7 +288,7 @@ def _connect(folder, source, languages, *, cpp, words):
         if glossary.is_symlink():
             raise ValueError("Check name list path")
         if glossary.exists():
-            if not glossary.is_file() or glossary.stat().st_size > 65536:
+            if not regular(glossary,65536):
                 raise ValueError("Oversize name list")
             apply_names(config, json.loads(glossary.read_bytes()))
         elif previous and previous.get("names"):
@@ -296,6 +303,8 @@ def _connect(folder, source, languages, *, cpp, words):
 
 def write_config(root, config, previous, *, cpp=False):
     target = project_path(root)
+    if read_config(root) != previous:
+        raise ValueError("Настройки изменены. Откройте проект заново")
     header = root / "Source" / "WordBricksLanguages.h"
     data = encode(config)
     if len(data) > 1024*1024:
@@ -306,7 +315,7 @@ def write_config(root, config, previous, *, cpp=False):
             raise ValueError("Проверьте путь заголовка")
         code = cpp_header(config)
         if header.exists():
-            if not header.is_file() or header.stat().st_size > 8 * 1024 * 1024:
+            if not regular(header,8 * 1024 * 1024):
                 raise ValueError("Проверьте файл WordBricksLanguages.h")
             old_header = header.read_bytes()
             mark, _, body = old_header.partition(b"\n")
@@ -318,10 +327,12 @@ def write_config(root, config, previous, *, cpp=False):
         if old_header != code:
             save_result(header, code)
     try:
+        if target != project_path(root) or read_config(root) != previous:
+            raise ValueError("Настройки изменены. Откройте проект заново")
         if not target.exists() or target.read_bytes() != data:
             save_result(target, data)
-    except OSError:
-        if code != old_header and header.read_bytes() == code:
+    except (OSError, ValueError):
+        if code != old_header and header.exists() and regular(header,8*1024*1024) and header.read_bytes() == code:
             if old_header is None:
                 header.unlink()
             else:

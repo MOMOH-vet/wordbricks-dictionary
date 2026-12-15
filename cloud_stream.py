@@ -9,8 +9,7 @@ from wordbricks import PUBLICATION, encode, sha
 CATALOG = Path(__file__).resolve().parent / "catalog/cloud-v2.json"
 
 
-def queue(book, day):
-    q = cloud.queue(book,day)
+def catalog():
     if CATALOG.is_symlink() or CATALOG.stat().st_size>2*1024*1024:
         raise ValueError("Unexpected task catalog")
     raw = CATALOG.read_bytes()
@@ -18,9 +17,14 @@ def queue(book, day):
         raise ValueError("Task catalog checksum mismatch")
     import json
     spec = json.loads(raw)
-    if spec["dataset"] != book.digest or spec["manifest"] != PUBLICATION["manifestSha256"]:
+    if spec["dataset"] != weekly.DIGEST or spec["manifest"] != PUBLICATION["manifestSha256"]:
         raise ValueError("Different cloud catalog")
-    page = spec["weeks"][q.week]
+    return spec
+
+
+def queue(book, day):
+    q = cloud.queue(book,day)
+    page = catalog()["weeks"][q.week]
     q.excluded = set(page["skip"])
     q.blind = True
     extra = {}

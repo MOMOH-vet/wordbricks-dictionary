@@ -302,12 +302,20 @@ def ready(app):
         assert popup.title() == "WordBricks · Проверка с ИИ"
         button(popup,"Закрыть").invoke()
         agents = [developer.reviewer.Agent(name,folder/name) for name in developer.reviewer.NAMES]
-        with patch.object(developer.reviewer, "discover",return_value=[]) as find, \
+        for agent in agents:
+            agent.binary.write_bytes(b"fixture")
+        with patch.object(app,"confirm_agent",return_value=False) as confirm, \
+             patch.object(developer.reviewer, "discover",return_value=[]) as find, \
              patch.object(developer.reviewer, "installed",side_effect=lambda n:next(a for a in agents if a.name==n)), \
              patch.object(app,"poll_release",lambda:setattr(app,"state","loading")):
             ai.invoke()
             assert not app.ai_help.get() and not app.review_worker and app.state=="off"
             assert "не найден" in app.ai_status.cget("text")
+            find.return_value = agents[:1]
+            ai.invoke()
+            confirm.assert_called_once_with(agents[0])
+            assert not app.ai_help.get() and app.review_worker is None and app.state=="off"
+            confirm.return_value = True
             find.return_value = agents
             ai.invoke()
             button(dialog(),"Отмена").invoke()
@@ -568,6 +576,31 @@ def ready(app):
 
 
 developer.main(ready)
+assert finished
+finished.clear()
+
+def help_only(app):
+    assert app.only_help and not app.projects and not app.word_folders
+    assert app.state == "off" and app.ai_check.cget("state") == "disabled"
+    app.ai_check.invoke()
+    app.change_ai()
+    app.start_ai(None)
+    assert not app.review_worker
+    with patch.object(app,"poll_release") as start:
+        (folder/"weekly"/"slot.json").write_bytes(b'"cloud"')
+        app.toggle.invoke()
+        start.assert_called_once()
+        assert app.help_scope
+    finished.append(True)
+    app.quit()
+
+with patch.object(developer.project,"connections") as projects, \
+     patch.object(developer.reviewer,"discover") as agents, \
+     patch.object(developer.Desktop,"restore_help") as restore:
+    developer.main(help_only,only_help=True)
+    projects.assert_not_called()
+    agents.assert_not_called()
+    restore.assert_not_called()
 temp.cleanup()
 assert finished
 if sys.stderr is not None:
