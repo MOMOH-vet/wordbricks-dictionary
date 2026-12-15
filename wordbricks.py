@@ -1,6 +1,6 @@
 """Game dictionary and bounded, opt-in contribution jobs. Python 3.10+, stdlib."""
 import argparse
-from diagnostics import record
+from diagnostics import record, REPO
 from instance import data_folder
 import collections
 from contextlib import contextmanager
@@ -38,11 +38,20 @@ def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
 def download(url, limit):
+    if not url.startswith((ORIGIN, f"https://api.github.com/repos/{REPO}/issues",
+                           f"https://raw.githubusercontent.com/{REPO}/")):
+        raise ValueError("Unknown dictionary origin")
     context = ssl.create_default_context()
     if sys.platform == "darwin" and Path("/etc/ssl/cert.pem").is_file():
         context.load_verify_locations("/etc/ssl/cert.pem")
-    with urllib.request.urlopen(url, timeout=60, context=context) as response:
+    opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=context))
+    with opener.open(url, timeout=60) as response:
         data = response.read(limit + 1)
     if len(data) > limit:
         raise ValueError("Too large")

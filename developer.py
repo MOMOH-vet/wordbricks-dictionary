@@ -142,6 +142,7 @@ class Desktop:
         self.pool_idle = 0
         self.review_worker = None
         self.ai_help = tk.BooleanVar(root, False)
+        self.turbo = tk.BooleanVar(root, False)
         ai = tk.Frame(words, bg=PAPER)
         ai.pack(before=self.status, fill="x", pady=(p(5),0))
         self.ai_hint = ""
@@ -152,7 +153,11 @@ class Desktop:
         self.ai_check.pack(side="left")
         self.ai_info = ui.button(ai, "?", self.ai_guide, "Help")
         self.ai_info.pack(side="left", padx=p(8))
-        self.ai_status = ui.label(ai, size=13, color=MUTED, wraplength=p(342), justify="left")
+        self.turbo_check = tk.Checkbutton(ai, text="Турбо", variable=self.turbo, command=self.change_turbo,
+                    cursor=ui.select, font=ui.font(13), bg=PAPER, fg=INK, activebackground=PAPER,
+                    highlightbackground=PAPER, highlightcolor=PRIMARY, highlightthickness=1, bd=0)
+        self.turbo_check.pack(side="right")
+        self.ai_status = ui.label(ai, size=13, color=MUTED, wraplength=p(265), justify="left")
         self.ai_status.pack(side="left")
         self.capacity = Capacity()
         self.load_timer = None
@@ -163,6 +168,7 @@ class Desktop:
         footer.pack(side="bottom", fill="x")
         self.close_button = ui.button(footer, "Закрыть", self.close, "Quiet")
         self.close_button.pack(side="right")
+        ui.button(footer, "Обновить", self.update_guide, "Quiet").pack(side="left")
         ui.label(footer, SDK.split("-")[0], 12, "#c7d6ed").pack(side="left", padx=p(4))
         self.render()
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -317,6 +323,21 @@ class Desktop:
         win.bind("<Escape>", lambda _: win.destroy())
         return win, body
 
+    def update_guide(self):
+        import webbrowser
+        win, body = self.dialogue("Обновление SDK")
+        ui, p = self.ui, self.ui.px
+        ui.label(body, "Установлена версия " + SDK, 14, INK, True).pack(anchor="w", pady=(0,p(8)))
+        note = ("Скачайте WordBricks-Windows-x64.zip, сверьте SHA-256 и распакуйте в новую папку. "
+                "Выберите «Выйти» в трее и запустите Install.cmd из новой папки." if sys.platform == "win32"
+                else "Скачайте ZIP с исходниками, сверьте SHA-256 и распакуйте в новую папку. "
+                     "Завершите WordBricks и откройте новую версию по инструкции README.")
+        ui.label(body, note, 14, MUTED, justify="left", wraplength=p(405)).pack(anchor="w", pady=(0,p(15)))
+        def open_release():
+            webbrowser.open("https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest")
+        ui.button(body, "Открыть выпуск на GitHub", open_release, "Action").pack(side="left")
+        ui.button(body, "Закрыть", win.destroy, "Quiet").pack(side="right")
+
     def ai_guide(self):
         ui, p = self.ui, self.ui.px
         win, body = self.dialogue("Проверка с ИИ")
@@ -331,7 +352,9 @@ class Desktop:
              "перевод и завершит работу. Открывать чат не нужно.")
         line("Агент получит только открытые слова, их значения и язык перевода. "
              "Ответы других участников и файлы проектов ему не передаются.")
-        line(f"До {reviewer.LIMIT} запусков в неделю на этом компьютере", True)
+        line(f"Обычно до {reviewer.LIMIT} запусков в сутки, до 32 слов за запуск. "
+             "Счётчик обновляется в полночь по Ташкенту.", True)
+        line("В «Турбо» лимит WordBricks снимается. Сохраняются ограничения вашего провайдера.")
         line("Войдите в выбранный CLI заранее. Расход зависит от вашего тарифа. "
              "Снимите галочку, чтобы остановить новые запуски. Начатый запрос может завершиться.")
         ui.button(body, "Закрыть", win.destroy, "Soft").pack(anchor="e")
@@ -346,17 +369,23 @@ class Desktop:
             label.pack(anchor="w", pady=(0, p(9)))
             return label
 
-        line("Включите помощь, чтобы искать переводы открытых слов в Wikidata и отправлять результаты "
-             "в WordBricks. Тексты проектов остаются на компьютере.")
+        line("Wikidata получает открытые слова. WordBricks получает ответы, данные задания "
+             "и временный псевдоним. Сервисам виден IP-адрес. Проекты для помощи не нужны.")
+        line("У программы есть права вашей учётной записи. Не используйте её на устройствах "
+             "с доступом к банковским системам или конфиденциальным базам.", True)
         line("Проверку с ИИ можно включить отдельно. При выключении помощи или выходе "
              "из WordBricks разрешение сбрасывается.")
-        line("При нагрузке помощь приостанавливается. Новую версию словаря ищем каждые 6 часов.")
+        line("Турбо ускоряет получение заданий. При высокой нагрузке помощь приостанавливается. "
+             "При включённом ИИ в Турбо нет суточного лимита WordBricks.")
         line("Режим помощи", True)
         folder = CACHE/"weekly"
         choices = [None, *weekly.TEAM]
         labels = ["Только сверка"] + [f"Участник {k}" for k in weekly.TEAM]
         try:
-            line(weekly.headings(weekly.schedule(folder), weekly.monday()))
+            if not (folder/"slot.json").exists() or weekly.enabled(folder)==weekly.CLOUD:
+                line("Облако · немецкий, новые слова и формы EN → RU")
+            else:
+                line(weekly.headings(weekly.schedule(folder), weekly.monday()))
         except (OSError, ValueError):
             line("Расписание временно недоступно")
         if weekly.invitation(folder).is_file():
@@ -742,9 +771,7 @@ class Desktop:
             self.poll_release()
 
     def cancel_timer(self):
-        if self.week_retry is not None:
-            self.root.after_cancel(self.week_retry)
-            self.week_retry = None
+        self.cancel_week()
         self.next_check = None
         if self.timer is not None:
             self.root.after_cancel(self.timer)
@@ -758,15 +785,40 @@ class Desktop:
         self.ai_hint = hint
         self.render_ai()
 
+    def confirm_turbo(self):
+        from tkinter import messagebox
+        return messagebox.askokcancel("Турбо и ИИ",
+            "ИИ будет проверять задания без суточного лимита WordBricks. "
+            "Запуски расходуют вашу подписку или баланс провайдера. Продолжить?",
+            parent=self.root, default="cancel")
+
+    def change_turbo(self):
+        if self.turbo.get() and self.review_worker and not self.confirm_turbo():
+            self.turbo.set(False)
+            return
+        if self.review_worker:
+            self.review_worker.turbo = self.turbo.get()
+        self.capacity.turbo = self.turbo.get()
+        if self.state=="waiting" and not self.week_busy:
+            self.cancel_week()
+            self.run_week()
+        self.render_ai()
+
+    def cancel_week(self):
+        if self.week_retry is not None:
+            self.root.after_cancel(self.week_retry)
+            self.week_retry = None
+
     def render_ai(self):
         worker = self.review_worker
-        text = self.ai_hint or f"До {reviewer.LIMIT} запусков в неделю"
+        text = self.ai_hint or ("Без лимита WordBricks" if self.turbo.get() else f"До {reviewer.LIMIT} запусков в сутки")
         color = RED if self.ai_hint else MUTED
         if worker:
-            used = worker.attempts if worker.week == weekly.monday().isoformat() else 0
+            used = worker.attempts if worker.day == reviewer.today() else 0
             status = ("Проверяет" if worker.running else "Пауза" if self.state == "paused"
-                      else "Лимит" if used >= reviewer.LIMIT else "Ждёт задания")
-            text = f"{worker.agent.name}  ·  {status}  ·  {used}/{reviewer.LIMIT}"
+                      else "Лимит" if not worker.turbo and used >= reviewer.LIMIT else "Ждёт задания")
+            quota = f"{used} сегодня" if worker.turbo else f"{used}/{reviewer.LIMIT}"
+            text = f"{worker.agent.name}  ·  {status}  ·  {quota}"
             color = PRIMARY if worker.running else MUTED
         self.ai_status.configure(text=text, fg=color)
 
@@ -777,7 +829,10 @@ class Desktop:
             if agent != reviewer.installed(agent.name):
                 self.stop_ai("Агент изменился. Выберите снова")
                 return
+            if self.turbo.get() and not self.confirm_turbo():
+                return
             self.review_worker = reviewer.Reviewer(agent)
+            self.review_worker.turbo = self.turbo.get()
         except (OSError, ValueError):
             self.stop_ai("Проверьте настройки ИИ")
             return
@@ -828,9 +883,11 @@ class Desktop:
                 return
             self.pool_idle = 0
             self.capacity = Capacity()
+            self.capacity.turbo = self.turbo.get()
             self.poll_release()
         else:
             self.help_scope = None
+            self.turbo.set(False)
             self.stop_ai()
             self.state = "off"
             self.render()
@@ -839,9 +896,7 @@ class Desktop:
 
     def poll_release(self):
         self.timer = None
-        if self.week_retry is not None:
-            self.root.after_cancel(self.week_retry)
-            self.week_retry = None
+        self.cancel_week()
         session = self.session
         self.state = "loading"
         self.render()
@@ -956,8 +1011,9 @@ class Desktop:
             self.render()
         self.watch_load()
         scope = self.help_scope
+        turbo = getattr(gate,"turbo",False)
         background(self.root, lambda: weekly.tick(folder, checkpoint=gate.checkpoint, scope=scope,
-                   refresh=not retry, review=worker), done, gate=gate)
+                   refresh=not retry, review=worker, turbo=turbo), done, gate=gate)
 
     def stop_load(self):
         self.capacity.stop()
@@ -1023,6 +1079,10 @@ class Desktop:
             permitted = role == weekly.CLOUD or (role == weekly.POOL and pool_link.credentials(folder).get("review"))
         except (OSError,ValueError):
             role, permitted = None, False
+        self.turbo_check.configure(state="normal" if role==weekly.CLOUD else "disabled")
+        if role!=weekly.CLOUD:
+            self.turbo.set(False)
+            self.capacity.turbo = False
         self.ai_check.configure(state="normal" if permitted else "disabled")
         self.render_ai()
         self.toggle.configure(text="Выключить" if active else "Включить")

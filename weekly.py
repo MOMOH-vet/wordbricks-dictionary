@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 
 from contribute import unique_keys
-from wordbricks import CACHE, DIGEST, Dictionary, WordCatalog, encode, key, save_result, sha, staged_result
+from wordbricks import CACHE, DIGEST, Dictionary, _NoRedirect, WordCatalog, encode, key, save_result, sha, staged_result
 
 ROOT = CACHE / "weekly"
 START = date(2026, 12, 14)
@@ -160,11 +160,6 @@ def plan(book, week, team=None, *, program=None, reverse=False):
                     plan=digest, tasks=rows) for k, rows in slots.items()}
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args):
-        return None
-
-
 def get_json(url, limit):
     request = urllib.request.Request(url, headers={
         "User-Agent": "WordBricks-Dictionary/0.10 (https://github.com/MOMOH-vet/wordbricks-dictionary)",
@@ -172,7 +167,7 @@ def get_json(url, limit):
     context = ssl.create_default_context()
     if sys.platform == "darwin" and Path("/etc/ssl/cert.pem").is_file():
         context.load_verify_locations("/etc/ssl/cert.pem")
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(),
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect(),
                                          urllib.request.HTTPSHandler(context=context))
     with opener.open(request, timeout=20) as response:
         if response.getheader("Content-Encoding", "identity") != "identity":
@@ -188,10 +183,10 @@ def get_json(url, limit):
 
 def wikidata(titles, languages):
     if (not 1 <= len(titles) <= 32 or any(not re.fullmatch("[A-Z][a-z]{2,27}", t) for t in titles)
-            or not 1 <= len(languages) <= 8 or not all(map(language, languages))):
+            or not 1 <= len(languages) <= 8 or not all(c=="ru" or language(c) for c in languages)):
         raise ValueError("Invalid titles or languages")
     args = dict(action="wbgetentities", sites="enwiki", titles="|".join(sorted(set(titles))),
-                props="labels|info", languages="en|ru|" + "|".join(sorted(languages)), format="json")
+                props="labels|info", languages="|".join(["en","ru",*sorted(set(languages)-{"ru"})]), format="json")
     reply = get_json(API + "?" + urllib.parse.urlencode(args), 256 * 1024)
     if reply.get("success") != 1 or len(reply["entities"]) > len(titles):
         raise ValueError("Reference unavailable")
@@ -217,7 +212,8 @@ def collect(batch, fetch=None):
                 continue
             labels = {k: v["value"] for k, v in entry.get("labels", {}).items()
                       if v.get("language") == k and term(v.get("value"))}
-            if any(key(labels.get(k, "")) != key(task[k]) for k in ("en","ru")):
+            anchors = ("en",) if task.get("kind") in ("base","form") and task["lang"]=="ru" else ("en","ru")
+            if any(key(labels.get(k, "")) != key(task[k]) for k in anchors):
                 continue
             value = labels.get(task["lang"])
             rev = entry.get("lastrevid")
@@ -375,6 +371,8 @@ def approve(batch, comparison, decisions, root, catalog=None):
     # A missing game direction can already have a translation in the full dictionary.
     reader = catalog or WordCatalog()
     for task in delta["reviewed"]:
+        if task.get("kind") in ("base","form"):
+            raise ValueError("New concepts require independent editorial classification")
         if task["lang"] in ("en", "fr", "ru", "uz"):
             rows, partial = reader.lookup("en", task["en"])
             base = [r for r in rows if r["conceptId"] == task["id"]]
@@ -385,7 +383,7 @@ def approve(batch, comparison, decisions, root, catalog=None):
 
 
 def reviewed(root, on_error=None):
-    for path in sorted((root/"reviewed").glob("WB-????-??-??-?.json"))[-240:]:
+    for path in sorted((root/"reviewed").glob("WB-????-??-??-*.json"))[-240:]:
         try:
             doc = read(path)
             if doc["dataset"] != DIGEST:
@@ -461,7 +459,7 @@ def headings(program, week):
     return "\n".join(lines)
 
 
-def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None, refresh=True, review=None):
+def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None, refresh=True, review=None, turbo=False):
     def boundary():
         checkpoint()
         return paused()
@@ -474,7 +472,7 @@ def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None, ref
         return changed
     if slot == CLOUD:
         import cloud
-        return cloud.tick(root, boundary, checkpoint, review=review, scope=scope)
+        return cloud.tick(root, boundary, checkpoint, review=review, scope=scope, turbo=turbo)
     program = schedule(root, refresh=refresh)
     if boundary():
         return ""

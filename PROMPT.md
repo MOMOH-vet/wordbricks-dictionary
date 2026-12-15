@@ -1,10 +1,15 @@
 # WordBricks SDK
 
+Используйте только личное устройство без доступа к закрытым рабочим системам. Утилита и установочный агент работают с правами пользователя. Не запускайте этот промпт на компьютере с банковскими данными или клиентскими базами.
+
+Use a personal device without access to restricted systems or confidential data. The installer and setup agent can run with your user permissions.
+
 Copy one block to an agent with computer access. The installer opens the utility with contribution disabled on a new installation. [Manual installation](README.md#first-run)
 
 ## Русский
 
 ```text
+Если это устройство с доступом к банковским системам или закрытым базам, остановись до установки. Не ищи такие данные на диске. Не запрашивай повышенных прав.
 Установи и открой WordBricks SDK на этом компьютере. Используй только последний стабильный выпуск официального репозитория
 https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest
 Определи ОС и архитектуру. Возьми из Assets файл с окончанием -Windows-x64.zip для Windows x64 или WordBricks-<версия>.zip для macOS и Linux. До распаковки сверь SHA-256 выбранного файла с digest в GitHub API или суммой в описании выпуска. Если нет подходящего файла, надёжной суммы или совпадения, остановись и сообщи причину.
@@ -16,6 +21,7 @@ https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest
 ## English
 
 ```text
+Stop before installation on devices with access to banking systems or confidential databases. Do not search for such data or request elevated privileges.
 Install and open WordBricks SDK on this computer. Use only the latest stable release from the official repository
 https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest
 Detect the OS and architecture. Choose the asset ending in -Windows-x64.zip on Windows x64 or WordBricks-<version>.zip on macOS or Linux. Before extracting, verify its SHA-256 against the GitHub API digest or the release notes. Stop and explain if unsupported, missing or mismatched.
@@ -27,6 +33,7 @@ Do not run a demo, connect projects or send results. Show the version, how to re
 ## Français
 
 ```text
+Sur un appareil ayant accès à des systèmes bancaires ou à des bases confidentielles, arrête avant toute installation. Ne recherche pas ces données et ne demande pas de droits élevés.
 Installe et ouvre WordBricks SDK sur cet ordinateur. Utilise uniquement la dernière version stable du dépôt officiel
 https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest
 Détecte le système et l’architecture. Choisis le fichier se terminant par -Windows-x64.zip sous Windows x64 ou WordBricks-<version>.zip sous macOS et Linux. Avant extraction, vérifie son SHA-256 avec le digest de l’API GitHub ou la somme publiée dans les notes de version. Si le fichier ou la somme manque ou ne correspond pas, arrête et explique pourquoi.
@@ -38,6 +45,7 @@ Ne lance pas de démo, ne lie aucun projet et n’envoie aucun résultat. Montre
 ## O‘zbek
 
 ```text
+Agar qurilma bank tizimlariga yoki maxfiy bazalarga kira olsa, oʻrnatishdan oldin toʻxta. Bunday maʼlumotlarni qidirma va yuqori huquqlar soʻrama.
 Bu kompyuterga WordBricks SDK ni oʻrnat va och. Faqat rasmiy repozitoriyning oxirgi barqaror relizidan foydalan
 https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest
 Tizim va arxitekturani aniqla. Windows x64 uchun -Windows-x64.zip bilan tugaydigan faylni, macOS va Linux uchun WordBricks-<versiya>.zip faylini tanla. Arxivni ochishdan oldin SHA-256 ni GitHub API digest yoki reliz tavsifidagi qiymat bilan solishtir. Mos fayl yoki qiymat boʻlmasa yoki ular farq qilsa, toʻxta va sababini ayt.

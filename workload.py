@@ -81,6 +81,7 @@ class Capacity:
         self.read, self.clock = read, clock
         self.ready = threading.Event()
         self.stopped = False
+        self.turbo = False
         self.delay = 500
         self.reason = ""
         self.previous = None
@@ -123,9 +124,9 @@ class Capacity:
             return 500
         else:
             usage = 1 - (idle - previous[1]) / (total - previous[0])
-            if usage >= 0.70:
+            if usage >= (0.90 if self.turbo else 0.70):
                 self.busy = True
-            if self.busy and usage < 0.50:
+            if self.busy and usage < (0.70 if self.turbo else 0.50):
                 if self.quiet_since is None:
                     self.quiet_since = now
                 elif now - self.quiet_since >= 5:
@@ -134,7 +135,7 @@ class Capacity:
                 self.quiet_since = None
             if not self.busy:
                 self.reason = ""
-                self.delay = 80 if usage < 0.30 else 250 if usage < 0.50 else 750
+                self.delay = (10 if self.turbo and usage < 0.50 else 80 if usage < 0.30 else 250 if usage < 0.50 else 750)
                 self.ready.set()
                 return 500
         self.ready.clear()

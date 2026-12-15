@@ -290,6 +290,13 @@ def ready(app):
         mode.event_generate("<<ComboboxSelected>>")
         assert developer.weekly.enabled(folder/"weekly") == developer.weekly.CLOUD
         guide.destroy()
+        with patch("webbrowser.open") as opener:
+            button(root,"Обновить").invoke()
+            popup=dialog()
+            opener.assert_not_called()
+            button(popup,"Открыть выпуск на GitHub").invoke()
+            opener.assert_called_once_with("https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest")
+            button(popup,"Закрыть").invoke()
         app.ai_info.invoke()
         popup = dialog()
         assert popup.title() == "WordBricks · Проверка с ИИ"
@@ -309,6 +316,14 @@ def ready(app):
             button(dialog(),"Claude Code").invoke()
             worker = app.review_worker
             assert app.ai_help.get() and worker.agent==agents[1]
+            with patch.object(app,"confirm_turbo",return_value=False):
+                app.turbo_check.invoke()
+                assert not app.turbo.get() and not worker.turbo
+            with patch.object(app,"confirm_turbo",return_value=True):
+                app.turbo_check.invoke()
+                assert app.capacity.turbo and worker.turbo
+                app.turbo_check.invoke()
+                assert not app.capacity.turbo and not worker.turbo
             worker.running = True
             app.render_ai()
             assert "Проверяет" in app.ai_status.cget("text")

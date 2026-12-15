@@ -47,6 +47,18 @@ class LoadTests(unittest.TestCase):
         self.assertEqual(self.gate.delay, 80)
         self.assertEqual(self.gate.reason, "")
 
+    def test_turbo_respects_pressure_and_saturation(self):
+        self.gate.turbo=True
+        self.measure(10)
+        self.measure(10)
+        self.assertEqual(self.gate.delay,10)
+        self.measure(80)
+        self.assertTrue(self.gate.ready.is_set())
+        self.measure(95)
+        self.assertFalse(self.gate.ready.is_set())
+        self.measure(0,pressure=True)
+        self.assertFalse(self.gate.ready.is_set())
+
     def test_memory_pressure_overrides_low_cpu(self):
         self.measure(1)
         self.measure(1)

@@ -52,6 +52,30 @@ class Review(unittest.TestCase):
                 reviewer.Reviewer()(self.batch,"other-lease")
             run.assert_called_once()
 
+    def test_daily_rollover_turbo_and_upgrade(self):
+        old = dict(week=self.q.week,used=["%064x"%i for i in range(8)])
+        weekly.write_once(self.root/"review-budget.json",old)
+        epoch = weekly.datetime(2026,12,14,12,tzinfo=weekly.ZONE).timestamp()
+        os.utime(self.root/"review-budget.json",(epoch,epoch))
+        with patch("reviewer.translate",return_value=[None]*4) as model, patch("reviewer.today",return_value=self.q.week) as day:
+            worker = reviewer.Reviewer()
+            self.assertEqual(worker.attempts,8)
+            for i in range(8,40):
+                worker(dict(self.batch,slot=str(i)),None)
+            self.assertFalse(reviewer.Reviewer().available(self.q.week))
+            worker.turbo=True
+            self.assertTrue(worker.available(self.q.week))
+            worker(dict(self.batch,slot="extra"),None)
+            self.assertEqual(model.call_count,33)
+            worker.turbo=False
+            self.assertFalse(worker.available(self.q.week))
+            day.return_value="2026-12-15"
+            self.assertTrue(worker.available(self.q.week))
+            self.assertEqual(worker.attempts,0)
+            with self.assertRaises(ValueError):
+                worker(dict(self.batch,slot="extra"),None)
+            self.assertEqual(model.call_count,33)
+
     def test_limits_and_failed_model(self):
         worker = reviewer.Reviewer()
         with patch("reviewer.translate",side_effect=subprocess.TimeoutExpired(["codex"],180)) as model:

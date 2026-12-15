@@ -9,7 +9,6 @@ import time
 
 import instance
 import pool
-import pool_link
 import weekly
 from diagnostics import SDK
 from wordbricks import encode, sha, save_result
@@ -61,11 +60,11 @@ def scope():
 
 
 def post(msg, installation):
-    # Only send a week-specific random pseudonym over verified HTTPS.
+    # Rotate routing IDs weekly. Keep one pseudonym for each page across Mondays.
     day_key = sha(encode([installation,msg["week"],"wordbricks-queue-v1"]))
     raw = encode(dict(data=dict(action="contributeV1", device=day_key,
                                 stamp=int(time.time()*1000), message=msg)))
-    if len(raw) > pool.MAX_BODY:
+    if len(raw) > (8192 if msg["op"]=="send_group" else pool.MAX_BODY):
         raise ValueError("Queue request too large")
     context = ssl.create_default_context()
     if Path("/etc/ssl/cert.pem").is_file():
@@ -106,35 +105,71 @@ class Status(str):
         return item
 
 
-def tick(root, paused, checkpoint, *, review, scope):
+def tick(root, paused, checkpoint, *, review, scope, turbo=False):
+    import cloud_stream
     week = weekly.monday()
-    if week >= weekly.START + timedelta(weeks=WEEKS):
-        return Status("Облачный план завершён · Проверьте обновление SDK", 21600)
-    q = queue(weekly.Dictionary(checkpoint=checkpoint),week)
+    if week<weekly.START or paused():
+        return ""
+    book = weekly.Dictionary(checkpoint=checkpoint)
     installation = device()
     if scope is not None and scope != weekly.resume_scope(root):
         raise ValueError("Contributor profile changed")
-    directory = root / "cloud" / q.week / sha(installation.encode())[:16]
+    profile = sha(installation.encode())[:16]
+    base = root / "cloud"
+    cursor = base / (profile+".json")
+    checking = bool(review and not review.cancelled)
+    page = cloud_stream.pending_page(base,profile,checking)
+    directory = None
     def call(msg):
         if paused() or weekly.monday()!=week or (scope is not None and scope!=weekly.resume_scope(root)):
             raise ValueError("Inactive cloud session")
         response = post(msg,installation)
-        if msg["op"].startswith("send") and response == {"receipt":sha(encode(msg))}:
+        if msg["op"] in ("send","send_review") and response == {"receipt":sha(encode(msg))}:
             count = (sum(a is not None for a in msg["report"]["items"]) if msg["op"]=="send"
                      else sum(a is not None for a in msg["report"]))
             weekly.write_once(directory/"receipts"/(msg["op"]+"-"+msg["packet"]+".json"),
                               dict(packet=msg["packet"],operation=msg["op"],found=count,**response))
         return response
-    result = pool_link.process(q,directory,call,paused,review)
+    can_review = checking and review.available(week.isoformat())
+    if page is None:
+        skip = weekly.read(cursor,64) if can_review and cursor.exists() else ""
+        if skip:
+            cloud_stream.select(skip,book,week)
+        reply = call(dict(op="route",week=week.isoformat(),plan=cloud_stream.BANK,
+                          review=bool(can_review),skip=skip or ""))
+        if reply=={"idle":True}:
+            if skip:
+                cursor.unlink(missing_ok=True)
+            return Status("Облако · ждём задания", PERIOD)
+        if not isinstance(reply,dict) or set(reply)!={"page"}:
+            raise ValueError("Unexpected queue route")
+        page=reply["page"]
+    q = cloud_stream.select(page,book,week)
+    directory = base / q.week / profile
+    if any(path.is_symlink() for path in (base,directory.parent,directory,directory/"reviews",directory/"receipts")):
+        raise ValueError("Unexpected queue folder")
+    result = cloud_stream.process(q,directory,call,paused,review,turbo)
+    if can_review and result:
+        if result==pool.IDLE:
+            save_result(cursor, encode(page))
+        else:
+            cursor.unlink(missing_ok=True)
     if not result:
         return ""
     reviewed = len(list((directory/"receipts").glob("send_review-*.json")))
     received = len(list((directory/"receipts").glob("send-*.json")))
-    text = f"Облако · сдано {received} · проверено {reviewed}"
+    title = "Пачка "+str(int(page[1:])+1) if page.startswith("b") else "План "+page
+    text = f"{title} · сдано {received} · проверено {reviewed}"
     if result == pool.IDLE:
         text += " · ждём задания"
     elif not isinstance(result,pool.Accepted):
         text += " · " + result
-    if review and getattr(review,"cancelled",False) is not True and not review.available(q.week):
+    if review and getattr(review,"cancelled",False) is not True and not review.available(week.isoformat()):
         text += " · лимит ИИ"
-    return Status(text, 25 if isinstance(result,pool.Accepted) and review else PERIOD)
+    # Two machines can share an IP. Pace even fast mode under the network guard.
+    delay = PERIOD
+    if isinstance(result,pool.Accepted) and (turbo or can_review):
+        delay = 80 if can_review else 60
+    elif result == pool.IDLE and can_review:
+        delay = 180
+    return Status(text, delay)

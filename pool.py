@@ -35,6 +35,8 @@ def decode(raw):
 
 
 class Queue:
+    blind = False
+    excluded = frozenset()
     def __init__(self, book, week, *, program=None, team=None, reverse=False):
         program = program or weekly.stages(weekly.read(weekly.SCHEDULE, weekly.SCHEDULE_SIZE))
         self.languages = tuple(weekly.allocation(week, program)[0])
@@ -212,7 +214,7 @@ class Queue:
         report = weekly.validate(batch, weekly.read(inbox / weekly.filename(batch)))
         answers = {}
         for name, packet in self.packets.items():
-            if packet["slot"] != slot:
+            if name in self.excluded or packet["slot"] != slot:
                 continue
             path = inbox / "reviews" / self.review_name(name)
             if not path.exists():
@@ -224,7 +226,7 @@ class Queue:
                     or not isinstance(evidence["votes"], dict) or len(evidence["votes"]) != 2
                     or not all(isinstance(k, str) and re.fullmatch("[0-9a-f]{64}", k)
                                for k in [evidence["collector"], *evidence["votes"]])
-                    or evidence["collector"] in evidence["votes"]):
+                    or (not self.blind and evidence["collector"] in evidence["votes"])):
                 raise ValueError("Conflicting review evidence")
             for reviewer, values in evidence["votes"].items():
                 self.check_answers(packet, values)
@@ -237,10 +239,12 @@ class Queue:
         reviews = dict(ready=0, active=0, received=0, held=0, paired=0)
         for name in self.packets:
             row = entries.get(name, {})
+            if name in self.excluded and "report" not in row:
+                continue
             key = ("received" if "report" in row else "active" if row.get("until", 0) > now
                    else "held" if row.get("attempt", 0) >= ATTEMPTS else "ready")
             state[key] += 1
-            if key == "received" and row["owner"] != "import" and any(row["report"]["items"]):
+            if name not in self.excluded and key == "received" and row["owner"] != "import" and any(row["report"]["items"]):
                 votes = row.get("reviews", [])
                 reviews["ready"] += 2 - len(votes)
                 for vote in votes:
