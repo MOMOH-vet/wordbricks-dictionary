@@ -1,6 +1,6 @@
 # WordBricks Dictionary · 0.18
 
-[Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [Русский](#проверка-на-windows)
+[Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [For agents / Агентам](AGENTS.md) · [Русский](#проверка-на-windows)
 
 [Connect apps, sites and games](CONNECT.md) · [Подключить вручную](CONNECT.md#как-подключить-вручную) · [Слова в локализации](CONNECT.md#слова-из-словаря)
 
@@ -136,6 +136,10 @@ Failures in the launcher, desktop build or CLI may overwrite .work/last-error.js
 Maintainers can rehearse a private snapshot using [the isolated staging format](STAGING.md). Keep private material outside the SDK directory.
 
 ### Contributing without a meeting
+
+Found a bug or a useful improvement while integrating WordBricks? Developers and their coding agents are welcome to [send a focused pull request](CONTRIBUTING.md). For an idea without code, [open an issue](https://github.com/MOMOH-vet/wordbricks-dictionary/issues). Follow the [private reporting guide](SECURITY.md) for security concerns.
+
+Нашли ошибку при подключении или придумали улучшение? [Присылайте исправление](CONTRIBUTING.md) сами или через своего агента. Договариваться заранее не нужно. Для агентов есть [короткая инструкция](AGENTS.md).
 
 A job is one of 32 deterministic reverse-pair audits of the pinned dataset. Run `python wordbricks.py contribute --block 0` for one block or `python wordbricks.py contribute --all` for the local audit. The desktop instead defaults to cloud collection after opt-in, with an optional independent AI review. The report proves reproducibility of a checksum, not identity, work performed or correctness of a translation. No contributor logic runs in the game.
 
