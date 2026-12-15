@@ -19,6 +19,7 @@ if sys.stderr is not None:
     faulthandler.dump_traceback_later(180, exit=True)
 
 finished = []
+errors = []
 temp = tempfile.TemporaryDirectory()
 folder = Path(temp.name)
 developer.instance.home = lambda: folder / "profile"
@@ -78,6 +79,7 @@ def ready(app):
         raise AssertionError(text)
     app.problem = unexpected_problem
     def background_error(message):
+        errors.append(str(message) or "Tk background error")
         if sys.stderr is not None:
             print(str(message), file=sys.stderr, flush=True)
         app.quit()
@@ -241,6 +243,7 @@ def ready(app):
         wait_for(lambda: app.state == "waiting" and app.last_check != old, checked_again)
 
     def checked_again():
+        milestone("settings and consent")
         assert not app.results
         assert app.login_enabled and registrations[-1]==(True,False)
         app.guide("audit")
@@ -333,10 +336,13 @@ def ready(app):
             button(dialog(),"Claude Code").invoke()
             worker = app.review_worker
             assert app.ai_help.get() and worker.agent==agents[1]
+            milestone("effort controls")
             for index,effort in enumerate((1,2,10,20,100,0,1)):
                 app.effort_picker.current(index%6)
                 app.effort_picker.event_generate("<<ComboboxSelected>>")
-                app.root.update()
+                # Selection is synchronous. Drain layout only: a nested event loop
+                # also runs the simulated load sampler and can starve this test.
+                app.root.update_idletasks()
                 assert app.effort==effort
                 assert app.review_worker is worker and not app.turbo.get()
                 assert app.effort_picker.winfo_width() >= app.effort_picker.winfo_reqwidth()
@@ -370,6 +376,7 @@ def ready(app):
         finished.append(True)
 
     def fail(*args):
+        errors.append(repr(args[1]))
         sys.excepthook(*args)
         app.quit()
 
@@ -624,6 +631,7 @@ if "--only-help-test" in sys.argv:
         agents.assert_not_called()
 else:
     developer.main(ready)
+    assert not errors, errors
     assert finished
     subprocess.run([sys.executable,"-B",str(Path(__file__).resolve()),"--only-help-test"],
                    check=True,timeout=30)
