@@ -129,13 +129,48 @@ def _file(candidate, *, script=False):
             return None
         if script:
             return path if path.suffix == ".js" else None
-        if os.name == "nt" and path.suffix.lower() != ".exe":
-            return None
+        if os.name == "nt":
+            # App execution aliases cannot pass fingerprint(). Keep looking for a real CLI.
+            if (path.suffix.lower() != ".exe" or
+                    path.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                return None
         if os.access(path, os.X_OK):
             return path
     except (RuntimeError, OSError, ValueError):
         pass
     return None
+
+
+def _codex_package_roots():
+    """Query this user's registered Codex package without launching a shell or scanning WindowsApps."""
+    import ctypes as c
+    try:
+        kernel = c.WinDLL("kernel32")
+        packages = kernel.GetPackagesByPackageFamily
+        locate = kernel.GetPackagePathByFullName
+    except (AttributeError, OSError):
+        return
+    size_ptr = c.POINTER(c.c_uint32)
+    buffer_ptr = c.POINTER(c.c_wchar)
+    packages.argtypes = [c.c_wchar_p, size_ptr, c.POINTER(c.c_wchar_p), size_ptr, buffer_ptr]
+    locate.argtypes = [c.c_wchar_p, size_ptr, buffer_ptr]
+    # Query sizes first. If the package changes mid-query, retry on the next discovery.
+    family = "OpenAI.Codex_2p2nqsd0c76g0"
+    insufficient_buffer = 122
+    count, length = c.c_uint32(), c.c_uint32()
+    if packages(family, count, None, length, None) != insufficient_buffer or not count.value:
+        return
+    names = (c.c_wchar_p * count.value)()
+    buffer = c.create_unicode_buffer(length.value)
+    if packages(family, count, names, length, buffer) != 0:
+        return
+    for name in names[:count.value]:
+        length = c.c_uint32()
+        if locate(name, length, None) != insufficient_buffer:
+            continue
+        path = c.create_unicode_buffer(length.value)
+        if locate(name, length, path) == 0:
+            yield Path(path.value)
 
 
 def installed(name=CODEX):
@@ -173,6 +208,11 @@ def installed(name=CODEX):
                     native = _file(base/vendor)
                     if native:
                         return Agent(name,native)
+    if name == CODEX and os.name == "nt":
+        for root in _codex_package_roots():
+            candidate = root/"app/resources/codex.exe"
+            if _file(candidate) == candidate:
+                return Agent(name, candidate)
     if name == CODEX and os.name != "nt":
         for base in (Path("/Applications"),Path.home()/"Applications",Path.home()/"Desktop"):
             for product in ("Codex.app","ChatGPT.app"):
