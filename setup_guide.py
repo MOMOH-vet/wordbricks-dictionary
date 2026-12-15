@@ -7,6 +7,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from desktop_style import PAPER, CLOUD, MUTED, INK, PRIMARY, RED, language_flag
 import project
+import desktop_update
 
 SDK_ROOT = Path(__file__).resolve().parent
 PLAY = "10"  # The catalog ID for the play action, shared by all languages.
@@ -68,7 +69,7 @@ def console_python():
 
 
 def review_prompt(folder, source):
-    command = [console_python(), "-B", "-X", "utf8", str(SDK_ROOT / "project.py"), str(folder)]
+    command = [console_python(), "-B", "-X", "utf8", str(desktop_update.ENTRY), "--project-cli", str(folder)]
     if source:
         command.extend(["--arb", str(source)])
     return block("<!-- REVIEW -->", "text") + "\n" + json.dumps(command, ensure_ascii=False)

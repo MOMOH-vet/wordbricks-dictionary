@@ -1,4 +1,4 @@
-# WordBricks Dictionary · 0.15
+# WordBricks Dictionary · 0.16
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [Русский](#проверка-на-windows)
 
@@ -13,6 +13,16 @@ For word games, the same manifest also describes the separate dictionary with wo
 Не устанавливайте SDK и не запускайте установочный промпт на устройствах с доступом к банковским системам или клиентским базам. Используйте отдельный личный компьютер без рабочих данных, VPN и учётных записей организации. Приложение работает с правами пользователя. Выбор проекта позволяет читать и изменять его файлы, в том числе при повторном открытии ранее подключённого проекта. Для помощи подключение проекта не нужно. [Сетевой обмен и ограничения](WEEKLY.md#облачная-очередь).
 
 Use a separate personal device without access to confidential data or restricted networks. The SDK runs with your OS user permissions. A project connection can access project files. Contributions do not require a project. Check the source and the archive before running any program or setup agent. A matching checksum alone does not establish that the publisher or build pipeline is trustworthy.
+
+### Помощь в браузере · Browser volunteer
+
+[Скачать WordBricks-Volunteer.html](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest/download/WordBricks-Volunteer.html) · [Проверить SHA-256 в выпуске](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest)
+
+Для базовой помощи достаточно одного файла. Сверьте контрольную сумму, откройте файл в современном браузере, нажмите **Проверить связь**, затем **Начать**. Закройте вкладку или нажмите **Остановить** для завершения работы. Свёрнутую вкладку браузер может приостановить. Хранилище браузера должно быть доступно. Не запускайте одновременно несколько копий. На служебном устройстве сначала уточните правила организации.
+
+Сценарий работает внутри изолированного фрейма. В нём нет выбора файлов, загрузки проектов, подключения ИИ, автозапуска или установки обновлений. Внешняя страница хранит один случайный номер. В очередь уходят меняющийся по партиям идентификатор, время, данные задания и сверенные значения. Wikidata получает английские заголовки и коды языков. Оба сервиса видят IP. Код и список разрешённых слов находятся в файле. Сервер выбирает задание из этого списка. Счётчик учитывает сверенные позиции после подтверждения сервера. Это ещё не публикация слов. При потере связи неподтверждённое задание может вернуться в очередь. Получите новый файл из выпуска при изменении каталога.
+
+Download and verify the standalone HTML above. Open it in a modern browser and press **Начать**. Keep the tab open. **Остановить** stops work. No native installation, AI, file picker or project access. The outer page stores a random browser ID. WordBricks receives a derived queue ID, timestamp, assignments and results. Wikidata receives public titles and language codes. Both see your IP. Follow organizational policy before using a work computer. To reproduce the file after fetching the pinned dictionary, run `python tools/volunteer.py WordBricks-Volunteer.html`.
 
 ### Только помощь · Contribute only
 
@@ -70,11 +80,15 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 2. Для пробы создайте пустую папку. В разделе «Локализация» нажмите «Выбрать проект», укажите папку, исходный язык и языки перевода. Нажмите «Подключить» и откройте «Переводы». Для своего проекта один раз [подключите код игры](CONNECT.md). Можно добавить несколько проектов и переключаться между ними. Каждый хранит свои настройки. В «Словарь» можно отдельно подключить игровой набор и полный словарь со словоформами. Для проверки откройте «Найти слово» и введите «лодки». Кнопки «?» открывают [пошаговую инструкцию](CONNECT.md#как-подключить-вручную) с примерами кода. По желанию можно скопировать [промпт для агента](CONNECT.md#подключение-с-агентом).
 3. Для диагностики в PowerShell выполните `.\Windows.cmd doctor`. Для проверки словаря выполните `.\runtime\python.exe -B -X utf8 wordbricks.py check`. В первый раз потребуется сеть.
 
-### Обновление Windows
+### Обновление программы · Desktop updates
 
-Кнопка **Обновить** открывает инструкцию и ссылку на официальный выпуск. Вы сами выбираете, скачивать ли архив и запускать ли установку. Для постоянной установки распакуйте проверенный архив Windows x64 в отдельную папку и откройте `Install.cmd`. Запускайте установленную копию через `%LOCALAPPDATA%\WordBricks\SDK\Windows.cmd`. Папка данных этой установки находится рядом в `%LOCALAPPDATA%\WordBricks\.work`. Обычный `Windows.cmd` из архива по-прежнему запускает переносную копию с её собственными данными.
+С версии 0.16 в основном окне нажмите **Обновить**. Программа заберёт подписанный пакет настольной утилиты из последнего стабильного выпуска GitHub, проверит подпись и версию, выполнит пробный запуск и дождётся завершения задания. После перезапуска останутся выбранные проекты, очередь, пауза, режим «Только помощь», «Турбо» и действующие разрешения на ИИ. Изменение пути или файла агента требует повторного разрешения. До установки можно нажать **Отмена**. Проверка обновлений запускается только по кнопке.
 
-Для обновления выберите в трее **Выйти** и запустите `Install.cmd` из следующего проверенного выпуска. Установщик сверит файлы и проверит запуск Python с Tk до и после замены. При ошибке проверки новой программы он вернёт предыдущую. При успехе удалит только прежнюю установленную копию, если её файлы не изменяли. Посторонние файлы, изменения и откат на младшую версию останавливают замену. Загруженные архивы и папки переносных версий остаются на месте. Автоматической загрузки кода с сервера нет.
+Первый переход с 0.15 и старше выполняется по инструкции [First run](#first-run). Для Windows x64 используйте `Install.cmd` после выхода из трея. Управляемая установка открывается через `%LOCALAPPDATA%\WordBricks\SDK\Windows.cmd`. Её данные лежат в `%LOCALAPPDATA%\WordBricks\.work`. Для macOS и Linux сохраняйте старую папку и данные `.work`. При переезде в новый каталог проверьте список проектов и снова разрешите участие. Переносные папки и Git не перезаписываются.
+
+**Desktop 0.16+**. Click **Обновить** to check, test and restart with a newer, signed desktop package. Launch via the same `launch.py`, Windows shortcut or Finder launcher. The runtime, bootstrap, command-line sources and files already copied into your own projects stay unchanged. Use a full verified release for changes to Python, the bootstrap or the signing key. Installed updates work offline. Installation requires a fresh signed package (90 days). Downloading a new package never grants contribution or AI consent.
+
+**Release maintainers**. Build a clean prefixed `WordBricks-<version>.zip` from the tagged commit and run `python3 tools/desktop_release.py PATH_TO_ZIP` on the signing Mac. Publish `WordBricks-desktop.wbu` alongside both ZIPs and the browser file. The dedicated signer in `~/Library/Application Support/WordBricks Release/sign-v1` uses the original Keychain key. Do not initialize a replacement key for an existing channel. The stable launcher checks the exact signed version, timestamp and SHA-256 before extraction and rechecks the signature each launch. Failed probes leave the previous package active. A broken local package falls back to the previous verified package or the base installation. The release does not support remote revocation of installed versions. Remove a bad release from distribution and publish a corrective version. A compromised signing key requires a separately verified replacement installation.
 
 Старые переносные версии до 0.11 запускаются независимо. Завершите их через трей. До переноса и проверки списка проектов, результатов и очереди сохраните их папки. Установщик не импортирует их данные автоматически. Для переноса отдельной партии используйте [проверяемый импорт](WEEKLY.md). В версиях с общей блокировкой повторный запуск показывает уже открытое окно.
 

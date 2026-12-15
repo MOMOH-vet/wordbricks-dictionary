@@ -30,6 +30,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           node tests/packs.mjs
+          node tests/volunteer.mjs
           c++ -std=c++17 -Wall -Werror -I.work/game/Source tests/packs.cpp -o .work/portable
           .work/portable
       - if: runner.os == 'Linux'

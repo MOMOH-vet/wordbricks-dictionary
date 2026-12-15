@@ -292,13 +292,13 @@ def ready(app):
         mode.event_generate("<<ComboboxSelected>>")
         assert developer.weekly.enabled(folder/"weekly") == developer.weekly.CLOUD
         guide.destroy()
-        with patch("webbrowser.open") as opener:
-            button(root,"Обновить").invoke()
-            popup=dialog()
-            opener.assert_not_called()
-            button(popup,"Открыть выпуск на GitHub").invoke()
-            opener.assert_called_once_with("https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest")
-            button(popup,"Закрыть").invoke()
+        for err, expected in ((None, "последняя версия"), (ValueError(), "не прошёл"), (TimeoutError(), "Проверьте сеть")):
+            with patch.object(developer, "background", lambda root, task, done, **kw: done(None,err)):
+                button(root,"Обновить").invoke()
+                popup=dialog()
+                assert any(expected in str(w.cget("text")) for w in descendants(popup) if "text" in w.keys())
+                button(popup,"Закрыть").invoke()
+                assert not app.restart
         app.ai_info.invoke()
         popup = dialog()
         assert popup.title() == "WordBricks · Проверка с ИИ"

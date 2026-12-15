@@ -35,6 +35,8 @@ def retry_local(paths, doctor):
         command = [sys.executable, str(Path(__file__).resolve()), "--local-tk"]
         if doctor:
             command.append("doctor")
+            if "--probe-update" in sys.argv:
+                command.append("--probe-update")
         elif "--contribute-only" in sys.argv[1:]:
             command.append("--contribute-only")
         if not doctor and "--at-login" in sys.argv[1:]:
@@ -77,8 +79,12 @@ def main(doctor=False, local=False):
             print("GUI ready", "(temporary Tcl/Tk)" if local else "(installed Tcl/Tk)")
         else:
             import developer
-            developer.main(root=root, only_help="--contribute-only" in sys.argv[1:],
-                           at_login="--at-login" in sys.argv[1:])
+            only_help = "--contribute-only" in sys.argv[1:]
+            if developer.main(root=root, only_help=only_help, at_login="--at-login" in sys.argv[1:]):
+                # The old window and its OS lock are gone. Keep the stable entry point.
+                import desktop_update
+                args = ["--contribute-only"] if only_help else []
+                subprocess.Popen(desktop_update.command(*args), cwd=desktop_update.ENTRY.parent)
     except Exception as exc:
         report = record("startup", exc)
         print("Cannot open the window. Check python -m tkinter on a desktop.")
@@ -90,6 +96,32 @@ def main(doctor=False, local=False):
     return 0
 
 
+def desktop():
+    global SDK, record, draft
+    import desktop_update
+    cli = sys.argv[1:2] == ["--project-cli"]
+    doctor = not cli and "doctor" in sys.argv[1:]
+    testing = not cli and "--probe-update" in sys.argv[1:]
+    if testing and not doctor:
+        return 2
+    sys.dont_write_bytecode = True
+    with desktop_update.selected(SDK, testing) as release:
+        if release:
+            sys.path.insert(0, str(release))
+            sys.modules.pop("diagnostics", None)
+            import diagnostics
+            SDK, record, draft = diagnostics.SDK, diagnostics.record, diagnostics.draft
+        if cli:
+            import runpy
+            del sys.argv[1]
+            runpy.run_module("project", run_name="__main__")
+            return 0
+        result = main(doctor=doctor, local="--local-tk" in sys.argv[1:])
+        if result and release and not doctor and "--recovered" not in sys.argv and desktop_update.rollback(SDK):
+            subprocess.Popen(desktop_update.command("--recovered", *sys.argv[1:]), cwd=desktop_update.ENTRY.parent)
+        return result
+
+
 if __name__ == "__main__":
     os.chdir(Path(__file__).resolve().parent)
-    sys.exit(main(doctor="doctor" in sys.argv[1:], local="--local-tk" in sys.argv[1:]))
+    sys.exit(desktop())

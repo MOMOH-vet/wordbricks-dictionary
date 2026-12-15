@@ -14,6 +14,7 @@ from diagnostics import SDK, record
 import setup_guide
 import instance
 import login_start
+import desktop_update
 import preview
 import project
 import weekly
@@ -61,6 +62,8 @@ class Desktop:
     login_enabled = False
     login_warning = ""
     deferred_projects = False
+    restart = False
+    update_window = None
 
     def __init__(self, root, *, only_help=False, at_login=False):
         self.only_help = only_help
@@ -342,19 +345,53 @@ class Desktop:
         return win, body
 
     def update_guide(self):
-        import webbrowser
+        if self.update_window and self.update_window.winfo_exists():
+            self.update_window.lift()
+            return
+        if any(isinstance(w, tk.Toplevel) and w.winfo_viewable() for w in self.root.winfo_children()):
+            self.problem("Сначала закройте дополнительные окна WordBricks, чтобы сохранить правки.")
+            return
         win, body = self.dialogue("Обновление SDK")
+        self.update_window = win
         ui, p = self.ui, self.ui.px
         ui.label(body, "Установлена версия " + SDK, 14, INK, True).pack(anchor="w", pady=(0,p(8)))
-        note = ("Скачайте WordBricks-Windows-x64.zip, сверьте SHA-256 и распакуйте в новую папку. "
-                "Выберите «Выйти» в трее и запустите Install.cmd из новой папки." if sys.platform == "win32"
-                else "Скачайте ZIP с исходниками, сверьте SHA-256 и распакуйте в новую папку. "
-                     "Завершите WordBricks и откройте новую версию по инструкции README.")
-        ui.label(body, note, 14, MUTED, justify="left", wraplength=p(405)).pack(anchor="w", pady=(0,p(15)))
-        def open_release():
-            webbrowser.open("https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest")
-        ui.button(body, "Открыть выпуск на GitHub", open_release, "Action").pack(side="left")
-        ui.button(body, "Закрыть", win.destroy, "Quiet").pack(side="right")
+        note = ui.label(body, "Загружаем и проверяем выпуск…", 14, MUTED,
+                        justify="left", wraplength=p(385))
+        note.pack(anchor="w", pady=(0,p(15)))
+        close = ui.button(body, "Отмена", win.destroy, "Soft")
+        close.pack(side="right")
+        win.grab_set()
+
+        def finish(message):
+            note.configure(text=message)
+            close.configure(text="Закрыть")
+
+        def install_when_ready(prepared):
+            if not win.winfo_exists():
+                return
+            if self.week_busy or self.state == "loading" or (self.review_worker and self.review_worker.running):
+                note.configure(text="Ждём завершения текущего задания…")
+                win.after(350, install_when_ready, prepared)
+                return
+            try:
+                desktop_update.activate(prepared, SDK)
+            except (OSError, ValueError):
+                finish("Не удалось сохранить обновление. Текущая версия продолжает работать.")
+                return
+            self.restart = True
+            self.quit()
+
+        def checked(prepared, error):
+            if isinstance(error, (OSError, TimeoutError)):
+                finish("Не удалось получить выпуск. Проверьте сеть и доступ к папке программы.")
+            elif error:
+                finish("Выпуск не прошёл проверку. Текущая версия продолжает работать.")
+            elif prepared is None:
+                finish("У вас последняя версия.")
+            else:
+                install_when_ready(prepared)
+
+        background(win, lambda: desktop_update.prepare(SDK), checked)
 
     def ai_guide(self):
         ui, p = self.ui, self.ui.px
@@ -1309,7 +1346,7 @@ def main(on_ready=None, *, root=None, only_help=False, at_login=False):
             if root is not None:
                 root.destroy()
             return
-        run(on_ready, root, signal_path, only_help=only_help, at_login=at_login)
+        return run(on_ready, root, signal_path, only_help=only_help, at_login=at_login)
 
 
 def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
@@ -1345,7 +1382,9 @@ def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
         app.root.after_cancel(reopen_timer)
         app.remove_tray()
         app.root.destroy()
+    return app.restart
 
 
 if __name__ == "__main__":
-    main()
+    import subprocess
+    sys.exit(subprocess.call(desktop_update.command(*sys.argv[1:])))

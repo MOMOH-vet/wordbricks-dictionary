@@ -5,6 +5,8 @@ import plistlib
 import subprocess
 import sys
 
+import desktop_update
+
 from wordbricks import save_result
 
 LABEL = "uz.vetka.wordbricks.sdk"
@@ -13,7 +15,7 @@ RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
 def command(only_help):
-    entry = Path(__file__).resolve().with_name("launch.py")
+    entry = desktop_update.ENTRY
     python = Path(sys.executable).absolute()
     if sys.platform == "win32" and python.with_name("pythonw.exe").is_file():
         python = python.with_name("pythonw.exe")
