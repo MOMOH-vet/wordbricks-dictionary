@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Report a vulnerability privately · Сообщить об уязвимости
-    url: https://github.com/MOMOH-vet/wordbricks-dictionary/security/advisories/new
-    about: Send security details privately to the maintainers. Сообщение получат разработчики проекта.
+  - name: How to submit a fix · Как предложить исправление
+    url: https://github.com/MOMOH-vet/wordbricks-dictionary/blob/main/CONTRIBUTING.md
+    about: Prepare a pull request for a regular bug. Об уязвимостях сообщайте приватно через Report a security vulnerability.
