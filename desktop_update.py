@@ -16,7 +16,7 @@ import urllib.request
 import zipfile
 
 import instance
-from install import version
+from install import plain, version
 
 NAME = "WordBricks-desktop.wbu"
 RELEASES = "/MOMOH-vet/wordbricks-dictionary/releases/"
@@ -214,6 +214,19 @@ def activate(prepared, current):
     save_result(live, data)
 
 
+def check_installed_copy(staged):
+    """Confirm an in-place update before probing the installed launch path."""
+    for source in staged.rglob("*"):
+        installed = ENTRY.parent / source.relative_to(staged)
+        plain(installed)
+        if source.is_dir():
+            if not installed.is_dir():
+                raise ValueError("Unexpected SDK directory")
+        elif (not installed.is_file() or installed.stat().st_size != source.stat().st_size
+              or installed.read_bytes() != source.read_bytes()):
+            raise ValueError("Installed SDK differs from the signed release")
+
+
 @contextmanager
 def selected(base, testing=False):
     """Never import from a writable unpacked cache. Keep one verified rollback."""
@@ -227,8 +240,14 @@ def selected(base, testing=False):
             try:
                 release, archive = package(read(path), fresh=testing)
                 if version(release) <= version(base):
-                    if testing:
+                    if not testing:
+                        break
+                    if release != base:
                         raise ValueError("Outdated candidate")
+                    # A still-running older app requested the probe after the
+                    # source directory was updated. Test what restart will use.
+                    unpack(release, archive, Path(tmp))
+                    check_installed_copy(Path(tmp))
                     break
                 unpack(release, archive, Path(tmp))
             except (OSError, ValueError, zipfile.BadZipFile):

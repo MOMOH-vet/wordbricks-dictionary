@@ -84,3 +84,30 @@ jobs:
           & .\Windows.cmd doctor
           if ($LASTEXITCODE -ne 1) { throw 'Incomplete package accepted' }
           exit 0
+
+      - name: Verify update from the oldest supported Windows desktop to the latest signed release
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WordBricks update test'
+          $zip = Join-Path $env:RUNNER_TEMP 'baseline.zip'
+          Invoke-WebRequest "https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.16.0/WordBricks-Windows-x64.zip" -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '92175606d44b4941dc7bb08604e1424a4c38b4216dbe58b1f9ce457146a2ab04') { throw 'Wrong baseline ZIP' }
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/baseline"
+          Set-Location "$env:RUNNER_TEMP/baseline/WordBricks-0.16.0-Windows-x64"
+          $env:PATH = "$env:WINDIR\System32"
+          & .\runtime\python.exe -B -X utf8 install.py
+          if ($LASTEXITCODE) { throw 'Baseline installation failed' }
+          Set-Location "$env:LOCALAPPDATA/WordBricks/SDK"
+          @'
+          import desktop_update as update, diagnostics, subprocess
+          assert diagnostics.SDK == "0.16.0"
+          prepared = update.prepare(diagnostics.SDK)
+          assert prepared
+          update.activate(prepared, diagnostics.SDK)
+          output = subprocess.check_output(update.command("doctor"), text=True, timeout=60)
+          assert "SDK " + prepared[0] + " Python" in output and "GUI ready" in output, output
+          print("Signed update from", diagnostics.SDK, "to", prepared[0], "passed")
+          '@ | & .\runtime\python.exe -B -X utf8 -
+          if ($LASTEXITCODE) { throw 'Signed update failed' }

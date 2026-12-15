@@ -59,6 +59,32 @@ class Update(unittest.TestCase):
                 u.unpack("0.17.0",fixture(extra=[name]).split(b"\n",1)[1],Path(t))
 
     @patch.object(u,"verify",lambda *args:None)
+    def test_running_window_older_than_files_on_disk(self):
+        # The probe starts a fresh interpreter after a checkout or installer
+        # has already updated the files. The old window is still on 0.16.
+        disk = self.root.parent/"installed"
+        disk.mkdir()
+        candidate = fixture("0.17.0")
+        u.unpack("0.17.0",u.package(candidate)[1],disk)
+        def probe():
+            with u.selected("0.17.0",testing=True) as path:
+                self.assertIsNone(path)  # doctor must exercise the installed copy
+        with patch.object(u,"ENTRY",disk/"launch.py"), patch.object(u,"probe",probe), \
+                patch.object(u,"download",return_value=candidate):
+            self.assertEqual(u.prepare("0.16.0"),("0.17.0",candidate))
+            self.assertIsNone(u.prepare("0.17.0"))
+            self.assertFalse((self.root/u.ACTIVE).exists())
+            self.assertFalse((self.root/u.PROBE).exists())
+            (disk/"developer.py").write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                u.prepare("0.16.0")
+            self.assertFalse((self.root/u.PROBE).exists())
+            (self.root/u.PROBE).write_bytes(candidate)
+            with self.assertRaises(ValueError):
+                with u.selected("0.18.0",testing=True):
+                    self.fail("Older candidate accepted")
+
+    @patch.object(u,"verify",lambda *args:None)
     def test_no_downgrade_probe_interruption_and_recovery(self):
         live = self.root/u.ACTIVE
         pending = self.root.parent/"pending.json"
