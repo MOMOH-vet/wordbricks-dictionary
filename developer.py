@@ -58,6 +58,10 @@ def background(root, task, callback, *, gate=None):
 
 
 class Desktop:
+    efforts = (*cloud.EFFORTS, 0)
+    effort = 1
+    cycle_done = 0
+    cycle_start = None
     only_help = False
     login_enabled = False
     login_warning = ""
@@ -170,7 +174,16 @@ class Desktop:
         self.ai_check.pack(side="left")
         self.ai_info = ui.button(ai, "?", self.ai_guide, "Help")
         self.ai_info.pack(side="left", padx=p(8))
-        self.turbo_check = tk.Checkbutton(ai, text="Турбо", variable=self.turbo, command=self.change_turbo,
+        pace = tk.Frame(words, bg=PAPER)
+        pace.pack(before=self.status, fill="x", pady=(p(6),0))
+        ui.label(pace,"Усилие",13,INK,True).pack(side="left")
+        self.effort_picker = ttk.Combobox(pace, state="readonly", width=6, font=ui.font(13),
+            style="W.TCombobox", values=[f"×{e}" if e else "Авто" for e in self.efforts])
+        self.effort_picker.pack(side="left",padx=p(10))
+        self.effort_picker.bind("<<ComboboxSelected>>", self.change_effort)
+        self.effort_note = ui.label(pace, size=13, color=MUTED)
+        self.effort_note.pack(side="left")
+        self.turbo_check = tk.Checkbutton(pace, text="Турбо", variable=self.turbo, command=self.change_turbo,
                     cursor=ui.select, font=ui.font(13), bg=PAPER, fg=INK, activebackground=PAPER,
                     highlightbackground=PAPER, highlightcolor=PRIMARY, highlightthickness=1, bd=0)
         self.turbo_check.pack(side="right")
@@ -430,6 +443,8 @@ class Desktop:
              "с доступом к банковским системам или конфиденциальным базам.", True)
         line("«Включить» добавляет запуск при входе. «Пауза» сохраняется. "
              "«Выключить» убирает автозапуск. «Выйти» завершает текущий сеанс.")
+        line("Усилие задаёт число партий за цикл. В каждой до 4 позиций. "
+             "«Авто» подстраивается под нагрузку. Проверки ИИ идут отдельно.")
         if self.only_help:
             line("Только помощь · без проектов и ИИ", True)
             line("Нажмите «Включить» для сбора. «Турбо» получает задания чаще. "
@@ -803,7 +818,7 @@ class Desktop:
             else:
                 worker = self.review_worker
                 save_result(path, encode(dict(mode=mode,scope=self.help_scope,
-                    login=self.login_enabled,onlyHelp=self.only_help,turbo=self.turbo.get(),
+                    login=self.login_enabled,onlyHelp=self.only_help,turbo=self.turbo.get(),effort=self.effort,
                     ai=None if not worker else dict(name=worker.agent.name,stamp=self.agent_stamp(worker)))))
         except (OSError, ValueError, TypeError):
             self.login_enabled = False
@@ -840,7 +855,8 @@ class Desktop:
                 # Prior releases only offered resumption on manual launch.
                 if self.only_help or at_login:
                     return False
-            elif (set(saved)!={"mode","scope","login","onlyHelp","turbo","ai"}
+            elif (set(saved)-{"effort"}!={"mode","scope","login","onlyHelp","turbo","ai"}
+                    or type(saved.get("effort",1)) is not int or saved.get("effort",1) not in self.efforts
                     or saved["onlyHelp"] is not self.only_help or type(saved["turbo"]) is not bool
                     or type(saved["login"]) is not bool or (at_login and not saved["login"])):
                 return False
@@ -855,6 +871,7 @@ class Desktop:
         if not self.login_enabled:
             self.login_warning = "Без автозапуска · выключите и включите помощь"
         turbo = saved.get("turbo",False) and weekly.enabled(folder)==weekly.CLOUD
+        self.effort = saved.get("effort",1)
         self.turbo.set(turbo)
         self.capacity.turbo = turbo
         ai = saved.get("ai")
@@ -896,6 +913,35 @@ class Desktop:
         self.ai_help.set(False)
         self.ai_hint = hint
         self.render_ai()
+
+    def change_effort(self, event):
+        index = self.effort_picker.current()
+        if index<0 or self.efforts[index]==self.effort:
+            return
+        self.effort = self.efforts[index]
+        self.cycle_done, self.cycle_start = 0, None
+        if self.state!="off":
+            self.save_help()
+        else:
+            self.render()
+        if self.state=="waiting" and not self.week_busy:
+            self.cancel_week()
+            self.run_week()
+
+    def collection_delay(self, message, setting, started):
+        delay = message.seconds
+        if setting!=self.effort or setting!=100 or not message.collected:
+            return delay
+        if not self.cycle_done:
+            self.cycle_start = started
+        self.cycle_done += message.collected
+        if self.cycle_done < setting:
+            # Release the UI and pace calls from computers sharing a connection.
+            return 110
+        if delay == cloud.PERIOD:
+            delay = max(110, cloud.PERIOD-int((datetime.now()-self.cycle_start).total_seconds()))
+        self.cycle_done, self.cycle_start = 0, None
+        return min(delay,cloud.PERIOD)
 
     def confirm_turbo(self):
         from tkinter import messagebox
@@ -1022,6 +1068,7 @@ class Desktop:
             self.poll_release()
         else:
             self.help_scope = None
+            self.cycle_done, self.cycle_start = 0, None
             self.turbo.set(False)
             self.stop_ai()
             self.state = "off"
@@ -1096,7 +1143,8 @@ class Desktop:
         self.week_busy = True
         gate = self.capacity
         worker = self.review_worker
-        self.week_status = "Проверяем задания недели…"
+        setting, progress, started = self.effort, self.cycle_done, datetime.now()
+        self.week_status = "Проверяем задания…"
         def done(message, error):
             self.week_busy = False
             if gate.stopped:
@@ -1123,9 +1171,10 @@ class Desktop:
             else:
                 self.week_status = message
                 if self.state == "waiting" and isinstance(message,cloud.Status):
-                    if message.seconds <= cloud.PERIOD:
-                        self.week_status += " · далее в " + (datetime.now()+timedelta(seconds=message.seconds)).strftime("%H:%M")
-                    self.week_retry = self.root.after(message.seconds*1000, lambda: self.run_week(True))
+                    delay = self.collection_delay(message,setting,started)
+                    if delay <= cloud.PERIOD:
+                        self.week_status += " · далее в " + (datetime.now()+timedelta(seconds=delay)).strftime("%H:%M")
+                    self.week_retry = self.root.after(delay*1000, lambda: self.run_week(True))
                 elif self.state == "waiting" and (isinstance(message, pool.Accepted) or message == pool.IDLE):
                     if message == pool.IDLE:
                         minutes = min(15 * 2**self.pool_idle, 360)
@@ -1146,8 +1195,13 @@ class Desktop:
         self.watch_load()
         scope = self.help_scope
         turbo = getattr(gate,"turbo",False)
-        background(self.root, lambda: weekly.tick(folder, checkpoint=gate.checkpoint, scope=scope,
-                   refresh=not retry, review=worker, turbo=turbo), done, gate=gate)
+        def work():
+            gate.checkpoint()
+            target = setting or gate.auto_effort
+            count = min(cloud.BATCH_SIZE,target-progress)
+            return weekly.tick(folder, checkpoint=gate.checkpoint, scope=scope,
+                               refresh=not retry, review=worker, turbo=turbo, effort=target, count=count)
+        background(self.root, work, done, gate=gate)
 
     def stop_load(self):
         self.capacity.stop()
@@ -1215,6 +1269,12 @@ class Desktop:
         except (OSError,ValueError):
             role, permitted = None, False
         self.turbo_check.configure(state="normal" if role==weekly.CLOUD else "disabled")
+        self.effort_picker.configure(state="readonly" if role==weekly.CLOUD else "disabled")
+        self.effort_picker.current(self.efforts.index(self.effort))
+        note = f"До {self.effort*pool.CAP} позиций за цикл" if self.effort else "По нагрузке · до 80 позиций"
+        if self.cycle_done:
+            note = f"За цикл · {self.cycle_done} из {self.effort} партий"
+        self.effort_note.configure(text=note if role==weekly.CLOUD else "Для облачной очереди")
         if role!=weekly.CLOUD:
             self.turbo.set(False)
             self.capacity.turbo = False

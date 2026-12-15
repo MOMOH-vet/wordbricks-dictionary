@@ -83,6 +83,7 @@ class Capacity:
         self.stopped = False
         self.turbo = False
         self.delay = 500
+        self.auto_effort = 1
         self.reason = ""
         self.previous = None
         self.busy = False
@@ -135,6 +136,7 @@ class Capacity:
                 self.quiet_since = None
             if not self.busy:
                 self.reason = ""
+                self.auto_effort = 20 if usage<0.30 else 10 if usage<0.50 else 2 if usage<0.70 else 1
                 self.delay = (10 if self.turbo and usage < 0.50 else 80 if usage < 0.30 else 250 if usage < 0.50 else 750)
                 self.ready.set()
                 return 500

@@ -72,6 +72,21 @@ class HelpOnReopen(unittest.TestCase):
             self.assertEqual(app.state,"paused")
             self.assertFalse(events)
 
+    def test_effort_cycle_resumes_after_review_and_caps_last_wave(self):
+        d=self.developer
+        app=self.open()
+        app.effort=100
+        now=d.datetime.now()
+        for batch in (10,20,20,20,20):
+            self.assertEqual(app.collection_delay(d.cloud.Status("",900,batch),100,now),110)
+        self.assertEqual(app.collection_delay(d.cloud.Status("",80),100,now),80)
+        self.assertEqual(app.cycle_done,90)
+        self.assertEqual(app.collection_delay(d.cloud.Status("",900,10),100,now+d.timedelta(seconds=440)),900)
+        self.assertEqual(app.cycle_done,0)
+        app.effort=1
+        app.collection_delay(d.cloud.Status("",900,20),100,now)
+        self.assertEqual(app.cycle_done,0)
+
     def test_only_explicit_opt_in_resumes(self):
         app = self.open()
         self.assertEqual(app.state, "off")
@@ -101,6 +116,7 @@ class HelpOnReopen(unittest.TestCase):
         app=self.open()
         app.help_scope=d.weekly.resume_scope(folder)
         app.state="waiting"
+        app.effort = 100
         app.turbo.set(True)
         agent=d.reviewer.Agent("Codex",self.home/"local-program")
         agent.binary.write_bytes(b"old")
@@ -111,6 +127,7 @@ class HelpOnReopen(unittest.TestCase):
             self.assertEqual(restored.state,"loading")
             self.assertTrue(restored.review_worker.turbo and restored.capacity.turbo)
             self.assertTrue(restored.ai_help.get())
+            self.assertEqual(restored.effort,100)
             self.assertEqual(self.open(login=True,only_help=True).state,"off")
             restored.state="paused"
             restored.save_help()
@@ -143,6 +160,15 @@ class HelpOnReopen(unittest.TestCase):
         active.review_worker=d.reviewer.Reviewer(agent)
         active.save_help(register=True)
         saved=d.weekly.read(self.permission)
+        del saved["effort"]
+        d.save_result(self.permission,d.encode(saved))
+        with patch.object(d.reviewer,"installed",return_value=agent):
+            old=self.open(login=True)
+            self.assertTrue(old.review_worker)
+            self.assertEqual(old.effort,1)
+        for invalid in (False,True,-1,101,"2",2.0):
+            d.save_result(self.permission,d.encode(dict(saved,effort=invalid)))
+            self.assertEqual(self.open(login=True).state,"off")
         saved["turbo"]=True
         d.save_result(self.permission,d.encode(saved))
         with patch.object(d.reviewer,"installed",return_value=agent):

@@ -37,6 +37,7 @@ class LoadTests(unittest.TestCase):
             self.measure(load)
             self.assertTrue(self.gate.ready.is_set())
             self.assertEqual(self.gate.delay, delay)
+            self.assertEqual(self.gate.auto_effort,{10:20,30:10,50:2,69:2}[load])
         self.assertEqual(self.measure(70), 2500)
         self.assertFalse(self.gate.ready.is_set())
         for load in (10, 10, 50, 10, 10):

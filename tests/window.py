@@ -326,6 +326,13 @@ def ready(app):
             button(dialog(),"Claude Code").invoke()
             worker = app.review_worker
             assert app.ai_help.get() and worker.agent==agents[1]
+            for index,effort in enumerate((1,2,10,20,100,0,1)):
+                app.effort_picker.current(index%6)
+                app.effort_picker.event_generate("<<ComboboxSelected>>")
+                app.root.update()
+                assert app.effort==effort
+                assert app.review_worker is worker and not app.turbo.get()
+                assert app.effort_picker.winfo_width() >= app.effort_picker.winfo_reqwidth()
             with patch.object(app,"confirm_turbo",return_value=False):
                 app.turbo_check.invoke()
                 assert not app.turbo.get() and not worker.turbo

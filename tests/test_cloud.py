@@ -23,6 +23,82 @@ class Cloud(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    def test_effort_grouping_partial_lease_and_delivery_across_downgrade(self):
+        import cloud_stream
+        q=cloud_stream.Page("b003")
+        weekly.write_once(self.root/"slot.json",weekly.CLOUD)
+        scope=weekly.resume_scope(self.root)
+        posted=[]
+        def send(msg,installation):
+            posted.append(msg)
+            if msg["op"]=="route":
+                return {"page":q.week}
+            if msg["op"]=="claim_batch":
+                self.assertEqual(msg,q.request("claim_batch",stream=q.stream,turbo=False,effort=100,count=20))
+                return dict(offers=[dict(packet="p"+str(i),lease="%032x"%i,assignment=q.spec[i])
+                                    for i in range(19)])
+            self.assertEqual(msg["op"],"send_batch")
+            if len(posted)==3:
+                raise ConnectionError("lost receipt")
+            return dict(receipt=sha(encode(msg)))
+        with patch("cloud.post",side_effect=send),patch("weekly.wikidata",return_value={}) as wiki:
+            with self.assertRaises(ConnectionError):
+                weekly.tick(self.root,scope=scope,effort=100)
+            with patch("weekly.monday",return_value=weekly.START+cloud.timedelta(weeks=1)):
+                result=weekly.tick(self.root,scope=scope,effort=1)
+            self.assertEqual([len(item.args[0]) for item in wiki.call_args_list],[32,32,12])
+            self.assertEqual(len(posted),4)
+            self.assertEqual(posted[2],posted[3])
+            self.assertEqual(result.collected,19)
+            self.assertEqual(len(list(self.root.rglob("send-*.json"))),19)
+            self.assertFalse(list(self.root.rglob("*.pending")))
+
+    def test_batch_limits_pinning_and_pause(self):
+        import cloud_stream
+        q=cloud_stream.Page("b001")
+        weekly.write_once(self.root/"slot.json",weekly.CLOUD)
+        with patch("cloud.post") as net:
+            for effort,count in [(0,1),(True,1),(5,5),(10,11),(100,21),(100,0),(1,False)]:
+                with self.assertRaises(ValueError):
+                    weekly.tick(self.root,effort=effort,count=count)
+            net.assert_not_called()
+        offers=[dict(packet="p"+str(i),lease="%032x"%i,assignment=q.spec[i]) for i in range(3)]
+        with patch("weekly.wikidata") as wiki:
+            for invalid in [offers,[],[offers[0]]*2,[dict(offers[0],assignment=q.spec[1])],
+                            [offers[0],dict(offers[1],lease=offers[0]["lease"])]]:
+                with self.assertRaises(ValueError):
+                    cloud_stream.collect_batch(q,self.root,lambda msg:dict(offers=invalid),lambda:False,True,2,2)
+            self.assertFalse(cloud_stream.collect_parts(q,offers,lambda:True))
+            wiki.assert_not_called()
+
+    def test_long_reports_split_on_whole_packets_only_and_retry_remaining(self):
+        import cloud_stream,pool
+        q=cloud_stream.Page("b001")
+        parts=[dict(packet=f"p{i}",lease="%032x"%i,report=dict(assignment=q.spec[i],
+                    items=[dict(qid="Q1",revision=1,value="Ж"*64)]*4)) for i in range(20)]
+        pending=self.root/"collection.pending"
+        weekly.write_once(pending,q.request("send_batch",parts=parts))
+        sent=[]
+        def call(msg):
+            self.assertLess(len(encode(msg)),7801)
+            self.assertEqual(msg["op"],"send_batch")
+            if len(sent)==1:
+                sent.append(msg)
+                return {"receipt":"tampered"}
+            sent.append(msg)
+            return {"receipt":sha(encode(msg))}
+        with self.assertRaises(ValueError):
+            cloud_stream.process(q,self.root,call,lambda:False,None,False)
+        self.assertTrue(pending.is_file())
+        self.assertIsInstance(cloud_stream.process(q,self.root,call,lambda:False,None,False),pool.Accepted)
+        self.assertFalse(pending.exists())
+        self.assertEqual(sent[1],sent[2])
+        self.assertEqual([p for msg in sent[:1]+sent[2:] for p in msg["parts"]],parts)
+        weekly.write_once(pending,q.request("send_batch",parts=parts))
+        expired=Mock(side_effect=pool.Conflict("expired"))
+        self.assertIn("истёк",cloud_stream.process(q,self.root,expired,lambda:False,None,False))
+        self.assertEqual(weekly.read(next(self.root.glob("*.late.json")))["parts"],parts)
+
     def test_disjoint_cloud_catalog(self):
         weeks = cloud.plans(self.book)
         self.assertEqual(len(weeks), cloud.WEEKS)

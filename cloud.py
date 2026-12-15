@@ -18,6 +18,8 @@ SECONDARY = "europe-west1-wordbricks-87497.cloudfunctions.net"
 ROUTE = "/dictionaryDiscussion"
 WEEKS = 8
 PERIOD = 900
+EFFORTS = (1, 2, 10, 20, 100)
+BATCH_SIZE = 20
 PROGRAM = [(weekly.START, {"de":224, "fr":2})]
 TEAM = {**{str(i):("de",) for i in range(1,8)}, "8":("fr",)}
 
@@ -64,7 +66,7 @@ def post(msg, installation):
     day_key = sha(encode([installation,msg["week"],"wordbricks-queue-v1"]))
     raw = encode(dict(data=dict(action="contributeV1", device=day_key,
                                 stamp=int(time.time()*1000), message=msg)))
-    if len(raw) > (8192 if msg["op"]=="send_group" else pool.MAX_BODY):
+    if len(raw) > (8192 if msg["op"] in ("send_group","send_batch") else pool.MAX_BODY):
         raise ValueError("Queue request too large")
     context = ssl.create_default_context()
     if Path("/etc/ssl/cert.pem").is_file():
@@ -99,14 +101,21 @@ def exchange(host, raw, context):
 
 
 class Status(str):
-    def __new__(cls, text, seconds):
+    def __new__(cls, text, seconds, collected=0):
         item = super().__new__(cls, text)
         item.seconds = seconds
+        item.collected = collected
         return item
 
 
-def tick(root, paused, checkpoint, *, review, scope, turbo=False):
+def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, count=None):
     import cloud_stream
+    if type(effort) is not int or effort not in EFFORTS:
+        raise ValueError("Invalid effort")
+    if count is None:
+        count = min(effort,BATCH_SIZE)
+    if type(count) is not int or not 1<=count<=min(effort,BATCH_SIZE):
+        raise ValueError("Invalid request size")
     week = weekly.monday()
     if week<weekly.START or paused():
         return ""
@@ -148,7 +157,7 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False):
     directory = base / q.week / profile
     if any(path.is_symlink() for path in (base,directory.parent,directory,directory/"reviews",directory/"receipts")):
         raise ValueError("Unexpected queue folder")
-    result = cloud_stream.process(q,directory,call,paused,review,turbo)
+    result = cloud_stream.process(q,directory,call,paused,review,turbo,effort,count)
     if can_review and result:
         if result==pool.IDLE:
             save_result(cursor, encode(page))
@@ -172,4 +181,7 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False):
         delay = 80 if can_review else 60
     elif result == pool.IDLE and can_review:
         delay = 180
-    return Status(text, delay)
+    collected = getattr(result,"collected",0)
+    if collected > 1:
+        text += f" · принято за раз {collected}"
+    return Status(text, delay, collected)

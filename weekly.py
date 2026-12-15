@@ -459,7 +459,7 @@ def headings(program, week):
     return "\n".join(lines)
 
 
-def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None, refresh=True, review=None, turbo=False):
+def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None, refresh=True, review=None, turbo=False, effort=1, count=None):
     def boundary():
         checkpoint()
         return paused()
@@ -472,7 +472,7 @@ def tick(root, paused=lambda: False, *, checkpoint=lambda: None, scope=None, ref
         return changed
     if slot == CLOUD:
         import cloud
-        return cloud.tick(root, boundary, checkpoint, review=review, scope=scope, turbo=turbo)
+        return cloud.tick(root, boundary, checkpoint, review=review, scope=scope, turbo=turbo, effort=effort, count=count)
     program = schedule(root, refresh=refresh)
     if boundary():
         return ""

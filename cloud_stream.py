@@ -4,7 +4,7 @@ import re
 import cloud
 import pool
 import weekly
-from wordbricks import PUBLICATION, encode, sha
+from wordbricks import PUBLICATION, encode, sha, save_result
 
 CATALOG = Path(__file__).resolve().parent / "catalog/cloud-v2.json"
 
@@ -44,6 +44,107 @@ def queue(book, day):
     return q
 
 
+def pinned_offers(q, reply, limit):
+    offers = reply.get("offers") if isinstance(reply,dict) else None
+    if not isinstance(offers,list) or set(reply)!={"offers"} or not 1<=len(offers)<=limit:
+        raise ValueError("Invalid group")
+    names, leases = set(), set()
+    for offer in offers:
+        if (not isinstance(offer,dict) or set(offer)!={"packet","assignment","lease"}
+                or not isinstance(offer["packet"],str) or offer["packet"] not in q.packets
+                or offer["packet"] in q.excluded or offer["packet"] in names
+                or not isinstance(offer["lease"],str) or not re.fullmatch("[a-f0-9]{32}",offer["lease"])
+                or offer["lease"] in leases):
+            raise ValueError("Unknown assignment")
+        if sha(encode(q.packets[offer["packet"]])) != offer["assignment"]:
+            raise ValueError("Unpinned task")
+        names.add(offer["packet"])
+        leases.add(offer["lease"])
+    return offers
+
+
+def collect_parts(q, offers, paused):
+    # One sequential request per 32 titles. Overlap local matching with the
+    # next fetch. Always assemble complete packets in their original order.
+    from concurrent.futures import ThreadPoolExecutor
+    def match(offer, entities):
+        batch = q.packets[offer["packet"]]
+        report = weekly.collect(batch, lambda _: entities)
+        weekly.validate(batch, report)
+        return dict(packet=offer["packet"], lease=offer["lease"], report=report)
+    futures = []
+    with ThreadPoolExecutor(max_workers=min(4,len(offers))) as workers:
+        for start in range(0,len(offers),8):
+            chunk = offers[start:start+8]
+            jobs = [job for offer in chunk for job in q.packets[offer["packet"]]["tasks"]]
+            if paused():
+                return []
+            entities = weekly.wikidata([j["en"].capitalize() for j in jobs], {j["lang"] for j in jobs})
+            if paused():
+                return []
+            futures.extend(workers.submit(match, offer, entities) for offer in chunk)
+        return [f.result() for f in futures]
+
+
+def collect_batch(q, directory, call, paused, turbo, effort, count):
+    path = directory/"collection.pending"
+    if path.exists():
+        message = weekly.read(path)
+        if (not isinstance(message,dict) or set(message)!={"op","plan","week","parts"}
+                or message["op"]!="send_batch" or not isinstance(message["parts"],list)
+                or not 1<=len(message["parts"])<=cloud.BATCH_SIZE):
+            raise ValueError("Malformed saved collection")
+        parts = message["parts"]
+        for part in parts:
+            if not isinstance(part,dict) or set(part)!={"packet","lease","report"}:
+                raise ValueError("Invalid saved part")
+            q.check(dict(op="send",plan=message["plan"],week=message["week"],**part))
+        pinned_offers(q,dict(offers=[dict(packet=p["packet"],lease=p["lease"],
+                      assignment=p["report"]["assignment"]) for p in parts]),cloud.BATCH_SIZE)
+    else:
+        reply = call(q.request("claim_batch",stream=q.stream,turbo=turbo,effort=effort,count=count))
+        if reply == {"idle":True}:
+            return pool.IDLE
+        parts = collect_parts(q, pinned_offers(q,reply,count), paused)
+        if not parts:
+            return ""
+        weekly.write_once(path,q.request("send_batch",parts=parts))
+    accepted = 0
+    while parts:
+        if paused():
+            return "Сохранено на компьютере"
+        # Leave space for the transport envelope. Split only between packets.
+        end = len(parts)
+        while end and len(encode(q.request("send_batch",parts=parts[:end]))) > 7800:
+            end -= 1
+        if not end:
+            raise ValueError("Oversize collection")
+        message = q.request("send_batch",parts=parts[:end])
+        try:
+            receipt = call(message)
+        except pool.Conflict:
+            late = q.request("send_batch",parts=parts)
+            weekly.write_once(directory/(sha(encode(late))+".late.json"),late)
+            path.unlink(missing_ok=True)
+            return "Срок партии истёк · Ответ сохранён"
+        if receipt != {"receipt":sha(encode(message))}:
+            raise ValueError("Wrong collection receipt")
+        for part in parts[:end]:
+            items = part["report"]["items"]
+            weekly.write_once(directory/"receipts"/("send-"+part["packet"]+".json"),
+                              dict(packet=part["packet"],operation="send_batch",found=sum(map(bool,items)),
+                                   positions=len(items),**receipt))
+        accepted += end
+        parts = parts[end:]
+        if parts:
+            save_result(path,encode(q.request("send_batch",parts=parts)))
+        else:
+            path.unlink(missing_ok=True)
+    result = pool.Accepted("Принято партий · "+str(accepted))
+    result.collected = accepted
+    return result
+
+
 def group(q, directory, call, paused, review, turbo):
     path = directory/"group.pending"
     if path.exists():
@@ -63,21 +164,9 @@ def group(q, directory, call, paused, review, turbo):
         reply = call(q.request("claim_group",stream=q.stream,turbo=turbo))
         if reply == {"idle": True}:
             return pool.IDLE
-        offers = reply.get("offers")
-        if set(reply)!={"offers"} or not isinstance(offers,list) or not 1<=len(offers)<=8:
-            raise ValueError("Invalid group")
-        names, tasks, parts = set(), [], []
-        for offer in offers:
-            if (not isinstance(offer,dict) or set(offer)!={"packet","assignment","lease"}
-                    or not isinstance(offer["packet"],str) or offer["packet"] not in q.packets
-                    or offer["packet"] in q.excluded or offer["packet"] in names
-                    or not isinstance(offer["lease"],str) or not re.fullmatch("[a-f0-9]{32}",offer["lease"])):
-                raise ValueError("Unknown assignment")
-            batch = q.packets[offer["packet"]]
-            if sha(encode(batch)) != offer["assignment"]:
-                raise ValueError("Unpinned task")
-            names.add(offer["packet"])
-            tasks.extend(batch["tasks"])
+        offers = pinned_offers(q,reply,8)
+        tasks = [job for offer in offers for job in q.packets[offer["packet"]]["tasks"]]
+        parts = []
         if paused() or review.cancelled:
             return ""
         # No server-provided text, review answers, project paths or leases in the prompt.
@@ -109,7 +198,9 @@ def group(q, directory, call, paused, review, turbo):
     return pool.Accepted("Проверено позиций · "+str(sum(len(p["report"]) for p in parts)))
 
 
-def process(q,directory,call,paused,review,turbo):
+def process(q,directory,call,paused,review,turbo,effort=1,count=1):
+    if (directory/"collection.pending").exists():
+        return collect_batch(q,directory,call,paused,turbo,effort,count)
     pending = directory/"reviews"
     if not any(directory.glob("*.pending.json")) and review and not review.cancelled:
         if any(pending.glob("*.pending.json")):
@@ -118,11 +209,16 @@ def process(q,directory,call,paused,review,turbo):
             result = group(q,pending,call,paused,review,turbo)
             if result != pool.IDLE:
                 return result
+    if effort>1 and not any(directory.glob("*.pending.json")):
+        return collect_batch(q,directory,call,paused,turbo,effort,count)
     def collect(message):
         if message["op"]=="claim":
             message = dict(message,stream=q.stream,turbo=turbo)
         return call(message)
-    return pool.deliver(q,directory,collect,paused)
+    result = pool.deliver(q,directory,collect,paused)
+    if isinstance(result,pool.Accepted):
+        result.collected = 1
+    return result
 
 BANK = "66a9fcc3500796c87f4199bac76fb240e2e2d68d52a261abac4bf61655a655b9"
 PAGE_COUNT = 400
@@ -193,7 +289,7 @@ def pending_page(base,profile,review):
         folder=page/profile
         if folder.is_symlink() or (folder/"reviews").is_symlink():
             raise ValueError("Unexpected queue folder")
-        if any(folder.glob("*.pending.json")):
+        if (folder/"collection.pending").exists() or any(folder.glob("*.pending.json")):
             return page.name
         if review and ((folder/"reviews/group.pending").exists() or
                        any((folder/"reviews").glob("*.pending.json"))):
