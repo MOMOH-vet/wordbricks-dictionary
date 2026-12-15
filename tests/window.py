@@ -16,7 +16,7 @@ import wordbricks
 import workload
 
 if sys.stderr is not None:
-    faulthandler.dump_traceback_later(90, exit=True)
+    faulthandler.dump_traceback_later(180, exit=True)
 
 finished = []
 temp = tempfile.TemporaryDirectory()
@@ -68,6 +68,12 @@ developer.next_audit = available
 
 def ready(app):
     root = app.root
+    started = time.monotonic()
+    def milestone(label):
+        if sys.stderr is not None:
+            print(f"Window {time.monotonic() - started:.1f}s {label} state={app.state} blocks={len(app.results)}",
+                  file=sys.stderr, flush=True)
+
     def unexpected_problem(text):
         raise AssertionError(text)
     app.problem = unexpected_problem
@@ -80,6 +86,7 @@ def ready(app):
     # all platforms and project dialogs must not consume the audit's timeout.
     def wait_for(condition, then, deadline=None):
         if deadline is None:
+            milestone("waiting for " + then.__name__)
             deadline = time.monotonic() + 35
         if time.monotonic() > deadline:
             raise TimeoutError((then.__name__, app.state, len(app.results)))
@@ -367,7 +374,13 @@ def ready(app):
         app.quit()
 
     root.report_callback_exception = fail
-    root.after(75000, app.quit)
+    # Hosted desktops can take over a minute just to render the setup guides.
+    # Keep each asynchronous deadline independent of this suite-wide watchdog.
+    def expire():
+        milestone("overall timeout")
+        raise TimeoutError("The full desktop scenario exceeded 150 seconds")
+    root.after(150000, expire)
+    milestone("start")
     assert app.state == "off"
     for image in (app.ui.small, app.ui.icon):
         n = image.width()
@@ -504,6 +517,7 @@ def ready(app):
     button(form, "Сохранить").invoke()
     assert app.note.cget("text") == before
     for topic in ("words", "phrases"):
+        milestone("guide " + topic)
         guide = app.guide(topic)
         agent = button(guide, "Скопировать промпт для агента")
         assert agent.cget("style") == "Link.TButton"
@@ -581,6 +595,7 @@ def ready(app):
     root.update_idletasks()
     assert app.local.winfo_ismapped() and app.settings.winfo_ismapped()
     assert app.note.winfo_width() >= app.note.winfo_reqwidth()
+    milestone("projects ready")
     opened()
 
 
