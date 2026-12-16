@@ -314,6 +314,18 @@ def ready(app):
         mode.event_generate("<<ComboboxSelected>>")
         assert developer.weekly.enabled(folder/"weekly") == developer.weekly.CLOUD
         guide.destroy()
+        app.display_release(developer.desktop_releases.Notice("0.19.0", False))
+        update = button(root, "Обновить до 0.19.0")
+        assert str(update.cget("style")) == "Action.TButton"
+        assert update.winfo_width() >= update.winfo_reqwidth()
+        assert app.auto_check.winfo_width() >= app.auto_check.winfo_reqwidth()
+        assert app.auto_updates.get()
+        app.auto_check.invoke()
+        assert not app.auto_updates.get() and app.manual_only.is_file()
+        app.auto_check.invoke()
+        assert app.auto_updates.get() and not app.manual_only.exists()
+        app.display_release(None)
+        assert str(update.cget("style")) == "Quiet.TButton"
         for err, expected in ((None, "последняя версия"), (ValueError(), "не прошёл"), (TimeoutError(), "Проверьте сеть")):
             with patch.object(developer, "background", lambda root, task, done, **kw: done(None,err)):
                 button(root,"Обновить").invoke()
