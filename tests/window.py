@@ -69,6 +69,18 @@ developer.next_audit = available
 
 def ready(app):
     root = app.root
+    # The center of a ttk image is tiled on expose. Check the draw count
+    # and minimum geometry without making the test depend on host speed.
+    for radius in (9, 12):
+        ui = app.ui
+        options = ui.tile_options(radius)
+        border = options["border"]
+        tile = ui.tile("#426fc4", radius, "#feffff")
+        dx, dy = tile.width()-2*border, tile.height()-2*border
+        assert dx >= 16 and dy >= 16
+        assert options["width"] == options["height"] == 2*border+1
+        assert tile.get(border, border) == (66, 111, 196)
+        assert tile.get(0, 0) == (254, 255, 255)
     started = time.monotonic()
     def milestone(label):
         if sys.stderr is not None:
