@@ -94,22 +94,28 @@ class Monitor:
         self.generation = 0
 
     def stop(self):
+        self.generation += 1
         for timer in (self.poll_id, self.install_id):
             if timer is not None:
                 self.root.after_cancel(timer)
         self.poll_id = self.install_id = None
 
     def start(self):
-        self.poll_id = self.root.after(1500, self.poll)
+        if self.poll_id is None and self.app.auto_updates.get():
+            self.poll_id = self.root.after(1500, self.poll)
 
     def poll(self):
         self.poll_id = None
+        if not self.app.auto_updates.get():
+            return
         if self.preparing or self.manual or self.pending:
             self.poll_id = self.root.after(RETRY_MS, self.poll)
             return
         generation = self.generation
 
         def done(notice, error):
+            if not self.app.auto_updates.get() or self.poll_id is not None:
+                return
             self.poll_id = self.root.after(RETRY_MS if error else CHECK_MS, self.poll)
             if error or generation != self.generation:
                 return

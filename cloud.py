@@ -64,8 +64,12 @@ def scope():
 def post(msg, installation):
     # Rotate routing IDs weekly. Keep one pseudonym for each page across Mondays.
     day_key = sha(encode([installation,msg["week"],"wordbricks-queue-v1"]))
-    raw = encode(dict(data=dict(action="contributeV1", device=day_key,
-                                stamp=int(time.time()*1000), message=msg)))
+    body = dict(action="contributeV1", device=day_key, stamp=int(time.time()*1000), message=msg)
+    # Outside the signed receipt material. The queue rechecks the original
+    # owner, lease, packet and assignment before accepting an offline result.
+    if msg["op"] in ("send","send_batch","send_review","send_group"):
+        body["recover"] = True
+    raw = encode(dict(data=body))
     if len(raw) > (8192 if msg["op"] in ("send_group","send_batch") else pool.MAX_BODY):
         raise ValueError("Queue request too large")
     context = ssl.create_default_context()
@@ -100,9 +104,22 @@ def exchange(host, raw, context):
         conn.close()
 
 
+def pulse(root, scope, stage):
+    """Optional queue liveness only. Never create an installation or claim work."""
+    import cloud_stream
+    if stage not in ("waiting","reviewing","collecting","checking","load","retry","limit","peer"):
+        raise ValueError("Unknown participation state")
+    if (not scope or weekly.enabled(root)!=weekly.CLOUD or
+            not (instance.home()/"contributor.json").is_file() or weekly.resume_scope(root)!=scope):
+        return False
+    return post(dict(op="pulse", week=weekly.monday().isoformat(), plan=cloud_stream.BANK,
+                     stage=stage), device()) == {"ok": True}
+
+
 class Status(str):
-    def __new__(cls, text, seconds, collected=0):
+    def __new__(cls, text, seconds, collected=0, stage="waiting"):
         item = super().__new__(cls, text)
+        item.stage = stage
         item.seconds = seconds
         item.collected = collected
         return item
@@ -151,7 +168,7 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
         if reply=={"idle":True}:
             if skip:
                 cursor.unlink(missing_ok=True)
-            return Status("Облако · ждём задания", 180 if skip else PERIOD)
+            return Status("Облако · ждём задания", 180 if skip or turbo else PERIOD, stage="peer" if skip else "waiting")
         if not isinstance(reply,dict) or set(reply)!={"page"}:
             raise ValueError("Unexpected queue route")
         page=reply["page"]
@@ -165,7 +182,7 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
         result = cloud_stream.process(q,directory,call,paused,None if page==skip else review,turbo,effort,count)
     except RepeatReview as refusal:
         save_result(cursor, encode(page))
-        return Status(str(refusal),180)
+        return Status(str(refusal),180,stage="peer")
     except ReviewDeferred as refusal:
         return Status(str(refusal),180)
     if can_review and result:
@@ -183,7 +200,8 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
         text += " · ждём задания"
     elif not isinstance(result,pool.Accepted):
         text += " · " + result
-    if review and getattr(review,"cancelled",False) is not True and not review.available(week.isoformat()):
+    limited = review and not review.cancelled and not review.available(week.isoformat())
+    if limited:
         text += " · лимит ИИ"
     # Two machines can share an IP. Pace even fast mode under the network guard.
     delay = PERIOD
@@ -194,4 +212,5 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
     collected = getattr(result,"collected",0)
     if collected > 1:
         text += f" · принято за раз {collected}"
-    return Status(text, delay, collected)
+    stage = "limit" if limited else "peer" if result==pool.IDLE and can_review else "waiting"
+    return Status(text, delay, collected, stage)

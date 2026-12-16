@@ -136,6 +136,30 @@ class Cloud(unittest.TestCase):
             self.assertNotIn(cloud.device(),receipt.read_text())
             self.assertEqual(weekly.resume_scope(self.root),scope)
 
+    def test_no_presence_without_enabled_cloud_and_matching_scope(self):
+        with patch("cloud.post",return_value={"ok":True}) as post:
+            self.assertFalse(cloud.pulse(self.root,"inactive","waiting"))
+            weekly.write_once(self.root/"slot.json",weekly.CLOUD)
+            self.assertFalse(cloud.pulse(self.root,"inactive","waiting"))
+            self.assertFalse((self.root/"profile"/"contributor.json").exists())
+            with self.assertRaises(ValueError):
+                cloud.pulse(self.root,"inactive","arbitrary text")
+            scope=weekly.resume_scope(self.root)
+            self.assertFalse(cloud.pulse(self.root,"changed","waiting"))
+            post.assert_not_called()
+            self.assertTrue(cloud.pulse(self.root,scope,"reviewing"))
+            msg=post.call_args.args[0]
+            self.assertEqual(set(msg),{"op","week","plan","stage"})
+            self.assertEqual(msg["op"],"pulse")
+
+    def test_recovery_flag_outside_immutable_receipt(self):
+        msg={"op":"send_group","week":"b002","parts":[]}
+        with patch("cloud.exchange",return_value={}) as send:
+            cloud.post(msg,cloud.device())
+            data=json.loads(send.call_args.args[1])["data"]
+            self.assertEqual(data["message"],msg)
+            self.assertIs(data["recover"],True)
+
     def test_wire_does_not_send_device_key(self):
         installation = cloud.device()
         q = cloud.queue(self.book, weekly.START)

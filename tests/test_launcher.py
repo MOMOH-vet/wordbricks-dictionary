@@ -48,6 +48,52 @@ class HelpOnReopen(unittest.TestCase):
         app.restore_help(at_login=login)
         return app
 
+    def test_cloud_backoff_resumes_after_two_outages_and_cancels_on_pause(self):
+        app=self.open()
+        d=self.developer
+        d.weekly.write_once(self.cache/"weekly"/"slot.json",d.weekly.CLOUD)
+        timers=[]
+        app.root=SimpleNamespace(after=lambda delay,fn:timers.append((delay,fn)) or fn,
+                                 after_cancel=lambda fn:timers.pop())
+        app.capacity=SimpleNamespace(stopped=False)
+        app.week_busy=False
+        app.timer=app.week_retry=None
+        app.state="waiting"
+        app.watch_load=lambda:None
+        pending=iter([(None,OSError())]*5+[(d.cloud.Status("received",80),None)])
+        with patch.object(d,"background",lambda root,task,done,**kw:done(*next(pending))),patch.object(d,"record"):
+            app.run_week()
+            for delay in (60,120,300,900,900):
+                actual,fn=timers.pop()
+                self.assertEqual(actual,delay*1000)
+                fn()
+            self.assertEqual(app.failures,0)
+            self.assertEqual(timers[0][0],80000)
+            app.pause_job()
+            self.assertFalse(timers)
+
+    def test_presence_only_during_active_help(self):
+        app=self.open()
+        d=self.developer
+        app.root=SimpleNamespace(after=lambda *a:None)
+        app.capacity=SimpleNamespace(stopped=False,busy=False)
+        app.help_scope="scope"
+        app.week_busy=False
+        with patch.object(d,"background",lambda root,task,done,**kw:done(task(),None)),patch.object(d.cloud,"pulse") as send:
+            for state in ("off","paused"):
+                app.state=state
+                app.report_presence()
+            send.assert_not_called()
+            app.state="waiting"
+            app.report_presence()
+            send.assert_called_once_with(self.cache/"weekly","scope","waiting")
+            app.review_worker=SimpleNamespace(running=True)
+            app.report_presence()
+            self.assertEqual(send.call_args.args[-1],"reviewing")
+            app.capacity.busy=True
+            app.report_presence()
+            self.assertEqual(send.call_args.args[-1],"load")
+
     def test_queue_timer_is_separate_from_release_check(self):
         app = self.open()
         folder = self.cache/"weekly"

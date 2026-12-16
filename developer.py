@@ -68,6 +68,10 @@ class Desktop:
     login_warning = ""
     deferred_projects = False
     restart = False
+    pulse_busy = False
+    pulse_timer = None
+    queue_stage = "waiting"
+    failures = 0
     update_window = None
 
     def __init__(self, root, *, only_help=False, at_login=False):
@@ -206,8 +210,13 @@ class Desktop:
         self.update_button = ui.button(footer, "Обновить", self.update_guide, "Quiet")
         self.update_button.pack(side="left")
         ui.label(footer, SDK.split("-")[0], 12, "#c7d6ed").pack(side="left", padx=p(4))
-        self.manual_only = instance.home() / "desktop-manual-only"
-        self.auto_updates = tk.BooleanVar(root, not self.manual_only.exists())
+        self.update_consent = instance.home() / "desktop-auto-update"
+        try:
+            enabled = (not self.update_consent.is_symlink() and self.update_consent.is_file()
+                       and self.update_consent.stat().st_size==5 and self.update_consent.read_bytes()==b"auto\n")
+        except OSError:
+            enabled = False
+        self.auto_updates = tk.BooleanVar(root, enabled)
         self.auto_check = tk.Checkbutton(
             footer, text="Автоустановка", cursor=ui.select, font=ui.font(13),
             command=self.toggle_updates, variable=self.auto_updates, takefocus=1,
@@ -380,9 +389,11 @@ class Desktop:
     def toggle_updates(self):
         try:
             if self.auto_updates.get():
-                self.manual_only.unlink(missing_ok=True)
+                save_result(self.update_consent, b"auto\n")
+                self.updates.start()
             else:
-                save_result(self.manual_only, b"manual\n")
+                self.update_consent.unlink(missing_ok=True)
+                self.updates.stop()
                 self.updates.cancel()
         except (OSError, ValueError):
             self.auto_updates.set(not self.auto_updates.get())
@@ -1160,7 +1171,34 @@ class Desktop:
             self.timer = self.root.after(delay * 1000, self.poll_release)
         self.render()
 
-    def run_week(self, retry=False, after_error=False):
+    def report_presence(self):
+        # Only the real primary instance schedules this. No ping on manual
+        # pause, after disabling help, or in offline/numbered modes.
+        self.pulse_timer = self.root.after(240_000, self.report_presence)
+        if self.pulse_busy or self.state in ("off","paused") or not self.help_scope:
+            return
+        if self.capacity.busy:
+            stage = "load"
+        elif self.review_worker and self.review_worker.running:
+            stage = "reviewing"
+        elif self.state == "retry":
+            stage = "retry"
+        elif self.state != "waiting":
+            stage = "checking"
+        elif self.week_busy:
+            stage = "collecting"
+        else:
+            stage = self.queue_stage
+        gate, scope = self.capacity, self.help_scope
+        self.pulse_busy = True
+        def ping():
+            if not gate.stopped and self.state not in ("paused", "off"):
+                cloud.pulse(CACHE/"weekly", scope, stage)
+        def done(value,error):
+            self.pulse_busy = False
+        background(self.root, ping, done)
+
+    def run_week(self, retry=False):
         if retry:
             self.week_retry = None
         folder = CACHE/"weekly"
@@ -1197,13 +1235,18 @@ class Desktop:
                     self.stop_ai(f"{worker.agent.name} · Агент изменился или недоступен. Подтвердите заново"
                                  if worker.agent_changed else f"{worker.agent.name} · Проверьте вход и версию CLI")
                     self.save_help()
-                elif coordinated and not after_error and self.state == "waiting":
-                    self.week_status = "Партия недоступна  ·  Повтор через 5 минут"
-                    self.week_retry = self.root.after(300_000, lambda: self.run_week(True, after_error=True))
+                elif coordinated and self.state == "waiting":
+                    self.queue_stage = "retry"
+                    self.failures = min(self.failures + 1, 4)
+                    minutes = (1, 2, 5, 15)[self.failures-1]
+                    self.week_status = f"Партия недоступна  ·  Повтор через {minutes} мин"
+                    self.week_retry = self.root.after(minutes*60_000, lambda: self.run_week(True))
                 else:
                     self.week_status = "Партия недоступна  ·  Повтор при следующей сверке"
             else:
                 self.week_status = message
+                self.failures = 0
+                self.queue_stage = getattr(message,"stage","waiting")
                 if self.state == "waiting" and isinstance(message,cloud.Status):
                     delay = self.collection_delay(message,setting,started)
                     if delay <= cloud.PERIOD:
@@ -1468,6 +1511,7 @@ def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
     else:
         # Only the live primary instance. A probe, doctor or GUI test must not poll.
         app.updates.start()
+        app.pulse_timer = app.root.after(30_000, app.report_presence)
     # Aqua installs a native SIGTERM handler which can tear down Tk while
     # Python is outside the interpreter. Return through the normal event loop.
     if sys.platform == "darwin":
@@ -1479,6 +1523,8 @@ def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
             signal.signal(signal.SIGTERM, previous)
         app.root.after_cancel(reopen_timer)
         app.updates.stop()
+        if app.pulse_timer is not None:
+            app.root.after_cancel(app.pulse_timer)
         app.remove_tray()
         app.root.destroy()
     return app.restart

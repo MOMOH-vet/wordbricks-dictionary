@@ -120,6 +120,21 @@ class MonitorTest(unittest.TestCase):
         self.fire(self.m.poll_id, 1500)
         self.complete()
 
+    def test_fresh_install_and_opt_out_suppress_polling_but_not_manual_updates(self):
+        self.app.auto_updates.get.return_value=False
+        self.m.start()
+        self.assertFalse(self.callbacks or self.tasks)
+        self.app.auto_updates.get.return_value=True
+        self.m.start()
+        self.fire(self.m.poll_id,1500)
+        self.app.auto_updates.get.return_value=False
+        self.m.stop()
+        self.complete()
+        self.assertFalse(self.callbacks or self.tasks)
+        self.m.request(self.manual)
+        self.complete()
+        self.activate.assert_called_once()
+
     def test_old_release_highlight_and_manual_click(self):
         self.latest.return_value = releases.Notice(NEW, False)
         self.announce()
@@ -192,7 +207,7 @@ class MonitorTest(unittest.TestCase):
         self.assertIsNone(self.m.pending)
         self.app.auto_updates.get.return_value = False
         self.fire(self.m.poll_id, releases.CHECK_MS)
-        self.complete()
+        self.assertFalse(self.tasks)
         self.assertIsNone(self.m.install_id)
         self.m.stop()
         self.assertFalse(self.callbacks)

@@ -319,11 +319,12 @@ def ready(app):
         assert str(update.cget("style")) == "Action.TButton"
         assert update.winfo_width() >= update.winfo_reqwidth()
         assert app.auto_check.winfo_width() >= app.auto_check.winfo_reqwidth()
-        assert app.auto_updates.get()
+        assert not app.auto_updates.get()
         app.auto_check.invoke()
-        assert not app.auto_updates.get() and app.manual_only.is_file()
+        assert app.auto_updates.get() and app.update_consent.is_file() and app.updates.poll_id
         app.auto_check.invoke()
-        assert app.auto_updates.get() and not app.manual_only.exists()
+        assert not app.auto_updates.get() and not app.update_consent.exists()
+        assert app.updates.poll_id is None
         app.display_release(None)
         assert str(update.cget("style")) == "Quiet.TButton"
         for err, expected in ((None, "последняя версия"), (ValueError(), "не прошёл"), (TimeoutError(), "Проверьте сеть")):
