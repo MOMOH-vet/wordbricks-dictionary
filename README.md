@@ -1,4 +1,4 @@
-# WordBricks Dictionary · 0.19.0
+# WordBricks Dictionary SDK 0.20.0
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [For agents / Агентам](AGENTS.md) · [Русский](#проверка-на-windows)
 
@@ -8,9 +8,9 @@ Choose a project, original language and translation languages. Connect the game'
 
 For word games, the same manifest also describes the separate dictionary with word pairs, senses and difficulty. Players never run contributor jobs.
 
-**0.19.0** · Opt in to signed desktop updates, resume after network outages and see when the queue needs another reviewer. Try the [two localization demos](CONNECT.md#два-варианта-одного-экрана) or the [local Codex plugin](CONNECT.md#локальный-плагин-codex) from the full SDK.
+**New in 0.20.0**  The desktop app has its own SDK icon and separate sections for localization, dictionary search and optional contributions. See when the next check runs, hide the window to keep working in the background or exit to end the session. Try the [localization demos](CONNECT.md#два-варианта-одного-экрана) or the [local Codex plugin](CONNECT.md#локальный-плагин-codex).
 
-**Новое в 0.19.0** · Автообновление с проверкой подписи по желанию, повторная отправка после обрыва связи и переход к другой партии, когда нужен второй проверяющий. В полном SDK доступны [два примера локализации](CONNECT.md#два-варианта-одного-экрана) и [локальный плагин Codex](CONNECT.md#локальный-плагин-codex).
+**Новое в 0.20.0**  У SDK свой значок и три раздела в главном окне. В настройках языков видны флаги, а в редакторе переводов можно проверить, где применится правка. В разделе «Помощь словарю» видны состояние сбора и время следующей проверки. «Скрыть» оставляет SDK в фоне, «Выйти» завершает сеанс. В полном SDK доступны [примеры локализации](CONNECT.md#два-варианта-одного-экрана) и [локальный плагин Codex](CONNECT.md#локальный-плагин-codex).
 
 ### Before installing · До установки
 
@@ -81,7 +81,7 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 ### Проверка на Windows
 
 1. На Windows x64 скачайте архив с окончанием `-Windows-x64.zip` из [выпуска](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest). Сверьте SHA-256 именно этого файла, распакуйте его целиком в новую папку и откройте `Install.cmd`. Python и Tk уже внутри. Если распаковка неполная, проверьте архив и распакуйте заново. Устанавливать Python или изменять PATH не требуется.
-2. Для пробы создайте пустую папку. В разделе «Локализация» нажмите «Выбрать проект», укажите папку, исходный язык и языки перевода. Нажмите «Подключить» и откройте «Переводы». Для своего проекта один раз [подключите код игры](CONNECT.md). Можно добавить несколько проектов и переключаться между ними. Каждый хранит свои настройки. В «Словарь» можно отдельно подключить игровой набор и полный словарь со словоформами. Для проверки откройте «Найти слово» и введите «лодки». Кнопки «?» открывают [пошаговую инструкцию](CONNECT.md#как-подключить-вручную) с примерами кода. По желанию можно скопировать [промпт для агента](CONNECT.md#подключение-с-агентом).
+2. Для пробы создайте пустую папку. В разделе «Локализация» нажмите «Выбрать проект», укажите папку, исходный язык и языки перевода. Нажмите «Подключить» и откройте «Переводы». Для своего проекта один раз [подключите код игры](CONNECT.md). Можно добавить несколько проектов и переключаться между ними. Каждый хранит свои настройки. В разделе «Словарь» кнопка «Подключить к проекту» подключает игровой набор и полный словарь со словоформами. Для проверки откройте «Найти слово» и введите «лодки». Кнопки «?» открывают [пошаговую инструкцию](CONNECT.md#как-подключить-вручную) с примерами кода. По желанию можно скопировать [промпт для агента](CONNECT.md#подключение-с-агентом).
 3. Для диагностики в PowerShell выполните `.\Windows.cmd doctor`. Для проверки словаря выполните `.\runtime\python.exe -B -X utf8 wordbricks.py check`. В первый раз потребуется сеть.
 
 ### Обновление программы · Desktop updates
@@ -114,13 +114,13 @@ Open [Русский](PROMPT.md#русский) · [English](PROMPT.md#english) 
 
 ### Фоновый режим · Menu bar and tray
 
-На Mac с Tk 9 и в переносной версии Windows крестик и «Закрыть» скрывают окно. Значок доступен до выхода из приложения. Щелчок возвращает окно. Правая кнопка открывает управление и «Выйти». Без поддержки значка закрытие завершает приложение.
+На Mac с Tk 9 и в переносной версии Windows крестик и кнопка «Скрыть» оставляют SDK в фоне. Значок доступен до выхода из приложения. Щелчок возвращает окно. Правая кнопка открывает меню управления. «Выйти» в окне или в меню завершает сеанс. Без поддержки значка закрытие завершает приложение.
 
 Помощь по умолчанию выключена. **Включить** запускает сбор и добавляет WordBricks в автозапуск текущего пользователя. **Выключить** отменяет оба действия. **Пауза** сохраняется после перезагрузки. **Выйти** завершает текущий сеанс, настройки сохраняются. Перед удалением или переносом SDK выключите помощь. После перехода со старого режима запоминания нажмите «Выключить» и «Включить», чтобы разрешить запуск при входе.
 
 При входе в учётную запись восстановятся подтверждённый ИИ и «Турбо», в том числе работа без лимита WordBricks, если вы её разрешили. Снимите галочку ИИ для отмены платных проверок. Если изменился агент, потребуется повторное согласие. В режиме «Только помощь» ИИ недоступен. Настройки Windows, macOS или Linux могут ограничивать автозапуск. До входа в систему утилита не работает.
 
-На новой установке **Включить** запускает облачный сбор. Для дополнительной проверки отметьте **Проверять с моим ИИ**. Программа найдёт установленные Codex CLI, Claude Code и Gemini CLI. Если их несколько, выберите один. Если подходящего агента нет, галочка останется пустой. Кнопка **?** рядом с галочкой открывает справку. Если раньше у вас был номер, при выключенной помощи выберите в **?** пункт **Облачная очередь**. Утилита ищет переводы открытых слов в Wikidata и отправляет ответы в WordBricks. Тексты и файлы проектов остаются у вас. [Как это работает](WEEKLY.md).
+На новой установке **Включить** запускает облачный сбор. Для дополнительной проверки отметьте **Мой ИИ**. Программа найдёт установленные Codex CLI, Claude Code и Gemini CLI. Если их несколько, выберите один. Если подходящего агента нет, галочка останется пустой. Кнопка **?** рядом с галочкой открывает справку. Если раньше у вас был номер, при выключенной помощи выберите в **?** пункт **Облачная очередь**. Утилита ищет переводы открытых слов в Wikidata и отправляет ответы в WordBricks. Тексты и файлы проектов остаются у вас. [Как это работает](WEEKLY.md).
 
 On Mac with Tk 9 and packaged Windows, close hides the window. Restore or quit from the icon. No tray means close exits. Contribution defaults to off. Enabling it also registers WordBricks for this user's login. Disable it to remove the entry before uninstalling or moving the SDK. Enable it to look up public titles on Wikidata and submit answers with a weekly routing pseudonym and a pseudonym scoped to each batch to WordBricks. Local project files are never part of tasks. Help pauses under load. Pause, Turbo and approved AI checks persist across exits and logins. The optional checkbox also enables collection and uses the installed CLI you choose (Codex CLI, Claude Code or Gemini CLI) to independently review public words at your own expense (40 attempts per day per local profile, reset at midnight in Tashkent, optional Turbo removes the SDK limit after confirmation, uncheck AI or disable help to revoke). Only proposals reach the queue. No direct publication.
 

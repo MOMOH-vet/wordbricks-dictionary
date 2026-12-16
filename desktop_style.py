@@ -9,11 +9,15 @@ PAGE = "#14264b"
 PAPER = "#feffff"
 INK = "#122d62"
 MUTED = "#425d8d"
-PRIMARY = "#426fc4"
+PRIMARY = "#3155aa"
 SOFT = "#dcefff"
 CLOUD = "#edf4ff"
 BORDER = "#c7d6ed"
+DIALOG_BORDER = "#748db5"
 RED = "#a12136"
+TEAL = "#096963"
+AMBER = "#854709"
+BRAND = Path(__file__).resolve().parent / "brand"
 
 
 def rounded_edges(n, radius):
@@ -28,59 +32,74 @@ def rounded_edges(n, radius):
                         yield u, v, inside / 64
 
 
-def rounded_icon(root, source):
-    # Clip the display object only. The official square artwork stays intact.
-    image = tk.PhotoImage(master=root, file=str(source))
-    for x, y, coverage in rounded_edges(image.width(), round(image.width()*.23)):
-        if tk.TkVersion >= 9:
-            root.tk.call(image, "transparency", "set", x, y, round(255*coverage), "-alpha")
-        else:
-            image.transparency_set(x, y, coverage < .5)
-    return image
+def vector(master, name, width, height, *, tile=False):
+    path = BRAND / "ui" / (name + ".svg")
+    if tk.TkVersion >= 9:
+        # Aqua tiles an NSImage past the indicator bounds in ttk elements.
+        if not tile and "nsimage" in master.tk.call("image", "types"):
+            return tk.Image("nsimage", master=master, **{
+                "as": "file", "source": str(path), "width": width, "height": height})
+        return tk.PhotoImage(master=master, file=str(path), format=("svg", "-scaletowidth", width))
+    return tk.PhotoImage(master=master, file=str(path.with_suffix(".png")))
+
+
+def window_text(text):
+    # Service and CLI summaries can still contain their own inline delimiters.
+    text = str(text).replace("Облако · ждём задания", "Ждём задания из облака")
+    return ", ".join(part.strip() for part in text.split("·"))
+
+
+def compact_name(text, limit):
+    if len(text) <= limit:
+        return text
+    end = limit // 2
+    return text[:limit-end-1] + "…" + text[-end:]
 
 
 class Theme:
     def __init__(self, root):
         self.root = root
         self.scale = max(1, float(root.tk.call("tk", "scaling")) / 1.3333) if sys.platform == "win32" else 1
+        self.compact = root.winfo_screenheight() < self.px(680)
         self.face = {"darwin": "Helvetica Neue", "win32": "Segoe UI"}.get(sys.platform, "DejaVu Sans")
         self.style = ttk.Style(root)
         self.style.theme_use("clam")
         self.images = []
-        brand = Path(__file__).resolve().parent / "brand"
-        # Native cursor files use Echo's fingertip as the click point. Leave
-        # entry and text widgets on their platform text-insertion cursor.
-        self.pointer = "arrow"
-        self.select = "hand2"
-        if sys.platform in ("darwin", "win32"):
-            def cursor(name):
-                suffix = "-mac.cur" if sys.platform == "darwin" else ".cur"
-                path = "@" + (brand / (name + suffix)).as_posix()
-                # Tk parses the cursor spec as a Tcl list on both platforms.
-                return (path,)
-            try:
-                root.configure(cursor=cursor("echo-select"))
-                root.configure(cursor=cursor("echo"))
-                self.pointer, self.select = cursor("echo"), cursor("echo-select")
-            except tk.TclError:
-                root.configure(cursor=self.pointer)
+        if sys.platform == "darwin":
+            self.dialog_corner = self.tile(PAPER, 11, DIALOG_BORDER, DIALOG_BORDER)
+        self.pointer, self.select = "arrow", "hand2"
+        root.configure(cursor=self.pointer)
         root.option_add("*Toplevel.cursor", self.pointer)
         root.option_add("*TCombobox.cursor", self.select)
-        self.small = rounded_icon(root, brand / "tray.png")
-        self.icon = rounded_icon(root, brand / "wordbricks.png")
+        self.small = tk.PhotoImage(master=root, file=str(BRAND / "tray.png"))
+        self.icon = tk.PhotoImage(master=root, file=str(BRAND / "wordbricks.png"))
         if tk.TkVersion >= 9 and "nsimage" in root.tk.call("image", "types"):
-            # Let AppKit render the higher-resolution source at Retina density.
             self.logo = tk.Image("nsimage", master=root, **{
-                "as": "file", "source": str(brand / "icon.png"), "width": 48, "height": 48, "radius": 11})
+                "as": "file", "source": str(BRAND / "sdk.png"), "width": 44, "height": 44})
+        elif self.scale > 1.2:
+            # Tk's SVG renderer ignores the logo's clipping mask and gradients.
+            self.logo = tk.PhotoImage(master=root, file=str(BRAND / "ui" / "sdk-64.png"))
         else:
             self.logo = self.icon
+        if tk.TkVersion >= 9:
+            off, on = [vector(root, name, self.px(20), self.px(16), tile=True) for name in ("box", "checked")]
+            self.images.extend((off, on))
+            self.style.element_create("SDK.indicator", "image", off, ("selected", on),
+                                      width=self.px(20), height=self.px(16), sticky="")
+            self.style.layout("SDK.TCheckbutton", [("Checkbutton.padding", {"sticky": "nswe", "children": [
+                ("SDK.indicator", {"side": "left", "sticky": ""}),
+                ("Checkbutton.focus", {"side": "left", "sticky": "w", "children": [
+                    ("Checkbutton.label", {"sticky": "nswe"})]})]})])
         for name, background, color, hover, pressed in (
-                ("Action", PRIMARY, PAPER, "#365fae", "#2a4187"),
-                ("Light", CLOUD, INK, SOFT, BORDER),
+                ("Action", PRIMARY, PAPER, "#26488f", "#1f3674"),
+                ("Light", CLOUD, INK, "#dceaff", "#c8ddff"),
                 ("Soft", SOFT, INK, BORDER, "#b4cff7"),
-                ("Help", CLOUD, PRIMARY, SOFT, BORDER),
+                ("Help", CLOUD, INK, SOFT, BORDER),
+                ("Info", PAPER, INK, SOFT, BORDER),
+                ("Update", PRIMARY, PAPER, "#26488f", "#1f3674"),
                 ("Link", PAPER, PRIMARY, CLOUD, SOFT),
-                ("Quiet", PAGE, CLOUD, "#2a4187", "#365fae")):
+                ("Quiet", "#223d6a", PAPER, "#304f84", "#365fae"),
+                ("Footer", CLOUD, INK, SOFT, BORDER)):
             self._button(name, background, color, hover, pressed)
         # Draw just the chevron over the shared surface. The native clam arrow
         # paints its own rectangular background, including on rounded corners.
@@ -93,25 +112,31 @@ class Theme:
                     arrow.put(PRIMARY, (x, y))
         self.images.append(arrow)
         self.style.element_create("W.downarrow", "image", arrow)
-        self.style.element_create("selector", "image", self.tile(CLOUD, 9, PAPER),
-                                  ("disabled", self.tile("#e7edf5", 9, PAPER)),
-                                  ("pressed", self.tile(BORDER, 9, PAPER)),
-                                  ("active", self.tile(SOFT, 9, PAPER)),
-                                  ("focus", self.tile(SOFT, 9, PAPER)),
-                                  padding=self.px(9), **self.tile_options(9))
-        self.style.layout("W.TCombobox", [("selector", {"sticky": "nswe", "children": [
-            ("W.downarrow", {"side": "right", "sticky": ""}),
-            ("Combobox.textarea", {"sticky": "nswe"})]})])
-        self.style.configure("W.TCombobox", foreground=INK, selectforeground=INK,
-                             bordercolor=BORDER, padding=self.px(9))
-        fill = [("disabled", "#e7edf5"), ("pressed", BORDER), ("active", SOFT),
-                ("focus", SOFT), ("readonly", CLOUD)]
-        self.style.map("W.TCombobox", fieldbackground=fill, selectbackground=fill, background=fill,
-                       selectforeground=[("readonly", INK)], foreground=[("disabled", MUTED), ("readonly", INK)])
+        for style, surround in (("W.TCombobox", PAPER), ("Effort.TCombobox", CLOUD)):
+            self._selector(style, surround)
         root.option_add("*TCombobox*Listbox.font", self.font(14))
         for option, value in (("background", PAPER), ("foreground", INK), ("selectBackground", SOFT),
                               ("selectForeground", INK), ("highlightThickness", 0), ("relief", "flat")):
             root.option_add("*TCombobox*Listbox." + option, value)
+
+    def _selector(self, style, surround):
+        element = style + ".selector"
+        field = PAPER if surround == CLOUD else CLOUD
+        self.style.element_create(element, "image", self.tile(field, 9, surround),
+                                  ("disabled", self.tile("#e7edf5", 9, surround)),
+                                  ("pressed", self.tile(BORDER, 9, surround)),
+                                  ("focus", self.tile(SOFT, 9, surround, PRIMARY, 2)),
+                                  ("active", self.tile(SOFT, 9, surround)),
+                                  padding=self.px(9), **self.tile_options(9))
+        self.style.layout(style, [(element, {"sticky": "nswe", "children": [
+            ("W.downarrow", {"side": "right", "sticky": ""}),
+            ("Combobox.textarea", {"sticky": "nswe"})]})])
+        self.style.configure(style, foreground=INK, selectforeground=INK,
+                             bordercolor=BORDER, padding=self.px(9))
+        fill = [("disabled", "#e7edf5"), ("pressed", BORDER), ("active", SOFT),
+                ("focus", SOFT), ("readonly", field)]
+        self.style.map(style, fieldbackground=fill, selectbackground=fill, background=fill,
+                       selectforeground=[("readonly", INK)], foreground=[("disabled", MUTED), ("readonly", INK)])
 
     def px(self, n):
         return round(n * self.scale)
@@ -124,44 +149,94 @@ class Theme:
         r = self.px(radius)
         return dict(border=r, width=2*r+1, height=2*r+1, sticky="nswe")
 
-    def tile(self, fill, radius, surround):
+    def tile(self, fill, radius, surround, stroke=None, thickness=1):
         r = self.px(radius)
         # ttk tiles (rather than stretches) the center and edges on each expose.
         # A 1px center can require thousands of image draws for a single button.
         n = 2*r + 32
         pic = tk.PhotoImage(master=self.root, width=n, height=n)
         # Blend edge pixels with the actual parent instead of the gray OS theme.
-        pic.put(fill, to=(0, 0, n, n))
-        front = bytes.fromhex(fill[1:])
-        back = bytes.fromhex(surround[1:])
-        for x, y, coverage in rounded_edges(n, r):
-            shade = bytes(round(a*coverage + b*(1-coverage)) for a, b in zip(front, back))
-            pic.put("#" + shade.hex(), (x, y))
+        def edges(color, under, inset):
+            front = bytes.fromhex(color[1:])
+            back = bytes.fromhex(under[1:])
+            for x, y, coverage in rounded_edges(n-2*inset, r-inset):
+                shade = bytes(round(a*coverage + b*(1-coverage)) for a, b in zip(front, back))
+                pic.put("#" + shade.hex(), (x+inset, y+inset))
+
+        pic.put(stroke or fill, to=(0, 0, n, n))
+        if stroke:
+            inset = self.px(thickness)
+            pic.put(fill, to=(inset, inset, n-inset, n-inset))
+            edges(fill, stroke, inset)
+        # Paint the outer mask last so the inner stroke cannot square off its corners.
+        edges(stroke or fill, surround, 0)
         self.images.append(pic)
         return pic
 
     def _button(self, name, bg, fg, hover, pressed):
         style = self.style
         small = name in ("Quiet", "Link")
-        help_icon = name == "Help"
-        radius = 12 if help_icon else 9
-
-        def tile(fill):
-            return self.tile(fill, radius, PAGE if name == "Quiet" else PAPER)
-
-        style.element_create(name, "image", tile(bg), ("disabled", tile("#e7edf5")),
-                             ("pressed", tile(pressed)), ("active", tile(hover)),
-                             ("focus", tile(pressed)), padding=0, **self.tile_options(radius))
+        help_icon = name in ("Help", "Info")
+        radius = 14 if help_icon else 8
+        surround = {"Quiet": PAGE, "Update": PAGE, "Footer": CLOUD, "Info": CLOUD}.get(name, PAPER)
+        edge = {"Quiet": "#8aabdb", "Light": BORDER, "Footer": "#adbfdf"}.get(name)
+        focus = "#94eeff" if name in ("Quiet", "Update") else "#10285b" if name == "Action" else PRIMARY
+        style.element_create(name, "image", self.tile(bg, radius, surround, edge),
+                             ("disabled", self.tile("#e7edf5", radius, surround)),
+                             ("pressed", self.tile(pressed, radius, surround, edge)),
+                             ("focus", self.tile(bg, radius, surround, focus, 2)),
+                             ("active", self.tile(hover, radius, surround, edge)),
+                             padding=0, **self.tile_options(radius))
         button = name + ".TButton"
         style.layout(button, [(name, {"sticky": "nswe", "children": [
             ("Button.padding", {"sticky": "nswe", "children": [("Button.label", {"sticky": "nswe"})]})]})])
-        space = (7, 5) if small else (13, 10)
+        space = (10, 8) if small else (10, 10)
         style.configure(button, foreground=fg, font=self.font(13 if small else 14, not small),
                         anchor="center", width=0, padding=0 if help_icon else tuple(map(self.px, space)))
         style.map(button, foreground=[("disabled", "#718399"), ("!disabled", fg)])
 
     def button(self, parent, text, command, kind="Light"):
         return ttk.Button(parent, text=text, command=command, style=kind+".TButton", cursor=self.select)
+
+    def dialogue(self, parent, title):
+        p = self.px
+        edge = p(1)
+        win = tk.Toplevel(parent, bg=DIALOG_BORDER)
+        win.title("WordBricks SDK — " + title)
+        win.transient(parent)
+        body = tk.Frame(win, bg=PAPER, padx=p(22) - edge, pady=p(10 if self.compact else 18) - edge)
+        body.pack(fill="both", expand=True, padx=edge, pady=edge)
+        if sys.platform == "darwin":
+            # Follow Aqua's rounded lower corners without moving the content.
+            for anchor, x in (("sw", 0), ("se", 1)):
+                corner = tk.Label(win, image=self.dialog_corner, anchor=anchor, padx=0, pady=0,
+                                  bd=0, highlightthickness=0)
+                corner.place(relx=x, rely=1, anchor=anchor, width=p(11), height=p(11))
+        self.label(body, title, 20, INK, True).pack(anchor="w")
+        self.divider(body, 9 if self.compact else 14)
+        win.bind("<Escape>", lambda _: win.destroy())
+        return win, body
+
+    def fit(self, win, width=0):
+        win.update_idletasks()
+        win.minsize(max(self.px(width), win.winfo_reqwidth()), win.winfo_reqheight())
+
+    def cancel(self, row, win, gap=0, width=12):
+        cancel = self.button(row, "Отмена", win.destroy)
+        cancel.configure(width=width)
+        cancel.pack(side="right", padx=(0, self.px(gap)))
+        return cancel
+
+    def form_actions(self, row, win, text, command):
+        submit = self.button(row, text, command, "Action")
+        width = max(12, len(text))
+        submit.configure(width=width)
+        submit.pack(side="right")
+        self.cancel(row, win, 8, width)
+        return submit
+
+    def divider(self, parent, gap=14):
+        tk.Frame(parent, height=self.px(1), bg=BORDER).pack(fill="x", pady=self.px(gap))
 
     def label(self, parent, text="", size=14, color=INK, bold=False, **kw):
         return tk.Label(parent, text=text, font=self.font(size, bold), fg=color, bg=parent["bg"],
@@ -192,6 +267,8 @@ class Theme:
 def language_flag(parent, code, width):
     """Small inline language markers, including on Tk builds without emoji fonts."""
     height = round(width*2/3)
+    if tk.TkVersion >= 9 and code in ("ru", "fr", "en", "de", "uz"):
+        return vector(parent, code, width, height)
     image = tk.PhotoImage(master=parent, width=width, height=height)
     def pixel(x,y):
         if code == "ru":

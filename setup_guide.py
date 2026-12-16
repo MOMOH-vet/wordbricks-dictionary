@@ -12,25 +12,25 @@ import desktop_update
 SDK_ROOT = Path(__file__).resolve().parent
 PLAY = "10"  # The catalog ID for the play action, shared by all languages.
 PLATFORMS = {
-    "Сайт · JavaScript": ("js", "web/wordbricks.mjs",
+    "Сайт на JavaScript": ("js", "web/wordbricks.mjs",
         "Сохраните файл рядом с wordbricks.json на HTTPS-сайте. Создайте кнопку с id=play. "
         "Вставьте код в модуль JavaScript на этой странице."),
-    "Unity · C#": ("cs", "unity/WordBricks.cs",
+    "Unity (C#)": ("cs", "unity/WordBricks.cs",
         "Сохраните файл в Assets. Конфигурация должна лежать в Assets/Resources. "
         "Вставьте код в async-метод компонента с полем playButton для текста кнопки."),
-    "Flutter · Dart": ("dart", "dart/wordbricks.dart",
+    "Flutter (Dart)": ("dart", "dart/wordbricks.dart",
         "Сохраните файл в lib и импортируйте его и flutter/services.dart. Добавьте crypto и "
         "ресурс wordbricks.json в pubspec.yaml. В async-метод передайте папку кэша как Directory."),
     "Python": ("python", "python/wordbricks_game.py",
         "Сохраните файл SDK и пример example.py рядом с wordbricks.json."),
-    "Unreal · C++17": ("cpp", None,
+    "Unreal (C++17)": ("cpp", None,
         "В проекте с .uproject файл Source/WordBricksLanguages.h уже создан. Подключите его "
         "в начале .cpp, остальные строки вставьте в функцию. Выбранные языки работают без сети."),
 }
 WORDS = {
-    "Поиск · Python": ("LOOKUP", "Вызывайте lookup после ввода слова. В каждом результате есть значение "
+    "Поиск на Python": ("LOOKUP", "Вызывайте lookup после ввода слова. В каждом результате есть значение "
                        "и перевод. Для слов с разными значениями учитывайте conceptId."),
-    "Кроссворд · Python": ("PAIRS", "Для генерации уровней используйте игровые пары. Сохраните conceptId "
+    "Кроссворд на Python": ("PAIRS", "Для генерации уровней используйте игровые пары. Сохраните conceptId "
                             "загаданного слова, чтобы показать верный перевод. Первый запуск скачает базовый набор."),
     "JSON для других движков": ("EXPORT", "Скопируйте созданный level.json в ресурсы игры. Читайте word и translation "
                                   "по conceptId. Сохраните лицензии из базового архива. Подробности в CONNECT.md."),
@@ -95,8 +95,7 @@ def save_adapter(source, folder):
 def open_guide(app, topic, initial=0):
     words = topic == "words"
     ui, p = app.ui, app.ui.px
-    title = "Словарь" if words else "Локализация"
-    win, body = app.dialogue(title + "  ·  Как подключить")
+    win, body = app.dialogue("Как подключить " + ("словарь" if words else "локализацию"))
     steps = tk.Frame(body, bg=PAPER)
     steps.pack(fill="x")
     panel = tk.Frame(body, bg=PAPER, width=p(520))
@@ -143,7 +142,7 @@ def open_guide(app, topic, initial=0):
             cell.grid(row=0, column=i)
             label = ("Слово" if words else "Исходный язык") if i == 0 else "Перевод"
             flag = language_flag(win, code, p(21))
-            tag = ui.label(cell, f"  {label}  ·  {code.upper()}", 13, MUTED, True, image=flag, compound="left")
+            tag = ui.label(cell, f"  {label}   {code.upper()}", 13, MUTED, True, image=flag, compound="left")
             tag.flag = flag
             tag.pack()
             ui.label(cell, value, 20, INK, True).pack(pady=(p(5), 0))
@@ -178,13 +177,13 @@ def open_guide(app, topic, initial=0):
                  "Для кроссворда можно взять только пары для уровня. Для поиска есть словоформы.")
         else:
             line("Укажите исходный язык, отметьте нужные переводы и нажмите «Подключить». "
-                 "Подключите ARB, чтобы видеть свои строки и править переводы по ключам.")
+                 "ARB нужен для проверки ваших строк по ключам.")
             line("Для отдельных подписей включите «Слова из словаря». Для Unity выберите папку "
                  "с Assets, для Unreal с .uproject, для остальных корень проекта.")
         if current:
-            line("Выбран проект  ·  " + current.name[:44], color=PRIMARY, bold=True)
+            line("Выбран проект   " + current.name[:44], color=PRIMARY, bold=True)
         elif listed:
-            line("Проверьте проект  ·  " + listed.name[:44], color=RED, bold=True)
+            line("Проверьте проект   " + listed.name[:44], color=RED, bold=True)
         row = tk.Frame(panel, bg=PAPER)
         row.pack(fill="x")
         ui.button(row, "Другой проект" if current else "Выбрать проект", connect,

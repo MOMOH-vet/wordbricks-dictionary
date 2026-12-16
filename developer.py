@@ -9,7 +9,8 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, ttk
 
-from desktop_style import Theme, language_flag, PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK
+from desktop_style import (Theme, language_flag, vector, window_text, compact_name,
+                           PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK, BORDER, SOFT, TEAL, AMBER)
 from diagnostics import SDK, record
 import setup_guide
 import instance
@@ -80,7 +81,7 @@ class Desktop:
         self.updates = desktop_releases.Monitor(self, SDK, lambda *args: background(*args))
         self.native_dialog = False
         root.withdraw()
-        root.title("WordBricks SDK")
+        root.title("WordBricks SDK" if only_help else "Локализация и словарь")
         root.configure(bg=PAGE)
         ui = self.ui = Theme(root)
         p = ui.px
@@ -92,124 +93,13 @@ class Desktop:
         self.install_tray()
         self.deferred_projects = at_login and not only_help
 
-        page = tk.Frame(root, bg=PAGE, padx=p(22), pady=p(14))
-        page.pack(fill="both", expand=True)
-        header = tk.Frame(page, bg=PAGE)
-        header.pack(fill="x", pady=(p(3), p(17)))
+        header = tk.Frame(root, bg=PAGE, padx=p(24), pady=p(8 if ui.compact else 13))
+        header.pack(fill="x")
         ui.label(header, image=ui.logo).pack(side="left")
-        ui.label(header, "WordBricks", 22, PAPER, True).pack(side="left", padx=(p(12), p(8)))
-        ui.label(header, "Только помощь" if only_help else "SDK", 16, CLOUD).pack(side="left")
-
-        def heading(parent, title, topic, size=20):
-            row = tk.Frame(parent, bg=PAPER)
-            row.pack(fill="x")
-            ui.label(row, title, size, INK, True).pack(side="left")
-            ui.button(row, "?", lambda: self.guide(topic), "Help").pack(side="left", padx=p(8))
-            return row
-
-        def module(title, topic, description, choose, inspect, label):
-            card = ui.card(page, gap=12)
-            left = tk.Frame(card, bg=PAPER)
-            left.pack(side="left", fill="x", expand=True)
-            heading(left, title, topic)
-            ui.label(left, description, 15).pack(anchor="w", pady=(p(5), p(7)))
-            detail = tk.Frame(left, bg=PAPER)
-            detail.pack(fill="x")
-            picker = ttk.Combobox(detail, state="readonly", width=18, font=ui.font(13), style="W.TCombobox")
-            note = ui.label(detail, size=13, color=MUTED)
-            controls = tk.Frame(card, bg=PAPER)
-            controls.pack(side="right", padx=(p(12), 0))
-            controls.columnconfigure(0, minsize=p(168))
-            add = ui.button(controls, "Выбрать проект", choose, "Action")
-            add.grid(row=0, column=0, sticky="ew")
-            view = ui.button(controls, label, inspect)
-            view.grid(row=1, column=0, sticky="ew", pady=(p(8), 0))
-            return add, view, picker, note
-
-        self.folder = self.source = self.config = None
-        def connect():
-            self.choose(lambda: self.guide("phrases", page=1))
-
-        def connect_words():
-            if self.choose_words():
-                self.guide("words", page=1)
-
-        if only_help:
-            self.projects, self.word_folders = [], []
-        else:
-            self.change, self.local, self.project_list, self.note = module(
-                "Локализация", "phrases", "Перевод кнопок, меню и сообщений", connect, self.preview, "Переводы")
-            self.settings = ui.button(self.project_list.master, "Языки", self.configure)
-            self.project_list.bind("<<ComboboxSelected>>", self.display_project)
-            self.add_words, self.search, self.word_list, self.word_note = module(
-                "Словарь", "words", "Слова, значения и формы для игр и обучения", connect_words,
-                self.search_window, "Найти слово")
-            self.word_list.bind("<<ComboboxSelected>>", self.display_words)
-            if self.deferred_projects:
-                self.projects, self.word_folders = [], []
-            else:
-                self.restore_project()
-        words = ui.card(page, gap=6)
-        title = heading(words, "Помочь словарю", "audit", 17)
-        controls = tk.Frame(title, bg=PAPER)
-        controls.pack(side="right")
-        controls.columnconfigure(1, minsize=p(168))
-        self.toggle = ui.button(controls, "Включить", self.toggle_job, "Soft")
-        self.toggle.grid(row=0, column=1, sticky="ew")
-        self.pause = ui.button(controls, "Пауза", self.pause_job)
-        self.status = ui.label(words, size=13, color=MUTED, wraplength=p(586), justify="left")
-        self.status.pack(anchor="w", pady=(p(8), 0))
-        self.week_note = ui.label(words, size=13, color=PRIMARY, bold=True, wraplength=p(586), justify="left")
-        self.progress = tk.Canvas(words, bg="#e7eff7", height=p(5), bd=0, highlightthickness=0)
-        self.progress.bind("<Configure>", self.draw_progress)
-        self.progress.pack(fill="x", pady=(p(10), 0))
-        self.last_check = self.next_check = None
-        self.week_status = ""
-        self.week_busy = False
-        self.week_retry = None
-        self.pool_idle = 0
-        self.review_worker = None
-        self.ai_help = tk.BooleanVar(root, False)
-        self.turbo = tk.BooleanVar(root, False)
-        ai = tk.Frame(words, bg=PAPER)
-        ai.pack(before=self.status, fill="x", pady=(p(5),0))
-        self.ai_hint = ""
-        self.ai_check = tk.Checkbutton(ai, text="Проверять с моим ИИ", cursor=ui.select,
-                                       command=self.change_ai, variable=self.ai_help, font=ui.font(13),
-                                       bg=PAPER, fg=INK, activebackground=PAPER, takefocus=1,
-                                       highlightbackground=PAPER, highlightcolor=PRIMARY, highlightthickness=1, bd=0)
-        self.ai_check.pack(side="left")
-        self.ai_info = ui.button(ai, "?", self.ai_guide, "Help")
-        self.ai_info.pack(side="left", padx=p(8))
-        pace = tk.Frame(words, bg=PAPER)
-        pace.pack(before=self.status, fill="x", pady=(p(6),0))
-        ui.label(pace,"Усилие",13,INK,True).pack(side="left")
-        self.effort_picker = ttk.Combobox(pace, state="readonly", width=6, font=ui.font(13),
-            style="W.TCombobox", values=[f"×{e}" if e else "Авто" for e in self.efforts])
-        self.effort_picker.pack(side="left",padx=p(10))
-        self.effort_picker.bind("<<ComboboxSelected>>", self.change_effort)
-        self.effort_note = ui.label(pace, size=13, color=MUTED)
-        self.effort_note.pack(side="left")
-        self.turbo_check = tk.Checkbutton(pace, text="Турбо", variable=self.turbo, command=self.change_turbo,
-                    cursor=ui.select, font=ui.font(13), bg=PAPER, fg=INK, activebackground=PAPER,
-                    highlightbackground=PAPER, highlightcolor=PRIMARY, highlightthickness=1, bd=0)
-        self.turbo_check.pack(side="right")
-        self.ai_status = ui.label(ai, size=13, color=MUTED, wraplength=p(265), justify="left")
-        self.ai_status.pack(side="left")
-        if only_help:
-            self.ai_check.pack_forget()
-            self.ai_info.pack_forget()
-        self.capacity = Capacity()
-        self.load_timer = None
-        self.saved = self.previous_audit()
-        self.help_scope = None
-        footer = tk.Frame(page, bg=PAGE)
-        footer.pack(side="bottom", fill="x")
-        self.close_button = ui.button(footer, "Закрыть", self.close, "Quiet")
-        self.close_button.pack(side="right")
-        self.update_button = ui.button(footer, "Обновить", self.update_guide, "Quiet")
-        self.update_button.pack(side="left")
-        ui.label(footer, SDK.split("-")[0], 12, "#c7d6ed").pack(side="left", padx=p(4))
+        ui.label(header, "WordBricks SDK", 20, PAPER, True).pack(side="left", padx=(p(12), p(8)))
+        ui.label(header, SDK.split("-")[0], 13, "#c7d6ed").pack(side="left")
+        self.update_button = ui.button(header, "Обновить", self.update_guide, "Quiet")
+        self.update_button.pack(side="right")
         self.update_consent = instance.home() / "desktop-auto-update"
         try:
             enabled = (not self.update_consent.is_symlink() and self.update_consent.is_file()
@@ -218,11 +108,142 @@ class Desktop:
             enabled = False
         self.auto_updates = tk.BooleanVar(root, enabled)
         self.auto_check = tk.Checkbutton(
-            footer, text="Автообновление", cursor=ui.select, font=ui.font(13),
+            header, text="Автообновление", cursor=ui.select, font=ui.font(13),
             command=self.toggle_updates, variable=self.auto_updates, takefocus=1,
-            bg=PAGE, fg=CLOUD, selectcolor=PAGE, activebackground=PAGE, activeforeground=PAPER,
+            bg=PAGE, fg=PAPER, selectcolor=PAGE, activebackground=PAGE, activeforeground=PAPER,
             highlightbackground=PAGE, highlightcolor=CLOUD, highlightthickness=1, bd=0)
-        self.auto_check.pack(side="right", padx=p(10))
+        self.auto_check.pack(side="right", padx=p(14))
+
+        gap = 9 if ui.compact else 17
+        page = tk.Frame(root, bg=PAPER, padx=p(24), pady=p(gap))
+        page.pack(fill="both", expand=True)
+
+        columns = []
+
+        def section(title, topic):
+            # Only the heading shares a row with the icon. Everything below
+            # starts at the same left margin as the icon and the dividers.
+            row = tk.Frame(page, bg=PAPER)
+            row.pack(fill="x")
+            left = tk.Frame(row, bg=PAPER)
+            left.pack(side="left", fill="x", expand=True)
+            heading = tk.Frame(left, bg=PAPER)
+            heading.pack(fill="x")
+            mark = vector(root, topic, p(38), p(38))
+            ui.images.append(mark)
+            ui.label(heading, image=mark).pack(side="left")
+            ui.label(heading, title, 21, INK, True).pack(side="left", padx=(p(11), p(8)))
+            ui.button(heading, "?", lambda: self.guide(topic), "Help").pack(side="left")
+            actions = tk.Frame(row, bg=PAPER)
+            actions.pack(side="right", padx=(p(12), 0))
+            columns.append(actions)
+            for i in (0, 2):
+                actions.rowconfigure(i, minsize=p(38), uniform="actions")
+            actions.rowconfigure(1, minsize=p(8))
+            return left, heading, actions
+
+        def module(title, topic, choose, inspect):
+            left, _, actions = section(title, topic)
+            note = ui.label(left, size=14, color=MUTED)
+            note.pack(anchor="w", pady=(p(6), p(3)))
+            detail = tk.Frame(left, bg=PAPER)
+            detail.pack(fill="x")
+            detail.columnconfigure(1, weight=1)
+            picker = ttk.Combobox(detail, state="readonly", width=18, font=ui.font(14), style="W.TCombobox")
+            detail.rowconfigure(0, minsize=picker.winfo_reqheight())
+            picker.bind("<<ComboboxSelected>>", inspect)
+            extra = ui.button(detail, "Добавить проект", choose, "Link")
+            summary = ui.label(detail, size=13, color=MUTED)
+            ui.divider(page, gap)
+            return actions, picker, note, extra, summary
+
+        self.folder = self.source = self.config = None
+        if only_help:
+            self.projects, self.word_folders = [], []
+        else:
+            actions, self.project_list, self.note, self.more_projects, self.phrase_count = module(
+                "Локализация", "phrases", self.connect, self.display_project)
+            self.change = ui.button(actions, "Выбрать проект", self.connect, "Action")
+            self.local = ui.button(actions, "Примеры фраз", self.preview)
+            self.settings = ui.button(actions, "Языки", self.configure)
+            actions, self.word_list, self.word_note, self.more_words, self.word_count = module(
+                "Словарь", "words", self.connect_words, self.display_words)
+            self.search = ui.button(actions, "Найти слово", self.search_window)
+            self.search.grid(row=0, column=0, sticky="nsew")
+            self.add_words = ui.button(actions, "Подключить к проекту", self.connect_words)
+            self.word_code = ui.button(actions, "Код для проекта", lambda: self.guide("words", page=1))
+            if self.deferred_projects:
+                self.projects, self.word_folders = [], []
+            else:
+                self.restore_project()
+
+        words, heading, controls = section("Только помощь" if only_help else "Помощь словарю", "audit")
+        self.badge = ui.label(heading, size=12, bold=True)
+        self.badge.configure(padx=p(8), pady=p(4))
+        self.badge.pack(side="left", padx=p(10))
+        self.toggle = ui.button(controls, "Включить", self.toggle_job)
+        self.pause = ui.button(controls, "Пауза", self.pause_job)
+        width = max(p(182), *(btn.winfo_reqwidth() for col in columns for btn in col.winfo_children()))
+        for col in columns:
+            col.columnconfigure(0, minsize=width)
+        self.week_note = ui.label(words, size=14, color=TEAL, wraplength=p(430), justify="left")
+        self.week_note.pack(anchor="w", pady=(p(6), p(4)))
+        self.status = ui.label(words, size=13, color=MUTED, wraplength=p(430), justify="left")
+        self.status.pack(anchor="w")
+        self.progress = tk.Canvas(words, bg=PAPER, height=p(4), bd=0, highlightthickness=0)
+        self.progress.bind("<Configure>", self.draw_progress)
+        self.progress.pack(fill="x", pady=(p(5), 0))
+        self.last_check = self.next_check = None
+        self.week_status = ""
+        self.week_busy = False
+        self.week_retry = None
+        self.pool_idle = 0
+        self.review_worker = None
+        self.ai_help = tk.BooleanVar(root, False)
+        self.turbo = tk.BooleanVar(root, False)
+        pace = ui.card(page, gap=0, fill=CLOUD, inset=(14, 7 if ui.compact else 10), radius=10)
+        pace.master.pack_configure(pady=(p(12), 0))
+        self.ai_hint = ""
+        ui.label(pace, "Усилие", 14, INK, True).pack(side="left")
+        self.effort_picker = ttk.Combobox(pace, state="readonly", width=6, font=ui.font(14),
+            style="Effort.TCombobox", values=[f"×{e}" if e else "Авто" for e in self.efforts])
+        self.effort_picker.pack(side="left", padx=p(8))
+        self.effort_picker.bind("<<ComboboxSelected>>", self.change_effort)
+        self.effort_note = ui.label(pace, size=12, color=MUTED, wraplength=p(110), justify="left")
+        self.effort_note.pack(side="left", expand=True)
+
+        def check(text, variable, command):
+            return tk.Checkbutton(pace, text=text, variable=variable, command=command,
+                                  cursor=ui.select, font=ui.font(14), bg=CLOUD, fg=INK, selectcolor=PAPER,
+                                  activebackground=CLOUD, activeforeground=INK, takefocus=1,
+                                  highlightbackground=CLOUD, highlightcolor=PRIMARY, highlightthickness=1, bd=0)
+
+        tk.Frame(pace, bg=BORDER, width=p(1)).pack(side="left", fill="y", padx=p(12))
+        self.turbo_check = check("Турбо", self.turbo, self.change_turbo)
+        self.turbo_check.pack(side="left", expand=True)
+        tk.Frame(pace, bg=BORDER, width=p(1)).pack(side="left", fill="y", padx=p(12))
+        self.ai_check = check("Мой ИИ", self.ai_help, self.change_ai)
+        self.ai_info = ui.button(pace, "?", self.ai_guide, "Info")
+        if not only_help:
+            self.ai_check.pack(side="left")
+            self.ai_info.pack(side="left", padx=(p(4), p(8)))
+        self.ai_status = ui.label(pace, size=12, color=MUTED, wraplength=p(185), justify="left")
+        self.ai_status.pack(side="left", expand=True)
+        self.capacity = Capacity()
+        self.load_timer = None
+        self.saved = self.previous_audit()
+        self.help_scope = None
+        tk.Frame(root, height=p(1), bg=BORDER).pack(fill="x")
+        footer = tk.Frame(root, bg=CLOUD, padx=p(24), pady=p(7 if ui.compact else 11))
+        footer.pack(fill="x")
+        ui.label(footer, image=ui.small).pack(side="left", padx=(0, p(9)))
+        self.close_note = ui.label(footer, size=13, color=MUTED)
+        self.close_note.pack(side="left")
+        self.close_button = ui.button(footer, "Скрыть", self.close, "Footer")
+        self.exit_button = ui.button(footer, "Выйти", self.quit, "Footer")
+        self.exit_button.configure(width=9)
+        self.close_button.configure(width=9)
+        self.render_close()
         self.render()
         root.protocol("WM_DELETE_WINDOW", self.close)
         if sys.platform == "darwin":
@@ -236,6 +257,26 @@ class Desktop:
             root.bind("<FocusIn>", self.refresh_selected, add="+")
         if not at_login:
             root.deiconify()
+
+    def render_close(self):
+        self.close_button.pack_forget()
+        self.exit_button.pack_forget()
+        if self.tray:
+            self.close_note.configure(text="Крестик скроет окно. SDK останется работать в фоне.")
+            self.close_button.configure(text="Скрыть")
+        else:
+            self.close_note.configure(text="Значок недоступен. Закрытие завершит сеанс.")
+            self.close_button.configure(text="Выйти")
+        self.close_button.pack(side="right")
+        if self.tray:
+            self.exit_button.pack(side="right", padx=(0, self.ui.px(8)))
+
+    def connect(self):
+        self.choose(lambda: self.guide("phrases", page=1))
+
+    def connect_words(self):
+        if self.choose_words():
+            self.guide("words", page=1)
 
     def refresh_selected(self, event):
         # Re-read changes made in an editor while the utility was in the background.
@@ -275,28 +316,44 @@ class Desktop:
             labels = [name if names.count(name) == 1 else str(f) for name, f in zip(names, folders)]
             widget.configure(values=labels)
             widget.current(folders.index(selected) if selected in folders else 0)
-            widget.pack(side="left")
+            widget.grid(row=0, column=0, sticky="w")
 
-        for widget in (self.project_list, self.note, self.word_list, self.word_note):
-            widget.pack_forget()
+        def project_row(folders, picker, extra, summary):
+            if folders:
+                summary.grid_remove()
+                extra.grid(row=0, column=1, sticky="w", padx=self.ui.px(8))
+            else:
+                picker.grid_remove()
+                extra.grid_remove()
+                summary.grid(row=0, column=0, sticky="w")
+
+        project_row(self.projects, self.project_list, self.more_projects, self.phrase_count)
+        project_row(self.word_folders, self.word_list, self.more_words, self.word_count)
         if self.projects:
             populate(self.project_list, [row[0] for row in self.projects], active if not words and active else current)
-            self.settings.pack(side="right")
+            self.change.grid_remove()
+            self.local.configure(text="Переводы", style="Action.TButton")
+            self.local.grid(row=0, column=0, sticky="nsew")
+            self.settings.grid(row=2, column=0, sticky="nsew")
             self.display_project()
         else:
-            self.settings.pack_forget()
-            self.local.configure(state="normal")
+            self.settings.grid_remove()
+            self.change.grid(row=0, column=0, sticky="nsew")
+            self.local.configure(text="Примеры фраз", style="Light.TButton", state="normal")
+            self.local.grid(row=2, column=0, sticky="nsew")
             self.folder = self.source = self.config = None
-            phrases, words = project.counts()
-            self.note.configure(text=f"{phrases} фраз  ·  {words} слов  ·  " +
-                                "  ".join(code.upper() for code in project.NAMES), fg=MUTED)
-        self.note.pack(side="left", fill="y", padx=self.ui.px(8 if self.projects else 0))
-        self.change.configure(text="Добавить проект" if self.projects else "Выбрать проект")
-        self.add_words.configure(text="Добавить проект" if self.word_folders else "Выбрать проект")
+            phrases, count = project.counts()
+            self.note.configure(text="Меню, кнопки и сообщения", fg=INK)
+            codes = "   ".join(code.upper() for code in project.NAMES)
+            self.phrase_count.configure(text=f"{phrases} фраз и {count} слов     {codes}")
         if self.word_folders:
             populate(self.word_list, self.word_folders, active if words and active else current_words)
+            self.add_words.grid_remove()
+            self.word_code.grid(row=2, column=0, sticky="nsew")
+        else:
+            self.word_code.grid_remove()
+            self.add_words.grid(row=2, column=0, sticky="nsew")
         self.display_words()
-        self.word_note.pack(side="left", padx=self.ui.px(8 if self.word_folders else 0))
         if hasattr(self, "progress"):
             self.resize()
 
@@ -306,15 +363,16 @@ class Desktop:
             self.word_note.configure(text="Проверьте проект", fg=RED)
             return
         detail = PUBLICATION["detailed"]
-        text = number(detail["entryCount"]) + " записей"
-        if not self.word_folders:
-            text += "  ·  " + number(detail["composition"]["forms"]) + " словоформ"
-        self.word_note.configure(text=text, fg=MUTED)
+        total = number(detail["entryCount"])
+        forms = number(detail["composition"]["forms"])
+        summary = f"{total} записей, включая {forms} словоформ"
+        self.word_count.configure(text=summary)
+        self.word_note.configure(text=summary if self.word_folders else "Поиск доступен без проекта", fg=INK)
 
     def resize(self):
         self.root.update_idletasks()
         height = self.root.winfo_reqheight()
-        width = max(self.ui.px(694), self.root.winfo_reqwidth())
+        width = max(self.ui.px(704), self.root.winfo_reqwidth())
         self.root.minsize(width, height)
         self.root.geometry(f"{max(width, self.root.winfo_width())}x{height}")
 
@@ -329,9 +387,9 @@ class Desktop:
                 matched, total = project.coverage(self.source, self.config)
                 status = f"Переводы {matched}/{total}"
             else:
-                codes = [row["locale"].upper() for row in self.config["languages"]]
-                status = "Настроено · " + " ".join(codes)
-            self.note.configure(text=status, fg=PRIMARY)
+                status = "Настроено"
+            targets = ", ".join(row["locale"].upper() for row in self.config["languages"])
+            self.note.configure(text=f"{status}     {self.config['source'].upper()} → {targets}", fg=PRIMARY)
         except (OSError, ValueError):
             self.note.configure(text="Проверьте ARB", fg=RED)
             self.local.configure(state="disabled")
@@ -375,16 +433,7 @@ class Desktop:
             self.problem("Проверьте доступ к папке и файл wordbricks.json")
 
     def dialogue(self, title):
-        ui, p = self.ui, self.ui.px
-        win = tk.Toplevel(self.root, bg=PAGE)
-        win.title("WordBricks · " + title)
-        win.transient(self.root)
-        page = tk.Frame(win, bg=PAGE, padx=p(13), pady=p(13))
-        page.pack(fill="both", expand=True)
-        body = ui.card(page, gap=0, expand=True)
-        ui.label(body, title, 20, INK, True).pack(anchor="w", pady=(0, p(14)))
-        win.bind("<Escape>", lambda _: win.destroy())
-        return win, body
+        return self.ui.dialogue(self.root, title)
 
     def toggle_updates(self):
         try:
@@ -401,7 +450,7 @@ class Desktop:
 
     def display_release(self, notice):
         if notice:
-            self.update_button.configure(text="Обновить до " + notice.release, style="Action.TButton")
+            self.update_button.configure(text="Обновить до " + notice.release, style="Update.TButton")
         else:
             self.update_button.configure(text="Обновить", style="Quiet.TButton")
         self.resize()
@@ -427,8 +476,7 @@ class Desktop:
         note = ui.label(body, "Загружаем и проверяем выпуск…", 14, MUTED,
                         justify="left", wraplength=p(385))
         note.pack(anchor="w", pady=(0,p(15)))
-        close = ui.button(body, "Отмена", win.destroy, "Soft")
-        close.pack(side="right")
+        close = ui.cancel(body, win)
         win.grab_set()
 
         def show_status(message, finished):
@@ -471,8 +519,8 @@ class Desktop:
         ui, p = self.ui, self.ui.px
         win, body = self.dialogue("Помощь словарю")
         def line(text, bold=False):
-            label = ui.label(body, text, 14, INK if bold else MUTED, bold, justify="left", wraplength=p(418))
-            label.pack(anchor="w", pady=(0, p(9)))
+            label = ui.label(body, text, 14, INK if bold else MUTED, bold, justify="left", wraplength=p(585 if ui.compact else 464))
+            label.pack(anchor="w", pady=(0, p(5 if ui.compact else 9)))
             return label
 
         line("Wikidata получает открытые слова. WordBricks получает ответы, данные задания "
@@ -484,23 +532,24 @@ class Desktop:
         line("Усилие задаёт число партий за цикл. В каждой до 4 позиций. "
              "«Авто» подстраивается под нагрузку. Проверки ИИ идут отдельно.")
         if self.only_help:
-            line("Только помощь · без проектов и ИИ", True)
+            line("Только помощь без проектов и ИИ", True)
             line("Нажмите «Включить» для сбора. «Турбо» получает задания чаще. "
                  "В этом режиме ИИ не запускается.")
             ui.button(body, "Закрыть", win.destroy, "Soft").pack(anchor="e")
             return
-        line("После входа восстанавливаются выбранные ИИ и «Турбо». Снимите галочку ИИ для отмены.")
-        line("Турбо ускоряет получение заданий. При высокой нагрузке помощь приостанавливается. "
-             "При включённом ИИ в Турбо нет суточного лимита WordBricks.")
+        line("При входе ИИ и «Турбо» возобновятся. Чтобы отключить платные проверки, "
+             "снимите галочку «Мой ИИ».")
+        line("«Турбо» получает задания чаще и снимает суточный лимит SDK для ИИ. "
+             "При высокой нагрузке помощь приостанавливается.")
         line("Режим помощи", True)
         folder = CACHE/"weekly"
         choices = [None, *weekly.TEAM]
         labels = ["Только сверка"] + [f"Участник {k}" for k in weekly.TEAM]
         try:
             if not (folder/"slot.json").exists() or weekly.enabled(folder)==weekly.CLOUD:
-                line("Облако · немецкий, новые слова и формы EN → RU")
+                line("В облаке проверяем немецкий, а также новые слова и формы EN → RU.")
             else:
-                line(weekly.headings(weekly.schedule(folder), weekly.monday()))
+                line(window_text(weekly.headings(weekly.schedule(folder), weekly.monday())))
         except (OSError, ValueError):
             line("Расписание временно недоступно")
         if weekly.invitation(folder).is_file():
@@ -531,7 +580,7 @@ class Desktop:
         roles.bind("<<ComboboxSelected>>", choose_role)
         information = line("", True)
         check = ui.button(body, "Проверить сейчас", self.check_now, "Action")
-        check.pack(anchor="w")
+        check.pack(anchor="e")
         refresh_timer = None
         def on_close(event):
             if event.widget is win and refresh_timer is not None:
@@ -541,13 +590,13 @@ class Desktop:
             nonlocal refresh_timer
             roles.configure(state="readonly" if self.state == "off" else "disabled")
             lines = [self.status.cget("text")]
-            if self.week_status:
-                lines.append(self.week_status)
+            if self.state == "waiting" and self.week_status:
+                lines.append(window_text(self.week_status))
             if self.saved:
                 lines.append("Версия " + self.saved["release"]["version"])
                 summary = self.saved["audit"]
                 lines.append("Пар " + number(summary["checked"]) +
-                             "  ·  Без обратной пары " + number(summary["missing"]))
+                             ". Без обратной пары " + number(summary["missing"]))
             if self.last_check:
                 lines.append("Сверка с сайтом в " + self.last_check.strftime("%H:%M:%S"))
             information.configure(text="\n".join(lines))
@@ -564,7 +613,7 @@ class Desktop:
             ui.label(body, "Часть локальных дополнений не удалось прочитать.", 13, RED).pack(anchor="w")
         extra = {row["lang"] for row in weekly.reviewed(CACHE/"weekly", warn)} - names.keys()
         for code in sorted(extra):
-            names[code] = ("Deutsch" if code == "de" else code.upper()) + " · пилот"
+            names[code] = ("Deutsch" if code == "de" else code.upper()) + " (пилот)"
         languages = tk.Frame(body, bg=PAPER)
         languages.pack(fill="x")
         active = "ru"
@@ -584,9 +633,10 @@ class Desktop:
                 button.flag = language_flag(win, code, p(18))
                 button.configure(image=button.flag, compound="left")
             row, column = divmod(i, 5)
-            languages.columnconfigure(column, weight=1, uniform="languages")
-            button.grid(row=row, column=column, sticky="ew", padx=(p(6) if column else 0, 0),
-                        pady=(p(6) if row else 0, 0))
+            languages.columnconfigure(2*column, weight=1, uniform="languages")
+            if column:
+                languages.columnconfigure(2*column-1, minsize=p(6))
+            button.grid(row=row, column=2*column, sticky="ew", pady=(p(6) if row else 0, 0))
             buttons[code] = button
 
         row = tk.Frame(body, bg=PAPER)
@@ -613,9 +663,9 @@ class Desktop:
                 output.insert("end", message, "hint")
             for entry in rows:
                 form = entry.get("formOf")
-                label = f"Словоформа  ·  {form['lemma']}" if form else "Основная форма"
+                label = f"Словоформа от {form['lemma']}" if form else "Основная форма"
                 if entry.get("local"):
-                    label = "Локальное дополнение  ·  пилот"
+                    label = "Локальное дополнение (пилот)"
                 output.insert("end", label + "\n", "title")
                 for code, text in entry["terms"].items():
                     if text:
@@ -685,9 +735,9 @@ class Desktop:
         same = "source" in current
         source = self.source if folder == self.folder else None
         choices = list(project.NAMES)
-        selected = {row["locale"] for row in current.get("languages", [])}
+        targets = {row["locale"] for row in current.get("languages", [])}
         win, form = self.dialogue("Языки проекта")
-        win.title("WordBricks · " + folder.name)
+        win.title("WordBricks SDK — " + folder.name)
         win.grab_set()
         line = tk.Frame(form, bg=PAPER)
         line.pack(fill="x")
@@ -698,36 +748,40 @@ class Desktop:
         picker.pack(side="right")
         flag = ui.label(line)
         flag.pack(side="right", padx=p(8))
-        flags = {code: language_flag(win, code, p(21)) for code in choices}
-        ui.label(form, "Переводы", 17, INK, True).pack(anchor="w", pady=(p(18), p(8)))
+        flags = {code: language_flag(win, code, p(24)) for code in choices}
+        ui.label(form, "Языки перевода", 16, INK, True).pack(anchor="w", pady=(p(18), p(9)))
         buttons = tk.Frame(form, bg=PAPER)
         buttons.pack(fill="x")
-        use_words = current.get("catalog") != project.PHRASES_ONLY
-        word_bar = tk.Frame(form, bg=PAPER)
-        word_bar.pack(fill="x", pady=(p(16), 0))
+        ui.style.configure("Language.SDK.TCheckbutton", font=ui.font(14, True), foreground=INK,
+                           background=CLOUD, padding=(p(9), p(10)), focuscolor=PRIMARY)
+        ui.style.map("Language.SDK.TCheckbutton",
+                     background=[("pressed", BORDER), ("active", SOFT), ("selected", "#dceaff")])
+        ui.style.configure("Labels.SDK.TCheckbutton", font=ui.font(15, True), foreground=INK,
+                           background=PAPER, focuscolor=PRIMARY)
+        selected = {code: tk.BooleanVar(win, code in targets) for code in choices}
+        ui.divider(form)
+        files = tk.Frame(form, bg=PAPER)
+        files.pack(fill="x")
+        ui.label(files, "Строки из ARB", 15, INK, True).pack(side="left")
+        ui.label(files, "Необязательно", 13, MUTED).pack(side="left", padx=p(10))
+        file_row = tk.Frame(form, bg=PAPER)
+        file_row.pack(fill="x", pady=(p(8), 0))
+        ui.divider(form)
+        use_words = tk.BooleanVar(win, current.get("catalog") != project.PHRASES_ONLY)
+        ttk.Checkbutton(form, text="Слова из словаря", variable=use_words, cursor=ui.select,
+                        style="Labels.SDK.TCheckbutton").pack(anchor="w")
         count = project.counts()[1]
-
-        def toggle_words():
-            nonlocal use_words
-            use_words = not use_words
-            show_words()
-
-        def show_words():
-            choice.configure(text="Включены" if use_words else "Выключены",
-                             style="Action.TButton" if use_words else "Light.TButton")
-
-        caption = tk.Frame(word_bar, bg=PAPER)
-        caption.pack(side="left")
-        ui.label(caption, "Слова из словаря", 16, INK, True).pack(anchor="w")
-        ui.label(caption, f"{count} значений  ·  CC BY-SA 4.0", 13, MUTED).pack(anchor="w")
-        choice = ui.button(word_bar, "", toggle_words)
-        choice.configure(width=12)
-        choice.pack(side="right")
-        show_words()
+        ui.label(form, f"{count} значений для отдельных подписей по лицензии CC BY-SA 4.0",
+                 13, MUTED).pack(anchor="w", pady=(p(4), 0))
+        info = ui.label(form, size=13, color=RED, wraplength=p(445), justify="left")
+        info.pack(anchor="w", pady=(p(5), 0))
+        tk.Frame(form, bg=BORDER, height=p(1)).pack(fill="x", pady=(0, p(14)))
         bottom = tk.Frame(form, bg=PAPER)
-        bottom.pack(fill="x", pady=(p(18), 0))
-        info = ui.label(form, size=13, color=RED, wraplength=p(400))
-        info.pack(anchor="w")
+        bottom.pack(fill="x")
+
+        def error(text):
+            info.configure(text=text, fg=RED)
+            ui.fit(win, 500)
 
         def apply():
             try:
@@ -736,13 +790,14 @@ class Desktop:
                     try:
                         lang, _ = project.read_source(source)
                     except (OSError, ValueError):
-                        info.configure(text="Выберите доступный ARB или отвяжите файл")
+                        error("Выберите доступный ARB или отвяжите файл")
                         return
                     if lang != src:
-                        info.configure(text="Исходный язык должен совпадать с языком ARB")
+                        error("Исходный язык должен совпадать с языком ARB")
                         return
                 project.connections()
-                target = project.connect(folder, src, [code for code in choices if code in selected], words=use_words)
+                languages = [code for code in choices if selected[code].get()]
+                target = project.connect(folder, src, languages, words=use_words.get())
                 project.remember(folder, target, source)
                 self.restore_project(active=folder)
                 win.destroy()
@@ -750,7 +805,7 @@ class Desktop:
                     completed()
             except (OSError, ValueError) as exc:
                 record("build", exc)
-                info.configure(text=str(exc) if isinstance(exc, ValueError) else "Не удалось сохранить wordbricks.json")
+                error(str(exc) if isinstance(exc, ValueError) else "Не удалось сохранить wordbricks.json")
 
         def refresh(event=None):
             nonlocal source
@@ -758,21 +813,23 @@ class Desktop:
                 source = None
             original = choices[picker.current()]
             flag.configure(image=flags[original])
-            selected.discard(original)
+            selected[original].set(False)
+            column = 0
             for code, button in options.items():
-                button.configure(style=("Action" if code in selected else "Light") + ".TButton",
-                                 state="disabled" if code == original else "normal")
-            attach.configure(text=(source.name[:18] if source else "Выбрать ARB"))
+                if code == original:
+                    button.grid_remove()
+                    continue
+                button.grid(row=0, column=2*column, sticky="ew")
+                column += 1
+            attach.configure(text=compact_name(source.name, 31) if source else "Выбрать ARB")
             if source:
-                detach.pack(side="left", padx=p(6))
+                detach.pack(side="right")
             else:
                 detach.pack_forget()
-            submit.configure(state="normal" if selected else "disabled")
-            info.configure(text="")
-
-        def flip(code):
-            selected.symmetric_difference_update([code])
-            refresh()
+            ready = any(value.get() for value in selected.values())
+            submit.configure(state="normal" if ready else "disabled")
+            info.configure(text="" if ready else "Выберите хотя бы один язык перевода", fg=MUTED if not ready else RED)
+            ui.fit(win, 500)
 
         def choose_arb():
             nonlocal source
@@ -781,29 +838,29 @@ class Desktop:
                 try:
                     lang, _ = project.read_source(Path(path))
                 except (OSError, ValueError):
-                    info.configure(text="Проверьте ARB и язык файла")
+                    error("Проверьте ARB и язык файла")
                     return
                 source = Path(path)
                 picker.current(choices.index(lang))
                 refresh()
 
-        attach = ui.button(bottom, "", choose_arb)
+        attach = ui.button(file_row, "", choose_arb)
         attach.pack(side="left")
         def detach_arb():
             nonlocal source
             source = None
             refresh()
-        detach = ui.button(bottom, "Отвязать", detach_arb, "Link")
-        submit = ui.button(bottom, "Сохранить" if same else "Подключить", apply, "Action")
-        submit.pack(side="right")
+        detach = ui.button(file_row, "Отвязать", detach_arb, "Link")
+        submit = ui.form_actions(bottom, win, "Сохранить" if same else "Подключить", apply)
         options = {}
+        for index in range(len(choices)-1):
+            buttons.columnconfigure(2*index, weight=1, uniform="languages")
+            if index:
+                buttons.columnconfigure(2*index-1, minsize=p(8))
         for code in choices:
-            button = ui.button(buttons, project.NAMES[code], lambda c=code: flip(c))
-            button.configure(compound="left", image=flags[code])
-            i = len(options)
-            buttons.columnconfigure(i, weight=1, uniform="languages")
-            button.grid(row=0, column=i, sticky="ew", padx=(p(6) if i else 0, 0))
-            options[code] = button
+            options[code] = ttk.Checkbutton(
+                buttons, text=project.NAMES[code], command=refresh, variable=selected[code],
+                image=flags[code], compound="left", cursor=ui.select, style="Language.SDK.TCheckbutton")
         picker.bind("<<ComboboxSelected>>", refresh)
         refresh()
         return win
@@ -870,7 +927,7 @@ class Desktop:
             try:
                 login_start.configure(self.login_enabled, self.only_help)
             except (OSError,ValueError):
-                self.login_warning = ("Автозапуск недоступен · проверьте настройки входа" if enabled
+                self.login_warning = ("Автозапуск недоступен. Проверьте настройки входа" if enabled
                                       else "Проверьте отключение WordBricks в автозапуске системы")
                 self.login_enabled = False
                 if enabled:
@@ -907,7 +964,7 @@ class Desktop:
         self.help_scope = saved["scope"]
         self.login_enabled = saved.get("login",False)
         if not self.login_enabled:
-            self.login_warning = "Без автозапуска · выключите и включите помощь"
+            self.login_warning = "Без автозапуска. Выключите и включите помощь"
         turbo = saved.get("turbo",False) and weekly.enabled(folder)==weekly.CLOUD
         self.effort = saved.get("effort",1)
         self.turbo.set(turbo)
@@ -926,7 +983,7 @@ class Desktop:
                 self.ai_help.set(True)
             except (OSError,ValueError,TypeError):
                 rejected = True
-                self.ai_hint = "Агент или разрешение изменились либо недоступны · подтвердите ИИ заново"
+                self.ai_hint = "Агент или разрешение изменились либо недоступны. Подтвердите ИИ заново"
         if saved["mode"] == "paused":
             self.state, self.resume_state = "paused", "restart"
             self.render()
@@ -1012,21 +1069,25 @@ class Desktop:
             self.root.after_cancel(self.week_retry)
             self.week_retry = None
 
-    def render_ai(self):
+    def render_ai(self, *, fit=True):
         if self.only_help:
             self.ai_status.configure(text="Без проектов и ИИ")
             return
         worker = self.review_worker
-        text = self.ai_hint or ("Без лимита WordBricks" if self.turbo.get() else f"До {reviewer.LIMIT} запусков в сутки")
+        limit = "Без лимита SDK" if self.turbo.get() else f"До {reviewer.LIMIT} попыток в сутки"
+        text = self.ai_hint or (limit + "\nПо вашему тарифу")
         color = RED if self.ai_hint else MUTED
         if worker:
             used = worker.attempts if worker.day == reviewer.today() else 0
             status = ("Проверяет" if worker.running else "Пауза" if self.state == "paused"
                       else "Лимит" if not worker.turbo and used >= reviewer.LIMIT else "Ждёт задания")
-            quota = f"{used} сегодня" if worker.turbo else f"{used}/{reviewer.LIMIT}"
-            text = f"{worker.agent.name}  ·  {status}  ·  {quota}"
-            color = PRIMARY if worker.running else MUTED
+            quota = f"{used} за день, без лимита SDK" if worker.turbo else f"{used}/{reviewer.LIMIT} за день"
+            text = f"{worker.agent.name}   {status}\n{quota}\nЗапросы по вашему тарифу"
+            color = TEAL if worker.running else MUTED
+        changed = text != self.ai_status.cget("text")
         self.ai_status.configure(text=text, fg=color)
+        if fit and changed:
+            self.resize()
 
     def confirm_agent(self, agent):
         from tkinter import messagebox
@@ -1084,7 +1145,7 @@ class Desktop:
             for agent in agents:
                 self.ui.button(body, agent.name, lambda a=agent: select(a), "Soft").pack(
                     fill="x", pady=(0,self.ui.px(7)))
-            self.ui.button(body, "Отмена", win.destroy).pack(anchor="e")
+            self.ui.cancel(body, win)
             win.grab_set()
 
     def toggle_job(self):
@@ -1232,17 +1293,17 @@ class Desktop:
                     self.week_status = "Сбор продолжится без ИИ"
                     if self.state == "waiting":
                         self.week_retry = self.root.after(15_000, lambda: self.run_week(True))
-                    self.stop_ai(f"{worker.agent.name} · Агент изменился или недоступен. Подтвердите заново"
-                                 if worker.agent_changed else f"{worker.agent.name} · Проверьте вход и версию CLI")
+                    self.stop_ai(f"{worker.agent.name}. Агент изменился или недоступен. Подтвердите заново"
+                                 if worker.agent_changed else f"{worker.agent.name}. Проверьте вход и версию CLI")
                     self.save_help()
                 elif coordinated and self.state == "waiting":
                     self.queue_stage = "retry"
                     self.failures = min(self.failures + 1, 4)
                     minutes = (1, 2, 5, 15)[self.failures-1]
-                    self.week_status = f"Партия недоступна  ·  Повтор через {minutes} мин"
+                    self.week_status = f"Партия недоступна. Повтор через {minutes} мин"
                     self.week_retry = self.root.after(minutes*60_000, lambda: self.run_week(True))
                 else:
-                    self.week_status = "Партия недоступна  ·  Повтор при следующей сверке"
+                    self.week_status = "Партия недоступна. Повтор при следующей сверке"
             else:
                 self.week_status = message
                 self.failures = 0
@@ -1250,7 +1311,7 @@ class Desktop:
                 if self.state == "waiting" and isinstance(message,cloud.Status):
                     delay = self.collection_delay(message,setting,started)
                     if delay <= cloud.PERIOD:
-                        self.week_status += " · далее в " + (datetime.now()+timedelta(seconds=delay)).strftime("%H:%M")
+                        self.week_status += ". Следующий запрос в " + (datetime.now()+timedelta(seconds=delay)).strftime("%H:%M")
                     self.week_retry = self.root.after(delay*1000, lambda: self.run_week(True))
                 elif self.state == "waiting" and (isinstance(message, pool.Accepted) or message == pool.IDLE):
                     if message == pool.IDLE:
@@ -1258,10 +1319,10 @@ class Desktop:
                         self.pool_idle = min(self.pool_idle + 1, 5)
                         delay = minutes * 60
                         if self.next_check and self.next_check <= datetime.now() + timedelta(seconds=delay):
-                            self.week_status += "  ·  Проверим в " + self.next_check.strftime("%H:%M")
+                            self.week_status += ". Проверим в " + self.next_check.strftime("%H:%M")
                             delay = 0
                         else:
-                            self.week_status += f"  ·  Проверим через {minutes} мин"
+                            self.week_status += f". Проверим через {minutes} мин"
                     else:
                         self.pool_idle = 0
                         # At most six dual-mode iterations (three calls each) per 125 seconds.
@@ -1348,61 +1409,77 @@ class Desktop:
         self.turbo_check.configure(state="normal" if role==weekly.CLOUD else "disabled")
         self.effort_picker.configure(state="readonly" if role==weekly.CLOUD else "disabled")
         self.effort_picker.current(self.efforts.index(self.effort))
-        note = f"До {self.effort*pool.CAP} позиций за цикл" if self.effort else "По нагрузке · до 80 позиций"
+        note = f"До {self.effort*pool.CAP} позиций\nза цикл" if self.effort else "По нагрузке\nдо 80 позиций"
         if self.cycle_done:
-            note = f"За цикл · {self.cycle_done} из {self.effort} партий"
-        self.effort_note.configure(text=note if role==weekly.CLOUD else "Для облачной очереди")
+            note = f"За цикл\n{self.cycle_done} из {self.effort} партий"
+        self.effort_note.configure(text=note if role==weekly.CLOUD else "Для облачной\nочереди")
         if role!=weekly.CLOUD:
             self.turbo.set(False)
             self.capacity.turbo = False
         self.ai_check.configure(state="normal" if permitted else "disabled")
-        self.render_ai()
-        self.toggle.configure(text="Выключить" if active else "Включить")
+        self.render_ai(fit=False)
+        self.toggle.configure(text="Выключить" if active else "Включить",
+                              style="Link.TButton" if active else "Light.TButton")
         if active:
             self.pause.configure(text="Продолжить" if self.state == "paused" else "Пауза")
-            self.pause.grid(row=0, column=0, padx=(0, self.ui.px(8)))
+            self.pause.grid(row=0, column=0, sticky="nsew")
         else:
-            self.pause.grid_forget()
+            self.pause.grid_remove()
+        self.toggle.grid(row=2 if active else 0, column=0, sticky="nsew")
+
         progress = f"{len(self.results)} из {BLOCKS}"
         when = self.next_check.strftime("%H:%M") if self.next_check else ""
-        done = f"{BLOCKS}/{BLOCKS}" if self.saved else ""
-        caption = {"off": "Включить помощь и запуск при входе в систему",
-                   "loading": "Проверяем обновления…", "running": "Проверено " + progress,
-                   "paused": "Пауза" + ("  ·  " + progress if self.resume_state == "running" else ""),
-                   "retry": "Проверка недоступна  ·  Повтор в " + when,
-                   "waiting": f"Сверено {done} на ПК  ·  Следующая проверка словаря в {when}"}[self.state]
+        done = f" {BLOCKS}/{BLOCKS}" if self.saved else ""
+        caption = {"off": "Включится автозапуск при входе в систему.",
+                   "loading": "Проверяем версию словаря…", "running": "Проверено " + progress,
+                   "paused": "Пауза сохранится после перезапуска.",
+                   "retry": "Проверка недоступна. Повтор в " + when,
+                   "waiting": f"Сверено{done} на ПК. Следующая проверка словаря в {when}"}[self.state]
+        enabled = "Включена с автозапуском" if self.login_enabled else "Включена"
+        badge, color, fill = (enabled, TEAL, "#dbf6f0") if active else ("Выключена", MUTED, CLOUD)
+        headline = "Добровольный сбор открытых слов"
+        if self.only_help:
+            headline = "Сбор открытых слов без проектов и ИИ"
+        if self.state == "paused":
+            badge, color, fill = "На паузе", AMBER, "#fff1d7"
+            headline = "Сверено " + progress if self.resume_state == "running" else "Новые задания не запрашиваются"
+        elif self.state == "retry":
+            badge, color, fill = "Ошибка", RED, "#ffeaee"
+            headline = "Не удалось проверить словарь"
+        elif self.state == "waiting":
+            headline = window_text(self.week_status) if self.week_status else "Локальная сверка завершена"
+            if self.week_busy:
+                headline = "Проверяем задания…"
         if self.capacity.reason and self.state in ("loading", "running", "waiting"):
-            caption = self.capacity.reason
+            caption = window_text(self.capacity.reason).removeprefix("Автопауза, ")
             if self.state == "running":
-                caption += "  ·  " + progress
-        self.draw_progress()
+                caption += ". Проверено " + progress
+            if self.capacity.busy:
+                badge, color, fill = "Автопауза", AMBER, "#fff1d7"
+                headline = "Продолжим, когда снизится нагрузка"
         if self.login_warning:
             caption = self.login_warning
-        elif active and self.login_enabled:
-            caption += " · Автозапуск"
-        self.status.configure(text=caption, fg=RED if self.state == "retry" or self.login_warning else PRIMARY if active else MUTED)
-        visible = self.week_status if self.state == "waiting" and not self.capacity.reason else ""
-        self.week_note.configure(text=visible)
-        if bool(visible) != bool(self.week_note.winfo_manager()):
-            if visible:
-                self.week_note.pack(before=self.progress, anchor="w", pady=(self.ui.px(3),0))
-            else:
-                self.week_note.pack_forget()
-        if self.state != "running" or len(self.results) == 1:
+            color, fill = RED, "#ffeaee"
+        self.badge.configure(text=badge, fg=color, bg=fill)
+        self.week_note.configure(text=headline, fg=color if active else INK, font=self.ui.font(14, active))
+        self.status.configure(text=caption, fg=RED if self.state == "retry" or self.login_warning else MUTED)
+        self.draw_progress()
+        if self.state != "running" or len(self.results) == 1 or self.capacity.busy:
             self.resize()
         if self.tray:
             try:
-                self.root.tk.call("tk", "systray", "configure", "-text", "WordBricks · " + caption)
+                self.root.tk.call("tk", "systray", "configure", "-text", "WordBricks SDK — " + caption)
             except tk.TclError:
                 self.remove_tray()
+                self.render_close()
                 self.show()
 
     def draw_progress(self, event=None):
         self.progress.delete("all")
-        complete = self.state == "waiting" or self.state == "paused" and self.resume_state == "waiting"
-        count = BLOCKS if complete else len(self.results)
-        if count:
-            w = self.progress.winfo_width() * count / BLOCKS
+        show = self.state == "running" or self.state == "paused" and self.resume_state == "running"
+        self.progress.configure(bg=CLOUD if show else PAPER)
+        if show and self.results:
+            w = self.progress.winfo_width() * len(self.results) / BLOCKS
             self.progress.create_rectangle(0, 0, w, self.progress.winfo_height(), fill="#60c4b6", outline="")
 
     def install_tray(self):
@@ -1410,7 +1487,7 @@ class Desktop:
         if root.tk.call("tk", "windowingsystem") not in ("win32", "aqua"):
             return
         try:
-            root.tk.call("tk", "systray", "create", "-image", self.ui.small, "-text", "WordBricks",
+            root.tk.call("tk", "systray", "create", "-image", self.ui.small, "-text", "WordBricks SDK",
                          "-button1", root.register(self.show), "-button3", root.register(self.popup))
             self.tray = bool(root.tk.getboolean(root.tk.call("tk", "systray", "exists")))
         except tk.TclError:
@@ -1427,11 +1504,13 @@ class Desktop:
     def popup(self):
         menu = self.menu
         menu.delete(0, "end")
-        menu.add_command(label="Открыть WordBricks", command=self.show)
+        menu.add_command(label="Открыть WordBricks SDK", command=self.show)
         menu.add_separator()
+        menu.add_command(label=self.badge.cget("text"), state="disabled")
+        menu.add_command(label=self.week_note.cget("text"), state="disabled")
         menu.add_command(label=self.status.cget("text"), state="disabled")
         if self.review_worker:
-            menu.add_command(label=self.ai_status.cget("text"), state="disabled")
+            menu.add_command(label=self.ai_status.cget("text").replace("\n", "   "), state="disabled")
         if self.state != "off":
             menu.add_command(label=self.pause.cget("text"), command=self.pause_job)
             menu.add_command(label="Выключить помощь", command=self.toggle_job)

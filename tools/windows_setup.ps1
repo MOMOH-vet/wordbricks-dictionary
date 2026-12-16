@@ -5,7 +5,7 @@ $package = '.work\WordBricks-Windows-x64.zip'
 $hash = (Get-FileHash $package -Algorithm SHA256).Hash
 if ($hash -ne $Sha256) { throw 'Wrong package' }
 Set-Content -Encoding ascii -Path .work\Desktop.sha256 -Value $hash
-$png = [IO.File]::ReadAllBytes((Resolve-Path 'brand/icon.png').Path)
+$png = [IO.File]::ReadAllBytes((Resolve-Path 'brand/sdk.png').Path)
 $header = [byte[]](0,0,1,0,1,0,128,128,0,0,1,0,32,0) + [BitConverter]::GetBytes([int]$png.Length) + [BitConverter]::GetBytes([int]22)
 [IO.File]::WriteAllBytes((Join-Path $PWD '.work/app.ico'), $header + $png)
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"

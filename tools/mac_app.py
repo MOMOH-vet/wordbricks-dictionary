@@ -19,7 +19,7 @@ def create():
     exe.parent.mkdir(exist_ok=True, parents=True)
     resources = contents / "Resources"
     resources.mkdir(exist_ok=True)
-    png = (base / "brand" / "icon.png").read_bytes()
+    png = (base / "brand" / "sdk.png").read_bytes()
     header = struct.pack(">4sI4sI", b"icns", len(png)+16, b"ic07", len(png)+8)
     (resources / "WordBricks.icns").write_bytes(header + png)
     (contents / "Info.plist").write_bytes(plistlib.dumps(dict(

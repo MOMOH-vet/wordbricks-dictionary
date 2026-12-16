@@ -81,6 +81,9 @@ def ready(app):
         assert options["width"] == options["height"] == 2*border+1
         assert tile.get(border, border) == (66, 111, 196)
         assert tile.get(0, 0) == (254, 255, 255)
+        outlined = ui.tile("#426fc4", radius, "#feffff", "#c7d6ed")
+        assert outlined.get(1, 1) == tile.get(1, 1)
+        assert outlined.get(border, 0) == (199, 214, 237)
     started = time.monotonic()
     def milestone(label):
         if sys.stderr is not None:
@@ -170,7 +173,7 @@ def ready(app):
         wait_for(lambda: picker.instate(["!disabled"]), change)
 
     def auto_paused():
-        assert "Автопауза" in app.status.cget("text")
+        assert "Автопауза" in app.badge.cget("text") and "·" not in app.status.cget("text")
         assert app.book is None and not app.results and not requests
         app.pause.invoke()
         host.busy = False
@@ -187,9 +190,9 @@ def ready(app):
         wait_for(lambda: app.capacity.busy, interrupted)
 
     def interrupted():
-        assert "Автопауза" in app.status.cget("text")
+        assert "Автопауза" in app.badge.cget("text") and "·" not in app.status.cget("text")
         progress = len(app.results)
-        assert 0 < progress < wordbricks.BLOCKS
+        assert 0 < progress < wordbricks.BLOCKS and app.progress.find_all()
         root.after(520, lambda: paused(progress))
 
     def paused(progress):
@@ -239,7 +242,9 @@ def ready(app):
 
     def unchanged():
         assert "на ПК" in app.status.cget("text") and "Следующая проверка" in app.status.cget("text")
-        assert app.progress.find_all() and app.next_check is not None
+        assert not app.progress.find_all() and app.next_check is not None
+        assert (app.pause.winfo_width(), app.pause.winfo_height()) == (app.toggle.winfo_width(), app.toggle.winfo_height())
+        assert developer.window_text("Облако · ждём задания") == "Ждём задания из облака"
         with patch.object(developer, "record") as recorded, patch.object(
                 developer, "background", lambda root, task, done, **kw: done(None, TimeoutError())):
             app.check_now()
@@ -314,9 +319,9 @@ def ready(app):
         mode.event_generate("<<ComboboxSelected>>")
         assert developer.weekly.enabled(folder/"weekly") == developer.weekly.CLOUD
         guide.destroy()
-        app.display_release(developer.desktop_releases.Notice("0.19.0", False))
-        update = button(root, "Обновить до 0.19.0")
-        assert str(update.cget("style")) == "Action.TButton"
+        app.display_release(developer.desktop_releases.Notice("0.20.1", False))
+        update = button(root, "Обновить до 0.20.1")
+        assert str(update.cget("style")) == "Update.TButton"
         assert update.winfo_width() >= update.winfo_reqwidth()
         assert app.auto_check.cget("text") == "Автообновление"
         assert app.auto_check.winfo_width() >= app.auto_check.winfo_reqwidth()
@@ -337,7 +342,7 @@ def ready(app):
                 assert not app.restart
         app.ai_info.invoke()
         popup = dialog()
-        assert popup.title() == "WordBricks · Проверка с ИИ"
+        assert popup.title() == "WordBricks SDK — Проверка с ИИ"
         button(popup,"Закрыть").invoke()
         agents = [developer.reviewer.Agent(name,folder/name) for name in developer.reviewer.NAMES]
         for agent in agents:
@@ -396,6 +401,9 @@ def ready(app):
             assert app.state == "loading"
             app.toggle_job()
             assert app.state == "off" and not app.ai_help.get() and worker.cancelled
+        app.stop_ai("Агент изменился или недоступен. Подтвердите разрешение заново.")
+        visible(app.close_button)
+        visible(app.ai_status)
         print("Tray", app.tray, "Tk", tk.TkVersion, "linked, paused, stopped, resumed, idle, exited")
         app.remove_tray()
         app.close()
@@ -421,17 +429,32 @@ def ready(app):
         assert not image.transparency_get(n//2, n//2)
     if tk.TkVersion >= 9 and sys.platform in ("win32", "darwin"):
         assert app.tray
-    if sys.platform in ("darwin", "win32"):
-        assert "echo" in str(root.cget("cursor")), root.cget("cursor")
-        assert "echo-select" in str(app.change.cget("cursor"))
-        assert "echo-select" in str(app.project_list.cget("cursor")), app.project_list.cget("cursor")
+    assert str(root.cget("cursor")) == "arrow"
+    assert str(app.change.cget("cursor")) == str(app.project_list.cget("cursor")) == "hand2"
+
     def descendants(parent):
         for w in parent.winfo_children():
             yield w
             yield from descendants(w)
 
     def button(parent, text):
-        return next(w for w in descendants(parent) if isinstance(w,ttk.Button) and w.cget("text")==text)
+        return next(w for w in descendants(parent)
+                    if isinstance(w, (ttk.Button, ttk.Checkbutton)) and w.cget("text") == text)
+
+    def check_actions(form, label):
+        cancel, submit = button(form, "Отмена"), button(form, label)
+        visible(submit)
+        visible(cancel)
+        body, = form.pack_slaves()
+        edge = app.ui.px(1)
+        assert body.cget("bg") != form.cget("bg")
+        assert body.winfo_x() == body.winfo_y() == edge
+        assert body.winfo_width() + 2*edge == form.winfo_width()
+        assert body.winfo_height() + 2*edge == form.winfo_height()
+        assert cancel.winfo_y() == submit.winfo_y()
+        assert cancel.winfo_width() == submit.winfo_width()
+        assert cancel.winfo_x() + cancel.winfo_width() + app.ui.px(8) == submit.winfo_x()
+        assert all("·" not in str(w.cget("text")) for w in descendants(form) if "text" in w.keys())
 
     def tray_command(label):
         with patch.object(app.menu, "tk_popup"):
@@ -449,7 +472,7 @@ def ready(app):
         root.update()
         assert widget.winfo_ismapped(), widget
         assert widget.winfo_height() >= widget.winfo_reqheight(), (widget, widget.winfo_height(), widget.winfo_reqheight())
-        while not isinstance(widget, tk.Toplevel):
+        while not isinstance(widget, (tk.Toplevel, tk.Tk)):
             assert widget.winfo_y() + widget.winfo_height() <= widget.master.winfo_height(), (
                 widget, widget.winfo_geometry(), widget.master.winfo_geometry())
             widget = widget.master
@@ -459,8 +482,19 @@ def ready(app):
     duplicate = []
     developer.main(lambda _: duplicate.append(True))
     assert not duplicate and (developer.instance.home() / "show").is_file()
-    widths = {w.winfo_width() for w in (app.change, app.add_words, app.local, app.search, app.toggle)}
-    assert len(widths) == 1 and widths != {1}, widths
+    actions = (app.change, app.add_words, app.local, app.search, app.toggle)
+    geometry = {(w.winfo_rootx(), w.winfo_width(), w.winfo_height()) for w in actions}
+    assert len(geometry) == 1 and all(w.winfo_width() >= w.winfo_reqwidth() for w in actions), geometry
+    for note in (app.note, app.word_note, app.week_note):
+        heading = note.master.winfo_children()[0]
+        mark, title = heading.winfo_children()[:2]
+        assert mark.cget("image") and mark.winfo_rootx() == note.winfo_rootx()
+        assert abs(mark.winfo_y()*2 + mark.winfo_height() - title.winfo_y()*2 - title.winfo_height()) <= 1
+    for state in ("active", "pressed", "focus", "disabled"):
+        app.add_words.state([state])
+        root.update_idletasks()
+        assert app.add_words.winfo_height() == app.change.winfo_height()
+        app.add_words.state(["!" + state])
     app.local.invoke()
     catalog = dialog()
     assert "Играть" in next(w for w in descendants(catalog) if isinstance(w, tk.Text)).get("1.0", "end")
@@ -486,14 +520,38 @@ def ready(app):
     assert first.state() != "withdrawn"
     first.destroy()
     main_buttons = [w.cget("text") for w in descendants(root) if isinstance(w,ttk.Button)]
-    assert not set(main_buttons).intersection({"Отчёт","Демо с GitHub","Скрыть","Выйти"})
+    assert not set(main_buttons).intersection({"Отчёт","Демо с GitHub"})
+    assert app.close_button.cget("text") == ("Скрыть" if app.tray else "Выйти")
+    if app.tray:
+        assert app.close_note.cget("text") == "Крестик скроет окно. SDK останется работать в фоне."
+    assert app.close_note.winfo_width() >= app.close_note.winfo_reqwidth()
+    assert bool(app.exit_button.winfo_ismapped()) == bool(app.tray)
+    assert app.ai_check.cget("text") == "Мой ИИ" and "тариф" in app.ai_status.cget("text")
     with patch.object(developer.filedialog,"askdirectory",return_value=str(folder)):
         app.change.invoke()
     form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
-    assert button(form,"English").cget("image")
-    button(form, "Включены").invoke()
-    button(form, "Выключены").invoke()
-    button(form,"English").invoke()
+    form.geometry("350x200")
+    check_actions(form, "Подключить")
+    assert button(form, "Подключить").instate(["disabled"])
+    for name in developer.project.NAMES.values():
+        assert button(form, name).cget("image")
+    picker = next(w for w in descendants(form) if isinstance(w, ttk.Combobox))
+    for i, name in enumerate(developer.project.NAMES.values()):
+        picker.current(i)
+        picker.event_generate("<<ComboboxSelected>>")
+        root.update_idletasks()
+        choices = [button(form, lang) for lang in developer.project.NAMES.values() if lang != name]
+        assert not button(form, name).winfo_ismapped() and all(b.winfo_ismapped() for b in choices)
+        sizes = [b.winfo_width() for b in choices]
+        assert max(sizes) - min(sizes) <= 1, sizes
+    picker.current(0)
+    picker.event_generate("<<ComboboxSelected>>")
+    words = button(form, "Слова из словаря")
+    assert words.instate(["selected"])
+    words.invoke()
+    assert words.instate(["!selected"])
+    words.invoke()
+    button(form, "English").invoke()
     button(form,"Français").invoke()
     button(form,"Подключить").invoke()
     assert app.source is None and (folder/"wordbricks.json").is_file()
@@ -501,8 +559,19 @@ def ready(app):
     wizard = dialog()
     button(wizard, "Скопировать код")
     wizard.destroy()
+    saved = (folder / "wordbricks.json").read_bytes()
+    app.settings.invoke()
+    form = dialog()
+    button(form, "English").invoke()
+    button(form, "Отмена").invoke()
+    assert (folder / "wordbricks.json").read_bytes() == saved
     app.local.invoke()
     editor = dialog()
+    button(editor, "Добавить").invoke()
+    form = root.grab_current()
+    check_actions(form, "Сохранить")
+    button(form, "Отмена").invoke()
+    assert (folder / "wordbricks.json").read_bytes() == saved
     button(editor, "Добавить").invoke()
     form = root.grab_current()
     key = next(w for w in descendants(form) if isinstance(w, tk.Entry))

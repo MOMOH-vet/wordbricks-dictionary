@@ -65,7 +65,7 @@ jobs:
             & "$sdk\runtime\python.exe" -B -X utf8 "$sdk\launch.py" doctor
             if ($LASTEXITCODE) { throw 'Doctor failed' }
           }
-      - name: Verify the signed candidate on a managed Windows 0.18.1 installation
+      - name: Verify the signed candidate on a managed Windows 0.19.0 installation
         shell: pwsh
         env:
           TAG: ${{ inputs.tag }}
@@ -73,10 +73,10 @@ jobs:
           $ErrorActionPreference = "Stop"
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WordBricks candidate test'
           $zip = Join-Path $env:RUNNER_TEMP 'previous.zip'
-          Invoke-WebRequest "https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.18.1/WordBricks-Windows-x64.zip" -OutFile $zip
-          if ((Get-FileHash $zip).Hash -ne '5a1ea055001bb347ea9223309fd9e1057391eb6c651a46a9e36e38e6004fe640') { throw 'Wrong baseline ZIP' }
+          Invoke-WebRequest "https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.19.0/WordBricks-Windows-x64.zip" -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '1bcdb7bc7e4edb36904ab5a4e6cd9b7b71e2c358070ce5f67eeb62c34f5e53a9') { throw 'Wrong baseline ZIP' }
           Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/previous"
-          Set-Location "$env:RUNNER_TEMP/previous/WordBricks-0.18.1-Windows-x64"
+          Set-Location "$env:RUNNER_TEMP/previous/WordBricks-0.19.0-Windows-x64"
           $env:PATH = "$env:WINDIR\System32"
           & .\runtime\python.exe -B -X utf8 install.py
           if ($LASTEXITCODE) { throw 'Baseline installation failed' }
@@ -84,7 +84,7 @@ jobs:
           @'
           import desktop_update as update, diagnostics, subprocess, os
           tag = os.environ["TAG"]
-          assert diagnostics.SDK == "0.18.1"
+          assert diagnostics.SDK == "0.19.0"
           update.URL = "https://github.com" + update.RELEASES + "download/" + tag + "/" + update.NAME
           prepared = update.prepare(diagnostics.SDK)
           assert prepared and "v" + prepared[0] == tag
