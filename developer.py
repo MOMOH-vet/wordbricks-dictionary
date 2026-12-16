@@ -14,6 +14,7 @@ from diagnostics import SDK, record
 import setup_guide
 import instance
 import login_start
+import desktop_releases
 import desktop_update
 import preview
 import project
@@ -72,6 +73,8 @@ class Desktop:
     def __init__(self, root, *, only_help=False, at_login=False):
         self.only_help = only_help
         self.root = root
+        self.updates = desktop_releases.Monitor(self, SDK, lambda *args: background(*args))
+        self.native_dialog = False
         root.withdraw()
         root.title("WordBricks SDK")
         root.configure(bg=PAGE)
@@ -200,8 +203,17 @@ class Desktop:
         footer.pack(side="bottom", fill="x")
         self.close_button = ui.button(footer, "Закрыть", self.close, "Quiet")
         self.close_button.pack(side="right")
-        ui.button(footer, "Обновить", self.update_guide, "Quiet").pack(side="left")
+        self.update_button = ui.button(footer, "Обновить", self.update_guide, "Quiet")
+        self.update_button.pack(side="left")
         ui.label(footer, SDK.split("-")[0], 12, "#c7d6ed").pack(side="left", padx=p(4))
+        self.manual_only = instance.home() / "desktop-manual-only"
+        self.auto_updates = tk.BooleanVar(root, not self.manual_only.exists())
+        self.auto_check = tk.Checkbutton(
+            footer, text="Автоустановка", cursor=ui.select, font=ui.font(13),
+            command=self.toggle_updates, variable=self.auto_updates, takefocus=1,
+            bg=PAGE, fg=CLOUD, selectcolor=PAGE, activebackground=PAGE, activeforeground=PAPER,
+            highlightbackground=PAGE, highlightcolor=CLOUD, highlightthickness=1, bd=0)
+        self.auto_check.pack(side="right", padx=p(10))
         self.render()
         root.protocol("WM_DELETE_WINDOW", self.close)
         if sys.platform == "darwin":
@@ -317,10 +329,18 @@ class Desktop:
 
     def problem(self, text):
         from tkinter import messagebox
-        messagebox.showerror("WordBricks", text, parent=self.root)
+        self.ask(messagebox.showerror, "WordBricks", text, parent=self.root)
+
+    def ask(self, dialog, *args, **kwargs):
+        # Native dialogs may run a nested event loop without a Tk Toplevel.
+        previous, self.native_dialog = self.native_dialog, True
+        try:
+            return dialog(*args, **kwargs)
+        finally:
+            self.native_dialog = previous
 
     def choose(self, completed=None):
-        path = filedialog.askdirectory(parent=self.root, title="Папка проекта", mustexist=True)
+        path = self.ask(filedialog.askdirectory, parent=self.root, title="Папка проекта", mustexist=True)
         if path:
             folder = Path(path).resolve()
             for i, row in enumerate(self.projects):
@@ -331,7 +351,7 @@ class Desktop:
             return self.configure(folder, completed)
 
     def choose_words(self):
-        path = filedialog.askdirectory(parent=self.root, title="Подключить словарь к проекту", mustexist=True)
+        path = self.ask(filedialog.askdirectory, parent=self.root, title="Подключить словарь к проекту", mustexist=True)
         if not path:
             return
         folder = Path(path).resolve()
@@ -357,6 +377,31 @@ class Desktop:
         win.bind("<Escape>", lambda _: win.destroy())
         return win, body
 
+    def toggle_updates(self):
+        try:
+            if self.auto_updates.get():
+                self.manual_only.unlink(missing_ok=True)
+            else:
+                save_result(self.manual_only, b"manual\n")
+                self.updates.cancel()
+        except (OSError, ValueError):
+            self.auto_updates.set(not self.auto_updates.get())
+            self.problem("Не удалось сохранить настройку обновлений.")
+
+    def display_release(self, notice):
+        if notice:
+            self.update_button.configure(text="Обновить до " + notice.release, style="Action.TButton")
+        else:
+            self.update_button.configure(text="Обновить", style="Quiet.TButton")
+        self.resize()
+
+    def update_busy(self):
+        return (self.native_dialog or self.week_busy or self.state in ("loading", "running") or
+                (self.state == "paused" and self.resume_state in ("loading", "running")) or
+                (self.review_worker and self.review_worker.running) or
+                any(isinstance(w, tk.Toplevel) and w is not self.update_window
+                    for w in self.root.winfo_children()))
+
     def update_guide(self):
         if self.update_window and self.update_window.winfo_exists():
             self.update_window.lift()
@@ -375,36 +420,18 @@ class Desktop:
         close.pack(side="right")
         win.grab_set()
 
-        def finish(message):
+        def show_status(message, finished):
             note.configure(text=message)
-            close.configure(text="Закрыть")
+            if finished:
+                close.configure(text="Закрыть")
 
-        def install_when_ready(prepared):
-            if not win.winfo_exists():
-                return
-            if self.week_busy or self.state == "loading" or (self.review_worker and self.review_worker.running):
-                note.configure(text="Ждём завершения текущего задания…")
-                win.after(350, install_when_ready, prepared)
-                return
-            try:
-                desktop_update.activate(prepared, SDK)
-            except (OSError, ValueError):
-                finish("Не удалось сохранить обновление. Текущая версия продолжает работать.")
-                return
-            self.restart = True
-            self.quit()
+        def closed(event):
+            if event.widget is win:
+                self.updates.cancel()
+                self.update_window = None
 
-        def checked(prepared, error):
-            if isinstance(error, (OSError, TimeoutError)):
-                finish("Не удалось получить выпуск. Проверьте сеть и доступ к папке программы.")
-            elif error:
-                finish("Выпуск не прошёл проверку. Текущая версия продолжает работать.")
-            elif prepared is None:
-                finish("У вас последняя версия.")
-            else:
-                install_when_ready(prepared)
-
-        background(win, lambda: desktop_update.prepare(SDK), checked)
+        win.bind("<Destroy>", closed)
+        self.updates.request(show_status)
 
     def ai_guide(self):
         ui, p = self.ui, self.ui.px
@@ -950,7 +977,7 @@ class Desktop:
 
     def confirm_turbo(self):
         from tkinter import messagebox
-        return messagebox.askokcancel("Турбо и ИИ",
+        return self.ask(messagebox.askokcancel, "Турбо и ИИ",
             "ИИ будет проверять задания без суточного лимита WordBricks. "
             "Режим сохранится после входа в систему и расходует ваш тариф. Продолжить?",
             parent=self.root, default="cancel")
@@ -993,7 +1020,7 @@ class Desktop:
     def confirm_agent(self, agent):
         from tkinter import messagebox
         entry = "\n".join(agent.command())
-        return messagebox.askokcancel("Разрешить проверку с ИИ?",
+        return self.ask(messagebox.askokcancel, "Разрешить проверку с ИИ?",
             f"{agent.name} получит открытые слова, их значения и язык перевода. "
             "Запросы могут уходить провайдеру и расходуют ваш тариф. "
             "Агент работает под вашей учётной записью. Разрешайте только знакомую программу."
@@ -1392,6 +1419,7 @@ class Desktop:
         self.root.withdraw()
 
     def quit(self):
+        self.updates.stop()
         self.stop_load()
         self.root.quit()
 
@@ -1437,6 +1465,9 @@ def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
     reopen()
     if on_ready:
         app.root.after(20, on_ready, app)
+    else:
+        # Only the live primary instance. A probe, doctor or GUI test must not poll.
+        app.updates.start()
     # Aqua installs a native SIGTERM handler which can tear down Tk while
     # Python is outside the interpreter. Return through the normal event loop.
     if sys.platform == "darwin":
@@ -1447,6 +1478,7 @@ def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
         if sys.platform == "darwin":
             signal.signal(signal.SIGTERM, previous)
         app.root.after_cancel(reopen_timer)
+        app.updates.stop()
         app.remove_tray()
         app.root.destroy()
     return app.restart
