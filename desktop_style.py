@@ -98,7 +98,7 @@ class Theme:
                                   ("pressed", self.tile(BORDER, 9, PAPER)),
                                   ("active", self.tile(SOFT, 9, PAPER)),
                                   ("focus", self.tile(SOFT, 9, PAPER)),
-                                  border=self.px(9), padding=self.px(9), sticky="nswe")
+                                  padding=self.px(9), **self.tile_options(9))
         self.style.layout("W.TCombobox", [("selector", {"sticky": "nswe", "children": [
             ("W.downarrow", {"side": "right", "sticky": ""}),
             ("Combobox.textarea", {"sticky": "nswe"})]})])
@@ -119,11 +119,17 @@ class Theme:
     def font(self, size, bold=False):
         return (self.face, -self.px(size), "bold" if bold else "normal")
 
+    def tile_options(self, radius):
+        # Keep the original minimum geometry even when the source texture is larger.
+        r = self.px(radius)
+        return dict(border=r, width=2*r+1, height=2*r+1, sticky="nswe")
+
     def tile(self, fill, radius, surround):
         r = self.px(radius)
-        n = 2*r + 1
+        # ttk tiles (rather than stretches) the center and edges on each expose.
+        # A 1px center can require thousands of image draws for a single button.
+        n = 2*r + 32
         pic = tk.PhotoImage(master=self.root, width=n, height=n)
-        # A stretched center leaves the four corners at native resolution.
         # Blend edge pixels with the actual parent instead of the gray OS theme.
         pic.put(fill, to=(0, 0, n, n))
         front = bytes.fromhex(fill[1:])
@@ -145,7 +151,7 @@ class Theme:
 
         style.element_create(name, "image", tile(bg), ("disabled", tile("#e7edf5")),
                              ("pressed", tile(pressed)), ("active", tile(hover)),
-                             ("focus", tile(pressed)), border=self.px(radius), padding=0, sticky="nswe")
+                             ("focus", tile(pressed)), padding=0, **self.tile_options(radius))
         button = name + ".TButton"
         style.layout(button, [(name, {"sticky": "nswe", "children": [
             ("Button.padding", {"sticky": "nswe", "children": [("Button.label", {"sticky": "nswe"})]})]})])
