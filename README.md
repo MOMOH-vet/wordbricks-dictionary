@@ -10,7 +10,7 @@ For word games, the same manifest also describes the separate dictionary with wo
 
 **0.19.0** · Opt in to signed desktop updates, resume after network outages and see when the queue needs another reviewer. Try the [two localization demos](CONNECT.md#два-варианта-одного-экрана) or the [local Codex plugin](CONNECT.md#локальный-плагин-codex) from the full SDK.
 
-**Новое в 0.19.0** · Автоустановка подписанных обновлений по желанию, повторная отправка после обрыва связи и переход к другой партии, когда нужен второй проверяющий. В полном SDK доступны [два примера локализации](CONNECT.md#два-варианта-одного-экрана) и [локальный плагин Codex](CONNECT.md#локальный-плагин-codex).
+**Новое в 0.19.0** · Автообновление с проверкой подписи по желанию, повторная отправка после обрыва связи и переход к другой партии, когда нужен второй проверяющий. В полном SDK доступны [два примера локализации](CONNECT.md#два-варианта-одного-экрана) и [локальный плагин Codex](CONNECT.md#локальный-плагин-codex).
 
 ### Before installing · До установки
 
@@ -88,19 +88,19 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 
 В блоке **Помощь словарю** выберите **Усилие**. По умолчанию действует ×1. Режим ×10 запрашивает до 10 партий за цикл, ×100 до 100 партий в несколько заходов. «Авто» выбирает нагрузку самостоятельно. [Как устроены сбор и проверки](WEEKLY.md#облачная-очередь).
 
-В версиях 0.16–0.18.1 нажмите **Обновить**, чтобы получить первый подписанный выпуск с автоматической проверкой. Включите **Автоустановка** один раз, если хотите получать обновления автоматически. По умолчанию она выключена. С этой настройкой WordBricks при запуске и каждые 6 часов запрашивает у GitHub сведения о последнем стабильном выпуске, даже если помощь словарю выключена. При ошибке сети повторяет запрос через 15 минут. В запросе нет файлов проекта, слов или настроек.
+В версиях 0.16–0.18.1 нажмите **Обновить**, чтобы получить первый подписанный выпуск с автоматической проверкой. Чтобы получать обновления автоматически, поставьте галочку **Автообновление**. По умолчанию она снята. С этой настройкой WordBricks при запуске и каждые 6 часов запрашивает у GitHub сведения о последнем стабильном выпуске, даже если помощь словарю выключена. При ошибке сети повторяет запрос через 15 минут. В запросе нет файлов проекта, слов или настроек.
 
 Когда доступна новая версия, кнопка **Обновить** подсвечивается и показывает номер выпуска. Если выпуск вышел до запуска WordBricks или время публикации определить не удалось, нажмите её для установки. Ручная проверка работает в любое время.
 
-Если выпуск вышел во время работы программы, через 30 секунд после уведомления WordBricks начнёт загрузку. Перед перезапуском программа проверит подпись и версию пакета, выполнит пробный запуск, дождётся окончания задания и закрытия диалогов. Чтобы устанавливать все обновления вручную, снимите галочку **Автоустановка**. WordBricks запомнит выбор и остановит фоновые проверки. Отменить ручную установку можно кнопкой **Отмена**.
+Если выпуск вышел во время работы программы, через 30 секунд после уведомления WordBricks начнёт загрузку. Перед перезапуском программа проверит подпись и версию пакета, выполнит пробный запуск, дождётся окончания задания и закрытия диалогов. Чтобы устанавливать все обновления вручную, снимите галочку **Автообновление**. WordBricks запомнит выбор и остановит фоновые проверки. Отменить ручную установку можно кнопкой **Отмена**.
 
 После перезапуска останутся выбранные проекты, очередь, пауза, режим «Только помощь», «Турбо» и действующие разрешения на ИИ. Изменение пути или файла агента требует повторного разрешения.
 
 Первый переход с 0.15 и старше выполняется по инструкции [First run](#first-run). Для Windows x64 используйте `Install.cmd` после выхода из трея. Управляемая установка открывается через `%LOCALAPPDATA%\WordBricks\SDK\Windows.cmd`. Её данные лежат в `%LOCALAPPDATA%\WordBricks\.work`. Для macOS и Linux сохраняйте старую папку и данные `.work`. При переезде в новый каталог проверьте список проектов и снова разрешите участие. Переносные папки и Git не перезаписываются.
 
-**Desktop 0.16–0.18.1**. Click **Обновить** to get the first signed release with automatic checks. Enable **Автоустановка** to opt in. It is off by default. With this option on, WordBricks checks public GitHub release metadata at startup and every six hours, even when contribution is off. It retries network failures after 15 minutes. The request contains no project files, words or preferences.
+**Desktop 0.16–0.18.1**. Click **Обновить** to get the first signed release with automatic checks. Enable **Автообновление** to opt in. It is off by default. With this option on, WordBricks checks public GitHub release metadata at startup and every six hours, even when contribution is off. It retries network failures after 15 minutes. The request contains no project files, words or preferences.
 
-The highlighted **Обновить** button shows the available version. Click to install releases published before launch or with uncertain publication times. For releases published during this session, the app waits 30 seconds after highlighting the button, downloads and tests the signed package, then restarts once jobs finish and dialogs close. Clear **Автоустановка** to stop background checks and install manually. This choice persists.
+The highlighted **Обновить** button shows the available version. Click to install releases published before launch or with uncertain publication times. For releases published during this session, the app waits 30 seconds after highlighting the button, downloads and tests the signed package, then restarts once jobs finish and dialogs close. Clear **Автообновление** to stop background checks and install manually. This choice persists.
 
 Launch via the same `launch.py`, Windows shortcut or Finder launcher. The runtime, bootstrap, command-line sources and files already copied into your own projects stay unchanged. Use a full verified release for changes to Python, the bootstrap or the signing key. Installed updates work offline. Installation requires a fresh signed package (90 days). Downloading a new package never grants contribution or AI consent.
 

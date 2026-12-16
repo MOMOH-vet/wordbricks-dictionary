@@ -318,6 +318,7 @@ def ready(app):
         update = button(root, "Обновить до 0.19.0")
         assert str(update.cget("style")) == "Action.TButton"
         assert update.winfo_width() >= update.winfo_reqwidth()
+        assert app.auto_check.cget("text") == "Автообновление"
         assert app.auto_check.winfo_width() >= app.auto_check.winfo_reqwidth()
         assert not app.auto_updates.get()
         app.auto_check.invoke()

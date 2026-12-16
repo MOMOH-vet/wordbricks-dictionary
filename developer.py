@@ -218,7 +218,7 @@ class Desktop:
             enabled = False
         self.auto_updates = tk.BooleanVar(root, enabled)
         self.auto_check = tk.Checkbutton(
-            footer, text="Автоустановка", cursor=ui.select, font=ui.font(13),
+            footer, text="Автообновление", cursor=ui.select, font=ui.font(13),
             command=self.toggle_updates, variable=self.auto_updates, takefocus=1,
             bg=PAGE, fg=CLOUD, selectcolor=PAGE, activebackground=PAGE, activeforeground=PAPER,
             highlightbackground=PAGE, highlightcolor=CLOUD, highlightthickness=1, bd=0)
