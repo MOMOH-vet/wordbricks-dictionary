@@ -652,6 +652,54 @@ function signCapture(t) {
   return {canvas,strips};
 }
 
+function joinedSigns(change) {
+  const width=240,height=240,data=new Uint8ClampedArray(width*height*4).fill(255);
+  for(let row=0;row<4;row++) {
+    for(let y=0;y<12;y++) for(let x=0;x<30;x++) {
+      const stroke=change && row===3 && x>=24 ? x>=28 || y>=10 : x%6<2 || (y===2 || y===9);
+      if(stroke) data.set([13,13,13,255],((21+row*48+y)*width+19+x)*4);
+    }
+  }
+  return {width,height,data};
+}
+
+test('joined strokes need a direct reading or two matching neighbours, never an automatic draft',async t=>{
+  const {canvas,strips}=signCapture(t);
+  const scan=async (words,change=false,options={})=>{
+    const page=joinedSigns(change);
+    Object.assign(canvas,page,{getContext:()=>({getImageData:()=>page})});
+    assert.deepEqual(inscriptionRegions(page),[]);
+    assert.equal(inscriptionRegions(page,{detailed:true}).filter(s=>s.joined).length,4);
+    const original={lines:[],candidates:[],...options};
+    const saved=structuredClone(original);
+    const worker={recognize:async()=>{
+      const result=words.shift();
+      if(result instanceof Error) throw result;
+      return {data:typeof result==='string'?{text:result,confidence:89}:result||{}};
+    }};
+    const hints=await inscriptionHints(worker,canvas,original,'ru',{detailed:true});
+    assert.deepEqual(original,saved);
+    assert(hints.every(h=>h.reason==='inscription' && h.review));
+    assert(strips.every(strip=>!strip.width && !strip.height));
+    return hints;
+  };
+  const hits=await scan(['ГОТОВО','ГОТОВО']);
+  assert.equal(hits.length,4);
+  assert.equal(hits.filter(h=>h.similar && h.confidence===0 && h.text==='ГОТОВО').length,2);
+  assert.equal((await scan(['ГОТОВО'])).length,1);
+  assert.equal((await scan(['ГОТОВО','ОТМЕНА'])).length,2);
+  assert.equal((await scan(['ГОТОВО','ГОТОВО','ОТМЕНА'])).length,3);
+  assert.equal((await scan([{text:'СЛОВА',confidence:60},'СЛОВ'])).length,0);
+  assert.equal((await scan(['ГОТОВО','ГОТОВО'],false,{lines:[hits[0]],candidates:[hits[3]]})).length,2);
+  // The final row has a different last glyph and is scanned first.
+  const changed=await scan([null,null,'ГОТОВО','ГОТОВО'],true);
+  assert.equal(changed.length,3);
+  assert.equal(changed.filter(h=>h.similar).length,1);
+  assert(changed.every(h=>h.box[1]<6000));
+  await assert.rejects(scan([new Error('stop')]),/stop/);
+  assert(strips.every(strip=>!strip.width && !strip.height));
+});
+
 test('detailed signs retry a failed line using the stem direction and keep both hints for review',async t=>{
   const {canvas,strips}=signCapture(t);
   for(const detailed of [false,true]) {

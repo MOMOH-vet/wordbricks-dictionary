@@ -114,6 +114,88 @@ function group(letters,w,luma) {
   }
   return rows;
 }
+// In small screen labels several letters can touch. A single wide shape
+// is only a candidate when it contains multiple strokes on quiet paper.
+function joinedLetters(row,w,h,luma) {
+  if(row.length>2) return;
+  const left=row[0].left,right=row.at(-1).right+1;
+  const top=Math.min(...row.map(a=>a.top)),bottom=Math.max(...row.map(a=>a.bot))+1;
+  const width=right-left,size=bottom-top,sign=row[0].sign;
+  if(size<7 || size>29 || width<2.1*size || width>10*size || top<4 || bottom>h-4) return;
+  const density=row.reduce((sum,a)=>sum+a.area,0)/(width*size);
+  if(density<.23 || density>.66 || row.some(a=>a.height<size*.66)) return;
+  const samples=[];
+  for(let i=left;i<right;i++) samples.push(luma[(top-2)*w+i],luma[(bottom+1)*w+i]);
+  const paper=median(samples),delta=sign*(median(row.map(a=>a.ink))-paper);
+  const noise=samples[Math.floor(samples.length*.9)]-samples[Math.floor(samples.length*.1)];
+  if(delta<18 || noise>Math.min(delta*.46,31)) return;
+  let strokes=0,rows=0,peak=0;
+  for(let y=top;y<bottom;y++) {
+    let inside=false,runs=0;
+    for(let i=left;i<right;i++) {
+      const ink=(luma[y*w+i]-paper)*sign>=delta*.72;
+      if(ink && !inside) runs++;
+      inside=ink;
+    }
+    peak=Math.max(peak,runs);
+    if(runs>2) rows++;
+    strokes+=runs;
+  }
+  const score=strokes/size/(1+noise*4/delta);
+  if(rows<size*.4 || peak<4 || score<2) return;
+  const pad=Math.max(3,Math.round(size*.27)),l=left-pad,r=right+pad,t=top-pad,b=bottom+pad;
+  if(l<0 || r>w || t<0 || b>h) return;
+  const x=Math.floor(l*10000/w),y=Math.floor(t*10000/h),u=Math.ceil(r*10000/w),v=Math.ceil(b*10000/h);
+  return {left:l,right:r,ya:t,high:0,low:b-t,box:[x,y,u-x,v-y],quad:[[x,y],[u,y],[u,v],[x,v]],
+    size,sign,slope:0,delta,paper,score,joined:true};
+}
+
+// Compare only the ink rectangle, independent of button colour and size.
+// Keep the small normalised samples private to the current page.
+const COLS=32,ROWS=12;
+function labelStamp({data,width},row) {
+  const pad=(row.low-row.size)/2,left=row.left+pad,top=row.ya+pad;
+  const w=row.right-row.left-2*pad;
+  const samples=new Float32Array(COLS*ROWS);
+  function grey(x,y) {
+    const p=(y*width+x)*4;
+    return (data[p]+2*data[p+1]+data[p+2])/4;
+  }
+  for(let j=0;j<ROWS;j++) for(let i=0;i<COLS;i++) {
+    const x=left+(i+.5)*w/COLS-.5,y=top+(j+.5)*row.size/ROWS-.5;
+    const l=Math.floor(x),t=Math.floor(y),u=x-l,v=y-t;
+    const value=((1-u)*grey(l,t)+u*grey(l+1,t))*(1-v)+((1-u)*grey(l,t+1)+u*grey(l+1,t+1))*v;
+    samples[j*COLS+i]=clamp((value-row.paper)*row.sign/row.delta,0,1);
+  }
+  return samples;
+}
+
+function sameLabel(a,b) {
+  if(a.sign!==b.sign || Math.min(a.size,b.size)<Math.max(a.size,b.size)*.72) return false;
+  const ratio=r=>(r.right-r.left-r.low+r.size)/r.size;
+  if(Math.abs(Math.log(ratio(a)/ratio(b)))>.18) return false;
+  // Also limit the error in each letter-sized window. A shared prefix
+  // should not allow one clearly different ending to be copied.
+  const columns=new Float32Array(COLS);
+  for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) {
+    let total=0,window=0,peak=0;
+    for(let x=0;x<COLS;x++) {
+      let error=0;
+      for(let y=0;y<ROWS;y++) {
+        const i=x+dx,j=y+dy;
+        const v=i>=0 && i<COLS && j>=0 && j<ROWS ? b.stamp[j*COLS+i] : 0;
+        error+=(v-a.stamp[y*COLS+x])**2;
+      }
+      columns[x]=error;
+      total+=error;
+      window+=error-(x>=5?columns[x-5]:0);
+      peak=Math.max(peak,window);
+    }
+    if(total<=.065*COLS*ROWS && peak<=.12*5*ROWS) return true;
+  }
+  return false;
+}
+
 function rowBox(row,w,h,luma,fine) {
   if(row.length<3) return;
   const size=median(row.map(a=>a.height));
@@ -169,9 +251,14 @@ export function inscriptionRegions(patch,{detailed=false}={}) {
   if(!Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
       width<16 || height<16 || width*height>MAX_PIXELS ||
       Math.max(width,height)>4096 || data?.length!==4*width*height) return [];
+  const extras=[];
   function extract(fine) {
     const {code,luma}=contrast(patch,fine);
     const rows=group(shapes(code,width,height,luma),width,luma);
+    if(detailed) for(const row of rows) {
+      const label=joinedLetters(row,width,height,luma);
+      if(label) extras.push(label);
+    }
     return rows.map(row=>rowBox(row,width,height,luma,fine)).filter(Boolean)
       .sort((a,b)=>b.score-a.score).slice(0,160);
   }
@@ -186,6 +273,10 @@ export function inscriptionRegions(patch,{detailed=false}={}) {
         Math.abs(q.size-r.size)<q.size*.15 && Math.abs(q.slope-r.slope)<.04);
       if(!duplicate) all.push({...r,fine:true});
     }
+  }
+  for(const label of extras.sort((a,b)=>b.score-a.score)) {
+    if(all.length>=160) break;
+    if(!covered(label,all)) all.push(label);
   }
   return all;
 }
@@ -203,8 +294,11 @@ function detect(canvas,detailed) {
     if(scaled.width<16 || scaled.height<16) return [];
     const ctx=scaled.getContext('2d',{willReadFrequently:true});
     if(scaled!==canvas) ctx.drawImage(canvas,0,0,scaled.width,scaled.height);
-    return inscriptionRegions(ctx.getImageData(0,0,scaled.width,scaled.height),{detailed})
-      .map(row=>({...row,scaleX:scaled.width/canvas.width,scaleY:scaled.height/canvas.height}));
+    const patch=ctx.getImageData(0,0,scaled.width,scaled.height);
+    return inscriptionRegions(patch,{detailed}).map(row=>({
+      ...row,scaleX:scaled.width/canvas.width,scaleY:scaled.height/canvas.height,
+      ...(row.joined?{stamp:labelStamp(patch,row)}:{}),
+    }));
   } finally {
     if(scaled!==canvas) scaled.width=scaled.height=0;
   }
@@ -276,7 +370,7 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
   const hints=[];
   const budget=detailed ? DETAILED_READS : MAX_READS;
   let scans=0,retries=0;
-  const pending=[];
+  const pending=[],joined=[];
   const words=language==='ru' ? /^[а-яё .!«»,?()…’'–—-]+$/iu : /^[\p{Script=Latin} .!«»,?()…’'–—-]+$/u;
   async function read(strip,extra,samples) {
     const {data}=await worker.recognize(strip,{tessedit_pageseg_mode:'7'},{text:true});
@@ -297,11 +391,13 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
   function add(row,result) {
     const hint=suggestSurface(canvas,row.box,{quad:row.quad,polarity:row.sign>0?'light':'dark'});
     const placement=hint.reason ? {box:row.box} : hint;
-    if(!covered(placement,lines) && !covered(placement,candidates) && !covered(placement,hints))
-      hints.push({...result,...placement,reason:'inscription'});
+    if(covered(placement,lines) || covered(placement,candidates) || covered(placement,hints)) return false;
+    hints.push({...result,...placement,reason:'inscription'});
+    return true;
   }
   for(const row of detect(canvas,detailed)) {
     if(scans>=budget) break;
+    if(row.joined) {joined.push(row);continue;}
     // On very dense pages reserve eight reads for the fine pass.
     if(detailed && !row.fine && scans>=budget-8) continue;
     const short=row.right-row.left<=row.size*18;
@@ -357,6 +453,37 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
       if(best.confidence<minimum) continue;
       add(row,{text:best.text,confidence:best.confidence,review:true});
       break;
+    }
+  }
+  // Joined strokes get only unused reads. Require an independent review
+  // even for a confident reading. A suggested repeat needs two distinct,
+  // directly read examples. Guesses can never endorse further guesses.
+  const known=[],unknown=[];
+  let labels=0;
+  for(const row of joined) {
+    if(scans>=budget || labels>=12) break;
+    if(covered(row,lines) || covered(row,candidates) || covered(row,hints)) continue;
+    labels++;
+    const samples=[];
+    for(const factor of [1,1.2]) {
+      if(scans>=budget) break;
+      const strip=straight(canvas,row,0,factor);
+      scans++;
+      try {await read(strip,true,samples);}
+      finally {strip.width=strip.height=0;}
+      if(samples[0]?.confidence>=84) break;
+    }
+    const direct=samples[0]?.confidence>=84;
+    const best=samples.sort((a,b)=>b.confidence-a.confidence)[0];
+    if(direct || (samples.length===2 && best.confidence>=68 &&
+        samples[1].key===best.key && samples[1].confidence>=50)) {
+      if(add(row,{text:best.text,confidence:best.confidence,review:true})) known.push({row,...best});
+    } else if(!best || best.confidence<42) unknown.push(row);
+  }
+  if(known.length>=2) for(const row of unknown) {
+    const matches=known.filter(k=>k.count>=5 && sameLabel(k.row,row));
+    if(matches.length>=2 && matches.every(m=>m.key===matches[0].key)) {
+      add(row,{text:matches[0].text,confidence:0,review:true,similar:true});
     }
   }
   return hints.sort((a,b)=>a.box[1]-b.box[1] || a.box[0]-b.box[0]);

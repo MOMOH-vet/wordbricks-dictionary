@@ -472,7 +472,12 @@ export function reviewPanel(container, candidates, {accept, locate, dismiss}={})
     const row=doc.createElement('div');
     const input=doc.createElement('input');
     input.value=candidate.text;
-    input.setAttribute('aria-label','Текст реплики');
+    if(candidate.similar) {
+      const note=doc.createElement('span');
+      note.textContent='Предложено по похожим надписям. Сверьте с оригиналом.';
+      row.append(note);
+    }
+    input.setAttribute('aria-label',candidate.similar?'Текст по похожим надписям':'Текст реплики');
     input.addEventListener('focus',()=>locate?.(candidate.box));
     row.append(input);
     function button(label, action) {
