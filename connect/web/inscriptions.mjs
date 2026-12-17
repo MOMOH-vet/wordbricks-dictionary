@@ -239,18 +239,19 @@ function stemShear(strip,slope) {
   return best;
 }
 
-function straight(canvas,region,shear=0) {
+function straight(canvas,region,shear=0,factor=1) {
   const {left,right,ya,scaleX,scaleY,high,low,slope,sign,paper,delta,size}=region;
   const strip=canvas.ownerDocument.createElement('canvas');
   const ratio=Math.min(4,26/size,1600/(right-left));
-  const w=Math.round(ratio*(right-left)),h=Math.round(ratio*(low-high));
+  const horizontal=ratio*factor;
+  const w=Math.round(horizontal*(right-left)),h=Math.round(ratio*(low-high));
   const pad=12;
   strip.width=w+pad*2;strip.height=h+pad*2;
   const ctx=strip.getContext('2d',{willReadFrequently:true});
   ctx.fillStyle='white';ctx.fillRect(0,0,strip.width,strip.height);
   const axis=1-slope*shear;
-  ctx.setTransform(axis*scaleX*ratio,-slope*scaleX*ratio,shear*scaleY*ratio,scaleY*ratio,
-    pad-(axis*left+shear*(ya+(high+low)/2))*ratio,pad+(-ya-high+slope*left)*ratio);
+  ctx.setTransform(axis*scaleX*horizontal,-slope*scaleX*ratio,shear*scaleY*horizontal,scaleY*ratio,
+    pad-(axis*left+shear*(ya+(high+low)/2))*horizontal,pad+(-ya-high+slope*left)*ratio);
   ctx.drawImage(canvas,0,0);
   const image=ctx.getImageData(0,0,strip.width,strip.height),{data}=image;
   for(let j=0;j<h+pad*2;j++) for(let i=0;i<w+pad*2;i++){
@@ -275,15 +276,29 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
   const hints=[];
   const budget=detailed ? DETAILED_READS : MAX_READS;
   let scans=0,retries=0;
-  async function read(strip,extra) {
+  const pending=[];
+  const words=language==='ru' ? /^[а-яё .!«»,?()…’'–—-]+$/iu : /^[\p{Script=Latin} .!«»,?()…’'–—-]+$/u;
+  async function read(strip,extra,samples) {
     const {data}=await worker.recognize(strip,{tessedit_pageseg_mode:'7'},{text:true});
     const text=(data.text||'').trim().replace(/\s+/gu,' ');
     const count=text.match(alphabet)?.length||0;
     const confidence=data.confidence;
+    if(samples && count>=4 && words.test(text) && Number.isFinite(confidence) &&
+        !/\p{Lu}{2}\p{Ll}/u.test(text) && text.includes('(')===text.includes(')') &&
+        confidence>=20 && count>=text.replace(/\s/gu,'').length*.75) {
+      const key=text.toLowerCase();
+      samples.push({text,confidence,key,count});
+    }
     const minimum=count<=3 ? 84 : extra ? 72 : 65;
     if(!Number.isFinite(confidence) || count<2 || count<text.replace(/\s/gu,'').length*.6 ||
        confidence<minimum) return;
     return {text,confidence};
+  }
+  function add(row,result) {
+    const hint=suggestSurface(canvas,row.box,{quad:row.quad,polarity:row.sign>0?'light':'dark'});
+    const placement=hint.reason ? {box:row.box} : hint;
+    if(!covered(placement,lines) && !covered(placement,candidates) && !covered(placement,hints))
+      hints.push({...result,...placement,reason:'inscription'});
   }
   for(const row of detect(canvas,detailed)) {
     if(scans>=budget) break;
@@ -296,25 +311,53 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
     scans++;
     let strip=straight(canvas,row);
     try {
-      let result=row.fine ? undefined : await read(strip,false);
+      const samples=detailed && row.size<=22 && row.delta>=22 && row.score>=1 &&
+        row.right-row.left<=row.size*14 ? [] : undefined;
+      let result=row.fine ? undefined : await read(strip,false,samples);
+      let shear=0;
       const retry=detailed && short && retries<MAX_RETRIES && row.score>=1.05 &&
         (Math.abs(row.slope)>=.025 || row.score>=1.7);
       if(!result && (row.fine || retry)) {
-        const shear=stemShear(strip,row.slope);
+        shear=stemShear(strip,row.slope);
         if(shear) {
           strip.width=strip.height=0;
           strip=straight(canvas,row,shear);
         }
-        if(!row.fine && !shear) continue;
-        if(!row.fine) retries++;
-        result=await read(strip,true);
+        if(row.fine || shear) {
+          if(!row.fine) retries++;
+          result=await read(strip,true,samples);
+        }
       }
-      if(!result) continue;
-      const hint=suggestSurface(canvas,row.box,{quad:row.quad,polarity:row.sign>0?'light':'dark'});
-      const placement=hint.reason ? {box:row.box} : hint;
-      if(!covered(placement,lines) && !covered(placement,candidates) && !covered(placement,hints))
-        hints.push({...result,...placement,reason:'inscription'});
+      if(result) add(row,result);
+      else if(samples) {
+        const score=Math.max(0,...samples.map(s=>s.confidence))+Math.min(5,row.score)*3;
+        pending.push({row,shear,samples,score});
+      }
     } finally {strip.width=strip.height=0;}
+  }
+  // Use any remaining retries on small lettering squeezed by perspective.
+  // A second reading can support a weak sample. Never let a speculative
+  // hint displace a regular one, even on pages that exhaust the budget.
+  for(const {row,shear,samples} of pending.sort((a,b)=>b.score-a.score)) {
+    if(retries>=MAX_RETRIES) break;
+    const seed={box:row.box,surface:{quad:row.quad}};
+    if(covered(seed,hints)) continue;
+    for(const factor of [.82,1.21]) {
+      if(retries>=MAX_RETRIES) break;
+      const strip=straight(canvas,row,shear,factor);
+      const before=samples.length;
+      retries++;
+      try {await read(strip,true,samples);}
+      finally {strip.width=strip.height=0;}
+      if(samples.length===before) continue;
+      const candidate=samples[samples.length-1];
+      const matches=samples.filter(s=>s.key===candidate.key);
+      const best=matches.reduce((a,b)=>a.confidence>b.confidence?a:b);
+      const minimum=best.count===4 ? 80 : matches.length>1 ? 54 : best.count<7 ? 68 : 65;
+      if(best.confidence<minimum) continue;
+      add(row,{text:best.text,confidence:best.confidence,review:true});
+      break;
+    }
   }
   return hints.sort((a,b)=>a.box[1]-b.box[1] || a.box[0]-b.box[0]);
 }

@@ -628,7 +628,7 @@ test('the inscription pass finds slanted ink on open surfaces in both polarities
   assert.deepEqual(inscriptionRegions({width,height,data}),[]);
 });
 
-test('detailed signs retry a failed line using the stem direction and keep both hints for review',async t=>{
+function signCapture(t) {
   const page=tiltedSigns(),strips=[];
   const ownerDocument={createElement() {
     const ctx={
@@ -649,6 +649,11 @@ test('detailed signs retry a failed line using the stem direction and keep both 
   const previous=globalThis.document;
   t.after(()=>{if(previous) globalThis.document=previous; else delete globalThis.document;});
   globalThis.document=ownerDocument;
+  return {canvas,strips};
+}
+
+test('detailed signs retry a failed line using the stem direction and keep both hints for review',async t=>{
+  const {canvas,strips}=signCapture(t);
   for(const detailed of [false,true]) {
     const seen=[],original={lines:[],candidates:[]};
     const worker={recognize:async strip=>{
@@ -667,6 +672,39 @@ test('detailed signs retry a failed line using the stem direction and keep both 
   }
   await assert.rejects(inscriptionHints({recognize:async()=>{throw new Error('stop');}},
     canvas,{lines:[],candidates:[]},'ru',{detailed:true}),/stop/);
+  assert.ok(strips.every(s=>!s.width && !s.height));
+});
+
+test('a compressed sign needs agreement or strong letters and stays out of automatic drafts',async t=>{
+  const {canvas,strips}=signCapture(t);
+  const original={lines:[],candidates:[]};
+  const normal=[];
+  await inscriptionHints({recognize:async strip=>{
+    normal.push(strip.width);
+    return {data:{}};
+  }},canvas,original,'ru');
+  assert.equal(normal.length,2);
+  const minWidth=Math.min(...normal);
+  for(const [value,confidence,accepted] of [
+    ['Магазин',56,true],['Витрина',56,false],['Витрина',86,true],
+    ['SHOP_88',88,false],['Магазин_88',88,false],['МОСт',90,false],['ДОМ',90,false],
+  ]) {
+    let resized=0;
+    const worker={recognize:async strip=>{
+      const narrow=strip.width<minWidth;
+      if(narrow) resized++;
+      return {data:narrow?{text:value,confidence}:{text:'Магазин',confidence:34}};
+    }};
+    const hints=await inscriptionHints(worker,canvas,original,'ru',{detailed:true});
+    assert.ok(resized>0);
+    assert.equal(hints.length>0,accepted,value);
+    assert.ok(hints.every(h=>h.reason==='inscription' && h.review && h.text===value));
+    assert.deepEqual(original,{lines:[],candidates:[]});
+  }
+  await assert.rejects(inscriptionHints({recognize:async strip=>{
+    if(strip.width<minWidth) throw Error('cancel');
+    return {data:{}};
+  }},canvas,original,'ru',{detailed:true}),/cancel/);
   assert.ok(strips.every(s=>!s.width && !s.height));
 });
 
