@@ -6,12 +6,14 @@ class LetteringSurface {
   final bool light, stacked;
   final double fringe;
   final int? inkLimit;
+  final String? grain;
   const LetteringSurface._(
     this.quad,
     this.light,
     this.stacked,
     this.fringe,
     this.inkLimit,
+    this.grain,
     this.protect,
   );
 
@@ -21,10 +23,14 @@ class LetteringSurface {
     final polarity = raw.containsKey('polarity') ? raw['polarity'] : 'dark';
     final fringe = raw.containsKey('fringe') ? raw['fringe'] : 0;
     final limit = raw['inkLimit'];
+    final grain = raw['grain'];
     if (points is! List ||
         points.length != 4 ||
         (polarity != 'dark' && polarity != 'light') ||
         (raw.containsKey('flow') && raw['flow'] != 'stacked') ||
+        (raw.containsKey('grain') &&
+            grain != 'horizontal' &&
+            grain != 'vertical') ||
         fringe is! num ||
         !fringe.isFinite ||
         fringe < 0 ||
@@ -44,6 +50,7 @@ class LetteringSurface {
       raw['flow'] == 'stacked',
       fringe.toDouble(),
       limit as int?,
+      grain as String?,
       List.unmodifiable(protection),
     );
   }
@@ -332,11 +339,16 @@ LetteringPatch? restoreSign(
   for (final p in points) {
     if (mask[p] == 2) queue[tail++] = p;
   }
-  if (surface.fringe > 0) {
-    if (extra <= 3 && surface.inkLimit == null) {
+  if (surface.fringe > 0 || surface.grain != null) {
+    if (surface.fringe > 0 && extra <= 3 && surface.inkLimit == null) {
       _cleanHalo(points, w, mask, queue, tail, delta, peak, noise);
     }
-    if (!_fillShadow(rgba, patch, w, h, mask, points)) return null;
+    final profile = switch (surface.grain) {
+      'vertical' => _grainProfile(rgba, mask, points, u, width),
+      'horizontal' => _grainProfile(rgba, mask, points, v, height),
+      _ => null,
+    };
+    if (!_fillShadow(rgba, patch, w, h, mask, points, profile)) return null;
   } else if (!_reconstruct(
     rgba,
     patch,
@@ -430,8 +442,62 @@ void _cleanHalo(
   }
 }
 
+// Estimate fine ridges across the grain in the rectified coordinate system.
+// Restore the smoother residual first, then return the profile to the mask.
+double Function(int, int) _grainProfile(
+  Uint8List rgba,
+  Uint8List mask,
+  List<int> points,
+  Float32List axis,
+  int length,
+) {
+  final sample = Float32List(length * 4);
+  for (final p in points) {
+    if (mask[p] != 0) continue;
+    final x = (axis[p] * length - .5).clamp(0.0, length - 1.0);
+    final k = x.floor();
+    for (var i = k; i <= math.min(k + 1, length - 1); i++) {
+      final weight = 1 - (x - i).abs();
+      for (var c = 0; c < 3; c++) {
+        sample[4 * i + c] += weight * rgba[4 * p + c];
+      }
+      sample[4 * i + 3] += weight;
+    }
+  }
+  for (var i = 0; i < length; i++) {
+    final support = sample[4 * i + 3];
+    if (support == 0) continue;
+    for (var c = 0; c < 3; c++) {
+      sample[4 * i + c] /= support;
+    }
+  }
+  final profile = Float32List(length * 3);
+  final radius = (length / 24).round().clamp(3, 9);
+  for (var i = 0; i < length; i++) {
+    final support = sample[4 * i + 3];
+    if (support == 0) continue;
+    for (var c = 0; c < 3; c++) {
+      var total = 0.0, count = 0;
+      for (var j = math.max(0, i - radius);
+          j <= math.min(length - 1, i + radius);
+          j++) {
+        if (sample[4 * j + 3] == 0) continue;
+        total += sample[4 * j + c];
+        count++;
+      }
+      final detail = (sample[4 * i + c] - total / count).clamp(-45.0, 45.0);
+      profile[3 * i + c] = detail * math.min(1.0, support / 4);
+    }
+  }
+  return (p, c) {
+    final x = (axis[p] * length - .5).clamp(0.0, length - 1.0);
+    final i = x.floor(), j = math.min(length - 1, i + 1);
+    return profile[i * 3 + c] * (i + 1 - x) + profile[j * 3 + c] * (x - i);
+  };
+}
+
 // Outlined letters and their shadows can join into a single large stroke.
-// Propagate nearby clean colours down a pyramid; smooth missing samples only.
+// Propagate nearby clean colours down a pyramid, smoothing missing samples.
 bool _fillShadow(
   Uint8List rgba,
   Uint8List patch,
@@ -439,6 +505,7 @@ bool _fillShadow(
   int h,
   Uint8List mask,
   List<int> points,
+  double Function(int, int)? profile,
 ) {
   var values = Float32List(w * h * 4);
   var clean = 0;
@@ -446,7 +513,7 @@ bool _fillShadow(
     if (mask[p] == 2) continue;
     clean++;
     for (int c = 0; c < 3; c++) {
-      values[p * 4 + c] = rgba[p * 4 + c].toDouble();
+      values[p * 4 + c] = rgba[p * 4 + c] - (profile?.call(p, c) ?? 0.0);
     }
     values[p * 4 + 3] = 1;
   }
@@ -500,7 +567,7 @@ bool _fillShadow(
     w = nw;
     h = nh;
     values = next;
-    for (int pass = 0; pass < 4; pass++) {
+    for (int pass = 0; pass < (profile == null ? 4 : 10); pass++) {
       for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {
           final p = (y * w + x) * 4;
@@ -521,7 +588,8 @@ bool _fillShadow(
   for (final p in points) {
     if (mask[p] != 2) continue;
     for (var c = 0; c < 3; c++) {
-      patch[p * 4 + c] = values[p * 4 + c].round().clamp(0, 255);
+      final value = values[p * 4 + c] + (profile?.call(p, c) ?? 0.0);
+      patch[p * 4 + c] = value.round().clamp(0, 255);
     }
     patch[p * 4 + 3] = 255;
   }

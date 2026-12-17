@@ -30,6 +30,7 @@ export function validSurface(surface,box=[0,0,10000,10000]) {
   if(!surface) return false;
   const {quad,polarity='dark',fringe=0,inkLimit,protect}=surface;
   if(surface.flow!==undefined && surface.flow!=='stacked') return false;
+  if(surface.grain!==undefined && !['vertical','horizontal'].includes(surface.grain)) return false;
   if(protect!==undefined && !polygon(protect,0,10000)) return false;
   if(inkLimit!==undefined && (!Number.isInteger(inkLimit) || inkLimit<0 || inkLimit>255)) return false;
   if(!Number.isFinite(fringe) || fringe<0 || fringe>.2) return false;
@@ -140,16 +141,51 @@ function cleanHalo(points,w,mask,queue,tail,delta,peak,noise) {
   }
 }
 
+// Estimate fine ridges across a reviewed grain direction in rectified
+// coordinates. Splitting votes between adjacent bins follows a tilted seam.
+// Keep slowly varying colour and lighting in the normal reconstruction.
+function grainProfile(data,mask,points,axis,length) {
+  const sample=new Float32Array(length*4);
+  for(const p of points) if(mask[p]===1) {
+    const x=clamp(axis[p]*length-.5,0,length-1),k=Math.floor(x);
+    for(let i=k;i<=Math.min(k+1,length-1);i++) {
+      const weight=1-Math.abs(x-i);
+      for(let c=0;c<3;c++) sample[4*i+c]+=weight*data[4*p+c];
+      sample[4*i+3]+=weight;
+    }
+  }
+  for(let i=0;i<length;i++) if(sample[4*i+3]) {
+    for(let c=0;c<3;c++) sample[4*i+c]/=sample[4*i+3];
+  }
+  const profile=new Float32Array(length*3);
+  const radius=clamp(Math.round(length/24),3,9);
+  for(let i=0;i<length;i++) {
+    const support=sample[4*i+3];
+    if(!support) continue;
+    for(let c=0;c<3;c++) {
+      let total=0,count=0;
+      for(let j=Math.max(0,i-radius);j<=Math.min(length-1,i+radius);j++) {
+        if(sample[4*j+3]){total+=sample[4*j+c];count++;}
+      }
+      profile[3*i+c]=clamp(sample[4*i+c]-total/count,-45,45)*Math.min(1,support/4);
+    }
+  }
+  return (p,c)=>{
+    const x=clamp(axis[p]*length-.5,0,length-1),i=Math.floor(x),j=Math.min(length-1,i+1);
+    return profile[i*3+c]*(i+1-x)+profile[j*3+c]*(x-i);
+  };
+}
+
 // On outlined type two neighbouring strokes often share the same shadow.
 // Extend clean samples from a coarse grid down to individual pixels. This
 // avoids long directional streaks where there is no narrow bridge of paper.
-function fillShadow(data,mask,w,h,points,patch) {
+function fillShadow(data,mask,w,h,points,patch,profile) {
   const levels=[];
   let values=new Float32Array(4*w*h),clean=0,covered=0;
   for(const p of points) {
     if(mask[p]===2) {covered++;continue;}
     clean++;
-    for(let c=0;c<3;c++) values[4*p+c]=data[4*p+c];
+    for(let c=0;c<3;c++) values[4*p+c]=data[4*p+c]-(profile?profile(p,c):0);
     values[4*p+3]=1;
   }
   if(clean<Math.max(12,points.length*.045)) return false;
@@ -183,7 +219,7 @@ function fillShadow(data,mask,w,h,points,patch) {
     }
     values=next.values;w=next.w;h=next.h;
     // Relax unknown samples only. Clean image pixels stay bit-for-bit intact.
-    for(let pass=0;pass<4;pass++) for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+    for(let pass=0;pass<(profile?10:4);pass++) for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
       const p=(y*w+x)*4;
       if(values[p+3]) continue;
       const left=x?p-4:p,right=x<w-1?p+4:p,up=y?p-4*w:p,down=y<h-1?p+4*w:p;
@@ -192,7 +228,7 @@ function fillShadow(data,mask,w,h,points,patch) {
     }
   }
   for(const p of points) if(mask[p]===2) {
-    for(let c=0;c<3;c++) patch[p*4+c]=values[4*p+c];
+    for(let c=0;c<3;c++) patch[p*4+c]=values[4*p+c]+(profile?profile(p,c):0);
     patch[p*4+3]=255;
   }
   return covered;
@@ -218,11 +254,11 @@ function inkSoftness(points,delta,mask,w,peak,side) {
   return edge<.58?0:Math.min(1.4,Math.sqrt(edge*edge-.13),side*.047);
 }
 
-export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect) {
+export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect,grain) {
   if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
     !Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w<4 || h<4 ||
     w*h>262144 || data.length!==4*w*h ||
-    !validSurface({quad,polarity,fringe,inkLimit},[0,0,w,h])) throw new RangeError('Invalid surface');
+    !validSurface({quad,polarity,fringe,inkLimit,grain},[0,0,w,h])) throw new RangeError('Invalid surface');
   const [a,b,c,d]=quad;
   if(protect!==undefined && !polygon(protect,-1048576,1048576)) return {reason:'box'};
   const width=Math.round((size(a,b)+size(d,c))/2);
@@ -314,9 +350,11 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
   }
   if(fringe && extra<=3 && inkLimit===undefined) cleanHalo(points,w,mask,queue,tail,delta,peak,noise);
   const patch=new Uint8ClampedArray(4*n);
-  let covered=fringe?fillShadow(data,mask,w,h,points,patch):0;
+  const profile=grain==='vertical' ? grainProfile(data,mask,points,us,width)
+    : grain==='horizontal' ? grainProfile(data,mask,points,vs,height) : null;
+  let covered=fringe || profile ? fillShadow(data,mask,w,h,points,patch,profile) : 0;
   if(covered===false) return {reason:'texture'};
-  if(!fringe) for(const p of points) {
+  if(!fringe && !profile) for(const p of points) {
     if(mask[p]!==2) continue;
     const x=p%w;
     let best=Infinity,left,right,alpha;
@@ -365,7 +403,7 @@ export function prepareSurface(image,surface) {
   try {
     ctx.drawImage(image,-left,-top);
     return {...restoreSurface(ctx.getImageData(0,0,w,h),local,surface.polarity,
-      surface.fringe,surface.inkLimit,protect),flow:surface.flow,x:left,y:top};
+      surface.fringe,surface.inkLimit,protect,surface.grain),flow:surface.flow,x:left,y:top};
   } catch(error) {
     if(error.name==='SecurityError') return {reason:'unreadable'};
     throw error;

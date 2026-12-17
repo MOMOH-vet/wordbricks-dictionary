@@ -391,6 +391,46 @@ test('secondary OCR has a fixed page budget and degrades to a review on missing 
 });
 import {inscriptionRegions,inscriptionHints} from '../web/inscriptions.mjs';
 
+test('grain restoration follows the selected face axis and only changes the masked strokes',()=>{
+  const width=180,height=96;
+  const quad=[[3,3],[177,3],[177,93],[3,93]];
+  assert.equal(validSurface({quad,grain:'diagonal'}),false);
+  for(const grain of ['vertical','horizontal']) for(const light of [false,true]) {
+    const data=new Uint8ClampedArray(4*width*height);
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      const axis=grain==='vertical'?x:y;
+      const value=115+Math.round(15*Math.sin(axis*.56))-(axis%29<2?25:0);
+      data.set([value+9,value,value-8,255],4*(y*width+x));
+    }
+    const truth=data.slice();
+    for(let x=24;x<160;x+=23) for(let y=24;y<72;y++) for(let dx=0;dx<7;dx++) {
+      const v=light?228:15;
+      data.set([v,v,v,255],4*(y*width+x+dx));
+    }
+    const before=data.slice();
+    let footprint;
+    function error(mode) {
+      const r=restoreSurface({data,width,height},quad,light?'light':'dark',.04,light?200:30,undefined,mode);
+      assert.equal(r.reason,undefined);
+      const mask=r.patch.filter((_,i)=>i%4===3);
+      if(footprint) assert.deepEqual(mask,footprint);
+      else footprint=mask;
+      let count=0,total=0;
+      for(let p=0;p<width*height;p++) {
+        if(!r.patch[4*p+3]) continue;
+        const x=p%width,y=Math.floor(p/width);
+        assert.ok(x>=20 && x<151 && y>=20 && y<76);
+        for(let c=0;c<3;c++) total+=Math.abs(r.patch[4*p+c]-truth[4*p+c]);
+        count++;
+      }
+      assert.ok(count>1400);
+      assert.deepEqual(data,before);
+      return total/count/3;
+    }
+    assert.ok(error(grain)<error(undefined)*.45);
+  }
+});
+
 function tiltedSigns() {
   const width=360,height=180,data=new Uint8ClampedArray(width*height*4);
   for(let y=0;y<height;y++) for(let x=0;x<width;x++) {

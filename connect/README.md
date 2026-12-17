@@ -234,6 +234,14 @@ ink. It can separate lettering from a midtone object. Keep important lines
 outside the face. Use two faces on opposite sides of a divider. The optional
 typesetting style `stroke` takes a CSS colour for a rounded outline.
 
+For repeated ridges, panel joints or wood grain, set `surface.grain` to
+`'vertical'` or `'horizontal'` in the local axes of the face. The browser and
+Flutter adapters sample the visible texture from the same row or column,
+restore the background lighting separately and only paint the ink mask.
+Leave clean material at both ends. Omit this option on random textures,
+illustrations or when the direction changes within the face. A seam with
+no visible samples still needs manual review.
+
 Reuse the reader across pages in one release. Call `render` on a page change and `reader.invalidate(image)` before reusing a canvas with new pixels. Call `reader.close()` and clear the overlay on teardown. Create a new reader for a revised manifest. Use pages up to 16 megapixels, with up to two megapixels of padded source selections per page. For large catalogs, split by chapter. Cache verified immutable media and packs independently. This module does not migrate editions, straighten curved lettering or publish files.
 
 ### Importing an existing lettered edition

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../flutter/lib/wordbricks_connect.dart';
@@ -36,6 +37,8 @@ void main() {
     {'polarity': 'auto'},
     {'inkLimit': 256},
     {'fringe': .21},
+    {'grain': 'diagonal'},
+    {'grain': null},
     {'flow': 'inverse'},
     {
       'protect': [
@@ -53,6 +56,58 @@ void main() {
     },
   ]) {
     assert(LetteringSurface.fromMap({...sign, ...patch}) == null);
+  }
+  for (final grain in ['horizontal', 'vertical']) {
+    const w = 180, h = 96;
+    final truth = Uint8List(4 * w * h);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final axis = grain == 'vertical' ? x : y;
+        final value = 115 +
+            (15 * math.sin(axis * .56)).round() -
+            (axis % 29 < 2 ? 25 : 0);
+        truth.setAll(4 * (y * w + x), [value + 9, value, value - 8, 255]);
+      }
+    }
+    final data = Uint8List.fromList(truth);
+    for (int x = 24; x < 160; x += 23) {
+      for (int y = 24; y < 72; y++) {
+        for (int dx = 0; dx < 7; dx++) {
+          data.setAll(4 * (y * w + x + dx), [15, 15, 15, 255]);
+        }
+      }
+    }
+    final before = Uint8List.fromList(data);
+    int error(String? mode) {
+      final surface = LetteringSurface.fromMap({
+        'quad': [
+          [167, 313],
+          [9833, 313],
+          [9833, 9688],
+          [167, 9688],
+        ],
+        'inkLimit': 30,
+        'fringe': .04,
+        if (mode != null) 'grain': mode,
+      })!;
+      final region = LetteringRegion.fromBox(surface.box, w, h)!;
+      final patch = restoreSign(surface, region, data, w, h)!.rgba;
+      int total = 0, count = 0;
+      for (int p = 0; p < w * h; p++) {
+        if (patch[4 * p + 3] == 0) continue;
+        final x = p % w, y = p ~/ w;
+        assert(x >= 20 && x < 151 && y >= 20 && y < 76);
+        for (int c = 0; c < 3; c++) {
+          total += (patch[4 * p + c] - truth[4 * p + c]).abs();
+        }
+        count++;
+      }
+      assert(count > 1400);
+      return total;
+    }
+
+    assert(error(grain) < error(null) * .45);
+    for (int i = 0; i < data.length; i++) assert(data[i] == before[i]);
   }
   for (final hasFringe in [true, false]) {
     final surface = LetteringSurface.fromMap({
