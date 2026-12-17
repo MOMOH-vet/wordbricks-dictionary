@@ -4,6 +4,19 @@ import '../flutter/lib/wordbricks_connect.dart';
 
 void main() {
   {
+    final rows = [(1, 'sign'), (1, ''), (2, 'sign'), (1, 'sign'), (1, '')];
+    final groups = letteringGroups(
+      rows,
+      pageOf: (r) => r.$1,
+      groupOf: (r) => r.$2,
+    );
+    assert(groups.length == 4);
+    assert(groups.first.length == 2);
+    assert(groups[1].single == rows[1]);
+    assert(groups[2].single == rows[2]);
+    assert(groups.last.single == rows.last);
+  }
+  {
     // The nearest label can be outside a slanted sign while remaining
     // inside the sign's bounding box. Compare in display pixels.
     final sign = LetteringSurface.fromMap({

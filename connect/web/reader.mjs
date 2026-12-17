@@ -50,6 +50,28 @@ function hitDistance(item,{x,y,width,height}) {
   return {distance:outside?distance:0,center};
 }
 
+// A transcript follows the order of first appearance in one edition.
+// Keep the original row objects so a hit on any row identifies its group.
+export function letteringGroups(rows) {
+  const groups=[],pages=new Map();
+  for(const row of rows) {
+    const {page,group}=row;
+    if(typeof group!=='string' || !group.trim()) {
+      groups.push([row]);
+      continue;
+    }
+    if(!pages.has(page)) pages.set(page,new Map());
+    const entries=pages.get(page);
+    if(!entries.has(group)) {
+      const lines=[];
+      entries.set(group,lines);
+      groups.push(lines);
+    }
+    entries.get(group).push(row);
+  }
+  return groups;
+}
+
 // For hosts that already validate and render their own edition. Only supply
 // the visible page, never mix entries from different languages or revisions.
 export function nearestLettering(items,{x,y,width,height,radius=12}) {

@@ -1486,6 +1486,15 @@ test('draft inscriptions use a single inference with normal capitalization, resp
   },{en:{'КРАСНЫЙ ПАРУС':'CRIMSON CANVAS','Замок':'Castle'}});
 });
 
+import {letteringGroups} from '../web/reader.mjs';
+test('transcript groups preserve source objects, page identity and explicit order',()=>{
+  const a={group:'panel',page:1}, b={group:'panel',page:2}, c={group:'panel',page:1};
+  const d={id:'panel',page:1},e={group:' ',page:1},f={group:' ',page:1};
+  const groups=letteringGroups([a,d,b,c,e,f]);
+  assert.deepEqual(groups,[[a,c],[d],[b],[e],[f]]);
+  assert.equal(groups[0][1],c);
+  assert.deepEqual(letteringGroups([]),[]);
+});
 import {nearestLettering} from '../web/reader.mjs';
 
 test('hosts rendering their own page can enlarge a valid line without a second text pack',()=>{

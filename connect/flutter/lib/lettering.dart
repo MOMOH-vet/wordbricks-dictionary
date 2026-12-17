@@ -3,6 +3,31 @@ import 'dart:typed_data';
 
 part 'surface.dart';
 
+/// Group approved rows of one edition for an accessible transcript. The first
+/// row fixes the position of a group. Keep each original row for hit testing.
+List<List<T>> letteringGroups<T extends Object>(
+  Iterable<T> rows, {
+  required int Function(T) pageOf,
+  required String? Function(T) groupOf,
+}) {
+  final result = <List<T>>[];
+  final groups = <(int, String), List<T>>{};
+  for (final row in rows) {
+    final key = groupOf(row);
+    if (key == null || key.trim().isEmpty) {
+      result.add([row]);
+      continue;
+    }
+    final group = groups.putIfAbsent((pageOf(row), key), () {
+      final list = <T>[];
+      result.add(list);
+      return list;
+    });
+    group.add(row);
+  }
+  return result;
+}
+
 /// Find a visible caption in displayed page coordinates, after removing the
 /// viewport's scale and offset. Use only the current page and language.
 /// A sign uses its projected edges. Overlaps favour the nearest centre.

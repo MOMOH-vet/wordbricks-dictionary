@@ -163,6 +163,8 @@ For pages with many labels use `await reader.renderAsync({...options, signal})` 
 
 Hosts that draw their own overlays can use `nearestLettering(visibleRows, point)` from the reader module. It returns the nearest original row object or null using the same coordinate conventions. Supply only the visible page of the active, verified language. This geometry helper does not check editorial approval.
 
+Use `letteringGroups(rows)` for a page transcript or `letteringGroups(rows, pageOf: (r) => r.page, groupOf: (r) => r.group)` in Dart. Pass rows of one edition in reading order. A group contains the original objects sharing a page and a nonblank group ID. Independent lines stay in separate groups. Join each group's text with line breaks for enlargement. Always restore and paint each row individually.
+
 After rendering a page, call `reader.pick(pageNumber, {x,y,width,height,radius:12})` to enlarge a short line without rescaling the art. Use pointer offsets from the displayed image’s top left and its displayed dimensions in CSS pixels. The result is `{id,text,box}` for the nearest line or `null` outside the radius, on the original or on a stale page. Match the rendered asset and active language before showing the result. Dismiss it on a page, size or language change. Keep a keyboard-accessible transcript as well. To read several rows of one sign with one tap, set the same optional `group` string on those manifest regions. The result keeps the tapped ID and combines the text in manifest order with line breaks and a joint bounding box. Groups are page-local. Rendering and `reader.lines` still use separate rows.
 
 For a balloon with room around a short source line, set an optional `outline`
