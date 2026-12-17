@@ -25,6 +25,31 @@ function validBox(b) {
     b[0]>=0 && b[1]>=0 && b[2]>0 && b[3]>0 && b[0]+b[2]<=10000 && b[1]+b[3]<=10000;
 }
 
+// Pointer and dimensions share the host's display units. Measure distance
+// to the actual projected face so a nearby label can win in a tight grid.
+function hitDistance(item,{x,y,width,height}) {
+  const [a,b,w,h]=(item.frame||item.outline||item.box)
+    .map((v,i)=>v*(i%2?height:width)/10000);
+  const cx=a+w/2,cy=b+h/2;
+  const center=Math.hypot(x-cx,y-cy);
+  if(!item.surface) {
+    const theta=(item.angle||0)*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta);
+    const u=(x-cx)*c+(y-cy)*s,v=-(x-cx)*s+(y-cy)*c;
+    const distance=Math.hypot(Math.max(0,Math.abs(u)-w/2),Math.max(0,Math.abs(v)-h/2));
+    return {distance,center};
+  }
+  const points=item.surface.quad.map(([u,v])=>[u*width/10000,v*height/10000]);
+  let outside=false,distance=Infinity;
+  for(let i=0;i<4;i++) {
+    const [u,v]=points[i],[r,t]=points[(i+1)%4];
+    const dx=r-u,dy=t-v;
+    if(dx*(y-v)-dy*(x-u)<0) outside=true;
+    const f=Math.max(0,Math.min(1,((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy)));
+    distance=Math.min(distance,Math.hypot(x-u-f*dx,y-v-f*dy));
+  }
+  return {distance:outside?distance:0,center};
+}
+
 // Source boxes are private to the host. A separate author-reviewed frame can
 // allow longer translations without erasing other artwork on the same sign.
 function place(region,entry,text,style) {
@@ -119,6 +144,22 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     if(items.some(r=>approved.get(r.id)?.revision!==r.revision)) return [];
     return items.map(r=>({id:r.id,text:approved.get(r.id).text}));
   }
+
+  function pick(page,{x,y,width,height,radius=12}) {
+    if(![x,y,width,height,radius].every(Number.isFinite) || width<=0 || height<=0 ||
+       radius<0 || x<0 || y<0 || x>width || y>height) return null;
+    const transcript=lines(page);
+    let winner=null,best=radius,tie=Infinity;
+    for(let i=0;i<transcript.length;i++) {
+      const item=byPage.get(page)[i];
+      const {distance,center}=hitDistance(item,{x,y,width,height});
+      if(distance<best || (distance===best && center<tie)) {
+        winner={...transcript[i],box:[...(item.frame||item.box)]};
+        best=distance;tie=center;
+      }
+    }
+    return winner;
+  }
   function render({page,image,overlay,assetRevision,style={}}) {
     if(overlay===image) throw new Error('Use a separate overlay canvas');
     overlay.width=0;
@@ -161,7 +202,7 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     }
     return result;
   }
-  return {select,lines,render,invalidate:image=>cache.delete(image),close(){
+  return {select,lines,pick,render,invalidate:image=>cache.delete(image),close(){
     current?.abort();
     cache=new WeakMap();
     selected=source;

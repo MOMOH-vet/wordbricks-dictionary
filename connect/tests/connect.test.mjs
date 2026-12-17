@@ -919,3 +919,39 @@ test('a balloon arc leaving both edges of a crop is protected without a false le
   assert.equal(region.edgeInk,false);
   assert.equal(region.patch[4*(6*72+3)+3],0);
 });
+
+test('a tap returns the nearest visible translation only in the currently selected verified edition',async()=>{
+  const reader=createPageReader({...chapter,load:async code=>translation(code)});
+  const point={x:30,y:97,width:400,height:600};
+  assert.equal(reader.pick(1,point),null);
+  await reader.select('en');
+  const second=reader.pick(1,point);
+  assert.deepEqual(second,{id:'b',text:'enb',box:[500,1000,500,500]});
+  second.box[0]=0;
+  assert.equal(reader.pick(1,point).box[0],500);
+  assert.equal(reader.pick(2,point),null);
+  assert.equal(reader.pick(1,{...point,radius:0}),null);
+  assert.equal(reader.pick(1,{...point,x:-1}),null);
+  assert.equal(reader.pick(1,{...point,width:0}),null);
+  assert.equal(reader.pick(1,{...point,y:Infinity}),null);
+  assert.equal(reader.pick(1,{...point,x:320}),null);
+  await reader.select('ja');
+  assert.equal(reader.pick(1,point).text,'jab');
+  reader.close();
+  assert.equal(reader.pick(1,point),null);
+});
+
+test('tap checks the actual angled sign, not an empty corner of its bounding box',async()=>{
+  const s={...chapter.regions[0],box:[0,0,6000,6000],
+    surface:{quad:[[0,0],[6000,5000],[6000,6000],[0,1000]]}};
+  const reader=createPageReader({...chapter,regions:[s,...chapter.regions.slice(1)],
+    load:async code=>translation(code)});
+  await reader.select('en');
+  assert.equal(reader.pick(1,{x:200,y:200,width:400,height:400}).id,'a');
+  assert.equal(reader.pick(1,{x:210,y:25,width:400,height:400}),null);
+  const bad=translation('en');
+  bad.pack.entries[1].revision='stale';
+  const stale=createPageReader({...chapter,load:async()=>bad});
+  await stale.select('en');
+  assert.equal(stale.pick(1,{x:30,y:20,width:400,height:600}),null);
+});
