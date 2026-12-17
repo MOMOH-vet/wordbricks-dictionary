@@ -70,15 +70,21 @@ def check(base):
     run(python, "-c", "from pathlib import Path; import sys; sys.path.insert(0,'tests'); "
         "from test_edits import runtime_fixture; runtime_fixture(Path('.work/game'))")
     run("node", "tests/packs.mjs")
+    run("node", "--test", "connect/tests/connect.test.mjs")
     (sdk / "pubspec.yaml").write_text(
         'name: wordbricks_local_check\nenvironment:\n  sdk: ">=3.0.0 <4.0.0"\ndependencies:\n  crypto: ^3.0.0\n',
         encoding="utf-8")
     run("dart", "pub", "get", "--offline")
     run("dart", "--enable-asserts", "tests/packs.dart")
+    for case in ("connect", "lettering", "surface"):
+        run("dart", "--enable-asserts", f"connect/tests/{case}.dart")
     run("c++", "-std=c++17", "-Wall", "-Werror", "-I.work/game/Source", "tests/packs.cpp", "-o", ".work/portable")
     run(".work/portable")
     run("mcs", "-r:System.Runtime.Serialization", "-out:.work/Packs.exe", "unity/WordBricks.cs", "tests/Packs.cs")
     run("mono", ".work/Packs.exe")
+    run("mcs", "-out:.work/Connect.exe", "connect/unity/Connect.cs",
+        "connect/unity/Expressions.cs", "connect/tests/Unity.cs")
+    run("mono", ".work/Connect.exe")
     print("PASS macOS desktop and adapter checks", fingerprint)
 
 
