@@ -132,3 +132,30 @@ await show(savedLanguage || navigator.languages);
 Explicit selection takes priority. Regional preferences can fall back to a listed parent language. The original needs no translation request. Missing or stale lines leave their whole page in the source language. Invalid or unavailable bundles revert to the original. If safe lettering fails, the affected area stays original and its line includes a reason. Make the transcript accessible and provide an original toggle. Do not use innerHTML for translations.
 
 Reuse the reader across pages in one release. Call `render` on a page change and `reader.invalidate(image)` before reusing a canvas with new pixels. Call `reader.close()` and clear the overlay on teardown. Create a new reader for a revised manifest. Use pages up to 16 megapixels, with up to two megapixels of padded source selections per page. For large catalogs, split by chapter. Cache verified immutable media and packs independently. This module does not migrate editions, straighten curved lettering or publish files.
+
+### Importing an existing lettered edition
+
+For an already translated book with matching page artwork, keep one original per resolution and import the changed pixels. This preserves the publisher's lettering, including custom fonts, as pixels. It also preserves existing mistakes. Retain the masters. Small details may change due to recompression or missed differences. This optional browser path provides no automatic translation or accessible transcript.
+
+Run `python connect/edition.py original.webp translated.webp new-folder` on the author's machine with NumPy and opencv-python-headless in a separate environment. Use trusted, aligned, opaque, 8-bit colour pages of the same size and orientation. Check the pairing and compare the composite with the localized master before approval. A large change requires separate review. The tool writes page.json and, for changed pages, layer.webp. Do not publish drafts or grant access based on a hash alone.
+
+Host each approved record under its page, resolution and language in a trusted manifest. The source and layer fields are SHA-256 of the exact original and atlas bytes. Rectangles contain atlas x, y, width, height and destination x, y in pixels. Keep the base hash independent of the selected translation. Supply Blobs without transcoding. Serve over HTTPS or localhost.
+
+~~~js
+import {openEditionPage} from './wordbricks-connect/edition.mjs';
+const page = await openEditionPage(originalBlob, trustedSourceHash, canvas);
+const status = await page.show(approvedRecord, () => fetchLayerBlob());
+if (status === 'invalid' || status === 'unavailable') showOriginalNotice();
+await page.show(null); // explicit original
+page.close(); // before reusing the canvas
+~~~
+
+Draw into a dedicated canvas. An absent record, a failed load or an invalid rectangle leaves the original intact. An empty list of changes returns `unchanged`. A newer selection supersedes a pending request. Cache only verified published assets. Avoid downloading other languages or running OCR while reading.
+
+### Author checks and custom fonts
+
+Call `uncoveredLines(candidates, regions)` from reader.mjs separately for each page, using an independent OCR pass even on partially translated pages. Both lists use the same box units as the visual adapter. Lines less than 65% covered by any one region are candidates for review. Decorative lettering may be flagged and OCR can miss entire lines. Report pages with some text, unresolved candidates and author-reviewed pages separately.
+
+For one balloon pass the author's selected lines in reading order to `mergeLines(lines)`. The new draft requires a new ID, source revision and approval. Keep previous lines for undo. Check the merged rectangle against the art. Use `reviewText({original, translation, confidence, layout, glossary})` for missing text, low OCR confidence, layout warnings and literal, case-sensitive glossary checks. Supply the typeset result as layout and a work-specific list such as `[{term:'Луна', allowed:['Luna']}]`. Check variants and inflections with the author. No automatic replacement or external calls occur.
+
+For editable text, the app owns its fonts and licenses. Register local fonts with the browser, await font loading for the actual script and pass the CSS family list, weight and minimum size in the renderer's style. Test fallback glyphs and metrics before approval. No font downloads are required by the SDK.

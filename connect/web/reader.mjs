@@ -211,3 +211,52 @@ export function suggestPlacement(image,box) {
   const frame=[cx-a,cy-b,2*a,2*b].map((v,i)=>Math.round(10000*v/(i%2?h:w)));
   return validBox(frame)?{frame,angle:best.angle}:{reason:'bounds'};
 }
+
+// Optional author checks. The host supplies a glossary scoped to this work
+// and target locale. Alternatives are explicit (including grammatical forms).
+export function reviewText({original,translation,confidence,glossary=[],layout}) {
+  const issues=[];
+  const clean=value=>typeof value==='string'?value.normalize('NFC').trim().replace(/\s+/gu,' '):'';
+  const from=clean(original),to=clean(translation);
+  if(!from) issues.push({reason:'missing-source'});
+  if(!to) issues.push({reason:'missing-translation'});
+  if(confidence!==undefined && (!Number.isFinite(confidence) || confidence<.5))
+    issues.push({reason:'ocr'});
+  if(layout?.reason && layout.reason!=='text') issues.push({reason:layout.reason});
+  for(const {term,allowed} of glossary) {
+    if(!clean(term) || !Array.isArray(allowed) || !allowed.length || !allowed.every(clean))
+      throw new TypeError('Invalid glossary entry');
+    if(from.includes(clean(term)) && to && !allowed.some(name=>to.includes(clean(name))))
+      issues.push({reason:'term',term});
+  }
+  return issues;
+}
+
+// Run an independent scan, even on pages with existing translations. Use
+// coverage of each candidate line rather than presence of a line on the page.
+export function uncoveredLines(candidates,regions) {
+  const boxes=regions.filter(r=>validBox(r.box)).map(r=>r.box);
+  return candidates.filter(({box})=>{
+    if(!validBox(box)) return true;
+    const [x,y,w,h]=box;
+    return !boxes.some(([a,b,u,v])=>{
+      const dx=Math.max(0,Math.min(x+w,a+u)-Math.max(x,a));
+      const dy=Math.max(0,Math.min(y+h,b+v)-Math.max(y,b));
+      return dx*dy>=.65*w*h;
+    });
+  });
+}
+
+// Combine only an author's explicit selection from one balloon, in reading
+// order. Return a new draft. The host keeps the original lines for undo.
+export function mergeLines(lines,separator=' ') {
+  if(!Array.isArray(lines) || lines.length<2 || !Number.isSafeInteger(lines[0]?.page) ||
+     lines[0].page<1 || !lines.every(r=>r?.page===lines[0].page && validBox(r.box) &&
+       typeof r.text==='string' && r.text.trim()) || typeof separator!=='string')
+    throw new TypeError('Select lines from a single page');
+  const x=Math.min(...lines.map(r=>r.box[0])),y=Math.min(...lines.map(r=>r.box[1]));
+  const right=Math.max(...lines.map(r=>r.box[0]+r.box[2]));
+  const bottom=Math.max(...lines.map(r=>r.box[1]+r.box[3]));
+  return {page:lines[0].page,box:[x,y,right-x,bottom-y],
+    text:lines.map(r=>r.text.trim()).join(separator),approved:false};
+}

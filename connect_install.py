@@ -10,7 +10,7 @@ PATHS = {"Flutter": "lib/wordbricks_connect", "Unity": "Packages/uz.vet-ka.wordb
 FILES = {
     "Flutter": ("lib/wordbricks_connect.dart", "lib/expressions.dart", "LICENSE"),
     "Unity": ("Connect.cs", "Expressions.cs", "WordBricks.Connect.asmdef", "package.json", "LICENSE"),
-    "Web": ("local.mjs", "connect.mjs", "engine.mjs", "visual.mjs", "reader.mjs", "expressions.mjs", "install-models.mjs",
+    "Web": ("local.mjs", "connect.mjs", "engine.mjs", "visual.mjs", "reader.mjs", "edition.mjs", "expressions.mjs", "install-models.mjs",
             "package.json", "LICENSE", "engine/NOTICE.txt", "engine/Apache-2.0.txt",
             "engine/MPL-2.0.txt", "engine/models.json")
 }

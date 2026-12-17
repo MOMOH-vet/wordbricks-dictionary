@@ -274,3 +274,66 @@ test('slightly noisy paper does not leave the grey fringe around a removed strok
     assert.deepEqual([...result.patch.slice(pos,pos+4)],[...result.background,255]);
   }
 });
+
+import {openEditionPage,validateRects} from '../web/edition.mjs';
+import {reviewText} from '../web/reader.mjs';
+
+test('author review flags OCR, layout and work-specific terms without changing text',()=>{
+  const line={original:'Маяк',translation:'Tower',confidence:.3,
+    glossary:[{term:'Маяк',allowed:['Beacon','Lighthouse']}]};
+  assert.deepEqual(reviewText({...line,layout:{reason:'overflow'}}).map(x=>x.reason),
+    ['ocr','overflow','term']);
+  assert.equal(line.translation,'Tower');
+  assert.deepEqual(reviewText({...line,translation:'The Lighthouse',confidence:1}),[]);
+  assert.deepEqual(reviewText({original:'Маяк',translation:'Tower'}),[]);
+  assert.deepEqual(reviewText({translation:' '}),[{reason:'missing-source'},{reason:'missing-translation'}]);
+  assert.throws(()=>reviewText({...line,glossary:[{term:'',allowed:[]}]}),TypeError);
+});
+
+test('edition atlas rejects stale, corrupted and out-of-bounds data before drawing',async t=>{
+  const source={width:80,height:100},layer={width:40,height:50};
+  const rect=[4,4,36,46,44,54];
+  assert(validateRects([rect],source,layer));
+  for(const r of [[4,4,37,46,0,0],[4,4,36,46,44,55],[-1,0,10,8,0,0],[0,0,4.5,7,8,8]])
+    assert.equal(validateRects([r],source,layer),false);
+  const draws=[],closed=[];
+  const prior=Object.getOwnPropertyDescriptor(globalThis,'createImageBitmap');
+  t.after(()=>{if(prior) Object.defineProperty(globalThis,'createImageBitmap',prior);
+    else delete globalThis.createImageBitmap;});
+  globalThis.createImageBitmap=async blob=>({...blob.size===1?source:layer,close:()=>closed.push(blob.size)});
+  const canvas={getContext:()=>({drawImage:(...args)=>draws.push(args.length)})};
+  const original=new Blob(['a']),patch=new Blob(['bc']);
+  const sha=async b=>Buffer.from(await crypto.subtle.digest('SHA-256',await b.arrayBuffer())).toString('hex');
+  const rec={...source,source:await sha(original),layer:await sha(patch),rects:[rect]};
+  await assert.rejects(openEditionPage(patch,rec.source,canvas));
+  const page=await openEditionPage(original,rec.source,canvas);
+  assert.equal(await page.show({...rec,source:'old'},()=>patch),'invalid');
+  assert.equal(await page.show(rec,()=>original),'unavailable');
+  assert.equal(await page.show({...rec,rects:[rect,[-1,0,10,8,0,0]]},()=>patch),'invalid');
+  assert.equal(await page.show({...rec,rects:[]},()=>assert.fail()),'unchanged');
+  let finish;
+  const pending=page.show(rec,()=>new Promise(resolve=>{finish=resolve;}));
+  assert.equal(await page.show(null),'original');
+  finish(patch);
+  assert.equal(await pending,'superseded');
+  assert(!draws.includes(9));
+  assert.equal(await page.show(rec,()=>patch),'translated');
+  assert.equal(draws.filter(n=>n===9).length,1);
+  page.close();page.close();
+  assert.deepEqual(closed,[2,2,1]);
+  assert.equal(await page.show(rec,()=>patch),'closed');
+});
+
+import {uncoveredLines,mergeLines} from '../web/reader.mjs';
+test('a page with a filled line can still have missing fragments, merge never approves',()=>{
+  const first={page:5,box:[200,150,350,50],text:'First',approved:true};
+  const last={page:5,box:[180,210,400,55],text:'second'};
+  const outside={page:5,box:[550,200,200,65],text:'other'};
+  const candidates=[first,last,outside];
+  assert.deepEqual(uncoveredLines(candidates,[first]),[last,outside]);
+  const combined=mergeLines([first,last]);
+  assert.deepEqual(combined,{page:5,box:[180,150,400,115],text:'First second',approved:false});
+  assert.deepEqual(uncoveredLines(candidates,[combined]),[outside]);
+  assert.equal(first.approved,true);
+  assert.throws(()=>mergeLines([first,{...last,page:6}]),TypeError);
+});
