@@ -1900,3 +1900,39 @@ test('only exact one-word duplication in an automatic local draft is collapsed, 
     assert.deepEqual(r,{text:'Raven Raven',adjustments:[]});
   });
 });
+
+test('game vocabulary covers exact borrowed nouns in context and respects an author spelling for the whole family',async()=>{
+  const {gameTerms}=await import('../web/engine.mjs');
+  const terms=(text,manual)=>gameTerms(text,manual).map(g=>[g.term,g.allowed[0]]);
+  assert.deepEqual(terms('БИЛДЫ'),[['БИЛДЫ','BUILDS']]);
+  assert.deepEqual(terms('«Скилл!»'),[['Скилл','Skill']]);
+  assert.deepEqual(terms('Между билдами, билдом и билдами.'),[['билдами','builds'],['билдом','build']]);
+  assert.deepEqual(terms('Используй скил, скиллом и скилами'),[['скил','skill'],['скиллом','skill'],['скилами','skills']]);
+  assert.deepEqual(terms('О патчах, патчем, апдейте и квесте.'),[['патчах','patches'],['патчем','patch'],['апдейте','update'],['квесте','quest']]);
+  assert.deepEqual(terms('билеты, лук, хилый, билд2, билд_4, скилловый, дамба, старыйбилд, Билд-старший'),[]);
+  assert.deepEqual(terms('билды и скилы',[{term:'Билд',allowed:['Bill']},{term:'Скилл',allowed:['Power','Ability']}]),[]);
+  assert.deepEqual(terms('Выбери скилл героя',[{term:'скилл героя',allowed:['ultimate']}]),[]);
+  assert.deepEqual(terms('Скилы скиллы и баги'),[['Скилы','skills'],['скиллы','skills'],['баги','bugs']]);
+});
+
+test('the game lexicon is optional and keeps catalogue, author, other language and ordinary translation choices',async()=>{
+  const calls=[],engine=translator({en:{'ЛУТ':'Spoils'}},{platform:null,bergamot:{async translate({text,html}) {
+    calls.push([text,html]);
+    if(html) return {target:{text:'Try <span data-i="0">a bill</span>.'}};
+    return {target:{text:'RAW'}};
+  }}});
+  const game={domain:'games',ocr:true};
+  assert.deepEqual(await engine.draftLine('СКИЛ','ru','en',game),{text:'SKILL',adjustments:['game']});
+  assert.equal((await engine.draftLine('билды','ru','en',game)).text,'builds');
+  assert.equal((await engine.draftLine('ЛУТ','ru','en',game)).text,'Spoils');
+  assert.equal((await engine.draftLine('Билд','ru','en',{...game,glossary:[{term:'билд',allowed:['Loadout']}]})).text,'Loadout');
+  assert.equal(calls.length,0);
+  assert.equal((await engine.draftLine('СКИЛ','ru','en',{ocr:true})).text,'RAW');
+  assert.equal((await engine.draftLine('СКИЛ','ru','fr',game)).text,'RAW');
+  assert.equal((await engine.draftLine('СКИЛ','ru','en',{...game,context:'name'})).text,'RAW');
+  assert.equal(await engine.translate('СКИЛ','ru','en'),'RAW');
+  assert.equal(calls.length,4);
+  const result=await engine.draftLine('Попробуй билд.','ru','en',game);
+  assert.deepEqual(result,{text:'Try build.',adjustments:['game']});
+  assert.deepEqual(calls.at(-1),['Попробуй <span data-i="0">билд</span>.',true]);
+});

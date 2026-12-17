@@ -252,6 +252,59 @@ function protectNames(input,glossary,issues,aligned) {
   }};
 }
 
+// A small, opt-in game vocabulary, independent of the expression catalogue.
+// Only enumerate familiar hard-stem Russian borrowings. Guessing a Latin
+// spelling for arbitrary Cyrillic words can turn names into common nouns.
+const gameForms=new Map();
+for(const [stems,singular,plural] of [
+  ['билд','build','builds'],['скил скилл','skill','skills'],['квест','quest','quests'],
+  ['патч','patch','patches'],['апдейт','update','updates'],['перк','perk','perks'],
+  ['баф бафф','buff','buffs'],['дебаф дебафф','debuff','debuffs'],['босс','boss','bosses'],
+  ['баг','bug','bugs'],['скин','skin','skins'],['стрим','stream','streams'],
+  ['крафт','craft'],['крафтинг','crafting'],['лут','loot'],['хил','heal','heals'],
+  ['кулдаун','cooldown','cooldowns'],['респаун','respawn','respawns'],
+  ['ивент','event','events'],['энкаунтер','encounter','encounters'],
+]) for(const stem of stems.split(' ')) {
+  const soft=stem.endsWith('ч');
+  const add=(endings,word)=>{
+    for(const ending of endings) gameForms.set(stem+ending,{family:singular,word});
+  };
+  add(['','а','у','е',soft?'ем':'ом'],singular);
+  if(plural) add([/[гч]$/u.test(stem)?'и':'ы',soft?'ей':'ов','ам','ами','ах'],plural);
+}
+
+// Return ordinary glossary entries for just this line. Keep game and name
+// policy separate. An author's alternative for any inflection wins.
+export function gameTerms(text,glossary=[]) {
+  if(typeof text!=='string' || text.length>4096 || !Array.isArray(glossary) || glossary.length>=100) return [];
+  const hits=new Map();
+  for(const match of text.matchAll(/[А-Яа-яЁё]+/gu)) {
+    const term=match[0],key=term.toLowerCase(),form=gameForms.get(key);
+    if(!form || hits.has(key)) continue;
+    const part=/[\p{L}\p{M}\p{N}_'’‐‑-]/u;
+    if(part.test(text[match.index-1]||'') || part.test(text[match.index+term.length]||'')) continue;
+    hits.set(key,{term,...form});
+  }
+  if(!hits.size) return [];
+  const skip=new Set();
+  for(const entry of glossary) if(typeof entry?.term==='string') {
+    for(const word of entry.term.toLowerCase().match(/[а-яё]+/gu)||[]) {
+      const rule=gameForms.get(word);
+      if(rule) skip.add(rule.family);
+    }
+  }
+  const out=[];
+  for(const {term,family,word} of hits.values()) {
+    if(skip.has(family)) continue;
+    const alone=!/[\p{L}\p{N}]/u.test(text.replace(term,''));
+    const display=term===term.toUpperCase()?word.toUpperCase():
+      alone && /\p{Lu}/u.test(term[0])?word[0].toUpperCase()+word.slice(1):word;
+    out.push({term,allowed:[display]});
+    if(out.length>=Math.min(8,100-glossary.length)) break;
+  }
+  return out;
+}
+
 function namedLine(original,glossary=[]) {
   // A name on its own needs neither inference nor punctuation repair.
   const literal=glossary.length && original.length<=256 &&
@@ -384,6 +437,19 @@ export function translator(catalog={}, {platform,bergamot}={}) {
       const sense=options.context || dialogueSense(text,from,options.adjacent);
       const exact=lookup(text,from,to,options.context) ?? expression(text,from,to,sense);
       if(exact!=null) return {text:exact,adjustments:[]};
+      if(options.domain==='games' && from==='ru' && to==='en' && !options.context && !options.inscription) {
+        const custom=options.glossary||[],terms=gameTerms(text,custom);
+        if(terms.length) {
+          const direct=namedLine(text,terms);
+          if(direct) return {text:direct.text,adjustments:['game']};
+          const answer=await localDraft(engine,align,text,from,to,{...options,glossary:[...custom,...terms]});
+          if(answer.adjustments.includes('glossary')) {
+            const edits=custom.length?answer.adjustments:answer.adjustments.filter(tag=>tag!=='glossary');
+            answer.adjustments=[...edits,'game'];
+          }
+          return answer;
+        }
+      }
       return localDraft(engine,align,text,from,to,options);
     },
     close(){engine.close();if(!bergamot) return model?.delete();}
