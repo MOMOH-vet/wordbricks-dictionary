@@ -165,6 +165,14 @@ use `prepareSurface(image, region.surface)` followed by
 The host must inspect the result. This option assumes a locally smooth planar
 surface and cannot recover hidden artwork or infer the words on a sign.
 
+For outlined headings, `surface.fringe` sets extra cleanup as a fraction
+of line height from 0 to 0.2. This opts into multiscale reconstruction of
+shadowed areas. `surface.inkLimit` (0–255) restricts the initial ink samples
+to pixels at least this bright for light ink or at most this bright for dark
+ink. It can separate lettering from a midtone object. Keep important lines
+outside the face. Use two faces on opposite sides of a divider. The optional
+typesetting style `stroke` takes a CSS colour for a rounded outline.
+
 Reuse the reader across pages in one release. Call `render` on a page change and `reader.invalidate(image)` before reusing a canvas with new pixels. Call `reader.close()` and clear the overlay on teardown. Create a new reader for a revised manifest. Use pages up to 16 megapixels, with up to two megapixels of padded source selections per page. For large catalogs, split by chapter. Cache verified immutable media and packs independently. This module does not migrate editions, straighten curved lettering or publish files.
 
 ### Importing an existing lettered edition

@@ -8,7 +8,9 @@ const quantile=(values,q)=>values[Math.floor(q*(values.length-1))];
 const channels=[0,1,2];
 const sort=values=>values.sort((a,b)=>a-b);
 
-export function validSurface({quad,polarity='dark'}={},box=[0,0,10000,10000]) {
+export function validSurface({quad,polarity='dark',fringe=0,inkLimit}={},box=[0,0,10000,10000]) {
+  if(inkLimit!==undefined && (!Number.isInteger(inkLimit) || inkLimit<0 || inkLimit>255)) return false;
+  if(!Number.isFinite(fringe) || fringe<0 || fringe>.2) return false;
   if(!['dark','light'].includes(polarity) || !Array.isArray(quad) || quad.length!==4) return false;
   const [x,y,w,h]=box;
   if(!quad.every(p=>Array.isArray(p) && p.length===2 && p.every(Number.isInteger) &&
@@ -35,11 +37,69 @@ function inverse([a,b,c,d]) {
   };
 }
 
-export function restoreSurface({data,width:w,height:h},quad,polarity='dark') {
+// On outlined type two neighbouring strokes often share the same shadow.
+// Extend clean samples from a coarse grid down to individual pixels. This
+// avoids long directional streaks where there is no narrow bridge of paper.
+function fillShadow(data,mask,w,h,points,patch) {
+  const levels=[];
+  let values=new Float32Array(4*w*h),clean=0,covered=0;
+  for(const p of points) {
+    if(mask[p]===2) {covered++;continue;}
+    clean++;
+    for(const c of channels) values[4*p+c]=data[4*p+c];
+    values[4*p+3]=1;
+  }
+  if(clean<Math.max(12,points.length*.045)) return false;
+  while(w>1 || h>1) {
+    levels.push({values,w,h});
+    const nw=Math.ceil(w/2),nh=Math.ceil(h/2),smaller=new Float32Array(nw*nh*4);
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+      const a=(y*w+x)*4,b=((y>>1)*nw+(x>>1))*4;
+      if(!values[a+3]) continue;
+      for(let c=0;c<4;c++) smaller[b+c]+=values[a+c];
+    }
+    values=smaller;w=nw;h=nh;
+  }
+  for(const c of channels) values[c]/=values[3];
+  while(levels.length) {
+    const next=levels.pop();
+    for(let y=0;y<next.h;y++) for(let x=0;x<next.w;x++) {
+      const p=4*(y*next.w+x),count=next.values[p+3];
+      if(count) {
+        for(const c of channels) next.values[p+c]/=count;
+        continue;
+      }
+      const u=clamp(x*.5-.25,0,w-1),v=clamp(y*.5-.25,0,h-1);
+      const l=Math.floor(u),t=Math.floor(v),a=(t*w+l)*4,b=l===w-1?a:a+4;
+      const step=t===h-1?0:w*4;
+      for(const c of channels) {
+        const top=values[a+c]*(1+l-u)+values[b+c]*(u-l);
+        const bottom=values[a+step+c]*(1+l-u)+values[b+step+c]*(u-l);
+        next.values[p+c]=top*(1+t-v)+bottom*(v-t);
+      }
+    }
+    values=next.values;w=next.w;h=next.h;
+    // Relax unknown samples only. Clean image pixels stay bit-for-bit intact.
+    for(let pass=0;pass<4;pass++) for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+      const p=(y*w+x)*4;
+      if(values[p+3]) continue;
+      const left=x?p-4:p,right=x<w-1?p+4:p,up=y?p-4*w:p,down=y<h-1?p+4*w:p;
+      for(const c of channels) values[p+c]=
+        (values[left+c]+values[right+c]+values[up+c]+values[down+c])*.25;
+    }
+  }
+  for(const p of points) if(mask[p]===2) {
+    for(const c of channels) patch[p*4+c]=values[4*p+c];
+    patch[p*4+3]=255;
+  }
+  return covered;
+}
+
+export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit) {
   if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
     !Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w<4 || h<4 ||
     w*h>262144 || data.length!==4*w*h ||
-    !validSurface({quad,polarity},[0,0,w,h])) throw new RangeError('Invalid surface');
+    !validSurface({quad,polarity,fringe,inkLimit},[0,0,w,h])) throw new RangeError('Invalid surface');
   const [a,b,c,d]=quad;
   const width=Math.round((size(a,b)+size(d,c))/2);
   const height=Math.round((size(a,d)+size(b,c))/2);
@@ -81,20 +141,26 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark') {
   let core=0,edge=0;
   for(const p of points) {
     mask[p]=1;
+    // A second light source (or a dark object behind dark lettering) can
+    // share the same contrast sign. Constrain only the seed, before dilation.
+    if(inkLimit!==undefined && tone[p]>sign*inkLimit) {delta[p]=0;continue;}
     if(delta[p]>=strong) {
       mask[p]=2;core++;
       if(Math.min(us[p]*width,(1-us[p])*width,vs[p]*height,(1-vs[p])*height)<.9) edge++;
     }
     if(delta[p]>=peak) for(const c of channels) inks[c].push(data[4*p+c]);
   }
-  if(core<4 || core<points.length*.018) return {reason:'no-ink'};
+  if(!inks[0].length || core<4 || core<points.length*.018) return {reason:'no-ink'};
   if(edge>Math.max(2,core*.02)) return {reason:'intersection'};
   if(core>points.length*.52) return {reason:'dense'};
   const dx=[1,0,1,-1],steps=[1,w,w+1,w-1];
-  for(let round=0;round<clamp(Math.round(height/9),1,4);round++) {
+  // Outlined letters can have a second, opposite-colour stroke and a drop
+  // shadow. Grow only within the reviewed face, never into the next line.
+  const extra=clamp(Math.round(height*fringe),1,16);
+  for(let round=0;round<extra+clamp(Math.round(height/9),1,4)-1;round++) {
     const prev=mask.slice();
     for(const p of points) {
-      if(prev[p]!==1 || (delta[p]<weak && round>0)) continue;
+      if(prev[p]!==1 || (delta[p]<weak && round>=extra)) continue;
       const x=p%w;
       for(let k=0;k<4;k++) {
         if((x+dx[k]<w && x+dx[k]>=0 && prev[p+steps[k]]===2) ||
@@ -105,8 +171,9 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark') {
     }
   }
   const patch=new Uint8ClampedArray(4*n);
-  let covered=0;
-  for(const p of points) {
+  let covered=fringe?fillShadow(data,mask,w,h,points,patch):0;
+  if(covered===false) return {reason:'texture'};
+  if(!fringe) for(const p of points) {
     if(mask[p]!==2) continue;
     const x=p%w;
     let best=Infinity,left,right,alpha;
@@ -152,7 +219,7 @@ export function prepareSurface(image,surface) {
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   try {
     ctx.drawImage(image,-left,-top);
-    return {...restoreSurface(ctx.getImageData(0,0,w,h),local,surface.polarity),x:left,y:top};
+    return {...restoreSurface(ctx.getImageData(0,0,w,h),local,surface.polarity,surface.fringe,surface.inkLimit),x:left,y:top};
   } catch(error) {
     if(error.name==='SecurityError') return {reason:'unreadable'};
     throw error;

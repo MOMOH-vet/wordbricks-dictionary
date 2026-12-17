@@ -516,3 +516,23 @@ test('Japanese text wraps without inserted spaces or stranded punctuation, names
     if(oldImageData===undefined) delete globalThis.ImageData; else globalThis.ImageData=oldImageData;
   }
 });
+
+test('outlined light lettering restores the shadow and protects nearby midtone graphics',()=>{
+  const page=sample(()=>[34,34,34]);
+  for(let y=12;y<34;y++) for(let x=20;x<61;x++) {
+    const value=x%12<4?0:x%12<9?249:34;
+    page.dot(x,y,[value,value,value]);
+    page.dot(72,y,[150,150,150]);
+  }
+  const quad=[[0,0],[88,0],[88,46],[0,46]],before=page.data.slice();
+  const restored=restoreSurface(page,quad,'light',.1,210);
+  assert.equal(restored.reason,undefined);
+  assert.deepEqual(page.data,before);
+  const rgba=x=>[...restored.patch.slice((20*88+x)*4,(20*88+x+1)*4)];
+  assert.deepEqual(rgba(38),[34,34,34,255]);
+  assert.deepEqual(rgba(42),[34,34,34,255]);
+  assert.deepEqual(rgba(72),[0,0,0,0]);
+  for(const extra of [{fringe:1},{fringe:-1},{fringe:NaN},{inkLimit:257},{inkLimit:1.5}]){
+    assert.equal(validSurface({quad,...extra}),false);
+  }
+});

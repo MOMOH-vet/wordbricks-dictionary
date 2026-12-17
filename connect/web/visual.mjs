@@ -407,7 +407,7 @@ function layoutTokens(text) {
 
 // Find the largest centred block with a safe interval for every line. Respect
 // explicit line breaks. Refuse illegible output instead of clipping the text.
-export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,lineLimit=24,
+export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,lineLimit=24,stroke,
   minSize=Math.max(5,Math.round((region.letterHeight||0)*.58))}={}) {
   if(region.reason) return {reason:region.reason};
   const {width:w,height:h,ink,limits}=region;
@@ -419,6 +419,7 @@ export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,
   const words=layoutTokens(text);
   function arrange(size) {
     ctx.font=weight+' '+size+'px '+font;
+    const rim=stroke?Math.ceil(size*.115):0;
     const leading=Math.ceil(size*1.1);
     const measured=words.map(s=>ctx.measureText(s.text).width);
     const space=ctx.measureText(' ').width;
@@ -432,6 +433,7 @@ export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,
         for(let row=y;row<y+leading;row++) {
           a=Math.max(a,limits[row][0]);b=Math.min(b,limits[row][1]);
         }
+        a+=rim/2;b-=rim/2;
         const first=next;
         let length=0;
         while(next<words.length && words[next].text!=='\n') {
@@ -443,7 +445,7 @@ export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,
         const value=words.slice(first,next).map((w,i)=>(i && w.gap?' ':'')+w.text).join('');
         const m=ctx.measureText(value);
         const ascent=m.actualBoundingBoxAscent, descent=m.actualBoundingBoxDescent;
-        if(ascent+descent>leading || m.actualBoundingBoxLeft+m.actualBoundingBoxRight>b-a-2) break;
+        if(ascent+descent+rim>leading || m.actualBoundingBoxLeft+m.actualBoundingBoxRight>b-a-2) break;
         lines.push({value,x:(a+b+m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,
           y:y+(leading+ascent-descent)/2});
         if(words[next]?.text==='\n') next++;
@@ -476,6 +478,12 @@ export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,
       const gradient=ctx.createLinearGradient(0,line.y-m.actualBoundingBoxAscent,0,line.y+m.actualBoundingBoxDescent);
       region.ramp.forEach((rgb,i)=>gradient.addColorStop(i/(region.ramp.length-1),'rgb('+rgb.join(',')+')'));
       ctx.fillStyle=gradient;
+    }
+    if(stroke) {
+      ctx.lineJoin='round';
+      ctx.lineWidth=Math.ceil(fit.size*.115);
+      ctx.strokeStyle=stroke;
+      ctx.strokeText(line.value,line.x,line.y);
     }
     ctx.fillText(line.value,line.x,line.y);
   }
