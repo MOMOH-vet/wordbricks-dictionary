@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+part 'surface.dart';
+
 /// Padded crop in source pixels. The four input coordinates are the same
 /// ten-thousandths of the full page as Connect's approved content pack.
 class LetteringRegion {
@@ -50,12 +52,14 @@ class LetteringPatch {
   final int inkArgb;
   final int letterHeight;
   final Int32List limits;
+  final LetteringPlane? plane;
   const LetteringPatch._(
     this.rgba,
     this.inkArgb,
     this.letterHeight,
-    this.limits,
-  );
+    this.limits, [
+    this.plane,
+  ]);
 }
 
 int _middle(List<int> values) {
@@ -100,7 +104,7 @@ int _repetition(Uint8List data, Uint8List mask, int w, int h) {
 /// Restore one opaque dialogue crop without touching the source. Pass only
 /// the padded region from [LetteringRegion.fromBox], in RGBA byte order.
 /// Null means "keep the original and offer the transcript". Suitable for
-/// batching in a background isolate. Perspective signs need a separate renderer.
+/// batching in a background isolate. For a reviewed sign use [restoreSign].
 LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
   final w = region.width, h = region.height, n = w * h;
   if (rgba.length != n * 4) return null;
@@ -212,6 +216,42 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
     limits[j * 2 + 1] = right;
   }
   if (tail > area * .72) return null;
+  if (!_reconstruct(
+    rgba,
+    patch,
+    w,
+    filled,
+    queue,
+    tail,
+    period: period,
+    fallback: flat ? bg : null,
+  ))
+    return null;
+  samples.sort((a, b) => distance[b].compareTo(distance[a]));
+  var ink = 255;
+  for (var c = 0; c < 3; c++) {
+    ink =
+        (ink << 8) |
+        _middle([
+          for (final p in samples.take((samples.length + 2) ~/ 3))
+            rgba[4 * p + c],
+        ]);
+  }
+  return LetteringPatch._(patch, ink, _middle(sizes), limits);
+}
+
+bool _reconstruct(
+  Uint8List rgba,
+  Uint8List patch,
+  int w,
+  Uint8List filled,
+  Int32List queue,
+  int tail, {
+  int period = 0,
+  List<int>? fallback,
+  bool singleSide = false,
+}) {
+  final n = filled.length;
   const dirs = [(1, 0), (0, 1), (1, 1), (-1, 1)];
   // Preserve screen dots in phase. Otherwise interpolate across the shortest
   // unbroken bridge, never through a protected contour.
@@ -275,10 +315,30 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
         span = u + v;
       }
     }
-    if (span == 0 && !flat) return null;
+    if (span == 0 && singleSide) {
+      // A projected edge can have paper on just one side.
+      donor:
+      for (var distance = 1; distance <= 24; distance++) {
+        for (final (dx, dy) in dirs) {
+          for (final t in [distance, -distance]) {
+            final q = p + t * (dy * w + dx);
+            if (q < 0 ||
+                q >= n ||
+                i + dx * t < 0 ||
+                i + dx * t >= w ||
+                filled[q] != 0)
+              continue;
+            a = z = 4 * q;
+            span = 1;
+            break donor;
+          }
+        }
+      }
+    }
+    if (span == 0 && fallback == null) return false;
     for (var c = 0; c < 3; c++) {
       patch[out + c] = span == 0
-          ? bg[c]
+          ? fallback![c]
           : ((rgba[a + c] * (span - l) + rgba[z + c] * l) / span).round();
     }
     patch[out + 3] = 255;
@@ -294,6 +354,7 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
         if (q < 0 ||
             q >= n ||
             (q % w - p % w).abs() > 1 ||
+            (singleSide && filled[q] == 3) ||
             patch[q * 4 + 3] != 0)
           continue;
         patch.setRange(4 * q, 4 * q + 4, rgba, 4 * q);
@@ -301,15 +362,5 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
       }
     }
   }
-  samples.sort((a, b) => distance[b].compareTo(distance[a]));
-  var ink = 255;
-  for (var c = 0; c < 3; c++) {
-    ink =
-        (ink << 8) |
-        _middle([
-          for (final p in samples.take((samples.length + 2) ~/ 3))
-            rgba[4 * p + c],
-        ]);
-  }
-  return LetteringPatch._(patch, ink, _middle(sizes), limits);
+  return true;
 }

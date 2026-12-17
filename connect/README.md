@@ -102,11 +102,13 @@ Reuse the region for other languages while source pixels and selection are uncha
 
 Best suited to horizontal, contrasting dialogue on paper, simple gradients and lightly screened backgrounds. The module estimates ink colour and simple vertical colour transitions. It cannot recover hidden line art, recognize typefaces or reliably separate overlapping effects. Check the result before approval. Selections above one megapixel including padding, inconclusive analysis and text that does not fit return a reason for review. The base translation API and the content.v1 format are unchanged.
 
-### Dialogue crops in Flutter
+### Dialogue and signs in Flutter
 
 Import the Flutter adapter above. Call `LetteringRegion.fromBox(box, pageWidth, pageHeight)` with the decoded page size. Read only that crop, including its padding, as opaque RGBA8888 bytes. Convert BGRA sources first. Run `restoreLettering(region, rgba)` in a worker isolate for large crops.
 
-Draw the returned transparent patch at `region.x, region.y` in page pixels. Fit the translated text with the app's font and the sampled `inkArgb`. Use `letterHeight` as a guide. Constrain every line to the intersection of `limits[2 * row]` and `limits[2 * row + 1]` across its rows, relative to the crop. Keep the original and offer a transcript if either call returns null, the text cannot fit, or the entry needs perspective. Discard the patch and text together on page or language changes. Run `dart --enable-asserts connect/tests/lettering.dart` for synthetic paper and border tests.
+Draw the returned transparent patch at `region.x, region.y` in page pixels. Fit the translated text with the app's font and the sampled `inkArgb`. Use `letterHeight` as a guide. Constrain every line to the intersection of `limits[2 * row]` and `limits[2 * row + 1]` across its rows, relative to the crop. Keep the original and offer a transcript if either call returns null or the text cannot fit. Discard the patch and text together on page or language changes. Run `dart --enable-asserts connect/tests/lettering.dart` for synthetic paper and border tests.
+
+For a reviewed sign, parse `LetteringSurface.fromMap(entry['surface'])` and crop its `box` with the same helper. Use `restoreSign(surface, region, rgba, pageWidth, pageHeight)` in place of `restoreLettering`. Draw the patch at its page position. For text, save the canvas, translate to the same position, subtract `patch.plane!.protect` from the clip in crop pixels, apply `canvas.transform(plane.transform)` and clip to the plane width and height. Fit a single line or a column of graphemes when `plane.stacked` is set. Restore the canvas. A sign uses the plane instead of the per-row limits. Test corner mapping and foreground protection with `dart --enable-asserts connect/tests/surface.dart`.
 
 ### One original and reviewed language packs
 

@@ -8,7 +8,7 @@ SOURCE = Path(__file__).resolve().parent / "connect"
 PATHS = {"Flutter": "lib/wordbricks_connect", "Unity": "Packages/uz.vet-ka.wordbricks.connect",
          "Web": "wordbricks-connect"}
 FILES = {
-    "Flutter": ("lib/wordbricks_connect.dart", "lib/expressions.dart", "lib/lettering.dart", "LICENSE"),
+    "Flutter": ("lib/wordbricks_connect.dart", "lib/expressions.dart", "lib/lettering.dart", "lib/surface.dart", "LICENSE"),
     "Unity": ("Connect.cs", "Expressions.cs", "WordBricks.Connect.asmdef", "package.json", "LICENSE"),
     "Web": ("local.mjs", "connect.mjs", "engine.mjs", "balloons.mjs", "visual.mjs", "surface.mjs", "reader.mjs", "edition.mjs", "expressions.mjs", "install-models.mjs",
             "package.json", "LICENSE", "engine/NOTICE.txt", "engine/Apache-2.0.txt",

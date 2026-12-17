@@ -1,0 +1,415 @@
+part of 'lettering.dart';
+
+/// Reviewed clockwise face and optional foreground polygon in page units.
+class LetteringSurface {
+  final List<(int, int)> quad, protect;
+  final bool light, stacked;
+  final double fringe;
+  final int? inkLimit;
+  const LetteringSurface._(
+    this.quad,
+    this.light,
+    this.stacked,
+    this.fringe,
+    this.inkLimit,
+    this.protect,
+  );
+
+  static LetteringSurface? fromMap(Object? raw) {
+    if (raw is! Map) return null;
+    final points = raw['quad'];
+    final polarity = raw.containsKey('polarity') ? raw['polarity'] : 'dark';
+    final fringe = raw.containsKey('fringe') ? raw['fringe'] : 0;
+    final limit = raw['inkLimit'];
+    if (points is! List ||
+        points.length != 4 ||
+        (polarity != 'dark' && polarity != 'light') ||
+        (raw.containsKey('flow') && raw['flow'] != 'stacked') ||
+        fringe is! num ||
+        !fringe.isFinite ||
+        fringe < 0 ||
+        fringe > .2 ||
+        (raw.containsKey('inkLimit') &&
+            (limit is! int || limit < 0 || limit > 255)))
+      return null;
+    final quad = _polygon(points);
+    final protection = raw.containsKey('protect')
+        ? _polygon(raw['protect'])
+        : const <(int, int)>[];
+    if (quad == null || protection == null || !_convex(quad)) return null;
+    return LetteringSurface._(
+      List.unmodifiable(quad),
+      polarity == 'light',
+      raw['flow'] == 'stacked',
+      fringe.toDouble(),
+      limit as int?,
+      List.unmodifiable(protection),
+    );
+  }
+
+  List<int> get box {
+    final xs = quad.map((e) => e.$1), ys = quad.map((e) => e.$2);
+    final x = xs.reduce(math.min), y = ys.reduce(math.min);
+    return [x, y, xs.reduce(math.max) - x, ys.reduce(math.max) - y];
+  }
+}
+
+List<(int, int)>? _polygon(Object? raw) {
+  if (raw is! List || raw.length < 3 || raw.length > 24) return null;
+  final polygon = <(int, int)>[];
+  for (final p in raw) {
+    if (p is! List ||
+        p.length != 2 ||
+        p.any((v) => v is! int || v < 0 || v > 10000))
+      return null;
+    polygon.add((p[0] as int, p[1] as int));
+  }
+  int area = 0;
+  for (var i = 0; i < polygon.length; i++) {
+    final (x, y) = polygon[i];
+    final (a, b) = polygon[(i + 1) % polygon.length];
+    area += x * b - a * y;
+  }
+  return area == 0 ? null : polygon;
+}
+
+bool _inside(List<(int, int)> polygon, double x, double y) {
+  bool inside = false;
+  for (var i = 0; i < polygon.length; i++) {
+    final (a, b) = polygon[i];
+    final (u, v) = polygon[(i + 1) % polygon.length];
+    if ((b > y) != (v > y) && x < (u - a) * (y - b) / (v - b) + a)
+      inside = !inside;
+  }
+  return inside;
+}
+
+bool _convex(List<(int, int)> points) {
+  for (var i = 0; i < 4; i++) {
+    final (x, y) = points[i];
+    final (u, v) = points[(i + 1) % 4];
+    final (a, b) = points[(i + 2) % 4];
+    if ((u - x) * (b - v) - (v - y) * (a - u) <= 0) return false;
+  }
+  return true;
+}
+
+/// Matrix maps a rectangle of [width] × [height] pixels into the crop.
+/// Translate to the crop origin, apply [transform] to the canvas and clip
+/// the new type to this rectangle. Paint the restored bitmap before doing so.
+class LetteringPlane {
+  final int width, height;
+  final Float64List transform;
+  final bool stacked;
+
+  /// Subtract this polygon in crop pixels before applying [transform].
+  final List<(int, int)> protect;
+  const LetteringPlane._(
+    this.width,
+    this.height,
+    this.transform,
+    this.stacked,
+    this.protect,
+  );
+}
+
+double _edge((int, int) a, (int, int) b) {
+  final dx = a.$1 - b.$1, dy = a.$2 - b.$2;
+  return math.sqrt(dx * dx + dy * dy);
+}
+
+/// Restore only the ink inside a reviewed sign. The same homography is used
+/// for sample selection and text projection. Coordinates refer to the page
+/// from which [region] was cropped, not the viewer's current zoom.
+LetteringPatch? restoreSign(
+  LetteringSurface surface,
+  LetteringRegion region,
+  Uint8List rgba,
+  int pageWidth,
+  int pageHeight,
+) {
+  final w = region.width, h = region.height, n = w * h;
+  if (rgba.length != 4 * n ||
+      pageWidth < 1 ||
+      pageHeight < 1 ||
+      pageWidth > 65536 ||
+      pageHeight > 65536)
+    return null;
+  List<(int, int)> local(List<(int, int)> polygon) => [
+    for (final (x, y) in polygon)
+      (
+        (x * pageWidth / 10000).round() - region.x,
+        (y * pageHeight / 10000).round() - region.y,
+      ),
+  ];
+  final quad = local(surface.quad), protect = local(surface.protect);
+  if (!_convex(quad) ||
+      quad.any((p) => p.$1 < 0 || p.$2 < 0 || p.$1 > w || p.$2 > h))
+    return null;
+  final [a, b, c, d] = quad;
+  final top = _edge(a, b),
+      bottom = _edge(d, c),
+      left = _edge(a, d),
+      right = _edge(b, c);
+  final width = ((top + bottom) / 2).round(),
+      height = ((left + right) / 2).round();
+  if (width < 8 ||
+      height < 6 ||
+      width * height > 262144 ||
+      math.max(width, height) > 4096 ||
+      math.min(top, bottom) < width * .45 ||
+      math.min(left, right) < height * .45)
+    return null;
+  final dx = b.$1 - c.$1, dy = b.$2 - c.$2, ex = d.$1 - c.$1, ey = d.$2 - c.$2;
+  final sx = a.$1 - b.$1 + c.$1 - d.$1, sy = a.$2 - b.$2 + c.$2 - d.$2;
+  final det = dx * ey - ex * dy;
+  if (det == 0) return null;
+  final g = (sx * ey - ex * sy) / det, k = (dx * sy - sx * dy) / det;
+  final m00 = b.$1 - a.$1 + g * b.$1,
+      m01 = d.$1 - a.$1 + k * d.$1,
+      m02 = a.$1.toDouble();
+  final m10 = b.$2 - a.$2 + g * b.$2,
+      m11 = d.$2 - a.$2 + k * d.$2,
+      m12 = a.$2.toDouble();
+  final matrix = Float64List.fromList([
+    m00 / width,
+    m10 / width,
+    0,
+    g / width,
+    m01 / height,
+    m11 / height,
+    0,
+    k / height,
+    0,
+    0,
+    1,
+    0,
+    m02,
+    m12,
+    0,
+    1,
+  ]);
+  final sign = surface.light ? -1 : 1;
+  final count = (width / math.max(12, height)).round().clamp(1, 32);
+  final bands = List.generate(count * 2, (_) => <double>[]);
+  final u = Float32List(n),
+      v = Float32List(n),
+      tone = Float32List(n),
+      delta = Float32List(n);
+  final points = <int>[];
+  var excluded = 0;
+  var mask = Uint8List(n)..fillRange(0, n, 3);
+  for (var p = 0; p < n; p++) {
+    final x = p % w + .5, y = p ~/ w + .5;
+    final den =
+        (m10 * k - m11 * g) * x +
+        (m01 * g - m00 * k) * y +
+        m00 * m11 -
+        m01 * m10;
+    final s =
+        ((m11 - m12 * k) * x + (m02 * k - m01) * y + m01 * m12 - m02 * m11) /
+        den;
+    final t =
+        ((m12 * g - m10) * x + (m00 - m02 * g) * y + m02 * m10 - m00 * m12) /
+        den;
+    if (!(s >= 0 && t >= 0 && s < 1 && t < 1)) continue;
+    if (protect.isNotEmpty && _inside(protect, x, y)) {
+      excluded++;
+      continue;
+    }
+    if (rgba[p * 4 + 3] != 255) return null;
+    u[p] = s;
+    v[p] = t;
+    tone[p] = sign * (rgba[4 * p] + 2 * rgba[4 * p + 1] + rgba[4 * p + 2]) / 4;
+    bands[(s * count).floor() * 2 + (t < .5 ? 0 : 1)].add(tone[p]);
+    mask[p] = 0;
+    points.add(p);
+  }
+  if (excluded > points.length * .6) return null;
+  if (excluded != 0) {
+    for (int i = 0; i < bands.length; i++) {
+      if (bands[i].length < 6) bands[i] = bands[i ^ 1];
+    }
+  }
+  if (points.length < 48 || bands.any((row) => row.length < 6)) return null;
+  double quantile(List<double> row, double q) =>
+      row[((row.length - 1) * q).floor()];
+  final levels = [for (final row in bands) quantile(row..sort(), .72)];
+  final residual = <double>[];
+  for (final p in points) {
+    final x = (u[p] * count - .5).clamp(0.0, count - 1.0);
+    final i = x.floor(), j = math.min(i + 1, count - 1);
+    final y = (v[p] * 2 - .5).clamp(0.0, 1.0);
+    final l = levels[2 * i] * (1 - y) + levels[2 * i + 1] * y;
+    final r = levels[2 * j] * (1 - y) + levels[2 * j + 1] * y;
+    delta[p] = l * (1 - x + i) + r * (x - i) - tone[p];
+    residual.add(delta[p]);
+  }
+  residual.sort();
+  final peak = quantile(residual, .975),
+      noise = math.max(1.0, -quantile(residual, .06));
+  if (peak < 6 || peak < noise * 2.6) return null;
+  final strong = math.max(peak * .43, noise * 1.9);
+  final weak = math.max(1.5, math.max(peak * .105, noise * .88));
+  final inks = <int>[];
+  var core = 0, edge = 0;
+  for (final p in points) {
+    if (surface.inkLimit != null && tone[p] > sign * surface.inkLimit!) {
+      delta[p] = 0;
+      continue;
+    }
+    if (delta[p] >= strong) {
+      mask[p] = 2;
+      core++;
+      if (math.min(
+            math.min(u[p], 1 - u[p]) * width,
+            math.min(v[p], 1 - v[p]) * height,
+          ) <
+          .9)
+        edge++;
+    }
+    if (delta[p] >= peak) inks.add(p);
+  }
+  if (inks.isEmpty ||
+      core < 4 ||
+      core < points.length * .018 ||
+      core > points.length * .52 ||
+      edge > math.max(2, core * .02))
+    return null;
+  final short = math.min(width, height);
+  final extra = (short * surface.fringe).round().clamp(1, 16);
+  final rounds = extra + (short / 9).round().clamp(1, 4) - 1;
+  for (var round = 0; round < rounds; round++) {
+    final next = Uint8List.fromList(mask);
+    for (final p in points) {
+      if (mask[p] != 0 || (delta[p] < weak && round >= extra)) continue;
+      final x = p % w, y = p ~/ w;
+      for (var j = math.max(0, y - 1); j <= math.min(h - 1, y + 1); j++) {
+        for (var i = math.max(0, x - 1); i <= math.min(w - 1, x + 1); i++) {
+          if (mask[j * w + i] == 2) next[p] = 2;
+        }
+      }
+    }
+    mask = next;
+  }
+  final queue = Int32List(n), patch = Uint8List(n * 4);
+  int tail = 0;
+  for (final p in points) {
+    if (mask[p] == 2) queue[tail++] = p;
+  }
+  if (surface.fringe > 0) {
+    if (!_fillShadow(rgba, patch, w, h, mask, points)) return null;
+  } else if (!_reconstruct(
+    rgba,
+    patch,
+    w,
+    mask,
+    queue,
+    tail,
+    singleSide: true,
+  )) {
+    return null;
+  }
+  var ink = 255;
+  for (var c = 0; c < 3; c++) {
+    ink = (ink << 8) | _middle([for (final p in inks) rgba[4 * p + c]]);
+  }
+  return LetteringPatch._(
+    patch,
+    ink,
+    (height * .68).round(),
+    Int32List(0),
+    LetteringPlane._(width, height, matrix, surface.stacked, protect),
+  );
+}
+
+// Outlined letters and their shadows can join into a single large stroke.
+// Propagate nearby clean colours down a pyramid; smooth missing samples only.
+bool _fillShadow(
+  Uint8List rgba,
+  Uint8List patch,
+  int w,
+  int h,
+  Uint8List mask,
+  List<int> points,
+) {
+  var values = Float32List(w * h * 4);
+  var clean = 0;
+  for (final p in points) {
+    if (mask[p] == 2) continue;
+    clean++;
+    for (int c = 0; c < 3; c++) values[p * 4 + c] = rgba[p * 4 + c].toDouble();
+    values[p * 4 + 3] = 1;
+  }
+  if (clean < math.max(12, points.length * .045)) return false;
+  final levels = <(Float32List, int, int)>[];
+  while (w > 1 || h > 1) {
+    levels.add((values, w, h));
+    final nw = (w + 1) ~/ 2, nh = (h + 1) ~/ 2;
+    final small = Float32List(nw * nh * 4);
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        final p = (y * w + x) * 4, q = ((y >> 1) * nw + (x >> 1)) * 4;
+        if (values[p + 3] == 0) continue;
+        for (int c = 0; c < 4; c++) small[q + c] += values[p + c];
+      }
+    }
+    w = nw;
+    h = nh;
+    values = small;
+  }
+  for (var c = 0; c < 3; c++) values[c] /= values[3];
+  for (final (next, nw, nh) in levels.reversed) {
+    for (int y = 0; y < nh; y++) {
+      for (int x = 0; x < nw; x++) {
+        final p = (y * nw + x) * 4;
+        if (next[p + 3] > 0) {
+          for (var c = 0; c < 3; c++) next[p + c] /= next[p + 3];
+          continue;
+        }
+        final u = (x * .5 - .25).clamp(0.0, w - 1.0),
+            v = (y * .5 - .25).clamp(0.0, h - 1.0);
+        final l = u.floor(),
+            t = v.floor(),
+            a = (t * w + l) * 4,
+            b = l == w - 1 ? a : a + 4;
+        final step = t == h - 1 ? 0 : w * 4;
+        for (var c = 0; c < 3; c++) {
+          final top = values[a + c] * (1 + l - u) + values[b + c] * (u - l);
+          final bottom =
+              values[a + step + c] * (1 + l - u) +
+              values[b + step + c] * (u - l);
+          next[p + c] = top * (1 + t - v) + bottom * (v - t);
+        }
+      }
+    }
+    w = nw;
+    h = nh;
+    values = next;
+    for (int pass = 0; pass < 4; pass++) {
+      for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+          final p = (y * w + x) * 4;
+          if (values[p + 3] > 0) continue;
+          final left = x == 0 ? p : p - 4, right = x == w - 1 ? p : p + 4;
+          final up = y == 0 ? p : p - 4 * w, down = y == h - 1 ? p : p + 4 * w;
+          for (var c = 0; c < 3; c++) {
+            values[p + c] =
+                (values[left + c] +
+                    values[right + c] +
+                    values[up + c] +
+                    values[down + c]) *
+                .25;
+          }
+        }
+      }
+    }
+  }
+  for (final p in points) {
+    if (mask[p] != 2) continue;
+    for (var c = 0; c < 3; c++)
+      patch[p * 4 + c] = values[p * 4 + c].round().clamp(0, 255);
+    patch[p * 4 + 3] = 255;
+  }
+  return true;
+}

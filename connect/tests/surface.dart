@@ -1,0 +1,100 @@
+import 'dart:typed_data';
+
+import '../flutter/lib/wordbricks_connect.dart';
+
+void main() {
+  const quad = [
+    [800, 1600],
+    [9200, 800],
+    [9000, 8400],
+    [1000, 9200],
+  ];
+  const protected = [
+    [0, 0],
+    [2200, 0],
+    [2200, 10000],
+    [0, 10000],
+  ];
+  final sign = {
+    'quad': quad,
+    'polarity': 'light',
+    'fringe': .06,
+    'inkLimit': 180,
+    'protect': protected,
+    'flow': 'stacked',
+  };
+  for (final patch in [
+    {'quad': null},
+    {
+      'quad': [
+        [0, 0],
+        [2, 2],
+        [2, 5],
+        [7, 2],
+      ],
+    },
+    {'polarity': 'auto'},
+    {'inkLimit': 256},
+    {'fringe': .21},
+    {'flow': 'inverse'},
+    {
+      'protect': [
+        [1, 1],
+        [2, 2],
+        [3, 3],
+      ],
+    },
+    {
+      'protect': [
+        [1, 1],
+        [2, 2],
+        [10001, 1],
+      ],
+    },
+  ]) {
+    assert(LetteringSurface.fromMap({...sign, ...patch}) == null);
+  }
+  for (final hasFringe in [true, false]) {
+    final surface = LetteringSurface.fromMap({
+      ...sign,
+      'fringe': hasFringe ? .06 : 0,
+    })!;
+    assert(surface.box.join(',') == '800,800,8400,8400');
+    final region = LetteringRegion.fromBox(surface.box, 100, 100)!;
+    final data = Uint8List(40000);
+    for (var y = 0; y < 100; y++) {
+      for (var x = 0; x < 100; x++) {
+        final stroke = x % 14 < 4 && x > 12 && x < 78 && y >= 31 && y < 66;
+        data.setRange(
+          (100 * y + x) * 4,
+          (100 * y + x) * 4 + 4,
+          stroke ? [210, 216, 238, 255] : [50, 52, 59, 255],
+        );
+      }
+    }
+    final before = Uint8List.fromList(data);
+    final patch = restoreSign(surface, region, data, 100, 100)!;
+    assert(patch.inkArgb == 0xffd2d8ee);
+    assert(patch.rgba[(100 * 44 + 14) * 4 + 3] == 0);
+    assert(patch.rgba[(100 * 44 + 28) * 4 + 3] == 255);
+    assert(patch.rgba[(100 * 44 + 28) * 4] == 50);
+    assert(patch.rgba[(100 * 5 + 28) * 4 + 3] == 0);
+    final plane = patch.plane!, m = plane.transform;
+    assert(plane.stacked && plane.protect.length == 4);
+    for (int i = 0; i < 4; i++) {
+      final x = i == 1 || i == 2 ? plane.width : 0;
+      final y = i >= 2 ? plane.height : 0;
+      final w = m[3] * x + m[7] * y + m[15];
+      assert(
+        ((m[0] * x + m[4] * y + m[12]) / w - quad[i][0] / 100).abs() < .0001,
+      );
+      assert(
+        ((m[1] * x + m[5] * y + m[13]) / w - quad[i][1] / 100).abs() < .0001,
+      );
+    }
+    for (var p = 0; p < data.length; p++) assert(data[p] == before[p]);
+    assert(restoreSign(surface, region, Uint8List(2), 100, 100) == null);
+    data[(100 * 44 + 28) * 4 + 3] = 0;
+    assert(restoreSign(surface, region, data, 100, 100) == null);
+  }
+}
