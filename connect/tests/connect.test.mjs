@@ -638,3 +638,32 @@ test('a stacked sign keeps graphemes upright, aligned and separated by word gaps
     if(oldImageData===undefined) delete globalThis.ImageData; else globalThis.ImageData=oldImageData;
   }
 });
+
+import {detectSurface} from '../web/surface.mjs';
+
+test('recover a whole sign from its interior when tilted rules cross the selection corners',()=>{
+  const width=196,height=90,seed=[[18,24],[178,24],[178,66],[18,66]];
+  for(const slope of [.08,-.08,.12,-.12]) for(const light of [false,true]){
+    const data=new Uint8ClampedArray(width*height*4);
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+      const v=y-45-(x-98)*slope;
+      const ink=(Math.abs(v)<=7 && x%9<5 && x>=36 && x<160) || Math.abs(Math.abs(v)-25)<1.5;
+      const c=(ink===light)?78:37;
+      data.set([c+12,c,c-12,255],4*(y*width+x));
+    }
+    const patch={data,width,height},before=data.slice(),result=detectSurface(patch,seed);
+    assert.equal(result.polarity,light?'light':'dark');
+    const [a,b,c,d]=result.quad;
+    assert.equal(a[0],18);assert.equal(b[0],178);
+    assert.ok(Math.abs(b[1]-a[1]-160*slope)<=2);
+    assert.ok(Math.abs(c[1]-d[1]-160*slope)<=2);
+    const restored=restoreSurface(patch,result.quad,result.polarity);
+    assert(!restored.reason);
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+      const v=y-45-(x-98)*slope,p=4*(y*width+x);
+      if(Math.abs(Math.abs(v)-25)<1.5) assert.equal(restored.patch[p+3],0);
+      if(Math.abs(v)<=7 && x%9<5 && x>=36 && x<160) assert.equal(restored.patch[p+3],255);
+    }
+    assert.deepEqual(data,before);
+  }
+});

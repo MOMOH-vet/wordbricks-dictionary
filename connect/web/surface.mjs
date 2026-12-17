@@ -407,6 +407,38 @@ export function measureSurface({data,width:w,height:h},seed,polarity='auto') {
   return {quad,polarity};
 }
 
+// Rules, screws and a second row often enter the corners of a horizontal
+// OCR box. Estimate the tilt from the interior, then check the *full* span
+// so an omitted first or last glyph cannot silently shrink the selection.
+export function detectSurface(patch,seed,polarity='auto') {
+  function check(hint) {
+    if(hint.reason) return hint;
+    const result=restoreSurface(patch,hint.quad,hint.polarity);
+    return result.reason?{reason:result.reason}:hint;
+  }
+  const first=check(measureSurface(patch,seed,polarity));
+  if(!['bounds','intersection'].includes(first.reason)) return first;
+  const [[x,y],[right,y1],[x2,bottom],[x3,y3]]=seed;
+  const w=right-x,h=bottom-y;
+  if(y1!==y || x2!==right || x3!==x || y3!==bottom || h<12 || w<h*1.6) return first;
+  for(const [dx,dy] of [[.2,.1],[.05,.1]]) {
+    const l=x+Math.round(w*dx),r=right-Math.round(w*dx);
+    const t=y+Math.round(h*dy),b=bottom-Math.round(h*dy);
+    const fit=measureSurface(patch,[[l,t],[r,t],[r,b],[l,b]],polarity);
+    if(fit.reason) continue;
+    const [a,c,d,e]=fit.quad;
+    const rise=Math.round((c[1]-a[1]+d[1]-e[1])*w/(2*(c[0]-a[0])));
+    const thickness=Math.round((e[1]-a[1]+d[1]-c[1])/2);
+    if(h-Math.abs(rise)<Math.max(6,thickness*.72) || thickness<h*.38) continue;
+    const top=Math.round((y+bottom-Math.min(thickness,h-Math.abs(rise))-rise)/2);
+    const end=y+bottom-top-rise;
+    const quad=[[x,top],[right,top+rise],[right,end+rise],[x,end]];
+    const next=check({quad,polarity:fit.polarity});
+    if(!next.reason) return next;
+  }
+  return first;
+}
+
 export function suggestSurface(image,box,{quad,polarity='auto'}={}) {
   if(!Array.isArray(box) || box.length!==4 || !box.every(Number.isInteger)) return {reason:'box'};
   const [x,y,w,h]=box;
@@ -428,10 +460,8 @@ export function suggestSurface(image,box,{quad,polarity='auto'}={}) {
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(image,-left,-top);
     const patch=ctx.getImageData(0,0,width,height);
-    const hint=measureSurface(patch,local,polarity);
+    const hint=detectSurface(patch,local,polarity);
     if(hint.reason) return hint;
-    const check=restoreSurface(patch,hint.quad,hint.polarity);
-    if(check.reason) return {reason:check.reason};
     const corners=hint.quad.map(([u,v])=>[Math.round((u+left)*10000/iw),Math.round((v+top)*10000/ih)]);
     const surface={quad:corners,polarity:hint.polarity};
     if(!validSurface(surface)) return {reason:'bounds'};

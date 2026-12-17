@@ -173,7 +173,11 @@ surface and cannot recover hidden artwork or infer the words on a sign.
 
 For a first estimate, call `suggestSurface(image, box, {quad, polarity})`
 from the surface module with a single OCR line. Both options are optional.
-The default looks for light or dark ink. Supply the rough OCR quadrilateral
+The default looks for light or dark ink. With raw RGBA crops,
+`detectSurface({width, height, data}, seed, polarity)` takes clockwise crop
+pixel coordinates. It checks the estimate against the local material and
+can retry with an interior band when a horizontal selection hits a rule.
+Supply the rough OCR quadrilateral
 when available. Review the returned `{box, surface}` against the original
 before storing both together. A `reason` calls for manual placement.
 The algorithm cannot tell a nearby icon from a character. For lettering
