@@ -3,6 +3,79 @@ import 'dart:typed_data';
 
 part 'surface.dart';
 
+/// Find a visible caption in displayed page coordinates, after removing the
+/// viewport's scale and offset. Use only the current page and language.
+/// A sign uses its projected edges. Overlaps favour the nearest centre.
+T? nearestLettering<T extends Object>(
+  Iterable<T> items, {
+  required List<int> Function(T) boxOf,
+  LetteringSurface? Function(T)? surfaceOf,
+  required double x,
+  required double y,
+  required double width,
+  required double height,
+  double radius = 12,
+}) {
+  if (!x.isFinite ||
+      !y.isFinite ||
+      !width.isFinite ||
+      !height.isFinite ||
+      !radius.isFinite ||
+      radius < 0 ||
+      width <= 0 ||
+      height <= 0 ||
+      x < 0 ||
+      y < 0 ||
+      x > width ||
+      y > height) {
+    return null;
+  }
+  double squared(double a, double b) => a * a + b * b;
+  T? winner;
+  var best = radius * radius, tie = double.infinity;
+  for (final item in items) {
+    final b = boxOf(item);
+    if (b.length != 4 ||
+        b[0] < 0 ||
+        b[1] < 0 ||
+        b[2] <= 0 ||
+        b[3] <= 0 ||
+        b[0] + b[2] > 10000 ||
+        b[1] + b[3] > 10000) {
+      continue;
+    }
+    final hw = b[2] * width / 20000, hh = b[3] * height / 20000;
+    final u = x - b[0] * width / 10000 - hw;
+    final v = y - b[1] * height / 10000 - hh;
+    var distance = squared(
+      math.max(0, u.abs() - hw),
+      math.max(0, v.abs() - hh),
+    );
+    final face = surfaceOf?.call(item);
+    if (face != null) {
+      bool outside = false;
+      distance = double.infinity;
+      for (var i = 0; i < 4; i++) {
+        final (a, b) = face.quad[i];
+        final (c, d) = face.quad[(i + 1) % 4];
+        final px = x - a * width / 10000, py = y - b * height / 10000;
+        final dx = (c - a) * width / 10000, dy = (d - b) * height / 10000;
+        if (dx * py < dy * px) outside = true;
+        final f = ((px * dx + py * dy) / squared(dx, dy)).clamp(0.0, 1.0);
+        distance = math.min(distance, squared(px - f * dx, py - f * dy));
+      }
+      if (!outside) distance = 0;
+    }
+    final center = squared(u, v);
+    if (distance < best || (distance == best && center < tie)) {
+      best = distance;
+      tie = center;
+      winner = item;
+    }
+  }
+  return winner;
+}
+
 /// Padded crop in source pixels. The four input coordinates are the same
 /// ten-thousandths of the full page as Connect's approved content pack.
 class LetteringRegion {

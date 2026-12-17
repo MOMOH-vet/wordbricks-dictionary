@@ -3,6 +3,60 @@ import 'dart:typed_data';
 import '../flutter/lib/wordbricks_connect.dart';
 
 void main() {
+  {
+    // The nearest label can be outside a slanted sign while remaining
+    // inside the sign's bounding box. Compare in display pixels.
+    final sign = LetteringSurface.fromMap({
+      'quad': [
+        [1000, 1000],
+        [9000, 5000],
+        [9000, 8000],
+        [1000, 4000],
+      ],
+    })!;
+    final rows = [
+      sign.box,
+      [7500, 1700, 900, 600],
+      [2000, 2000, -10, 400],
+    ];
+    List<int>? pick(double x, double y, {double radius = 12}) =>
+        nearestLettering<List<int>>(
+          rows,
+          boxOf: (r) => r,
+          surfaceOf: (r) => identical(r, rows.first) ? sign : null,
+          x: x,
+          y: y,
+          width: 200,
+          height: 500,
+          radius: radius,
+        );
+    assert(identical(pick(159, 100), rows[1]));
+    assert(identical(pick(158, 220), rows.first));
+    assert(pick(148, 100, radius: 1) == null);
+    assert(identical(pick(148, 100, radius: 2), rows[1]));
+    assert(pick(159, 480) == null);
+    assert(pick(-1, 100) == null);
+    assert(pick(double.nan, 100) == null);
+    assert(pick(159, 100, radius: -1) == null);
+    assert(pick(154, 130, radius: 0) == null);
+    final nested = [
+      [0, 0, 10000, 10000],
+      [510, 510, 1000, 1000],
+    ];
+    assert(
+      identical(
+        nearestLettering<List<int>>(
+          nested,
+          boxOf: (r) => r,
+          x: 10,
+          y: 10,
+          width: 100,
+          height: 100,
+        ),
+        nested[1],
+      ),
+    );
+  }
   const size = 100;
   final region = LetteringRegion.fromBox([800, 800, 8400, 8400], size, size)!;
   assert(region.width == size && region.left == 8 && region.bottom == 92);
