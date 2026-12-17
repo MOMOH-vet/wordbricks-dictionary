@@ -243,6 +243,39 @@ test('reader asks for one approved pack, handles locale preferences and clears o
   assert.deepEqual(reader.lines(1),[]);
   assert.deepEqual(calls,['en']);
 });
+test('transcript-only labels keep artwork intact and still require current, approved text',async()=>{
+  const regions=chapter.regions.map(r=>({...r,transcriptOnly:true}));
+  const load=translation;
+  const reader=createPageReader({...chapter,regions,load});
+  const image={width:2048,height:3072};
+  const overlay={width:9,getContext(){return {drawImage(){assert.fail('painted on the artwork');}};}};
+  const args={page:1,image,overlay,assetRevision:chapter.revision,style(){assert.fail('measured a note');}};
+  const point={width:1000,height:1000,x:60,y:120,radius:0};
+  assert.equal((await reader.select('en')).status,'ready');
+  const lines=[{id:'a',text:'ena',transcriptOnly:true},{id:'b',text:'enb',transcriptOnly:true}];
+  for(const result of [reader.render(args),await reader.renderAsync({...args,sliceMs:0})]) {
+    assert.deepEqual(result,{status:'translated',locale:'en',lines});
+    assert.equal(overlay.width,2048);
+    assert.equal(overlay.height,3072);
+  }
+  assert.deepEqual(reader.pick(1,point),{...lines[1],box:chapter.regions[1].box});
+  await reader.select('ru');
+  assert.equal(reader.pick(1,point),null);
+  reader.close();
+  for(const edit of [{revision:'old'},{approved:false}]) {
+    const bundle=translation('en');
+    Object.assign(bundle.pack.entries[0],edit);
+    const held=createPageReader({...chapter,regions,load:async()=>bundle});
+    await held.select('en');
+    assert.equal(held.render(args).status,'original');
+    assert.equal(overlay.width,0);
+    assert.equal(held.pick(1,point),null);
+    held.close();
+  }
+  for(const bad of [{transcriptOnly:'true'},{frame:regions[0].box},{outline:regions[0].box},
+    {angle:0},{surface:{quad:[[500,0],[1000,0],[1000,500],[500,500]]}}])
+    assert.throws(()=>createPageReader({...chapter,load,regions:[{...regions[0],...bad}]}),TypeError);
+});
 test('cooperative page rendering discards stale crops without clearing a newer result',async()=>{
   const image={width:60,height:60,currentSrc:'a'};
   const reader=createPageReader({...chapter,load:translation});

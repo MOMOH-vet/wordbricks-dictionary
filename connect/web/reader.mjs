@@ -138,6 +138,9 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
   for(const r of regions) {
     if(!r?.id || typeof r.id!=='string' || ids.has(r.id) || typeof r.revision!=='string' || !r.revision ||
        !Number.isSafeInteger(r.page) || r.page<1 || !validBox(r.box) ||
+       (r.transcriptOnly!==undefined && typeof r.transcriptOnly!=='boolean') ||
+       (r.transcriptOnly && (r.outline!==undefined || r.surface!==undefined ||
+         r.frame!==undefined || r.angle!==undefined)) ||
        (r.outline!==undefined && (r.frame!==undefined || r.angle!==undefined || r.surface!==undefined ||
         !validBox(r.outline) || [0,1].some(i=>r.outline[i]>r.box[i] ||
           r.outline[i]+r.outline[i+2]<r.box[i]+r.box[i+2]))) ||
@@ -187,7 +190,8 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     if(selected===source) return [];
     const items=byPage.get(page)||[];
     if(items.some(r=>approved.get(r.id)?.revision!==r.revision)) return [];
-    return items.map(r=>({id:r.id,text:approved.get(r.id).text}));
+    return items.map(r=>({id:r.id,text:approved.get(r.id).text,
+      ...(r.transcriptOnly ? {transcriptOnly:true} : {})}));
   }
 
   function pick(page,point) {
@@ -198,13 +202,13 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     if(winner<0) return null;
     // Reading order belongs to the author. Paper masks and the per-line
     // transcript remain separate even for several lines on one plaque.
-    const {group,id,frame,box}=items[winner];
+    const {group,frame,box}=items[winner];
     if(group) {
       const rows=items.flatMap((item,i)=>item.group===group?
         [{page,box:item.frame||item.box,text:transcript[i].text}]:[]);
       if(rows.length>1) {
         const joined=mergeLines(rows,'\n');
-        return {id,text:joined.text,box:joined.box};
+        return {...transcript[winner],text:joined.text,box:joined.box};
       }
     }
     return {...transcript[winner],box:[...(frame||box)]};
@@ -237,6 +241,9 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
       for(const [i,item] of items.entries()) {
         if(i) yield;
         if(stale()) return cancelled;
+        // The lettering itself may be part of the drawing or a puzzle.
+        // Its box is a reading target only. Do not even sample those pixels.
+        if(item.transcriptOnly) continue;
         remaining-=Math.max(area(item.outline||item.box),item.frame?area(item.frame):0);
         if(remaining<0) {subtitles[i].reason='size';result.status='review';continue;}
         const region=memo.patches.get(item.id)||(item.surface?
