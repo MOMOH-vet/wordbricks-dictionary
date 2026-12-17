@@ -84,7 +84,8 @@ int _repetition(Uint8List data, Uint8List mask, int w, int h) {
       }
       for (var c = 0; c < 3; c++) {
         final i = p * 4 + c;
-        diff += (data[i] - data[i + 4 * d]).abs() +
+        diff +=
+            (data[i] - data[i + 4 * d]).abs() +
             (data[i] - data[i + 4 * d * w]).abs();
       }
       n++;
@@ -99,6 +100,94 @@ int _repetition(Uint8List data, Uint8List mask, int w, int h) {
     }
   }
   return step;
+}
+
+(int, int, int, int, int) _component(
+  Uint8List mask,
+  Int32List queue,
+  int w,
+  int h,
+  int p,
+  int label,
+) {
+  var minX = w, minY = h, maxX = 0, maxY = 0, tail = 1;
+  queue[0] = p;
+  mask[p] = 3;
+  for (var k = 0; k < tail; k++) {
+    final q = queue[k], i = q % w, j = q ~/ w;
+    minX = math.min(minX, i);
+    maxX = math.max(maxX, i);
+    minY = math.min(minY, j);
+    maxY = math.max(maxY, j);
+    for (var v = math.max(0, j - 1); v <= math.min(h - 1, j + 1); v++) {
+      for (var u = math.max(0, i - 1); u <= math.min(w - 1, i + 1); u++) {
+        final next = v * w + u;
+        if (mask[next] != label) continue;
+        mask[next] = 3;
+        queue[tail++] = next;
+      }
+    }
+  }
+  return (minX, minY, maxX, maxY, tail);
+}
+
+// See splitFusedInk in the browser reader. Confirm a group of detached
+// stems at the neighbouring letter size before undoing a weak ink bridge.
+void _splitFusedInk(
+  Uint8List mask,
+  Uint8List distance,
+  Int32List queue,
+  Int32List pixels,
+  LetteringRegion box,
+  int size,
+) {
+  final w = box.width, h = box.height;
+  final x = box.left, y = box.top, r = box.right, b = box.bottom;
+  for (final p in pixels) {
+    if (distance[p] >= 96) mask[p] = 4;
+  }
+  var strokes = 0, left = r, right = x, top = b, bottom = y;
+  for (final p in pixels) {
+    if (mask[p] != 4) continue;
+    final (minX, minY, maxX, maxY, tail) = _component(mask, queue, w, h, p, 4);
+    if (minX <= x || minY <= y || maxX >= r - 1 || maxY >= b - 1) continue;
+    final height = maxY - minY + 1;
+    if (height > size * 1.8 || maxX - minX > size * 5) continue;
+    if (tail >= 4 && height >= size * .5) strokes++;
+    left = math.min(left, minX);
+    top = math.min(top, minY);
+    right = math.max(right, maxX);
+    bottom = math.max(bottom, maxY);
+    for (var i = 0; i < tail; i++) {
+      mask[queue[i]] = 5;
+    }
+  }
+  final word =
+      strokes >= 4 && right - left >= size * 2 && bottom - top <= size * 1.85;
+  for (final p in pixels) {
+    if (mask[p] == 5) mask[p] = word ? 2 : 3;
+  }
+  if (!word) return;
+  for (var pass = 0; pass < 4; pass++) {
+    for (final p in pixels) {
+      if (mask[p] != 3 || distance[p] >= 96) continue;
+      final i = p % w, j = p ~/ w;
+      if (i <= x || j <= y || i >= r - 1 || j >= b - 1) continue;
+      if (mask[p - 1] == 2 ||
+          mask[p + 1] == 2 ||
+          mask[p - w] == 2 ||
+          mask[p + w] == 2 ||
+          mask[p - w + 1] == 2 ||
+          mask[p - w - 1] == 2 ||
+          mask[p + w + 1] == 2 ||
+          mask[p + w - 1] == 2) {
+        mask[p] = 5;
+      }
+    }
+    for (final p in pixels) {
+      if (mask[p] == 5) mask[p] = 2;
+    }
+  }
 }
 
 /// Restore one opaque dialogue crop without touching the source. Pass only
@@ -133,27 +222,11 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
     }
   }
   final sizes = <int>[], samples = <int>[];
+  final fused = <Int32List>[];
   // 0 paper, 1 unvisited, 2 letters, 3 protected drawing.
   for (var p = 0; p < n; p++) {
     if (mask[p] != 1) continue;
-    var minX = w, minY = h, maxX = 0, maxY = 0, tail = 1;
-    queue[0] = p;
-    mask[p] = 3;
-    for (var k = 0; k < tail; k++) {
-      final q = queue[k], i = q % w, j = q ~/ w;
-      minX = math.min(minX, i);
-      maxX = math.max(maxX, i);
-      minY = math.min(minY, j);
-      maxY = math.max(maxY, j);
-      for (var v = math.max(0, j - 1); v <= math.min(h - 1, j + 1); v++) {
-        for (var u = math.max(0, i - 1); u <= math.min(w - 1, i + 1); u++) {
-          final next = v * w + u;
-          if (mask[next] != 1) continue;
-          mask[next] = 3;
-          queue[tail++] = next;
-        }
-      }
-    }
+    final (minX, minY, maxX, maxY, tail) = _component(mask, queue, w, h, p, 1);
     if (minX < x ||
         minY < y ||
         maxX >= r ||
@@ -161,11 +234,16 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
         maxX - minX > bw * .84 ||
         (maxY - minY > bh * .88 && maxX - minX > bw * .42) ||
         tail > area * .36) {
-      for (var k = 0; k < tail; k++) {
-        final i = queue[k] % w - x, j = queue[k] ~/ w - y;
-        if (i > bw * .22 && i < bw * .78 && j > bh * .28 && j < bh * .72) {
-          return null;
+      if (paper > area * .48 &&
+          tail >= 24 &&
+          maxX - minX >= 14 &&
+          fused.length < 32) {
+        var entering = 0;
+        for (var k = 0; k < tail; k++) {
+          final i = queue[k] % w, j = queue[k] ~/ w;
+          if (i > x && i < r - 1 && j > y && j < b - 1) entering++;
         }
+        if (entering >= 24) fused.add(queue.sublist(0, tail));
       }
       continue;
     }
@@ -182,6 +260,17 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
     }
   }
   if (samples.isEmpty || sizes.isEmpty) return null;
+  if (fused.isNotEmpty && sizes.length >= 3) {
+    final size = _middle(sizes);
+    for (final pixels in fused) {
+      _splitFusedInk(mask, distance, queue, pixels, region, size);
+    }
+  }
+  for (var j = (bh * .28).floor() + 1; j < bh * .72; j++) {
+    for (var i = (bw * .22).floor() + 1; i < bw * .78; i++) {
+      if (mask[(j + y) * w + i + x] == 3) return null;
+    }
+  }
   final period = _repetition(rgba, mask, w, h);
   final flat = period == 0 && paper > area * .48;
   var filled = mask;
@@ -227,20 +316,105 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
     queue,
     tail,
     period: period,
-    fallback: flat ? bg : null,
+    paper: flat ? _paperField(region, rgba, patch, filled, distance, bg) : null,
   )) {
     return null;
   }
   samples.sort((a, b) => distance[b].compareTo(distance[a]));
   var ink = 255;
   for (var c = 0; c < 3; c++) {
-    ink = (ink << 8) |
+    ink =
+        (ink << 8) |
         _middle([
           for (final p in samples.take((samples.length + 2) ~/ 3))
             rgba[4 * p + c],
         ]);
   }
   return LetteringPatch._(patch, ink, _middle(sizes), limits);
+}
+
+// Low-variation paper only. Estimate colour from clean samples in a coarse
+// grid and interpolate across each stroke. The immediate neighbours of a
+// compressed letter can carry a visible halo several pixels wide.
+void Function(int, int) _paperField(
+  LetteringRegion box,
+  Uint8List rgba,
+  Uint8List patch,
+  Uint8List mask,
+  Uint8List distance,
+  List<int> bg,
+) {
+  const cell = 14;
+  final cols = (box.right - box.left + cell - 1) ~/ cell;
+  final rows = (box.bottom - box.top + cell - 1) ~/ cell;
+  final grid = Uint32List(cols * rows * 4);
+  for (var j = box.top; j < box.bottom; j++) {
+    for (var i = box.left; i < box.right; i++) {
+      final p = j * box.width + i;
+      if (mask[p] != 0 || distance[p] > 15) continue;
+      final k = 4 * ((j - box.top) ~/ cell * cols + (i - box.left) ~/ cell);
+      final weight = distance[p] < 6 ? 2 : 1;
+      for (var c = 0; c < 3; c++) {
+        grid[k + c] += rgba[4 * p + c] * weight;
+      }
+      grid[k + 3] += weight;
+    }
+  }
+  final field = Float64List(cols * rows * 3);
+  final total = Uint32List(4);
+  for (var k = 0; k < cols * rows; k++) {
+    total.fillRange(0, 4, 0);
+    for (var v = -1; v <= 1; v++) {
+      for (var u = -1; u <= 1; u++) {
+        final a = k + v * cols + u;
+        if (k % cols + u < 0 ||
+            k % cols + u >= cols ||
+            a < 0 ||
+            a >= rows * cols) {
+          continue;
+        }
+        final weight = v == 0 && u == 0 ? 5 : 1;
+        for (var c = 0; c < 4; c++) {
+          total[c] += grid[4 * a + c] * weight;
+        }
+      }
+    }
+    for (var c = 0; c < 3; c++) {
+      field[3 * k + c] = total[3] == 0 ? bg[c].toDouble() : total[c] / total[3];
+    }
+  }
+  return (p, rim) {
+    final col = p % box.width, row = p ~/ box.width;
+    if (rim > 0 &&
+        (distance[p] > 32 ||
+            col < box.left ||
+            col >= box.right ||
+            row < box.top ||
+            row >= box.bottom)) {
+      patch.setRange(4 * p, 4 * p + 4, rgba, 4 * p);
+      return;
+    }
+    final x = ((p % box.width - box.left + .5) / cell - .5).clamp(
+      0.0,
+      cols - 1.0,
+    );
+    final y = ((p ~/ box.width - box.top + .5) / cell - .5).clamp(
+      0.0,
+      rows - 1.0,
+    );
+    final l = x.floor(), t = y.floor();
+    final a = (t * cols + l) * 3, b = l == cols - 1 ? a : a + 3;
+    final dy = t == rows - 1 ? 0 : cols * 3;
+    final fu = x - l, fv = y - t;
+    for (var c = 0; c < 3; c++) {
+      final upper = field[a + c] * (1 - fu) + field[b + c] * fu;
+      final lower = field[a + dy + c] * (1 - fu) + field[b + dy + c] * fu;
+      final value = upper * (1 - fv) + lower * fv;
+      final amount = rim > 1 ? (rim - 1) / 4 : 0.0;
+      patch[4 * p + c] = (value + amount * (rgba[4 * p + c] - value)).round();
+    }
+    patch[4 * p + 3] = 255;
+  };
 }
 
 bool _reconstruct(
@@ -251,7 +425,7 @@ bool _reconstruct(
   Int32List queue,
   int tail, {
   int period = 0,
-  List<int>? fallback,
+  void Function(int, int)? paper,
   bool singleSide = false,
 }) {
   final n = filled.length;
@@ -260,6 +434,10 @@ bool _reconstruct(
   // unbroken bridge, never through a protected contour.
   for (var k = 0; k < tail; k++) {
     final p = queue[k], i = p % w, out = p * 4;
+    if (paper != null) {
+      paper(p, 0);
+      continue;
+    }
     if (period > 0) {
       donor:
       for (var radius = period; radius <= 48; radius += period) {
@@ -341,11 +519,10 @@ bool _reconstruct(
         }
       }
     }
-    if (span == 0 && fallback == null) return false;
+    if (span == 0) return false;
     for (var c = 0; c < 3; c++) {
-      patch[out + c] = span == 0
-          ? fallback![c]
-          : ((rgba[a + c] * (span - l) + rgba[z + c] * l) / span).round();
+      patch[out + c] = ((rgba[a + c] * (span - l) + rgba[z + c] * l) / span)
+          .round();
     }
     patch[out + 3] = 255;
   }
@@ -360,11 +537,15 @@ bool _reconstruct(
         if (q < 0 ||
             q >= n ||
             (q % w - p % w).abs() > 1 ||
-            (singleSide && filled[q] == 3) ||
+            filled[q] == 3 ||
             patch[q * 4 + 3] != 0) {
           continue;
         }
-        patch.setRange(4 * q, 4 * q + 4, rgba, 4 * q);
+        if (paper != null && pass < 4) {
+          paper(q, pass + 1);
+        } else {
+          patch.setRange(4 * q, 4 * q + 4, rgba, 4 * q);
+        }
         queue[tail++] = q;
       }
     }

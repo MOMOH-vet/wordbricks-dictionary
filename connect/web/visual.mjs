@@ -113,6 +113,54 @@ function paperField(data,width,box,mask,distance,background) {
   };
 }
 
+function component(mask,queue,width,p,label) {
+  let left=width,top=Infinity,right=0,bottom=0,tail=1;
+  queue[0]=p; mask[p]=3;
+  for(let k=0;k<tail;k++) {
+    const pos=queue[k],i=pos%width,j=Math.floor(pos/width);
+    left=Math.min(left,i); right=Math.max(right,i);
+    top=Math.min(top,j); bottom=Math.max(bottom,j);
+    for(let m=0;m<neighbours.length;m++) {
+      const di=neighbours[m][0],dj=neighbours[m][1],q=pos+di+dj*width;
+      if(i+di>=0 && i+di<width && mask[q]===label) {mask[q]=3;queue[tail++]=q;}
+    }
+  }
+  return {left,top,right,bottom,tail};
+}
+
+// Compression can join a word into one wide component, or make its last
+// letter touch a frame. Look for several separate high-contrast stems on
+// the same baseline. Never reclaim a solid stroke or the frame itself.
+function splitFusedInk(mask,distance,queue,pixels,width,box,size) {
+  const [x,y,w,h]=box;
+  for(const p of pixels) if(distance[p]>=96) mask[p]=4;
+  let strokes=0,l=x+w,r=x,t=y+h,b=y;
+  for(const p of pixels) {
+    if(mask[p]!==4) continue;
+    const {left,top,right,bottom,tail}=component(mask,queue,width,p,4);
+    if(left<=x || top<=y || right>=x+w-1 || bottom>=y+h-1) continue;
+    const height=bottom-top+1;
+    if(height>size*1.8 || right-left>size*5) continue;
+    if(tail>=4 && height>=size*.5) strokes++;
+    l=Math.min(l,left);r=Math.max(r,right);t=Math.min(t,top);b=Math.max(b,bottom);
+    for(let i=0;i<tail;i++) mask[queue[i]]=5;
+  }
+  const word=strokes>=4 && r-l>=size*2 && b-t<=size*1.85;
+  for(const p of pixels) if(mask[p]===5) mask[p]=word?2:3;
+  if(!word) return false;
+  // Weak links next to the verified cores belong to the antialiasing
+  // fringe. Stop at any strong pixel still connected to the artwork.
+  for(let pass=0;pass<4;pass++) {
+    for(const p of pixels) {
+      if(mask[p]!==3 || distance[p]>=96 || !touchesInk(mask,p,p%width,width)) continue;
+      const i=p%width,j=Math.floor(p/width);
+      if(i>x && j>y && i<x+w-1 && j<y+h-1) mask[p]=5;
+    }
+    for(const p of pixels) if(mask[p]===5) mask[p]=2;
+  }
+  return true;
+}
+
 // Components crossing the selection belong to the surrounding drawing. Retain
 // their silhouettes to constrain the line widths, including at the top of an oval.
 export function restoreRegion({data,width,height},box=[0,0,width,height],edits) {
@@ -138,21 +186,10 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
     if(delta>=62) mask[p]=1;
   }
   // 0 background, 1 unvisited, 2 lettering, 3 protected art.
-  const sizes=[], inks=[[],[],[]],clipped=[];
-  let cut=false;
+  const sizes=[], inks=[[],[],[]],clipped=[],fused=[];
   for(let p=0;p<n;p++) {
     if(mask[p]!==1) continue;
-    let left=width,top=height,right=0,bottom=0,tail=1;
-    queue[0]=p; mask[p]=3;
-    for(let k=0;k<tail;k++) {
-      const pos=queue[k],i=pos%width,j=Math.floor(pos/width);
-      left=Math.min(left,i); right=Math.max(right,i);
-      top=Math.min(top,j); bottom=Math.max(bottom,j);
-      for(let m=0;m<neighbours.length;m++) {
-        const di=neighbours[m][0],dj=neighbours[m][1],q=pos+di+dj*width;
-        if(i+di>=0 && i+di<width && mask[q]===1) {mask[q]=3;queue[tail++]=q;}
-      }
-    }
+    const {left,top,right,bottom,tail}=component(mask,queue,width,p,1);
     if(!inside(left,top) || !inside(right,bottom) || right-left>w*.84 ||
        (bottom-top>h*.88 && right-left>w*.42) || tail>w*h*.36) {
       // An unclassified stroke cutting through the middle may be a drawing
@@ -160,8 +197,13 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
       let entering=0;
       for(let k=0;k<tail;k++) {
         const i=queue[k]%width-x,j=Math.floor(queue[k]/width)-y;
-        if(i>w*.22 && i<w*.78 && j>h*.28 && j<h*.72) cut=true;
         if(i>=1 && j>=1 && i<w-1 && j<h-1) entering++;
+      }
+      if(soft>w*h*.48 && entering>=24 && right-left>=14 && fused.length<32) {
+        const span=right-left+1,rows=bottom-top+1;
+        const caption=inside(left,top) && inside(right,bottom) && span>w*.84 &&
+          tail>=span*rows*.2 && tail<span*rows*.8;
+        fused.push({pixels:queue.slice(0,tail),caption,rows});
       }
       // An arc exiting both edges of the sampled corner is typically the
       // balloon wall. Keep it protected without flagging it as a cut letter.
@@ -178,8 +220,20 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
         for(let c=0;c<3;c++) inks[c].push(data[4*q+c]);
     }
   }
-  if(cut && !edits?.some(value=>value!==0)) return {reason:'intersection'};
   if(sizes.length>Math.max(100,w*h/60)) return {reason:'texture'};
+  let unresolved=false;
+  if(fused.length && sizes.length>=3) {
+    const size=median(sizes);
+    for(const {pixels,caption,rows} of fused) {
+      const separated=splitFusedInk(mask,distance,queue,pixels,width,box,size);
+      if(!separated && caption && rows>=size*.55 && rows<=size*1.8) unresolved=true;
+    }
+  }
+  if(!edits?.some(value=>value!==0)) {
+    for(let j=Math.floor(h*.28)+1;j<h*.72;j++) for(let i=Math.floor(w*.22)+1;i<w*.78;i++) {
+      if(mask[(j+y)*width+i+x]===3) return {reason:'intersection'};
+    }
+  }
   // Include the soft antialiased fringe. Keep protected components untouched.
   const repeat=period(data,mask,width,height);
   const flat=!repeat && (paper>w*h*.55 || soft>w*h*.48);
@@ -261,9 +315,8 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
     return diff;
   }).slice(0,Math.ceil(inks[0].length/3));
   const ink=core.length?inks.map(samples=>median(core.map(i=>samples[i]))):bg.map(v=>255-v);
-  // Copy a thin rim of unchanged source pixels around each glyph. Otherwise
-  // the page and transparent layer are downsampled independently, leaving a
-  // faint outline of the old letters on high-DPI displays.
+  // The overlay and page are resampled independently. Ease the last weak
+  // compression rings into local paper, then copy a rim of original pixels.
   const rim=6;
   const edges=new Uint8Array(w*h);
   let end=0;
@@ -280,7 +333,12 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
       const offset=(y+j)*width+x+i;
       if(expanded[offset]===3) continue;
       edges[q]=edges[pos]+1;queue[end++]=q;
-      for(let c=0;c<4;c++) patch[4*q+c]=data[4*offset+c];
+      if(fill && edges[pos]<=4 && distance[offset]<=32) {
+        fill(i+x,j+y,patch,4*q);
+        const amount=(edges[pos]-1)/4;
+        for(let c=0;c<3;c++)
+          patch[4*q+c]+=amount*(data[4*offset+c]-patch[4*q+c]);
+      } else for(let c=0;c<4;c++) patch[4*q+c]=data[4*offset+c];
     }
   }
   // Small type can fragment into many short components after resampling.
@@ -301,7 +359,7 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
   const letters=sizes.filter(value=>value>=lineHeight*.44);
   const letterHeight=letters.length && (sizes.length<=6 || lineHeight<=typical*2.15)?
     median(letters):typical;
-  const edgeInk=clipped.some(([u,v])=>u<=letterHeight*1.5 && v>=letterHeight*.44 && v<=letterHeight*1.45);
+  const edgeInk=unresolved || clipped.some(([u,v])=>u<=letterHeight*1.5 && v>=letterHeight*.44 && v<=letterHeight*1.45);
   return {patch,width:w,height:h,limits,repeat,ink,ramp:inkRamp(data,mask,width,box),background:bg,coverage:covered/(w*h),
     letterHeight,edgeInk};
 }

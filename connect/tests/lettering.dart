@@ -10,6 +10,57 @@ void main() {
   assert(LetteringRegion.fromBox([9999, 0, 8000, 9000], 500, 500) == null);
   assert(LetteringRegion.fromBox([0, 0, -5, 1000], 500, 500) == null);
   assert(restoreLettering(region, Uint8List(8)) == null);
+  // A compressed caption can be nearly as wide as its selection, with
+  // an antialiased link to the outline. Never erase the actual frame.
+  for (final attached in [false, true]) {
+    final input = Uint8List(size * size * 4);
+    for (int j = 0; j < size; j++) {
+      for (int i = 0; i < size; i++) {
+        int v = 240;
+        if (i >= 20 && i <= 64 && i % 9 == 0 && j >= 20 && j < 32) v = 18;
+        if (i >= 12 && i <= 87 && j == 77) v = 170;
+        if ((i - 12) % 9 < 3 && i >= 12 && i <= 87 && j >= 72 && j < 83) v = 18;
+        if (attached && j == 77 && i >= 88 && i < 90) v = 170;
+        if (attached && i == 90) v = 18;
+        input.setRange((j * size + i) * 4, (j * size + i) * 4 + 4, [
+          v,
+          v,
+          v,
+          255,
+        ]);
+      }
+    }
+    final copy = restoreLettering(region, input)!;
+    for (int x = 12; x <= 87; x++) {
+      final offset = 4 * (77 * size + x);
+      assert(copy.rgba[offset] == 240 && copy.rgba[offset + 3] == 255);
+    }
+    if (attached) assert(copy.rgba[4 * (77 * size + 90) + 3] == 0);
+  }
+  // The fourth pixel of a lossy halo is unsuitable as a paper sample.
+  for (final inverse in [false, true]) {
+    final pixels = Uint8List(size * size * 4);
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        final d = (x - 48).abs();
+        var value = 220 + (x ~/ 10);
+        if (y >= 18 && y < 79 && d <= 5)
+          value = d < 2
+              ? 26
+              : d <= 4
+              ? 178
+              : 201;
+        if (inverse) value = 255 - value;
+        final k = (y * size + x) * 4;
+        pixels.setRange(k, k + 4, [value, value, value, 255]);
+      }
+    }
+    final clean = restoreLettering(region, pixels)!;
+    final color = clean.rgba[(50 * size + 48) * 4];
+    assert((color - (inverse ? 31 : 224)).abs() <= 3);
+    final rim = clean.rgba[(50 * size + 53) * 4];
+    assert((rim - (inverse ? 30 : 225)).abs() <= 4);
+  }
   for (final inverted in [false, true]) {
     final data = Uint8List(size * size * 4);
     void pixel(int i, int j, List<int> color) {

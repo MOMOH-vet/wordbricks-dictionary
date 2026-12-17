@@ -1148,3 +1148,59 @@ test('hosts rendering their own page can enlarge a valid line without a second t
   assert.equal(hit(NaN,12),null);
   assert.equal(nearestLettering([],{x:100,y:11,width:400,height:400}),null);
 });
+
+test('compressed rows can span a whole caption or meet a dark frame through a weak bridge',()=>{
+  for(const attached of [false,true]) {
+    const page=sample(()=>[240,240,240]),ink=[20,20,20],fringe=[170,170,170];
+    for(let x=20;x<62;x+=9) for(let y=9;y<17;y++) page.dot(x,y,ink);
+    // Joined through antialiasing. The lower line has seven distinct stems.
+    for(let x=12;x<=75;x++) {
+      page.dot(x,31,fringe);
+      if((x-12)%10<3) for(let y=26;y<35;y++) page.dot(x,y,ink);
+    }
+    if(attached) {
+      for(let y=0;y<46;y++) page.dot(78,y,ink);
+      for(let x=76;x<78;x++) page.dot(x,31,fringe);
+    }
+    const result=restoreRegion(page,[8,6,72,34]);
+    const pixel=(x,y)=>[...result.patch.slice(4*((y-6)*72+x-8),4*((y-6)*72+x-7))];
+    for(let x=12;x<=75;x++) assert.deepEqual(pixel(x,31),[240,240,240,255]);
+    if(attached) assert.equal(pixel(78,31)[3],0);
+  }
+});
+
+test('a solid rule or a single mark touching the frame must stay protected',()=>{
+  const page=sample(()=>[240,240,240]),ink=[20,20,20];
+  for(let x=20;x<62;x+=9) for(let y=9;y<17;y++) page.dot(x,y,ink);
+  for(let x=11;x<=75;x++) page.dot(x,32,ink);
+  for(let y=25;y<=32;y++) page.dot(12,y,ink);
+  const result=restoreRegion(page,[8,6,72,34]);
+  assert.equal(result.patch[4*((32-6)*72+18)+3],0);
+  assert.equal(result.edgeInk,false);
+});
+
+test('warn the reviewer about a letter-sized row that cannot be separated safely',()=>{
+  const page=sample(()=>[240,240,240]),ink=[20,20,20];
+  for(let x=20;x<62;x+=9) for(let y=9;y<17;y++) page.dot(x,y,ink);
+  for(let x=12;x<=75;x++) {
+    page.dot(x,35,ink);
+    if((x-12)%10<3) for(let y=31;y<39;y++) page.dot(x,y,ink);
+  }
+  const result=restoreRegion(page,[8,6,72,34]);
+  assert.equal(result.patch[4*((35-6)*72+18)+3],0);
+  assert.deepEqual(reviewLettering(result,{size:22}),[{reason:'edge-ink'}]);
+});
+
+test('a weak compression ring fades into flat paper but a neighbouring line remains intact',()=>{
+  const page=sample(()=>[240,240,240]);
+  for(let y=10;y<38;y++) for(let x=18;x<43;x++){
+    const d=Math.abs(x-30);
+    const value=d<2?24:d<=4?188:d===5?219:d===6?247:240;
+    page.dot(x,y,[value,value,value]);
+  }
+  for(let y=0;y<46;y++) page.dot(11,y,[18,18,18]);
+  const result=restoreRegion(page,[8,6,72,34]);
+  const pixel=x=>result.patch[4*((23-6)*72+x-8)];
+  for(const x of [24,25,35,36]) assert(Math.abs(pixel(x)-240)<5);
+  assert.equal(result.patch[4*((23-6)*72+3)+3],0);
+});
