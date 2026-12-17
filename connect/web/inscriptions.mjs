@@ -2,7 +2,7 @@
 // does not sit on an enclosed piece of paper. Keep a rolling window instead
 // of allocating two full-page integral images.
 import {prepareLettering,typeset} from './visual.mjs';
-import {suggestSurface,validSurface,letteringOverlap} from './surface.mjs';
+import {suggestSurface,validSurface,letteringOverlap,prepareSurface,typesetSurface} from './surface.mjs';
 
 const MAX_PIXELS=4000000;
 const MAX_READS=40;
@@ -361,6 +361,45 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
     }
   }
   return hints.sort((a,b)=>a.box[1]-b.box[1] || a.box[0]-b.box[0]);
+}
+
+// A small menu caption can have a tilted baseline, light ink or a blurred
+// rim even on a nearly solid background. Stay inside the OCR selection.
+// Only propose a face when we can measure its type and fit the full label.
+export function suggestLabelSurface(canvas,box,text,{avoid=[],style}={}) {
+  const {width:w,height:h}=canvas;
+  if(!canvas.getContext || ![w,h].every(Number.isSafeInteger) || Math.min(w,h)<16 ||
+     Math.max(w,h)>8192 || !Array.isArray(box) || box.length!==4 ||
+     !box.every(v=>Number.isInteger(v) && v>=0) || !Array.isArray(avoid) ||
+     typeof text!=='string' || !text.trim() || text.length>80) return;
+  const [x,y,u,v]=box,right=x+u,bottom=y+v;
+  const width=u*w/10000,height=v*h/10000;
+  if(right>10000 || bottom>10000 || height<20 || height>80 ||
+     width<2*height || width>16*height || width*height>65536) return;
+  for(const b of avoid) {
+    if(!Array.isArray(b) || b.length!==4 || !b.every(Number.isInteger) ||
+       x<b[0]+b[2] && y<b[1]+b[3] && b[0]<right && b[1]<bottom) return;
+  }
+  const hint=suggestSurface(canvas,box);
+  if(!hint.surface) return;
+  // Allow for half-pixel conversion and at most one extra pixel of padding.
+  // Discard larger changes and estimates that only fit part of the word.
+  const quad=[];
+  for(const [a,b] of hint.surface.quad) {
+    const l=clamp(a,x,right),t=clamp(b,y,bottom);
+    if(Math.abs(l-a)*w>15000 || Math.abs(t-b)*h>15000) return;
+    quad.push([l,t]);
+  }
+  const xs=quad.map(p=>p[0]),ys=quad.map(p=>p[1]);
+  const l=Math.min(...xs),t=Math.min(...ys),du=Math.max(...xs)-l,dv=Math.max(...ys)-t;
+  if(du<u*.9 || dv<v*.75) return;
+  const surface={quad,polarity:hint.surface.polarity,fringe:.08};
+  const region=prepareSurface(canvas,surface);
+  if(region.reason || !region.capHeight || region.coverage>.9) return;
+  const fit=typesetSurface(region,text,style);
+  if(!fit.canvas) return;
+  fit.canvas.width=fit.canvas.height=0;
+  return {surface,box:[l,t,du,dv]};
 }
 
 // Short printed labels often have only one pixel of clear paper around

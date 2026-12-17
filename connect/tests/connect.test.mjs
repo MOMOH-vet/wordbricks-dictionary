@@ -1820,3 +1820,45 @@ test('a glossary can keep standalone artwork names out of a Russian automatic dr
   assert.equal(limited.remaining,0);
   assert.equal(created.at(-1).height,0);
 });
+
+test('automatic display faces stay inside the selection and reject a neighbouring frame or cut stroke',async t=>{
+  const {suggestLabelSurface}=await import('../web/inscriptions.mjs');
+  const previous=globalThis.document,oldImage=globalThis.ImageData;
+  t.after(()=>{
+    if(previous) globalThis.document=previous; else delete globalThis.document;
+    if(oldImage) globalThis.ImageData=oldImage; else delete globalThis.ImageData;
+  });
+  const width=500,height=1000;
+  function sample(x,y,w,h) {
+    const data=new Uint8ClampedArray(w*h*4);
+    for(let j=0;j<h;j++) for(let i=0;i<w;i++) {
+      const left=x+i-104,top=y+j-204-Math.floor(left/18);
+      const mark=left>=0 && left<92 && left%10<=2 && top>=0 && top<15;
+      const c=mark?210:18;
+      data.set([c,c,c,255],4*(j*w+i));
+    }
+    return {width:w,height:h,data};
+  }
+  globalThis.ImageData=class {};
+  globalThis.document={createElement:()=>{
+    let x=0,y=0;
+    const ctx={drawImage(_,a,b){x=-a;y=-b;},getImageData(a,b,w,h){return sample(x+a,y+b,w,h);},
+      measureText(text){return {width:text.length*10,actualBoundingBoxLeft:0,actualBoundingBoxRight:text.length*10,
+        actualBoundingBoxAscent:8,actualBoundingBoxDescent:2};},
+      translate(){},putImageData(){},fillText(){}};
+    return {getContext:()=>ctx};
+  }};
+  const page={width,height,getContext:()=>({getImageData:sample})};
+  const box=[2000,2000,2000,260];
+  const hint=suggestLabelSurface(page,box,'EXIT');
+  assert.ok(hint && validSurface(hint.surface,box));
+  assert.equal(hint.surface.polarity,'light');
+  assert.equal(hint.surface.fringe,.08);
+  assert.ok(hint.surface.quad[1][1]>hint.surface.quad[0][1]);
+  assert.deepEqual(box,[2000,2000,2000,260]);
+  assert.equal(suggestLabelSurface(page,box,'EXIT',{avoid:[[2700,2010,250,80]]}),undefined);
+  assert.equal(suggestLabelSurface(page,box,'far too long to fit'),undefined);
+  assert.equal(suggestLabelSurface(page,[2080,2000,1600,260],'EXIT'),undefined);
+  assert.equal(suggestLabelSurface(page,[2000,2000,2000,160],'EXIT'),undefined);
+  assert.equal(suggestLabelSurface(page,box,'EXIT',{avoid:[null]}),undefined);
+});
