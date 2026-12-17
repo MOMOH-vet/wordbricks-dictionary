@@ -36,7 +36,9 @@ class LetteringSurface {
           samples.length > 17 ||
           samples.any((v) => v is! int || v < 0 || v > 60) ||
           !samples.contains(0) ||
-          samples.every((v) => v == 0)) return null;
+          samples.every((v) => v == 0)) {
+        return null;
+      }
       curve = List<int>.unmodifiable(samples);
     }
     if (points is! List ||
@@ -565,7 +567,9 @@ void _cleanRelief(
             continue;
           }
           if (tail + 1 >= limit) {
-            while (tail > start) mask[queue[--tail]] = 0;
+            while (tail > start) {
+              mask[queue[--tail]] = 0;
+            }
             return;
           }
           mask[q] = 2;
