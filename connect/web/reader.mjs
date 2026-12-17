@@ -48,7 +48,18 @@ function place(region,entry,text,style) {
   return {...layout,cx,cy,angle};
 }
 
-export function createPageReader({documentId,source,revision,regions,locales,load}) {
+export function createPageReader(manifest) {
+  return pageReader(manifest,false);
+}
+
+// Preview is an explicit author operation. Neither a flag in the manifest
+// nor a value from an untrusted language file can relax the reader policy.
+export function createPagePreview(manifest) {
+  return pageReader(manifest,true);
+}
+
+function pageReader({documentId,source,revision,regions,locales,load},preview) {
+  const ready=preview?'draft':'ready';
   if(typeof documentId!=='string' || !documentId || typeof revision!=='string' || !revision ||
      !language(source) || !Array.isArray(regions) ||
      !Array.isArray(locales) || !locales.every(language) ||
@@ -58,6 +69,9 @@ export function createPageReader({documentId,source,revision,regions,locales,loa
   for(const r of regions) {
     if(!r?.id || typeof r.id!=='string' || ids.has(r.id) || typeof r.revision!=='string' || !r.revision ||
        !Number.isSafeInteger(r.page) || r.page<1 || !validBox(r.box) ||
+       (r.outline!==undefined && (r.frame!==undefined || r.angle!==undefined || r.surface!==undefined ||
+        !validBox(r.outline) || [0,1].some(i=>r.outline[i]>r.box[i] ||
+          r.outline[i]+r.outline[i+2]<r.box[i]+r.box[i+2]))) ||
        (r.surface!==undefined && (!r.surface || r.frame!==undefined || r.angle!==undefined ||
          !validSurface(r.surface,r.box))) ||
        (r.frame!==undefined && !validBox(r.frame)) ||
@@ -71,7 +85,7 @@ export function createPageReader({documentId,source,revision,regions,locales,loa
   let cache=new WeakMap();
   async function select(preferences=globalThis.navigator?.languages) {
     const code=chooseLocale(locales,preferences,source);
-    if(code===selected && code!==source) return {locale:code,status:'ready'};
+    if(code===selected && code!==source) return {locale:code,status:ready};
     current?.abort();
     const request=current=new AbortController();
     selected=source;
@@ -88,13 +102,13 @@ export function createPageReader({documentId,source,revision,regions,locales,loa
        !Array.isArray(pack.entries) || pack.entries.length>ids.size) return invalid;
     const next=new Map();
     for(const row of pack.entries) {
-      if(!ids.has(row?.id) || next.has(row.id) || row.approved!==true ||
+      if(!ids.has(row?.id) || next.has(row.id) || (row.approved!==true && !(preview && row.approved===false)) ||
          typeof row.text!=='string' || !row.text.trim() || row.text.length>1200) return invalid;
       next.set(row.id,row);
     }
     approved=next;
     selected=code;
-    return {locale:code,status:'ready'};
+    return {locale:code,status:ready};
   }
 
   // Return a transcript even for complex artwork. Never mix an old asset
@@ -120,14 +134,14 @@ export function createPageReader({documentId,source,revision,regions,locales,loa
     const key=[page,image.currentSrc,overlay.width,overlay.height].join(':');
     let memo=cache.get(image);
     if(memo?.key!==key) {memo={key,patches:new Map()};cache.set(image,memo);}
-    const result={locale:selected,lines:subtitles,status:'translated'};
+    const result={locale:selected,lines:subtitles,status:preview?'draft':'translated'};
     let remaining=2*1024*1024;
     for(const [i,item] of items.entries()) {
-      const [,,w,h]=item.box;
+      const [,,w,h]=item.outline||item.box;
       remaining-=(Math.ceil(w*overlay.width/10000)+16)*(Math.ceil(h*overlay.height/10000)+16);
       if(remaining<0) {subtitles[i].reason='size';result.status='review';continue;}
       const region=memo.patches.get(item.id)||(item.surface?
-        prepareSurface(image,item.surface):prepareLettering(image,item.box));
+        prepareSurface(image,item.surface):prepareLettering(image,item.box,{outline:item.outline}));
       if(!region.reason) memo.patches.set(item.id,region);
       const options=typeof style==='function'?style(item,selected):style;
       const copy=item.surface?typesetSurface(region,subtitles[i].text,options):

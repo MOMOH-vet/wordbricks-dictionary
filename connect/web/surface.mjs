@@ -164,7 +164,7 @@ export function typesetSurface(region,text,style={}) {
   const {width,height,patchWidth:w,patchHeight:h,ink,us,vs,points}=region;
   const copy=typeset({width,height,letterHeight:region.letterHeight,ink,
     limits:Array(height).fill([0,width]),patch:new Uint8ClampedArray(4*width*height)},text,
-    {weight:400,...style});
+    {weight:400,...style,lineLimit:1});
   if(copy.reason || copy.lines.length!==1) return {reason:copy.reason||'overflow'};
   const ctx=copy.canvas.getContext('2d');
   const letters=ctx.getImageData(0,0,width,height).data;

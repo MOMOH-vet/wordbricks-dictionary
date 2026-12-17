@@ -135,6 +135,21 @@ await show(savedLanguage || navigator.languages);
 
 Explicit selection takes priority. Regional preferences can fall back to a listed parent language. The original needs no translation request. Missing or stale lines leave their whole page in the source language. Invalid or unavailable bundles revert to the original. If safe lettering fails, the affected area stays original and its line includes a reason. Make the transcript accessible and provide an original toggle. Do not use innerHTML for translations.
 
+For a balloon with room around a short source line, set an optional `outline`
+rectangle containing its `box`. Both use the source coordinate system. Pass
+`{outline}` to `prepareLettering` when working without the reader. Only the box
+can lose ink. The layout grows symmetrically on matching paper within the
+outline, respecting the visible border. Omit angle, frame and surface when
+using this option. `typeset` accepts a `lineLimit` from 1 to 24 and handles
+Japanese line breaks without adding spaces. Always check legibility at target
+display size and provide access to the transcript.
+
+For a private author workflow, explicitly use `createPagePreview(manifest)`
+from reader.mjs. It accepts current entries with `approved: false` and reports
+`draft` on success. This never writes approval or changes the public reader.
+Keep preview packs out of public exports. The normal `createPageReader`
+rejects drafts even if a preview flag is supplied in the manifest.
+
 For a tilted sign, store one reviewed line at a time. Add
 `surface: {quad: [[1100,2100],[2800,1970],[2780,2270],[1100,2390]], polarity: 'dark'}`
 inside a region with e.g. `box: [1000,1900,1900,500]`. List the corners clockwise

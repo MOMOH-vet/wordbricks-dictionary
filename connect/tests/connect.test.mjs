@@ -450,3 +450,69 @@ test('uncertain, transparent, clipped and overlarge surfaces are not erased',()=
   assert.equal(restore().reason,'intersection');
   assert.throws(()=>restoreSurface({data,width:100000,height},quad),RangeError);
 });
+
+import {createPagePreview} from '../web/reader.mjs';
+test('only the separate author preview can render an explicit unapproved draft',async()=>{
+  const b=translation('en');b.pack.entries[0].approved=false;
+  const options={...chapter,preview:true,load:async()=>b};
+  const reader=createPageReader(options),preview=createPagePreview(options);
+  assert.equal((await reader.select('en')).status,'invalid');
+  assert.deepEqual(reader.lines(1),[]);
+  assert.equal((await preview.select('en')).status,'draft');
+  assert.equal((await preview.select('en')).status,'draft');
+  assert.equal(preview.lines(1)[0].text,'ena');
+  assert.equal(b.pack.entries[0].approved,false);
+  preview.close();
+  delete b.pack.entries[0].approved;
+  assert.equal((await preview.select('en')).status,'invalid');
+  assert.deepEqual(preview.lines(1),[]);
+});
+test('a wider paper outline can only surround its source mask',()=>{
+  const r=chapter.regions[0],valid=[0,0,1200,800];
+  const check=props=>createPageReader({...chapter,load:async()=>translation('en'),regions:[{...r,...props}]});
+  assert.doesNotThrow(()=>check({outline:valid}));
+  for(const options of [{outline:[550,0,1200,800]},{outline:[0,0,750,750]},
+      {outline:valid,angle:1},{outline:valid,frame:valid},{outline:[0,0,10001,800]}])
+    assert.throws(()=>check(options),/Invalid page region/);
+});
+test('paper reconstruction rejects a compressed ink fringe as a colour sample',()=>{
+  const page=sample((x,y)=>[218+x%11,214+y%8,210+x%9]);
+  for(let y=11;y<36;y++) for(let x=10;x<74;x++){
+    const d=x%10;
+    const value=d<3?27:d<6?174:d===6?201:228;
+    page.dot(x,y,[value,value-5,value-10]);
+  }
+  const result=restoreRegion(page,[5,3,78,40]);
+  assert.equal(result.reason,undefined);
+  for(let y=12;y<34;y++)for(let x=14;x<70;x++){
+    if(x%10>=6)continue;
+    const offset=4*((y-3)*78+x-5);
+    assert.equal(result.patch[offset+3],255);
+    assert(result.patch[offset]>=213);
+  }
+});
+
+test('Japanese text wraps without inserted spaces or stranded punctuation, names stay intact',()=>{
+  const oldDocument=globalThis.document,oldImageData=globalThis.ImageData;
+  try {
+    const ctx={measureText(text) {
+      const width=Array.from(text).length*10;
+      return {width,actualBoundingBoxLeft:0,actualBoundingBoxRight:width,
+        actualBoundingBoxAscent:8,actualBoundingBoxDescent:2};
+    },translate(){},putImageData(){},fillText(){}};
+    globalThis.document={createElement:()=>({getContext:()=>ctx})};
+    globalThis.ImageData=class {};
+    const box={width:44,height:88,limits:Array(88).fill([0,44]),
+      ink:[0,0,0],letterHeight:10,patch:new Uint8ClampedArray(4*44*88)};
+    const phrase='あの時、「エコー」と言った。';
+    const {lines}=typeset(box,phrase);
+    assert.equal(lines.map(x=>x.value).join(''),phrase);
+    assert(lines.length>1 && lines.every(x=>!/[「]$|^[、。」ー]/u.test(x.value)));
+    assert.equal(typeset(box,phrase,{lineLimit:1}).reason,'overflow');
+    assert.equal(typeset(box,'LongName').reason,'overflow');
+    assert.deepEqual(typeset(box,'I am\nMia').lines.map(x=>x.value),['I am','Mia']);
+  } finally {
+    if(oldDocument===undefined) delete globalThis.document; else globalThis.document=oldDocument;
+    if(oldImageData===undefined) delete globalThis.ImageData; else globalThis.ImageData=oldImageData;
+  }
+});
