@@ -394,3 +394,59 @@ test('automatic risk flags distinguish possessives, numbers, fragments and inten
   assert.equal(modelInput('иГра','ru',[{term:'иГра'}]),'иГра');
   assert.equal(modelInput('WordBricks','en'),'WordBricks');
 });
+
+import {validSurface,restoreSurface} from '../web/surface.mjs';
+
+test('a reviewed surface is strictly convex, inside the source box and exclusive of legacy placement',()=>{
+  const quad=[[500,100],[1000,0],[990,390],[510,440]],region={...chapter.regions[0],surface:{quad}};
+  const mount=r=>createPageReader({...chapter,load:async()=>translation('en'),regions:[r]});
+  assert.doesNotThrow(()=>mount(region));
+  assert.doesNotThrow(()=>mount({...region,surface:{quad,polarity:'light'}}));
+  for(const bad of [null,{}, {quad,polarity:'auto'}, {quad:[quad[0],quad[1],quad[3],quad[2]]},
+      {quad:[[499,100],...quad.slice(1)]},{quad:[quad[0],quad[0],...quad.slice(2)]},
+      {quad:[[500,100.5],...quad.slice(1)]}])
+    assert.throws(()=>mount({...region,surface:bad}),/Invalid page region/);
+  for(const props of [{angle:0},{frame:region.box}]) assert.throws(()=>mount({...region,...props}));
+});
+
+test('low contrast ink and perspective stay inside the reviewed surface and leave ruling intact',()=>{
+  const width=124,height=46,quad=[[3,10],[121,2],[117,30],[5,34]];
+  const data=new Uint8ClampedArray(width*height*4);
+  for(const polarity of ['dark','light']) {
+    const sign=polarity==='dark'?-1:1;
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      const rule=y===37;
+      const ink=x>=19 && x<109 && x%13<3 && y>=15 && y<=26;
+      const level=48+Math.floor(x/8)+(ink?sign*17:rule?-28:0);
+      data.set([level+10,level,level-8,255],(y*width+x)*4);
+    }
+    const before=data.slice(),r=restoreSurface({data,width,height},quad,polarity);
+    assert.equal(r.reason,undefined);
+    assert.deepEqual(data,before);
+    assert(r.coverage>.07 && r.coverage<.4);
+    assert.ok(r.us[13*width+20]<r.us[13*width+80]);
+    assert.ok(r.vs[13*width+20]<r.vs[13*width+80]);
+    for(let p=0;p<width*height;p++) {
+      const x=p%width,y=Math.floor(p/width);
+      if(y===37 || x===0 || y===0) assert.equal(r.patch[p*4+3],0);
+      if(x>=19 && x<109 && x%13<3 && y>=15 && y<=26) {
+        assert.equal(r.patch[p*4+3],255);
+        assert(Math.abs(r.patch[p*4+1]-48-Math.floor(x/8))<=1);
+      }
+    }
+    assert.equal(validSurface({quad}),true);
+  }
+});
+
+test('uncertain, transparent, clipped and overlarge surfaces are not erased',()=>{
+  const width=64,height=16,quad=[[0,0],[64,0],[64,16],[0,16]];
+  const data=new Uint8ClampedArray(width*height*4).fill(255);
+  const restore=()=>restoreSurface({data,width,height},quad);
+  assert.equal(restore().reason,'uncertain');
+  data[3]=0;
+  assert.equal(restore().reason,'transparent');
+  data[3]=255;
+  for(let x=0;x<64;x++) data.set([0,0,0,255],4*x);
+  assert.equal(restore().reason,'intersection');
+  assert.throws(()=>restoreSurface({data,width:100000,height},quad),RangeError);
+});

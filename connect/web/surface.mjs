@@ -1,0 +1,193 @@
+// A reviewed line on a planar surface. Coordinates are clockwise from the
+// top left, in the same 0..10000 page space as the host's OCR rectangles.
+import {typeset} from './visual.mjs';
+
+const clamp=(n,a,b)=>Math.min(b,Math.max(n,a));
+const size=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const quantile=(values,q)=>values[Math.floor(q*(values.length-1))];
+const channels=[0,1,2];
+const sort=values=>values.sort((a,b)=>a-b);
+
+export function validSurface({quad,polarity='dark'}={},box=[0,0,10000,10000]) {
+  if(!['dark','light'].includes(polarity) || !Array.isArray(quad) || quad.length!==4) return false;
+  const [x,y,w,h]=box;
+  if(!quad.every(p=>Array.isArray(p) && p.length===2 && p.every(Number.isInteger) &&
+    p[0]>=x && p[1]>=y && p[0]<=x+w && p[1]<=y+h)) return false;
+  for(let i=0;i<4;i++) {
+    const a=quad[i],b=quad[(i+1)%4],c=quad[(i+2)%4];
+    if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<=0) return false;
+  }
+  return true;
+}
+
+// Inverse of the homography from a unit square to the selected face. Use a
+// single sampling map for both the erase mask and the replacement lettering.
+function inverse([a,b,c,d]) {
+  const dx=b[0]-c[0],dy=b[1]-c[1],ex=d[0]-c[0],ey=d[1]-c[1];
+  const sx=a[0]-b[0]+c[0]-d[0],sy=a[1]-b[1]+c[1]-d[1],det=dx*ey-ex*dy;
+  const g=(sx*ey-ex*sy)/det,h=(dx*sy-sx*dy)/det;
+  const A=b[0]-a[0]+g*b[0],B=d[0]-a[0]+h*d[0],C=a[0];
+  const D=b[1]-a[1]+g*b[1],E=d[1]-a[1]+h*d[1],F=a[1];
+  return (x,y)=>{
+    const den=(D*h-E*g)*x+(B*g-A*h)*y+A*E-B*D;
+    return [((E-F*h)*x+(C*h-B)*y+B*F-C*E)/den,
+      ((F*g-D)*x+(A-C*g)*y+C*D-A*F)/den];
+  };
+}
+
+export function restoreSurface({data,width:w,height:h},quad,polarity='dark') {
+  if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
+    !Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w<4 || h<4 ||
+    w*h>262144 || data.length!==4*w*h ||
+    !validSurface({quad,polarity},[0,0,w,h])) throw new RangeError('Invalid surface');
+  const [a,b,c,d]=quad;
+  const width=Math.round((size(a,b)+size(d,c))/2);
+  const height=Math.round((size(a,d)+size(b,c))/2);
+  if(width<8 || height<6 || width*height>262144 || Math.max(width,height)>4096 ||
+     Math.min(size(a,b),size(c,d))<width*.45 || Math.min(size(a,d),size(b,c))<height*.45)
+    return {reason:'size'};
+  const project=inverse(quad),n=w*h,us=new Float32Array(n),vs=new Float32Array(n);
+  const sign=polarity==='light'?-1:1;
+  const tone=new Float32Array(n),delta=new Float32Array(n),mask=new Uint8Array(n);
+  // Local percentiles follow slow changes in illumination. Only samples from
+  // this side of the sign are allowed, including when a rule runs just below.
+  const count=clamp(Math.round(width/Math.max(12,height)),1,32);
+  const bands=Array.from({length:count},()=>[[],[]]);
+  const points=[];
+  for(let p=0;p<n;p++) {
+    const [u,v]=project(p%w+.5,Math.floor(p/w)+.5);
+    if(!(u>=0 && v>=0 && u<1 && v<1)) continue;
+    if(data[4*p+3]!==255) return {reason:'transparent'};
+    us[p]=u;vs[p]=v;
+    tone[p]=sign*(data[4*p]+2*data[4*p+1]+data[4*p+2])/4;
+    bands[Math.floor(u*count)][v<.5?0:1].push(tone[p]);
+    points.push(p);
+  }
+  if(points.length<48 || bands.some(rows=>rows.some(row=>row.length<6))) return {reason:'size'};
+  const levels=bands.map(rows=>rows.map(row=>quantile(sort(row),.72)));
+  const residual=[];
+  for(const p of points) {
+    const u=clamp(us[p]*count-.5,0,count-1),i=Math.floor(u),j=Math.min(i+1,count-1);
+    const v=clamp(vs[p]*2-.5,0,1);
+    const bg=k=>levels[k][0]*(1-v)+levels[k][1]*v;
+    delta[p]=bg(i)*(1-u+i)+bg(j)*(u-i)-tone[p];
+    residual.push(delta[p]);
+  }
+  sort(residual);
+  const peak=quantile(residual,.975),noise=Math.max(1,-quantile(residual,.06));
+  if(peak<6 || peak<noise*2.6) return {reason:'uncertain'};
+  const strong=Math.max(peak*.43,noise*1.9),weak=Math.max(peak*.105,noise*.88,1.5);
+  const inks=[[],[],[]];
+  let core=0,edge=0;
+  for(const p of points) {
+    mask[p]=1;
+    if(delta[p]>=strong) {
+      mask[p]=2;core++;
+      if(Math.min(us[p]*width,(1-us[p])*width,vs[p]*height,(1-vs[p])*height)<.9) edge++;
+    }
+    if(delta[p]>=peak) for(const c of channels) inks[c].push(data[4*p+c]);
+  }
+  if(core<4 || core<points.length*.018) return {reason:'no-ink'};
+  if(edge>Math.max(2,core*.02)) return {reason:'intersection'};
+  if(core>points.length*.52) return {reason:'dense'};
+  const dx=[1,0,1,-1],steps=[1,w,w+1,w-1];
+  for(let round=0;round<clamp(Math.round(height/9),1,4);round++) {
+    const prev=mask.slice();
+    for(const p of points) {
+      if(prev[p]!==1 || (delta[p]<weak && round>0)) continue;
+      const x=p%w;
+      for(let k=0;k<4;k++) {
+        if((x+dx[k]<w && x+dx[k]>=0 && prev[p+steps[k]]===2) ||
+           (x-dx[k]<w && x-dx[k]>=0 && prev[p-steps[k]]===2)) {
+          mask[p]=2;break;
+        }
+      }
+    }
+  }
+  const patch=new Uint8ClampedArray(4*n);
+  let covered=0;
+  for(const p of points) {
+    if(mask[p]!==2) continue;
+    const x=p%w;
+    let best=Infinity,left,right,alpha;
+    for(let k=0;k<4;k++) {
+      const step=steps[k];
+      let l=1,r=1;
+      const valid=dist=>x+dx[k]*dist>=0 && x+dx[k]*dist<w && Math.abs(dist)<=48;
+      while(valid(-l) && mask[p-step*l]===2) l++;
+      while(valid(r) && mask[p+step*r]===2) r++;
+      if(!valid(-l) || !valid(r) || mask[p-l*step]!==1 || mask[p+r*step]!==1) continue;
+      const score=(l+r)*(k>=2?Math.SQRT2:1);
+      if(score<best) {best=score;left=p-step*l;right=p+step*r;alpha=l/(l+r);}
+    }
+    if(!Number.isFinite(best)) {
+      // A feather at the selection boundary can have a donor on one side only.
+      for(let dist=1;dist<=Math.min(24,height);dist++) {
+        for(let k=0;k<4;k++) for(const s of [-1,1]) {
+          const q=p+s*dist*steps[k],u=x+s*dist*dx[k];
+          if(u>=0 && u<w && mask[q]===1) {left=right=q;alpha=0;}
+        }
+        if(left!==undefined) break;
+      }
+      if(left===undefined) return {reason:'texture'};
+    }
+    for(const c of channels) patch[4*p+c]=data[4*left+c]*(1-alpha)+data[4*right+c]*alpha;
+    patch[4*p+3]=255;covered++;
+  }
+  return {width,height,patchWidth:w,patchHeight:h,patch,us,vs,points,coverage:covered/points.length,
+    letterHeight:height*.68,ink:inks.map(values=>quantile(sort(values),.5))};
+}
+
+export function prepareSurface(image,surface) {
+  if(!surface || !validSurface(surface)) return {reason:'box'};
+  const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
+  const quad=surface.quad.map(([u,v])=>[Math.round(u*iw/10000),Math.round(v*ih/10000)]);
+  const left=Math.min(...quad.map(p=>p[0])),top=Math.min(...quad.map(p=>p[1]));
+  const w=Math.max(...quad.map(p=>p[0]))-left,h=Math.max(...quad.map(p=>p[1]))-top;
+  const local=quad.map(([x,y])=>[x-left,y-top]);
+  if(!iw || !ih || w<4 || h<4 || w*h>262144 || !validSurface({quad:local},[0,0,w,h]))
+    return {reason:'size'};
+  const canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  try {
+    ctx.drawImage(image,-left,-top);
+    return {...restoreSurface(ctx.getImageData(0,0,w,h),local,surface.polarity),x:left,y:top};
+  } catch(error) {
+    if(error.name==='SecurityError') return {reason:'unreadable'};
+    throw error;
+  } finally {canvas.width=canvas.height=0;}
+}
+
+export function typesetSurface(region,text,style={}) {
+  if(region.reason) return region;
+  const {width,height,patchWidth:w,patchHeight:h,ink,us,vs,points}=region;
+  const copy=typeset({width,height,letterHeight:region.letterHeight,ink,
+    limits:Array(height).fill([0,width]),patch:new Uint8ClampedArray(4*width*height)},text,
+    {weight:400,...style});
+  if(copy.reason || copy.lines.length!==1) return {reason:copy.reason||'overflow'};
+  const ctx=copy.canvas.getContext('2d');
+  const letters=ctx.getImageData(0,0,width,height).data;
+  const pixels=region.patch.slice();
+  // Bilinear filtering in premultiplied alpha keeps the edge colour of
+  // small letters even where the surrounding paper remains transparent.
+  for(const p of points) {
+    const x=clamp(us[p]*width-.5,0,width-1),y=clamp(vs[p]*height-.5,0,height-1);
+    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+    const a=j*width+i,b=Math.min(a+1,j*width+width-1),dy=j===height-1?0:width;
+    let alpha=0,red=0,green=0,blue=0;
+    for(const [q,weight] of [[a,(1-u)*(1-v)],[b,u*(1-v)],[a+dy,(1-u)*v],[b+dy,u*v]]) {
+      const f=letters[4*q+3]*weight/255;
+      alpha+=f;red+=letters[4*q]*f;green+=letters[4*q+1]*f;blue+=letters[4*q+2]*f;
+    }
+    if(!alpha) continue;
+    const offset=p*4,under=(1-alpha)*pixels[offset+3]/255,total=under+alpha;
+    pixels[offset]=(red+pixels[offset]*under)/total;
+    pixels[offset+1]=(green+pixels[offset+1]*under)/total;
+    pixels[offset+2]=(blue+pixels[offset+2]*under)/total;
+    pixels[offset+3]=255*total;
+  }
+  copy.canvas.width=w;copy.canvas.height=h;
+  ctx.putImageData(new ImageData(pixels,w,h),0,0);
+  return {...copy,x:region.x,y:region.y};
+}

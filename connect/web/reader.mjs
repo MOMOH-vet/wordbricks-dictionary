@@ -1,6 +1,7 @@
 // Optional browser reader. The host owns media, release identity, access control
 // and URLs. Nothing here loads OCR, translation models or the developer's UI.
 import {prepareLettering,typeset} from './visual.mjs';
+import {validSurface,prepareSurface,typesetSurface} from './surface.mjs';
 
 function language(tag) {
   if(typeof tag!=='string') return '';
@@ -57,6 +58,8 @@ export function createPageReader({documentId,source,revision,regions,locales,loa
   for(const r of regions) {
     if(!r?.id || typeof r.id!=='string' || ids.has(r.id) || typeof r.revision!=='string' || !r.revision ||
        !Number.isSafeInteger(r.page) || r.page<1 || !validBox(r.box) ||
+       (r.surface!==undefined && (!r.surface || r.frame!==undefined || r.angle!==undefined ||
+         !validSurface(r.surface,r.box))) ||
        (r.frame!==undefined && !validBox(r.frame)) ||
        (r.angle!==undefined && (!Number.isFinite(r.angle) || Math.abs(r.angle)>180)))
       throw new TypeError('Invalid page region');
@@ -123,9 +126,12 @@ export function createPageReader({documentId,source,revision,regions,locales,loa
       const [,,w,h]=item.box;
       remaining-=(Math.ceil(w*overlay.width/10000)+16)*(Math.ceil(h*overlay.height/10000)+16);
       if(remaining<0) {subtitles[i].reason='size';result.status='review';continue;}
-      const region=memo.patches.get(item.id)||prepareLettering(image,item.box);
+      const region=memo.patches.get(item.id)||(item.surface?
+        prepareSurface(image,item.surface):prepareLettering(image,item.box));
       if(!region.reason) memo.patches.set(item.id,region);
-      const copy=place(region,item,subtitles[i].text,style);
+      const options=typeof style==='function'?style(item,selected):style;
+      const copy=item.surface?typesetSurface(region,subtitles[i].text,options):
+        place(region,item,subtitles[i].text,options);
       if(copy.reason) {subtitles[i].reason=copy.reason;result.status='review';continue;}
       if(copy.angle===undefined) ctx.drawImage(copy.canvas,copy.x,copy.y);
       else {

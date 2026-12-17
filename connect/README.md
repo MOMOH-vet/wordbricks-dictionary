@@ -104,7 +104,7 @@ Best suited to horizontal, contrasting dialogue on paper, simple gradients and l
 
 ### One original and reviewed language packs
 
-For Web, install the adapter above or import `@wordbricks/connect/reader`. The reader uses only reader.mjs and visual.mjs. The host provides one readable image or PDF page canvas and a transparent overlay canvas with the same CSS size and position. Wait for image decoding and font loading. A PDF viewer still handles PDF decoding, navigation and export.
+For Web, install the adapter above or import `@wordbricks/connect/reader`. The reader uses reader.mjs, visual.mjs and surface.mjs. The host provides one readable image or PDF page canvas and a transparent overlay canvas with the same CSS size and position. Wait for image decoding and font loading. A PDF viewer still handles PDF decoding, navigation and export.
 
 1. Assign stable segment IDs in reading order. Record the tight source boxes from [author review](#author-review). Use `revision(source,text,context)` from connect.mjs for each line. If using dialogue hints, use the same effective context as the draft.
 2. Provide a trusted manifest with `{documentId, source, revision, locales, regions}`. Use a media release ID as the outer revision. List only available translations in locales. Each region has `{id, page, box, revision}` with a one-based page number and a line revision. Coordinates are integer ten-thousandths of page width and height. On a single sign, preview `suggestPlacement(image,box)` from reader.mjs. It estimates a straight tilt and available space on light textures. After visual review, add its optional `frame` and clockwise `angle` in degrees to the region. Only the original box is cleaned. A frame allows lettering across the whole rectangle, so check its corners and adjacent art. A reason means manual placement is needed.
@@ -134,6 +134,21 @@ await show(savedLanguage || navigator.languages);
 ~~~
 
 Explicit selection takes priority. Regional preferences can fall back to a listed parent language. The original needs no translation request. Missing or stale lines leave their whole page in the source language. Invalid or unavailable bundles revert to the original. If safe lettering fails, the affected area stays original and its line includes a reason. Make the transcript accessible and provide an original toggle. Do not use innerHTML for translations.
+
+For a tilted sign, store one reviewed line at a time. Add
+`surface: {quad: [[1100,2100],[2800,1970],[2780,2270],[1100,2390]], polarity: 'dark'}`
+inside a region with e.g. `box: [1000,1900,1900,500]`. List the corners clockwise
+from the top left in the same page units. Keep a small margin of the same
+material around the letters and exclude borders, dividing rules and adjacent
+lines. Use `light` for light ink. Omit frame and angle on these regions. The
+reader samples local ink and texture and projects one fitted line onto the
+face. It exposes uncertain contrast and overflow for review. The host can pass
+`style: region => region.surface ? {font: 'ShopSign', weight: 400} : {font: 'Speech'}`
+to render after loading its own fonts. To preview the reconstruction directly
+use `prepareSurface(image, region.surface)` followed by
+`typesetSurface(prepared, translation, style)` from `@wordbricks/connect/surface`.
+The host must inspect the result. This option assumes a locally smooth planar
+surface and cannot recover hidden artwork or infer the words on a sign.
 
 Reuse the reader across pages in one release. Call `render` on a page change and `reader.invalidate(image)` before reusing a canvas with new pixels. Call `reader.close()` and clear the overlay on teardown. Create a new reader for a revised manifest. Use pages up to 16 megapixels, with up to two megapixels of padded source selections per page. For large catalogs, split by chapter. Cache verified immutable media and packs independently. This module does not migrate editions, straighten curved lettering or publish files.
 
