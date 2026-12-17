@@ -95,14 +95,18 @@ class LetteringTiles {
         box.length != 4 ||
         box.any((n) => n < 0 || n > 10000) ||
         box[0] + box[2] > 10000 ||
-        box[1] + box[3] > 10000) return null;
+        box[1] + box[3] > 10000) {
+      return null;
+    }
     const fields = {'quad', 'polarity', 'inkLimit', 'fringe', 'finish'};
     final surfaces = <LetteringSurface>[];
     final bounds = <List<int>>[];
     for (final tile in raw) {
       if (tile is! Map ||
           !tile.containsKey('polarity') ||
-          tile.keys.any((key) => !fields.contains(key))) return null;
+          tile.keys.any((key) => !fields.contains(key))) {
+        return null;
+      }
       final surface = LetteringSurface.fromMap(tile);
       if (surface == null) return null;
       final face = surface.box;
@@ -119,7 +123,9 @@ class LetteringTiles {
                 x + w > b[0] &&
                 y < b[1] + b[3] &&
                 y + h > b[1],
-          )) return null;
+          )) {
+        return null;
+      }
       for (var i = 0; i < 4; i++) {
         if (_edge(surface.quad[i], surface.quad[(i + 1) % 4]) < 10) return null;
       }
@@ -184,7 +190,9 @@ LetteringPatch? restoreTiles(
       pageWidth < 1 ||
       pageHeight < 1 ||
       pageWidth > 65536 ||
-      pageHeight > 65536) return null;
+      pageHeight > 65536) {
+    return null;
+  }
   final restored = Uint8List(rgba.length);
   final result = <LetteringTile>[];
   var left = pageWidth, top = pageHeight, right = 0, bottom = 0;
@@ -206,7 +214,9 @@ LetteringPatch? restoreTiles(
         b < region.y ||
         r > region.x + region.width ||
         d > region.y + region.height ||
-        (right - left) * (bottom - top) > 262144) return null;
+        (right - left) * (bottom - top) > 262144) {
+      return null;
+    }
     final child = LetteringRegion._(a, b, width, height, 0, 0, width, height);
     final start = (b - region.y) * stride + (a - region.x) * 4;
     final row = width * 4;
