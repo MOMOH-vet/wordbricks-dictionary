@@ -536,3 +536,75 @@ test('outlined light lettering restores the shadow and protects nearby midtone g
     assert.equal(validSurface({quad,...extra}),false);
   }
 });
+
+import {measureSurface,suggestSurface} from '../web/surface.mjs';
+
+test('an OCR line yields a reviewable sign with the right ink polarity and tilt',()=>{
+  const width=180,height=80,seed=[[14,16],[166,16],[166,64],[14,64]];
+  for(const polarity of ['dark','light']) {
+    const data=new Uint8ClampedArray(width*height*4);
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      const baseline=26+x*.145;
+      const fill=x>=20 && x<161 && x%10<5 && y>=baseline-7 && y<baseline+7;
+      const bg=(polarity==='dark'?187:38)+x*.08;
+      const v=fill?(polarity==='dark'?94:184):bg;
+      data.set([v,v,v,255],4*(x+y*width));
+    }
+    const patch={data,width,height},before=data.slice();
+    const result=measureSurface(patch,seed);
+    assert.equal(result.polarity,polarity);
+    assert.equal(validSurface(result,[0,0,width,height]),true);
+    const [a,b,c,d]=result.quad;
+    assert.ok(b[1]-a[1]>=17 && c[1]-d[1]>=17);
+    assert.ok(d[1]-a[1]<27);
+    assert.equal(restoreSurface(patch,result.quad,result.polarity).reason,undefined);
+    assert.deepEqual(data,before);
+  }
+});
+
+test('a sign hint refuses blank, missing, clipped and unbounded inputs',()=>{
+  const width=100,height=40,quad=[[2,6],[98,6],[98,29],[2,29]];
+  const data=new Uint8ClampedArray(width*height*4).fill(255);
+  const patch={width,height,data};
+  assert.equal(measureSurface(patch,quad).reason,'uncertain');
+  data[4*(17*width+50)+3]=5;
+  assert.equal(measureSurface(patch,quad).reason,'transparent');
+  assert.equal(measureSurface(patch,[[1,0],...quad.slice(1,3),[-3,32]]).reason,'box');
+  assert.equal(suggestSurface({width:1400,height:1800},[1,1,16000,100]).reason,'box');
+  assert.equal(suggestSurface({width:3200,height:4100},[0,0,10000,10000]).reason,'size');
+  assert.equal(suggestSurface({width:0,height:0},[0,0,100,100]).reason,'size');
+  assert.equal(validSurface(null),false);
+});
+
+test('a protected foreground cannot feed background samples or receive replacement lettering',()=>{
+  const width=160,height=46,quad=[[1,1],[159,1],[159,45],[1,45]];
+  const protect=[[0,8],[27,8],[43,23],[39,46],[0,46]];
+  assert.ok(validSurface({quad,protect}));
+  for(const bad of [null,[],[[1,2]],[[2,2],[3,3],[5,5]],[[0,0],[8,-4],[7,16]],Array(30).fill([1,2])])
+    assert.equal(validSurface({quad,protect:bad}),false);
+  const results=[];
+  for(const colour of [0,255]) {
+    const data=new Uint8ClampedArray(width*height*4);
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      const v=y>=13 && x<25?colour:
+        y>=9 && y<36 && x>15 && x<149 && x%11<5?208:28;
+      data.set([v,v,v,255],4*(y*width+x));
+    }
+    const result=restoreSurface({data,width,height},quad,'light',.05,undefined,protect);
+    assert.equal(result.reason,undefined);
+    for(const p of result.points) assert.ok(!(p%width<25 && Math.floor(p/width)>=13));
+    for(let y=13;y<height;y++) for(let x=0;x<25;x++)
+      assert.equal(result.patch[4*(y*width+x)+3],0);
+    results.push(result);
+  }
+  assert.deepEqual(results[0].ink,results[1].ink);
+  assert.deepEqual(results[0].patch,results[1].patch);
+});
+
+test('a glossary name can touch Japanese particles but cannot be a code prefix',()=>{
+  const check=translation=>reviewText({original:'Луна.',translation,
+    glossary:[{term:'Луна',allowed:['Luna']}]});
+  assert.deepEqual(check('そしてLunaが来た。'),[]);
+  for(const name of ['Luna2','Luna_Code','Lunar','ALuna','Lunaя'])
+    assert.deepEqual(check(name),[{reason:'term',term:'Луна'}]);
+});

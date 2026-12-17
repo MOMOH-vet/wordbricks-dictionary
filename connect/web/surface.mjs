@@ -8,7 +8,29 @@ const quantile=(values,q)=>values[Math.floor(q*(values.length-1))];
 const channels=[0,1,2];
 const sort=values=>values.sort((a,b)=>a-b);
 
-export function validSurface({quad,polarity='dark',fringe=0,inkLimit}={},box=[0,0,10000,10000]) {
+function polygon(points,min,max) {
+  if(!Array.isArray(points) || points.length<3 || points.length>24 ||
+    !points.every(p=>Array.isArray(p) && p.length===2 &&
+      p.every(v=>Number.isInteger(v) && v>=min && v<=max))) return false;
+  let area=0;
+  for(let i=0,j=points.length-1;i<points.length;j=i++)
+    area+=points[j][0]*points[i][1]-points[i][0]*points[j][1];
+  return area!==0;
+}
+
+function inside(points,x,y) {
+  let hit=false;
+  for(let i=0,j=points.length-1;i<points.length;j=i++) {
+    const [u,v]=points[i],[a,b]=points[j];
+    if((v>y)!==(b>y) && x<(a-u)*(y-v)/(b-v)+u) hit=!hit;
+  }
+  return hit;
+}
+
+export function validSurface(surface,box=[0,0,10000,10000]) {
+  if(!surface) return false;
+  const {quad,polarity='dark',fringe=0,inkLimit,protect}=surface;
+  if(protect!==undefined && !polygon(protect,0,10000)) return false;
   if(inkLimit!==undefined && (!Number.isInteger(inkLimit) || inkLimit<0 || inkLimit>255)) return false;
   if(!Number.isFinite(fringe) || fringe<0 || fringe>.2) return false;
   if(!['dark','light'].includes(polarity) || !Array.isArray(quad) || quad.length!==4) return false;
@@ -95,12 +117,13 @@ function fillShadow(data,mask,w,h,points,patch) {
   return covered;
 }
 
-export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit) {
+export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect) {
   if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
     !Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w<4 || h<4 ||
     w*h>262144 || data.length!==4*w*h ||
     !validSurface({quad,polarity,fringe,inkLimit},[0,0,w,h])) throw new RangeError('Invalid surface');
   const [a,b,c,d]=quad;
+  if(protect!==undefined && !polygon(protect,-1048576,1048576)) return {reason:'box'};
   const width=Math.round((size(a,b)+size(d,c))/2);
   const height=Math.round((size(a,d)+size(b,c))/2);
   if(width<8 || height<6 || width*height>262144 || Math.max(width,height)>4096 ||
@@ -114,14 +137,22 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
   const count=clamp(Math.round(width/Math.max(12,height)),1,32);
   const bands=Array.from({length:count},()=>[[],[]]);
   const points=[];
+  let excluded=0;
   for(let p=0;p<n;p++) {
     const [u,v]=project(p%w+.5,Math.floor(p/w)+.5);
     if(!(u>=0 && v>=0 && u<1 && v<1)) continue;
+    // A foreground object blocks both cleanup and new type. Only
+    // these sample positions are visited by the final typesetter.
+    if(protect && inside(protect,p%w+.5,Math.floor(p/w)+.5)) {excluded++;continue;}
     if(data[4*p+3]!==255) return {reason:'transparent'};
     us[p]=u;vs[p]=v;
     tone[p]=sign*(data[4*p]+2*data[4*p+1]+data[4*p+2])/4;
-    bands[Math.floor(u*count)][v<.5?0:1].push(tone[p]);
+    bands[Math.min(count-1,Math.floor(u*count))][v<.5?0:1].push(tone[p]);
     points.push(p);
+  }
+  if(excluded>points.length*.6) return {reason:'occluded'};
+  if(excluded) for(const rows of bands) {
+    for(const i of [0,1]) if(rows[i].length<6) rows[i]=rows[1-i];
   }
   if(points.length<48 || bands.some(rows=>rows.some(row=>row.length<6))) return {reason:'size'};
   const levels=bands.map(rows=>rows.map(row=>quantile(sort(row),.72)));
@@ -212,6 +243,8 @@ export function prepareSurface(image,surface) {
   const left=Math.min(...quad.map(p=>p[0])),top=Math.min(...quad.map(p=>p[1]));
   const w=Math.max(...quad.map(p=>p[0]))-left,h=Math.max(...quad.map(p=>p[1]))-top;
   const local=quad.map(([x,y])=>[x-left,y-top]);
+  const protect=surface.protect?.map(([u,v])=>
+    [Math.round(u*iw/10000)-left,Math.round(v*ih/10000)-top]);
   if(!iw || !ih || w<4 || h<4 || w*h>262144 || !validSurface({quad:local},[0,0,w,h]))
     return {reason:'size'};
   const canvas=document.createElement('canvas');
@@ -219,7 +252,8 @@ export function prepareSurface(image,surface) {
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   try {
     ctx.drawImage(image,-left,-top);
-    return {...restoreSurface(ctx.getImageData(0,0,w,h),local,surface.polarity,surface.fringe,surface.inkLimit),x:left,y:top};
+    return {...restoreSurface(ctx.getImageData(0,0,w,h),local,surface.polarity,
+      surface.fringe,surface.inkLimit,protect),x:left,y:top};
   } catch(error) {
     if(error.name==='SecurityError') return {reason:'unreadable'};
     throw error;
@@ -257,4 +291,109 @@ export function typesetSurface(region,text,style={}) {
   copy.canvas.width=w;copy.canvas.height=h;
   ctx.putImageData(new ImageData(pixels,w,h),0,0);
   return {...copy,x:region.x,y:region.y};
+}
+
+// Authoring hint for one line. Work in the approximate direction provided
+// by the OCR corners. Fit the upper and lower edges separately to retain
+// perspective. No pixels or user selections are modified by this estimate.
+export function measureSurface({data,width:w,height:h},seed,polarity='auto') {
+  if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
+     !Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w<4 || h<4 ||
+     w*h>262144 || data.length!==4*w*h) return {reason:'size'};
+  if(!['auto','light','dark'].includes(polarity) ||
+    !validSurface({quad:seed},[0,0,w,h])) return {reason:'box'};
+  const [a,b,c,d]=seed,project=inverse(seed);
+  const dx=b[0]-a[0]+c[0]-d[0],dy=b[1]-a[1]+c[1]-d[1];
+  const length=Math.hypot(dx,dy)/2,ux=dx/(2*length),uy=dy/(2*length);
+  const depth=(size(a,d)+size(b,c))/2;
+  if(length<12 || depth<6 || depth>length*1.1) return {reason:'size'};
+  const luma=new Float32Array(w*h),values=[],points=[];
+  for(let p=0;p<w*h;p++) {
+    const [u,v]=project(p%w+.5,Math.floor(p/w)+.5);
+    if(!(u>=0 && u<1 && v>=0 && v<1)) continue;
+    if(data[4*p+3]!==255) return {reason:'transparent'};
+    luma[p]=(data[4*p]+2*data[4*p+1]+data[4*p+2])/4;
+    values.push(luma[p]);
+    points.push(p);
+  }
+  if(points.length<66) return {reason:'size'};
+  sort(values);
+  const mid=quantile(values,.5);
+  const light=quantile(values,.975)-mid,dark=mid-quantile(values,.025);
+  if(polarity==='auto') polarity=light>dark?'light':'dark';
+  const sign=polarity==='light'?1:-1,peak=sign===1?light:dark;
+  if(peak<6 || peak<.95*(sign===1?dark:light)) return {reason:'uncertain'};
+  const bins=Array.from({length:clamp(Math.round(length*1.8/depth),6,32)},()=>[]);
+  const xs=[],ys=[];
+  for(const p of points) {
+    if((luma[p]-mid)*sign<peak*.47) continue;
+    const x=p%w+.5-a[0],y=Math.floor(p/w)+.5-a[1];
+    const u=x*ux+y*uy,v=y*ux-x*uy;
+    bins[clamp(Math.floor(u/length*bins.length),0,bins.length-1)].push(v);
+    xs.push(u);ys.push(v);
+  }
+  if(xs.length<12 || xs.length>points.length*.48) return {reason:'uncertain'};
+  // Median of pair slopes tolerates spaces, short glyphs and descenders.
+  function slope(q) {
+    const edges=bins.map(row=>row.length<3?null:quantile(sort(row),q));
+    const slopes=[];
+    for(let i=0;i<edges.length;i++) for(let j=i+2;j<edges.length;j++) {
+      if(edges[i]!==null && edges[j]!==null)
+        slopes.push((edges[j]-edges[i])*bins.length/((j-i)*length));
+    }
+    return slopes.length?quantile(sort(slopes),.5):0;
+  }
+  let upper=slope(.05),lower=slope(.95);
+  if(Math.max(Math.abs(upper),Math.abs(lower))>.72) return {reason:'uncertain'};
+  if(Math.abs(upper-lower)*length>depth*.14) upper=lower=(upper+lower)/2;
+  if(Math.max(Math.abs(upper),Math.abs(lower))*length<depth*.15) upper=lower=0;
+  const edge=(m,q)=>quantile(sort(ys.map((v,i)=>v-xs[i]*m)),q);
+  const top=edge(upper,.002),bottom=edge(lower,.998);
+  const lineH=bottom-top+(lower-upper)*length/2;
+  if(lineH<4 || lineH>depth*1.25) return {reason:'uncertain'};
+  const pad=Math.max(3,lineH*.23);
+  sort(xs);
+  const l=xs[0]-pad-1,r=xs[xs.length-1]+pad+1;
+  const point=(u,v)=>[Math.round(a[0]+ux*u-uy*v),Math.round(a[1]+uy*u+ux*v)];
+  const quad=[point(l,top+upper*l-pad),point(r,top+upper*r-pad),
+    point(r,bottom+lower*r+pad),point(l,bottom+lower*l+pad)];
+  if(!validSurface({quad},[0,0,w,h])) return {reason:'bounds'};
+  return {quad,polarity};
+}
+
+export function suggestSurface(image,box,{quad,polarity='auto'}={}) {
+  if(!Array.isArray(box) || box.length!==4 || !box.every(Number.isInteger)) return {reason:'box'};
+  const [x,y,w,h]=box;
+  const seed=quad===undefined?[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]:quad;
+  if(x<0 || y<0 || w<=0 || h<=0 || x+w>10000 || y+h>10000 ||
+    !validSurface({quad:seed},box)) return {reason:'box'};
+  const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
+  if(!Number.isSafeInteger(iw) || !Number.isSafeInteger(ih) || iw<4 || ih<4) return {reason:'size'};
+  const pad=Math.min(48,Math.ceil(Math.min(w*iw,h*ih)/30000));
+  const left=Math.max(0,Math.floor(x*iw/10000)-pad),top=Math.max(0,Math.floor(y*ih/10000)-pad);
+  const width=Math.min(iw,Math.ceil((x+w)*iw/10000)+pad)-left;
+  const height=Math.min(ih,Math.ceil((y+h)*ih/10000)+pad)-top;
+  if(width<4 || height<4 || width*height>262144 || Math.max(width,height)>4096)
+    return {reason:'size'};
+  const local=seed.map(([u,v])=>[Math.round(u*iw/10000)-left,Math.round(v*ih/10000)-top]);
+  const canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=height;
+  try {
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(image,-left,-top);
+    const patch=ctx.getImageData(0,0,width,height);
+    const hint=measureSurface(patch,local,polarity);
+    if(hint.reason) return hint;
+    const check=restoreSurface(patch,hint.quad,hint.polarity);
+    if(check.reason) return {reason:check.reason};
+    const corners=hint.quad.map(([u,v])=>[Math.round((u+left)*10000/iw),Math.round((v+top)*10000/ih)]);
+    const surface={quad:corners,polarity:hint.polarity};
+    if(!validSurface(surface)) return {reason:'bounds'};
+    const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+    const l=Math.min(...xs),t=Math.min(...ys);
+    return {box:[l,t,Math.max(...xs)-l,Math.max(...ys)-t],surface};
+  } catch(error) {
+    if(error.name==='SecurityError') return {reason:'unreadable'};
+    throw error;
+  } finally {canvas.width=canvas.height=0;}
 }

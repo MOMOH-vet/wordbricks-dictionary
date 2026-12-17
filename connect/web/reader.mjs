@@ -235,7 +235,9 @@ export function suggestPlacement(image,box) {
 // These checks are prompts for the author, never a reason to rewrite a line.
 function mentions(text,term) {
   if(!/[\p{Script=Latin}\p{Script=Cyrillic}]/u.test(term)) return text.includes(term);
-  const part=/[\p{L}\p{M}\p{N}_]/u;
+  // Japanese particles and surrounding ideographs need no spaces. Still
+  // reject a prefix of a Latin/Cyrillic word, product code or identifier.
+  const part=/[\p{Script=Latin}\p{Script=Cyrillic}\p{M}\p{N}_]/u;
   for(let i=text.indexOf(term);i>=0;i=text.indexOf(term,i+1)) {
     if(!part.test(text[i-1] || '') && !part.test(text[i+term.length] || '')) return true;
   }

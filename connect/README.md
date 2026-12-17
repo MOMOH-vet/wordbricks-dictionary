@@ -165,6 +165,18 @@ use `prepareSurface(image, region.surface)` followed by
 The host must inspect the result. This option assumes a locally smooth planar
 surface and cannot recover hidden artwork or infer the words on a sign.
 
+For a first estimate, call `suggestSurface(image, box, {quad, polarity})`
+from the surface module with a single OCR line. Both options are optional.
+The default looks for light or dark ink. Supply the rough OCR quadrilateral
+when available. Review the returned `{box, surface}` against the original
+before storing both together. A `reason` calls for manual placement.
+The algorithm cannot tell a nearby icon from a character. For lettering
+partly hidden behind an object, add a reviewed `surface.protect` polygon
+of 3–24 points in page units around the foreground object. Its pixels
+remain visible above the new text and cannot supply background samples.
+Keep the polygon simple, check at every published resolution, and include
+the full text in the transcript.
+
 For outlined headings, `surface.fringe` sets extra cleanup as a fraction
 of line height from 0 to 0.2. This opts into multiscale reconstruction of
 shadowed areas. `surface.inkLimit` (0–255) restricts the initial ink samples
