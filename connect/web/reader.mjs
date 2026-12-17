@@ -85,7 +85,7 @@ function place(region,entry,text,style) {
   const hw=(width*c+height*s)/2,hh=(width*s+height*c)/2;
   if(cx<hw || cy<hh || cx+hw>region.sourceWidth || cy+hh>region.sourceHeight)
     return {reason:'bounds'};
-  const layout=typeset({width,height,letterHeight:region.letterHeight,ink:region.ink,
+  const layout=typeset({width,height,letterHeight:region.letterHeight,lineHeight:region.lineHeight,ink:region.ink,
     ramp:region.ramp,patch:new Uint8ClampedArray(width*height*4),
     limits:Array(height).fill([0,width])},text,style);
   return {...layout,cx,cy,angle};

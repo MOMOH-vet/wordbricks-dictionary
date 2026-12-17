@@ -51,6 +51,17 @@ class LetteringPatch {
   final Uint8List rgba;
   final int inkArgb;
   final int letterHeight;
+  final int? lineHeight;
+
+  /// Suggested upper bound in source pixels, independent of the fit floor.
+  int get fontCeiling {
+    final line = lineHeight ?? 0;
+    final band = line <= 2.15 * letterHeight
+        ? math.min(line.toDouble(), 1.7 * letterHeight)
+        : 0.0;
+    return math.max(letterHeight * 1.54, band * 1.34).ceil();
+  }
+
   final Int32List limits;
   final LetteringPlane? plane;
   const LetteringPatch._(
@@ -59,6 +70,7 @@ class LetteringPatch {
     this.letterHeight,
     this.limits, [
     this.plane,
+    this.lineHeight,
   ]);
 }
 
@@ -84,8 +96,7 @@ int _repetition(Uint8List data, Uint8List mask, int w, int h) {
       }
       for (var c = 0; c < 3; c++) {
         final i = p * 4 + c;
-        diff +=
-            (data[i] - data[i + 4 * d]).abs() +
+        diff += (data[i] - data[i + 4 * d]).abs() +
             (data[i] - data[i + 4 * d * w]).abs();
       }
       n++;
@@ -290,8 +301,11 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
     filled = next;
   }
   final limits = Int32List(h * 2), patch = Uint8List(n * 4);
+  final runs = <int>[];
+  int run = 0;
   var tail = 0;
   for (var j = y; j < b; j++) {
+    bool inked = false;
     var left = x, right = r;
     for (var i = x; i < r; i++) {
       final p = j * w + i;
@@ -303,6 +317,13 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
         }
       }
       if (filled[p] == 2) queue[tail++] = p;
+      if (mask[p] == 2) inked = true;
+    }
+    if (inked) {
+      run++;
+    } else {
+      if (run >= 3) runs.add(run);
+      run = 0;
     }
     limits[j * 2] = left;
     limits[j * 2 + 1] = right;
@@ -323,14 +344,15 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
   samples.sort((a, b) => distance[b].compareTo(distance[a]));
   var ink = 255;
   for (var c = 0; c < 3; c++) {
-    ink =
-        (ink << 8) |
+    ink = (ink << 8) |
         _middle([
           for (final p in samples.take((samples.length + 2) ~/ 3))
             rgba[4 * p + c],
         ]);
   }
-  return LetteringPatch._(patch, ink, _middle(sizes), limits);
+  if (run >= 3) runs.add(run);
+  return LetteringPatch._(patch, ink, _middle(sizes), limits, null,
+      runs.isEmpty ? null : _middle(runs));
 }
 
 // Low-variation paper only. Estimate colour from clean samples in a coarse
@@ -521,8 +543,8 @@ bool _reconstruct(
     }
     if (span == 0) return false;
     for (var c = 0; c < 3; c++) {
-      patch[out + c] = ((rgba[a + c] * (span - l) + rgba[z + c] * l) / span)
-          .round();
+      patch[out + c] =
+          ((rgba[a + c] * (span - l) + rgba[z + c] * l) / span).round();
     }
     patch[out + 3] = 255;
   }

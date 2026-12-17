@@ -10,6 +10,20 @@ void main() {
   assert(LetteringRegion.fromBox([9999, 0, 8000, 9000], 500, 500) == null);
   assert(LetteringRegion.fromBox([0, 0, -5, 1000], 500, 500) == null);
   assert(restoreLettering(region, Uint8List(8)) == null);
+  {
+    final data = Uint8List(size * size * 4)..fillRange(0, size * size * 4, 255);
+    for (int x = 19; x < 72; x += 9) {
+      for (int y = x == 19 ? 12 : 16; y < (x == 46 ? 32 : 28); y++) {
+        for (int i = 0; i < 4; i++) {
+          data.setAll(4 * (size * y + x + i), [24, 20, 21, 255]);
+        }
+      }
+    }
+    final result = restoreLettering(region, data)!;
+    assert(result.letterHeight == 12);
+    assert(result.lineHeight == 20);
+    assert(result.fontCeiling == 27);
+  }
   // A compressed caption can be nearly as wide as its selection, with
   // an antialiased link to the outline. Never erase the actual frame.
   for (final attached in [false, true]) {
@@ -48,8 +62,8 @@ void main() {
           value = d < 2
               ? 26
               : d <= 4
-              ? 178
-              : 201;
+                  ? 178
+                  : 201;
         if (inverse) value = 255 - value;
         final k = (y * size + x) * 4;
         pixels.setRange(k, k + 4, [value, value, value, 255]);

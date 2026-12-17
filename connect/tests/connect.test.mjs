@@ -135,6 +135,18 @@ function sample(background) {
   return {width,height,data,dot};
 }
 
+test('ascenders and descenders influence the font ceiling without raising the fit floor',()=>{
+  const page=sample(()=>[230,210,191]);
+  for(let x=19;x<72;x+=9) {
+    for(let y=x===19?12:16;y<(x===46?32:28);y++) {
+      for(let i=0;i<4;i++) page.dot(x+i,y,[24,20,21]);
+    }
+  }
+  const region=restoreRegion(page,[8,6,72,34]);
+  assert.equal(region.letterHeight,12);
+  assert.equal(region.lineHeight,20);
+});
+
 test('visual cleanup leaves the page and a crossing bubble outline intact',()=>{
   const page=sample(()=>[245,231,202]);
   for(let y=0;y<46;y++) page.dot(11,y,[0,0,0]);
@@ -868,12 +880,22 @@ test('Japanese text wraps without inserted spaces or stranded punctuation, names
     globalThis.ImageData=class {};
     const box={width:44,height:88,limits:Array(88).fill([0,44]),
       ink:[0,0,0],letterHeight:10,patch:new Uint8ClampedArray(4*44*88)};
+    assert.equal(typeset({...box,lineHeight:17},'Hi').size,23);
+    assert.equal(typeset({...box,lineHeight:17},'Hi',{maxSize:19}).size,19);
+    assert.equal(typeset({...box,lineHeight:77},'Hi').size,16);
     const phrase='あの時、「エコー」と言った。';
     const {lines}=typeset(box,phrase);
     assert.equal(lines.map(x=>x.value).join(''),phrase);
     assert(lines.length>1 && lines.every(x=>!/[「]$|^[、。」ー]/u.test(x.value)));
     assert.equal(typeset(box,phrase,{lineLimit:1}).reason,'overflow');
     assert.equal(typeset(box,'LongName').reason,'overflow');
+    assert.deepEqual(typeset(box,'путник!',{hyphenation:['пут\u00adник']}).lines.map(x=>x.value),['пут-','ник!']);
+    assert.equal(typeset(box,'путник!',{hyphenation:['пут\u00adная']}).reason,'overflow');
+    const hint={hyphenation:['пут\u00adник'],faces:[{family:'Test',hasGlyph:g=>g!=='-'}]};
+    assert.deepEqual(typeset(box,'путник',hint),{reason:'glyphs',missing:['-']});
+    assert.equal(typeset(box,'спутник',{hyphenation:['пут\u00adник']}).reason,'overflow');
+    assert.equal(typeset(box,'ア/イ').lines.map(x=>x.value).join(''),'ア/イ');
+    assert.ok(typeset(box,'私はモモン').lines.some(row=>row.value.includes('モモン')));
     assert.deepEqual(typeset(box,'I am\nMia').lines.map(x=>x.value),['I am','Mia']);
     assert.deepEqual(typeset(box,'пут\u00adник').lines.map(x=>x.value),['пут-','ник']);
     assert.deepEqual(typeset(box,'AB\u00adCD').lines.map(x=>x.value),['ABCD']);
@@ -916,6 +938,18 @@ test('chat and menu text can keep a common ceiling and align within the safe int
     assert.equal(typeset(box,'Hi',{maxSize:9,minSize:10}).reason,'overflow');
     assert.equal(typeset(box,'Hi',{maxSize:NaN}).reason,'size');
     assert.equal(typeset(box,'Hi',{align:'bogus'}).reason,'alignment');
+    const wide={...box,height:120,limits:Array(120).fill([0,54]),letterHeight:17};
+    const label=typeset(wide,'エコー。');
+    assert.equal(label.lines.length,1);
+    assert.equal(label.size,25);
+    assert.equal(typeset(wide,'エコー。',{minSize:26}).lines.length,2);
+    assert.equal(typeset(wide,'エコー。',{balance:false}).lines.length,2);
+    const paragraph={...wide,letterHeight:11,limits:Array(120).fill([0,72])};
+    const phrase=typeset(paragraph,'I promise');
+    assert.equal(phrase.lines.length,1);
+    assert.equal(phrase.size,15);
+    assert.equal(typeset(paragraph,'I promise',{minSize:16}).lines.length,2);
+    assert.equal(typeset(paragraph,'I promise',{balance:false}).size,17);
   } finally {
     if(oldDocument===undefined) delete globalThis.document; else globalThis.document=oldDocument;
     if(oldImageData===undefined) delete globalThis.ImageData; else globalThis.ImageData=oldImageData;

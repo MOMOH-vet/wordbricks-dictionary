@@ -361,7 +361,7 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
     median(letters):typical;
   const edgeInk=unresolved || clipped.some(([u,v])=>u<=letterHeight*1.5 && v>=letterHeight*.44 && v<=letterHeight*1.45);
   return {patch,width:w,height:h,limits,repeat,ink,ramp:inkRamp(data,mask,width,box),background:bg,coverage:covered/(w*h),
-    letterHeight,edgeInk};
+    letterHeight,lineHeight,edgeInk};
 }
 
 // Optional author-side check, independent of rendering and OCR. Sample the
@@ -474,6 +474,20 @@ export function prepareLettering(image,box,{edits,outline}={}) {
   } finally {surface.width=surface.height=0;}
 }
 
+// Developer-supplied spellings may add optional breaks only. Keep the
+// unmodified transcript and glossary text outside the layout pass.
+function markBreaks(text,hyphenation) {
+  if(!Array.isArray(hyphenation) || !hyphenation.length) return text;
+  const words=new Map();
+  for(const hint of hyphenation.slice(0,256)) {
+    if(typeof hint!=='string' || hint.length>128 || !/[\u00ad\u200b]/u.test(hint)) continue;
+    const word=hint.replace(/[\u00ad\u200b]/gu,'');
+    if(word) words.set(word,hint);
+  }
+  const marked=text.replace(/[\p{L}\p{N}\p{M}‘’'ʻʼ]+/gu,word=>words.get(word)||word);
+  return marked.length<=1200 ? marked : text;
+}
+
 // A whitespace-only splitter treats an entire Japanese sentence as one word.
 // Preserve graphemes, Latin names, numbers and the original inter-word spaces.
 // Keep opening brackets with the next token and punctuation with its base.
@@ -520,15 +534,22 @@ function layoutTokens(text) {
   return out;
 }
 
-// Optimize only the break positions of a block that already fits. A shorter
-// first or last line can follow a balloon's curve. Never trade away font size.
+// Prefer a break before a katakana name rather than in the middle. Long
+// words may still span lines when the available paper requires it.
+function splitsKana(left,right) {
+  return /[\p{Script=Katakana}ー]$/u.test(left) && /^\p{Script=Katakana}/u.test(right);
+}
+
+// Optimize the break positions of a block that already fits at this size.
+// A shorter first or last line can follow a balloon's curve.
 function balancedBreaks(words,measured,space,widths) {
   const n=words.length,count=widths.length;
   const total=measured.reduce((s,v,i)=>s+v+(words[i].gap?space:0),0);
   const target=total/count;
   // Let the end of a sentence or a clause win a near tie.
-  const pause=words.map(({text})=>target*target*
-    (/[.!?…。！？]$/u.test(text) ? .045 : /[,，、;:]$/u.test(text) ? .012 : 0));
+  const pause=words.map(({text},i)=>target*target*
+    (i+1<n && !words[i+1].gap && splitsKana(text,words[i+1].text) ? -.75 :
+      /[.!?…。！？]$/u.test(text) ? .045 : /[,，、;:]$/u.test(text) ? .012 : 0));
   let cost=new Float64Array(n+1).fill(Infinity);
   cost[0]=0;
   const starts=[];
@@ -583,15 +604,16 @@ export function letteringFont(text,faces) {
 
 // Find the largest block with a safe interval for every line. Respect
 // explicit line breaks. Refuse illegible output instead of clipping the text.
-export function typeset(region,text,{font='Arial, sans-serif',faces,weight=600,colour,lineLimit=24,stroke,
+export function typeset(region,text,{font='Arial, sans-serif',faces,hyphenation,weight=600,colour,lineLimit=24,stroke,
   align='center',balance=align==='center',maxSize=region.height,minSize=Math.max(5,Math.round((region.letterHeight||0)*.58))}={}) {
   if(region.reason) return {reason:region.reason};
   const {width:w,height:h,ink,limits}=region;
   if(!Number.isFinite(maxSize) || !Number.isFinite(minSize)) return {reason:'size'};
   if(!['left','center','right'].includes(align)) return {reason:'alignment'};
   if(typeof text!=='string' || !text.trim() || text.length>1200) return {reason:'text'};
+  const marked=markBreaks(text,hyphenation);
   if(faces!==undefined) {
-    const resolved=letteringFont(text,faces);
+    const resolved=letteringFont(marked,faces);
     if(resolved.reason) return resolved;
     font=resolved.font;
   }
@@ -599,7 +621,7 @@ export function typeset(region,text,{font='Arial, sans-serif',faces,weight=600,c
   canvas.width=region.patchWidth||w; canvas.height=region.patchHeight||h;
   const ctx=canvas.getContext('2d');
   ctx.textBaseline='alphabetic';
-  const words=layoutTokens(text);
+  const words=layoutTokens(marked);
   if(!words.length) return {reason:'text'};
   const optional=words.some(word=>word.hyphen);
   function arrange(size,fixedCount) {
@@ -652,7 +674,12 @@ export function typeset(region,text,{font='Arial, sans-serif',faces,weight=600,c
       if(next===words.length && lines.length===count) return lines;
     }
   }
-  const ceiling=Math.min(h,Math.floor(maxSize),Math.ceil(region.letterHeight*1.54));
+  // The median component in sentence case is often a short lowercase
+  // letter. Use the full ink band when it is consistent with one row.
+  // A fused pair of lines must not make the replacement twice as tall.
+  const {letterHeight,lineHeight}=region;
+  const band=lineHeight>0 && lineHeight<=2.15*letterHeight ? Math.min(lineHeight,1.7*letterHeight) : 0;
+  const ceiling=Math.min(h,Math.floor(maxSize),Math.ceil(Math.max(letterHeight*1.54,band*1.34)));
   let lo=Math.max(1,Math.ceil(minSize)),hi=ceiling,fit;
   // Fit is not monotonic on an oval. Different line counts move a line
   // past a narrow row, and browser font hinting can change a glyph by 1 px.
@@ -667,15 +694,40 @@ export function typeset(region,text,{font='Arial, sans-serif',faces,weight=600,c
     if(lines) {fit={size,lines,font:ctx.font};break;}
   }
   if(!fit) return {reason:'overflow'};
-  if(balance && fit.lines.length>1 && words.length<=128 && !optional && !text.includes('\n')) {
-    const revised=arrange(fit.size,fit.lines.length);
-    if(revised) {
-      const ratio=rows=>{
-        const widths=rows.map(row=>ctx.measureText(row.value).width);
-        return Math.min(...widths)/Math.max(...widths);
-      };
-      if(ratio(revised)>ratio(fit.lines)) fit.lines=revised;
+  if(balance && fit.lines.length>1 && words.length<=128 && !text.includes('\n')) {
+    const full=fit.size;
+    ctx.font=fit.font;
+    function score(size,lines) {
+      const widths=lines.map(row=>ctx.measureText(row.value).width);
+      const ratio=Math.min(...widths)/Math.max(...widths);
+      const breaks=lines.filter((row,i)=>i && splitsKana(lines[i-1].value,row.value)).length;
+      const penalty=Math.max(0,(optional ? .48 : .4)-ratio)+breaks*.24;
+      return {size,lines,font:ctx.font,ratio,breaks,penalty:penalty+.7*(1-size/full)};
     }
+    function compare(size,lines) {
+      const a=score(size,lines);
+      // The greedy fit alone accounts for a discretionary dash on the line end.
+      if(optional || lines.length===1) return a;
+      const revised=arrange(size,lines.length);
+      if(!revised) return a;
+      const b=score(size,revised);
+      return b.penalty<a.penalty || b.penalty===a.penalty && b.ratio>a.ratio ? b : a;
+    }
+    let best=compare(full,fit.lines);
+    // Use the extra height from the full ink band to avoid short lines.
+    // Keep short names together, and avoid stranding one small word on a
+    // line. Limit any reduction below the ordinary size to one eighth.
+    const normal=Math.min(full,Math.ceil(letterHeight*1.54));
+    const floor=Math.ceil(Math.max(minSize,normal*(best.breaks || best.ratio<.26 ? .875 : 1)));
+    const steps=Math.min(8,full-floor);
+    for(let i=1;i<=steps && (best.ratio<(optional ? .45 : .36) || best.breaks);i++) {
+      const size=full-Math.round(i*(full-floor)/steps);
+      const lines=arrange(size);
+      if(!lines) continue;
+      const candidate=compare(size,lines);
+      if(candidate.penalty<best.penalty) best=candidate;
+    }
+    fit={size:best.size,lines:best.lines,font:best.font};
   }
   ctx.putImageData(new ImageData(region.patch,canvas.width,canvas.height),0,0);
   ctx.translate(region.dx||0,region.dy||0);
