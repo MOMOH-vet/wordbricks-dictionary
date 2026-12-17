@@ -1,3 +1,12 @@
+import {expressions} from './expressions.mjs';
+
+// Exact whole lines only. A named sense must match the caller's context.
+export function expression(text, from, to, context='') {
+  if ([from,to,context].some(v=>typeof v!=='string'||v.includes('|'))) return;
+  const key=[from,to,context,text.normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase()].join('|');
+  return expressions[key];
+}
+
 // All providers run on the user's device. The host supplies any optional models.
 export function localTranslator({lookup, fallback, platform = globalThis.Translator} = {}) {
   const active = new Map();
@@ -10,7 +19,7 @@ export function localTranslator({lookup, fallback, platform = globalThis.Transla
   return {
     async translate(text, from, to, context) {
       if (from === to || !text.trim()) return text;
-      const exact = lookup?.(text, from, to, context);
+      const exact = lookup?.(text, from, to, context) ?? expression(text,from,to,context);
       if (exact != null) return exact;
       const key = from + ':' + to;
       try {

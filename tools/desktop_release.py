@@ -24,8 +24,8 @@ def build(source):
             name = key.removeprefix(source.stem+"/")
             if not name or key == name or key.endswith("/"):
                 continue
-            if ("/" not in name and name.endswith(".py") or name in ("CONNECT.md","LICENSE")
-                    or name.startswith(("brand/","catalog/","web/wordbricks.mjs","dart/","python/","unity/"))):
+            if ("/" not in name and name.endswith(".py") or name in ("CONNECT.md","LICENSE","connect/README.md")
+                    or name.startswith(("brand/","catalog/","web/wordbricks.mjs","dart/","python/","unity/","connect/web/","connect/unity/","connect/flutter/"))):
                 dst.writestr(ZipInfo(name),src.read(key),compress_type=ZIP_DEFLATED)
     archive = buf.getvalue()
     with tempfile.TemporaryDirectory() as tmp:

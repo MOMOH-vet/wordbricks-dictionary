@@ -9,7 +9,7 @@ if(!dest) throw Error('Pass the browser asset destination directory');
 const root = dirname(fileURLToPath(import.meta.url));
 const resolve = createRequire(join(process.cwd(),'package.json'));
 mkdirSync(dest,{recursive:true});
-for(const part of ['engine','local.mjs','engine.mjs','LICENSE','connect.mjs'])
+for(const part of ['engine','expressions.mjs','local.mjs','engine.mjs','LICENSE','connect.mjs'])
   cpSync(join(root,part),join(dest,part),{recursive:true});
 function install(name, version, files) {
   const pkg=resolve.resolve(name+'/package.json');

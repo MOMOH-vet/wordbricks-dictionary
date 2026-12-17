@@ -12,6 +12,7 @@ from tkinter import filedialog, ttk
 from desktop_style import (Theme, language_flag, vector, window_text, compact_name,
                            PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK, BORDER, SOFT, TEAL, AMBER)
 from diagnostics import SDK, record
+import connect_install
 import setup_guide
 import instance
 import login_start
@@ -773,6 +774,26 @@ class Desktop:
         count = project.counts()[1]
         ui.label(form, f"{count} значений для отдельных подписей по лицензии CC BY-SA 4.0",
                  13, MUTED).pack(anchor="w", pady=(p(4), 0))
+        content = tk.BooleanVar(win, False)
+        row = tk.Frame(form, bg=PAPER)
+        row.pack(fill="x", pady=(p(12), 0))
+        platform = ttk.Combobox(row, width=9, state="disabled", style="W.TCombobox",
+                                font=ui.font(14), values=list(connect_install.PATHS))
+        platform.set(connect_install.detect(folder) or "Web")
+        platform.pack(side="right")
+        ttk.Checkbutton(row, text="WordBricks Connect", variable=content, cursor=ui.select,
+                        command=lambda: platform.configure(state="readonly" if content.get() else "disabled"),
+                        style="Labels.SDK.TCheckbutton").pack(side="left")
+        destination = ui.label(form, size=13, color=MUTED, wraplength=p(440), justify="left")
+        destination.pack(anchor="w", pady=(p(4), 0))
+
+        def show_destination(*_):
+            destination.configure(text="Перевод контента на устройстве  →  " +
+                                  connect_install.PATHS[platform.get()])
+            ui.fit(win, 500)
+
+        platform.bind("<<ComboboxSelected>>", show_destination)
+        show_destination()
         info = ui.label(form, size=13, color=RED, wraplength=p(445), justify="left")
         info.pack(anchor="w", pady=(p(5), 0))
         tk.Frame(form, bg=BORDER, height=p(1)).pack(fill="x", pady=(0, p(14)))
@@ -797,7 +818,8 @@ class Desktop:
                         return
                 project.connections()
                 languages = [code for code in choices if selected[code].get()]
-                target = project.connect(folder, src, languages, words=use_words.get())
+                target = project.connect(folder, src, languages, words=use_words.get(),
+                                         content=platform.get() if content.get() else None)
                 project.remember(folder, target, source)
                 self.restore_project(active=folder)
                 win.destroy()

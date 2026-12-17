@@ -1,3 +1,5 @@
+import 'expressions.dart';
+
 typedef LocalTranslator = Future<String?> Function(
   String text,
   String from,
@@ -26,8 +28,15 @@ class WordBricksConnect {
     String? authored,
   }) async {
     if (from == to) return text;
+    final key = [
+      from,
+      to,
+      context,
+      text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase(),
+    ];
     return authored ??
         (context.isEmpty && from == "ru" ? (catalog[to]?[text]) : null) ??
+        (key.any((v) => v.contains('|')) ? null : expressions[key.join('|')]) ??
         await device?.call(text, from, to, context) ??
         await fallback?.call(text, from, to, context) ??
         text;

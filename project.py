@@ -296,8 +296,9 @@ def read_config(folder):
     raise ValueError("Файл wordbricks.json уже занят")
 
 
-def connect(folder, source=None, languages=None, *, cpp=False, words=None):
-    with project_write(folder):
+def connect(folder, source=None, languages=None, *, cpp=False, words=None, content=None):
+    import connect_install
+    with project_write(folder), connect_install.install(folder.resolve(), content):
         return _connect(folder, source, languages, cpp=cpp, words=words)
 
 

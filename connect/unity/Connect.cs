@@ -23,7 +23,16 @@ namespace WordBricksConnect {
         public async Task<string> Translate(string text, string from, string to, string context = "", string authored = null) {
             if (from == to) return text;
             if (authored != null) return authored;
-            foreach (var provider in new[] { Lookup, Device, Fallback }) {
+            if (Lookup != null) {
+                var custom = await Lookup(text, from, to, context);
+                if (custom != null) return custom;
+            }
+            var key = new[] {from, to, context ?? "", System.Text.RegularExpressions.Regex.Replace(
+                text.Normalize().Trim(), @"\s+", " ").ToLowerInvariant()};
+            string exact;
+            if (!Array.Exists(key, s => s.Contains("|")) &&
+                Expressions.Rows.TryGetValue(string.Join("|", key), out exact)) return exact;
+            foreach (var provider in new[] { Device, Fallback }) {
                 if (provider == null) continue;
                 string value = await provider(text, from, to, context);
                 if (value != null) return value;

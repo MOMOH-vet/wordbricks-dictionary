@@ -41,3 +41,34 @@ test('comic OCR ignores texture and retains confident short dialogue',()=>{
   assert(likelyDialogue('Où est le chat ?',80,'fr'));
   assert(likelyDialogue('Hello!',88,'en'));
 });
+
+import {expression} from '../web/local.mjs';
+test('expressions match complete dialogue, direction and explicit sense only', async()=>{
+ const device=localTranslator({platform:null,fallback:async()=> 'fallback'});
+ assert.equal(await device.translate(' Привет,   МИР! ','ru','en'),'Hello, world!');
+ assert.equal(await device.translate('Мир','ru','en'),'fallback');
+ assert.equal(await device.translate('Всем привет, мир!','ru','en'),'fallback');
+ assert.equal(expression('Мир','ru','en','ceasefire'),'Peace');
+ assert.equal(expression('Мир','ru','en','planet'),'World');
+ assert.equal(expression('Мир','ru','en','unknown'),undefined);
+ assert.equal(expression('Bonjour le monde !','fr','ru'),'Привет, мир!');
+ assert.equal(expression('Ни пуха ни пера!','ru','en'),'Break a leg!');
+ assert.equal(await localTranslator({lookup:()=> 'custom'}).translate('Привет, мир!','ru','en'),'custom');
+});
+
+import {recognizer} from '../web/engine.mjs';
+test('single language lane is lazy, reusable, exclusive and disposed once',async()=>{
+ let created=0,closed=0;
+ const reader=recognizer('ru',async lang=>{
+   assert.equal(lang,'ru');created++;
+   return {recognize:async()=>({data:{blocks:[]}}),terminate:async()=>{closed++;}};
+ });
+ assert.equal(created,0);
+ const first=reader.read({});
+ await assert.rejects(reader.read({}),/busy/);
+ await first;
+ await reader.read({});
+ await reader.close();await reader.close();
+ assert.deepEqual([created,closed],[1,1]);
+ await assert.rejects(reader.read({}),/Inactive/);
+});
