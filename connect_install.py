@@ -50,6 +50,14 @@ def matches(dest, files):
                and (dest / part).read_bytes() == data for part, data in files.items())
 
 
+def present(root, platform):
+    dest = root / PATHS[platform]
+    if not safe(dest.parent) or not safe(dest) or not dest.is_dir():
+        return False
+    entry = dest / FILES[platform][0].removeprefix("lib/")
+    return safe(entry) and entry.is_file()
+
+
 @contextmanager
 def install(root, platform):
     if not platform:

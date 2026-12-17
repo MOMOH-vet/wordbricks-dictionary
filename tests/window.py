@@ -429,6 +429,8 @@ def ready(app):
         assert not image.transparency_get(n//2, n//2)
     if tk.TkVersion >= 9 and sys.platform in ("win32", "darwin"):
         assert app.tray
+        if sys.platform == "darwin":
+            assert app.tray_template, "The macOS status button fell back to the 1x PNG"
     assert str(root.cget("cursor")) == "arrow"
     assert str(app.change.cget("cursor")) == str(app.project_list.cget("cursor")) == "hand2"
 
@@ -458,7 +460,10 @@ def ready(app):
 
     def tray_command(label):
         with patch.object(app.menu, "tk_popup"):
-            app.popup()
+            if app.tray:
+                root.tk.call(root.tk.call("tk", "systray", "configure", "-button3"))
+            else:
+                app.popup()
             app.menu.invoke(label)
 
     def dialog():
@@ -553,11 +558,16 @@ def ready(app):
     words.invoke()
     button(form, "English").invoke()
     button(form,"Français").invoke()
+    content = button(form, "WordBricks Connect")
+    assert content.instate(["!selected"])
+    content.invoke()
     button(form,"Подключить").invoke()
     assert app.source is None and (folder/"wordbricks.json").is_file()
     assert app.config["catalog"] == developer.project.COMMIT
     wizard = dialog()
     button(wizard, "Скопировать код")
+    assert (folder/"wordbricks-connect/local.mjs").is_file()
+    assert any(isinstance(w,tk.Text) and "localTranslator" in w.get("1.0","end") for w in descendants(wizard))
     wizard.destroy()
     saved = (folder / "wordbricks.json").read_bytes()
     app.settings.invoke()

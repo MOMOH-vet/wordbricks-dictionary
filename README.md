@@ -1,4 +1,4 @@
-# WordBricks Dictionary SDK 0.20.0
+# WordBricks Dictionary SDK 0.21.0
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [For agents / Агентам](AGENTS.md) · [Русский](#проверка-на-windows)
 
@@ -8,9 +8,9 @@ Choose a project, original language and translation languages. Connect the game'
 
 For word games, the same manifest also describes the separate dictionary with word pairs, senses and difficulty. Players never run contributor jobs.
 
-**New in 0.20.0**  The desktop app has its own SDK icon and separate sections for localization, dictionary search and optional contributions. See when the next check runs, hide the window to keep working in the background or exit to end the session. Try the [localization demos](CONNECT.md#два-варианта-одного-экрана) or the [local Codex plugin](CONNECT.md#локальный-плагин-codex).
+**New in 0.21.0**  Select **WordBricks Connect** when adding a project, then copy the [offline example](connect/README.md) for Web, Flutter or Unity. The optional browser engine can flag short OCR fragments for review. A small set of Russian dialogue cues helps distinguish specific meanings. Approve each translation in your editor. Keep author drafts private.
 
-**Новое в 0.20.0**  У SDK свой значок и три раздела в главном окне. В настройках языков видны флаги, а в редакторе переводов можно проверить, где применится правка. В разделе «Помощь словарю» видны состояние сбора и время следующей проверки. «Скрыть» оставляет SDK в фоне, «Выйти» завершает сеанс. В полном SDK доступны [примеры локализации](CONNECT.md#два-варианта-одного-экрана) и [локальный плагин Codex](CONNECT.md#локальный-плагин-codex).
+**Новое в 0.21.0**  В разделе «Локализация» выберите проект, отметьте **WordBricks Connect** и скопируйте пример для Web, Flutter или Unity. [Как подключить](CONNECT.md#wordbricks-connect-для-перевода-контента). В браузере можно отдельно проверить короткие реплики с изображений. Подсказки из соседних реплик помогают различать значения «мира» и «замка». Содержимое проектов и правки авторов остаются вне очереди добровольцев.
 
 ### Before installing · До установки
 

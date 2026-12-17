@@ -34,3 +34,45 @@ Applications provide their text or page elements and call the adapter. The optio
 ### Dialogue
 
 Edit `connect/expressions.json` and run `python tools/build_expressions.py` from the source checkout. Rows contain Russian, English, French and optionally an exact sense identifier. Keep each direction unambiguous. Punctuation matters. Whole lines match before device inference after project lookups. Pass `planet` or `ceasefire` for the two meanings of «мир». Missing context falls through to the local provider. Author corrections belong to the host project's private drafts.
+
+### Offline smoke test
+
+After a desktop installation, run the corresponding example in your project. Each prints `Hello, world!` without an API key or model. In a Dart app import from lib/main.dart. Call the Unity example inside an async method.
+
+~~~js
+import {localTranslator} from './wordbricks-connect/local.mjs';
+const wb = localTranslator();
+console.log(await wb.translate('Привет, мир!', 'ru', 'en'));
+wb.close();
+~~~
+
+~~~dart
+import 'wordbricks_connect/wordbricks_connect.dart';
+Future<void> main() async {
+  print(await const WordBricksConnect().translate('Привет, мир!', 'ru', 'en'));
+}
+~~~
+
+~~~cs
+var wb = new WordBricksConnect.LocalTranslator();
+UnityEngine.Debug.Log(await wb.Translate("Привет, мир!", "ru", "en"));
+~~~
+
+### Author review
+
+The host renders a PDF page or image to a canvas. It supplies an empty container, a handler to add a draft and a handler to highlight a rectangle. Enable the optional browser assets first. Old calls without review mode still return an array. Only candidates already detected by OCR can be recovered here. Keep manual selection available for missing boxes.
+
+~~~js
+import {recognize, reviewPanel} from './wordbricks-connect/engine.mjs';
+const {lines, candidates} = await recognize(canvas, 'ru', {review:true});
+for (const line of lines) addDraft(line);
+reviewPanel(container, candidates, {locate:highlightBox, accept:addDraft});
+~~~
+
+Each box holds x, y, width and height in ten-thousandths of the canvas dimensions. Review actions are local. Adding an OCR fragment does not approve its translation.
+
+### Neighbouring lines
+
+Use `draftDialogue(document, locale, translate, previous)` from connect.mjs in reading order. Set a scene ID on each segment to limit the two neighbours to the current scene. The client applies [small Russian cue lists](context.json) to the standalone words «мир» and «замок». Explicit context wins. Conflicting or missing clues leave the sense unspecified. The effective sense participates in the revision. Use `dialogueSegments(segments, source)` to compute the same context before calling `revision` in a reader. Keep the chosen sense with the source when sharing packs across platforms. Existing `draft` keeps its original revision rules.
+
+For an individual line use `wb.translate('Замок','ru','en','',{before:'Где ключ?'})` in JavaScript or the named arguments `before` and `after` in Dart and C#. These hints are limited to the bundled meanings. The built-in neural translator still translates one line at a time. Keep names and uncommon terms in the host glossary. Never submit private text to the volunteer queue.

@@ -1509,11 +1509,18 @@ class Desktop:
         if root.tk.call("tk", "windowingsystem") not in ("win32", "aqua"):
             return
         try:
-            root.tk.call("tk", "systray", "create", "-image", self.ui.small, "-text", "WordBricks SDK",
+            title = "WordBricks SDK"
+            root.tk.call("tk", "systray", "create", "-image", self.ui.small, "-text", title,
                          "-button1", root.register(self.show), "-button3", root.register(self.popup))
             self.tray = bool(root.tk.getboolean(root.tk.call("tk", "systray", "exists")))
         except tk.TclError:
             self.tray = False
+        if self.tray and sys.platform == "darwin":
+            try:
+                import mac_tray
+                self.tray_template = mac_tray.set_template(title)
+            except (ImportError, OSError, AttributeError):
+                self.tray_template = False  # Keep Tk's PNG and the working menu.
 
     def remove_tray(self):
         if self.tray:

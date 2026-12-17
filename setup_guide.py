@@ -7,6 +7,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from desktop_style import PAPER, CLOUD, MUTED, INK, PRIMARY, RED, language_flag
 import project
+import connect_install
 import desktop_update
 
 SDK_ROOT = Path(__file__).resolve().parent
@@ -37,6 +38,34 @@ WORDS = {
 }
 
 
+# Keep installed content adapters separate from the UI renderer examples.
+CONTENT = {
+    "Connect · Web": ("Web", "Вставьте в модуль рядом с папкой wordbricks-connect. Откройте консоль браузера.",
+        '''import {localTranslator} from './wordbricks-connect/local.mjs';
+const wb = localTranslator();
+console.log(await wb.translate('Привет, мир!', 'ru', 'en'));
+wb.close();'''),
+    "Connect · Flutter": ("Flutter", "В lib/main.dart добавьте импорт и функцию. Вызовите checkConnect() из main().",
+        '''import 'wordbricks_connect/wordbricks_connect.dart';
+
+Future<void> checkConnect() async {
+  const wb = WordBricksConnect();
+  print(await wb.translate('Привет, мир!', 'ru', 'en'));
+}'''),
+    "Connect · Unity": ("Unity", "Вставьте код в async-метод компонента. Откройте Console в Unity.",
+        '''var wb = new WordBricksConnect.LocalTranslator();
+var text = await wb.Translate("Привет, мир!", "ru", "en");
+UnityEngine.Debug.Log(text);'''),
+}
+
+
+def installed_content(folder):
+    if not folder:
+        return []
+    return [choice for choice, (platform, _, _) in CONTENT.items()
+            if connect_install.present(folder, platform)]
+
+
 def block(section, syntax):
     text = (SDK_ROOT / "CONNECT.md").read_text(encoding="utf-8")
     part = text.split(section, 1)[1].split("```" + syntax + "\n", 1)[1]
@@ -50,6 +79,9 @@ def sample(config):
 
 
 def example(choice, config=None):
+    if choice in CONTENT:
+        _, note, code = CONTENT[choice]
+        return note + " Проверочный перевод без сети — Hello, world!", code, None
     if choice in WORDS:
         section, note = WORDS[choice]
         return note, block("<!-- " + section + " -->", "python"), None
@@ -178,7 +210,8 @@ def open_guide(app, topic, initial=0):
         else:
             line("Укажите исходный язык, отметьте нужные переводы и нажмите «Подключить». "
                  "ARB нужен для проверки ваших строк по ключам.")
-            line("Для отдельных подписей включите «Слова из словаря». Для Unity выберите папку "
+            line("Для диалогов отметьте WordBricks Connect и проверьте платформу. "
+                 "Для отдельных подписей включите «Слова из словаря». Для Unity выберите папку "
                  "с Assets, для Unreal с .uproject, для остальных корень проекта.")
         if current:
             line("Выбран проект   " + current.name[:44], color=PRIMARY, bold=True)
@@ -223,7 +256,8 @@ def open_guide(app, topic, initial=0):
         if current:
             caption = current.name if len(current.name) <= 20 else current.name[:19] + "…"
         ui.label(tools, caption, 16, INK, True, wraplength=p(234), justify="left").pack(side="left")
-        options = list(WORDS if words else PLATFORMS)
+        installed = [] if words else installed_content(current)
+        options = list(WORDS if words else PLATFORMS) + installed
         picker = ttk.Combobox(tools, state="readonly", values=options, width=23,
                               style="W.TCombobox", font=ui.font(14))
         picker.pack(side="right")
@@ -237,7 +271,9 @@ def open_guide(app, topic, initial=0):
                 index = 3
             elif any(current.glob("*.uproject")):
                 index = 4
-        picker.current(selected.get(current, index))
+        if installed:
+            index = options.index(installed[0])
+        picker.current(options.index(selected[current]) if selected.get(current) in options else index)
         note = line("")
         code_box = ui.card(panel, gap=10, fill=CLOUD, radius=11, inset=(13, 10))
         font = {"darwin": "Menlo", "win32": "Consolas"}.get(sys.platform, "DejaVu Sans Mono")
@@ -276,7 +312,7 @@ def open_guide(app, topic, initial=0):
         install = ui.button(actions, "Сохранить файл SDK", save)
 
         def select(event=None):
-            selected[current] = picker.current()
+            selected[current] = picker.get()
             instructions, source, path = example(picker.get(), app.config)
             is_python = words or picker.get() == "Python"
             launch.pack_forget()
@@ -310,6 +346,14 @@ def open_guide(app, topic, initial=0):
         select()
 
     def verify():
+        if not words and selected.get(folder()) in CONTENT:
+            line("Проверьте Connect", size=17, color=INK, bold=True)
+            line("Запустите пример. В консоли должно появиться Hello, world! Даже без сети и ключей.")
+            line("Замените фразу текстом проекта. Для новых реплик подключите локальный "
+                 "переводчик. Распознавание изображений подключается отдельно в Web.")
+            line("Перед публикацией проверьте перевод и сохраните правки автора. "
+                 "В читалке оставляйте оригинал, пока перевод не одобрен.")
+            return
         illustration()
         line("Проверьте результат", size=17, color=INK, bold=True)
         if words:

@@ -27,6 +27,8 @@
   ["Время покажет.", "Time will tell.", "Le temps nous le dira."],
   ["Лучше поздно, чем никогда.", "Better late than never.", "Mieux vaut tard que jamais."],
   ["Ни пуха ни пера!", "Break a leg!", "Bonne chance !"],
+  ["Замок", "Castle", "Château", "castle"],
+  ["Замок", "Lock", "Serrure", "lock"],
   ["Мир", "World", "Monde", "planet"],
   ["Мир", "Peace", "Paix", "ceasefire"]
 ]

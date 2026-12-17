@@ -34,6 +34,7 @@ jobs:
       - run: python -c "from pathlib import Path; import sys; sys.path.insert(0,'tests'); from test_edits import runtime_fixture; runtime_fixture(Path('.work/game'))"
       - if: runner.os == 'Linux'
         run: |
+          node --test connect/tests/connect.test.mjs
           node tests/packs.mjs
           node tests/volunteer.mjs
           c++ -std=c++17 -Wall -Werror -I.work/game/Source tests/packs.cpp -o .work/portable
@@ -49,6 +50,10 @@ jobs:
           & $compiler /r:System.Runtime.Serialization.dll /out:.work\Packs.exe unity\WordBricks.cs tests\Packs.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & .\.work\Packs.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $compiler /out:.work\Connect.exe connect\unity\Connect.cs connect\unity\Expressions.cs connect\tests\Unity.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & .\.work\Connect.exe
       - name: Test Python discovery from a venv
         if: runner.os == 'Windows'
         shell: pwsh

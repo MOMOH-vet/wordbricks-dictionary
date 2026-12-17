@@ -33,12 +33,12 @@ async function createReader(language) {
 export function recognizer(language, create=createReader) {
   let worker, busy=false, closed=false;
   return {
-    async read(canvas) {
+    async read(canvas, {review=false}={}) {
       if (closed || busy) throw new Error('Inactive or busy recognizer');
       busy=true;
       try {
         worker ??= await create(language);
-        return await scan(worker,canvas,language);
+        return await scan(worker,canvas,language,review);
       } finally {busy=false;}
     },
     async close() {
@@ -51,26 +51,41 @@ export function recognizer(language, create=createReader) {
   };
 }
 
-export async function recognize(canvas, language) {
+export async function recognize(canvas, language, options) {
   const reader=recognizer(language);
-  try {return await reader.read(canvas);}
+  try {return await reader.read(canvas, options);}
   finally {await reader.close();}
 }
 
-async function scan(worker,canvas,language) {
+function reviewReason(text,confidence,language) {
+  if (!Number.isFinite(confidence) || confidence < 20) return;
+  if (/^[?!….]{1,5}$/u.test(text)) return 'punctuation';
+  const alphabet=language==='ru' ? /[а-яё]/giu : /\p{Script=Latin}/gu;
+  const count=(text.match(alphabet)||[]).length;
+  if (!count || count*2<text.replace(/\s/g,'').length && count>1) return;
+  if (count===1) return /^[\p{L}][.!?…]{0,3}$/u.test(text) ? 'short' : undefined;
+  return 'confidence';
+}
+
+async function scan(worker,canvas,language,review) {
   const {data} = await worker.recognize(canvas, {}, {blocks:true});
-  const lines = [];
+  const lines = [], candidates = [];
   for (const block of data.blocks || []) {
     for (const p of block.paragraphs) {
       const text = p.text.trim().replace(/\s+/g,' ');
-      if (!likelyDialogue(text,p.confidence,language)) continue;
+      const certain = likelyDialogue(text,p.confidence,language);
+      const reason = !certain && review && reviewReason(text,p.confidence,language);
+      if (!certain && !reason) continue;
       const {x0,y0,x1,y1} = p.bbox;
       const x = Math.max(0,x0-4), y = Math.max(0,y0-4);
       const a = Math.min(canvas.width,x1+4), b = Math.min(canvas.height,y1+4);
-      lines.push({text,confidence:p.confidence,box:[x,y,a-x,b-y].map((v,i)=>Math.floor(10000*v/(i%2?canvas.height:canvas.width)))});
+      if (![x,y,a,b].every(Number.isFinite) || a<=x || b<=y) continue;
+      const line={text,confidence:p.confidence,box:[x,y,a-x,b-y].map((v,i)=>Math.floor(10000*v/(i%2?canvas.height:canvas.width)))};
+      if (certain) lines.push(line);
+      else candidates.push({...line,reason});
     }
   }
-  return lines;
+  return review ? {lines,candidates} : lines;
 }
 
 // Only public, checksum-pinned model weights belong here. No page or user data.
@@ -116,4 +131,49 @@ export function translator(catalog={}) {
     },
   });
   return {translate:engine.translate,close(){engine.close();return model?.delete();}};
+}
+
+// Optional author control. Use text/value only: OCR output is untrusted.
+export function reviewPanel(container, candidates, {accept, locate, dismiss}={}) {
+  if (typeof accept !== 'function') throw new TypeError('Provide an accept callback');
+  const doc=container.ownerDocument;
+  const list=doc.createElement('details');
+  const heading=doc.createElement('summary');
+  list.append(heading);
+  function count() {
+    const n=list.childElementCount-1;
+    heading.textContent='Проверить пропуски ('+n+')';
+    list.hidden=n===0;
+  }
+  for (const candidate of candidates) {
+    const row=doc.createElement('div');
+    const input=doc.createElement('input');
+    input.value=candidate.text;
+    input.setAttribute('aria-label','Текст реплики');
+    input.addEventListener('focus',()=>locate?.(candidate.box));
+    row.append(input);
+    function button(label, action) {
+      const btn=doc.createElement('button');
+      btn.type='button';
+      btn.textContent=label;
+      btn.onclick=action;
+      row.append(btn);
+    }
+    button('Добавить',()=>{
+      const text=input.value.trim();
+      if (!text) return input.focus();
+      accept({...candidate,text});
+      row.remove();
+      count();
+    });
+    button('Пропустить',()=>{
+      dismiss?.(candidate);
+      row.remove();
+      count();
+    });
+    list.append(row);
+  }
+  count();
+  container.replaceChildren(list);
+  return list;
 }

@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import connect_install as install
 import project
+import setup_guide
 
 
 class Content(unittest.TestCase):
@@ -18,9 +19,13 @@ class Content(unittest.TestCase):
                 target=root/install.PATHS[platform]
                 project.connect(root,'ru',['en'])
                 self.assertFalse(target.exists())
+                self.assertFalse(setup_guide.installed_content(root))
                 for _ in range(2):
                     project.connect(root,'ru',['en'],content=platform)
                     self.assertTrue((target/'LICENSE').exists())
+                    choices = setup_guide.installed_content(root)
+                    self.assertEqual(choices, ['Connect · '+platform])
+                    self.assertIn('Привет, мир!', setup_guide.example(choices[0])[1])
                 (target/'LICENSE').write_bytes(b'author')
                 with self.assertRaises(ValueError):
                     project.connect(root,'ru',['fr'],content=platform)

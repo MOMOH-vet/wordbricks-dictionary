@@ -1,4 +1,6 @@
 // WordBricks Connect. No network or persistent storage in the core.
+import {dialogueSegments} from './local.mjs';
+export {dialogueSegments};
 export const format = 'wordbricks.content.v1';
 export function phrase(catalog, locale, source, authored) {
   return authored ?? catalog[locale]?.[source] ?? source;
@@ -11,9 +13,10 @@ export async function revision(source, text, context = '') {
 export function read(pack, documentId, locale, segment) {
   if (pack?.format !== format || pack.documentId !== documentId || pack.locale !== locale)
     return segment.text;
-  const item = pack.entries.find(x => x.id === segment.id);
+  if (!Array.isArray(pack.entries) || typeof segment.revision!=='string' || !segment.revision) return segment.text;
+  const item = pack.entries.find(x => x?.id === segment.id);
   return item?.approved === true && item.revision === segment.revision &&
-    item.text?.trim() ? item.text : segment.text;
+    typeof item.text==='string' && item.text.trim() ? item.text : segment.text;
 }
 // A changed manual edit is retained for review, never silently overwritten.
 export async function draft({documentId, source, segments}, locale, translate, previous) {
@@ -24,14 +27,20 @@ export async function draft({documentId, source, segments}, locale, translate, p
   }
   const entries = [], seen = new Set();
   for (const s of segments) {
-    if (!s.id || seen.has(s.id)) throw new Error('Duplicate or missing segment ID');
+    if (typeof s.id!=='string' || !s.id || seen.has(s.id)) throw new Error('Duplicate or missing segment ID');
     seen.add(s.id);
     const rev = await revision(source, s.text, s.context);
     const prior = old.get(s.id);
     if (prior?.revision === rev) entries.push({...prior});
     else if (prior?.authored) entries.push({...prior, revision:rev, approved:false});
     else entries.push({id:s.id, revision:rev, approved:false, authored:false,
-      text:source === locale ? s.text : await translate(s.text,source,locale,s.context)});
+      text:source === locale ? s.text : await translate(s.text,source,locale,s.context,s.adjacent)});
   }
   return {format, documentId, source, locale, entries};
+}
+
+// Opt in to ordering by scene. The effective sense participates in content.v1 revisions.
+export async function draftDialogue(document, locale, translate, previous) {
+  const segments=dialogueSegments(document.segments,document.source);
+  return draft({...document,segments},locale,translate,previous);
 }

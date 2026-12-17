@@ -72,3 +72,42 @@ test('single language lane is lazy, reusable, exclusive and disposed once',async
  assert.deepEqual([created,closed],[1,1]);
  await assert.rejects(reader.read({}),/Inactive/);
 });
+
+import {draftDialogue,dialogueSegments} from '../web/connect.mjs';
+test('dialogue: same scene, conflicting hints, author priority and revision changes',async()=>{
+  const engine=localTranslator({platform:null,fallback:async()=> 'unknown'});
+  const book={documentId:'sample',source:'ru',segments:[
+    {id:'a',text:'Война окончена.',scene:1},{id:'b',text:'Мир',scene:1},
+    {id:'c',text:'Это планета.',scene:2}
+  ]};
+  const initial=await draftDialogue(book,'en',engine.translate);
+  assert.equal(initial.entries[1].text,'Peace');
+  Object.assign(initial.entries[1],{authored:true,approved:true,text:'Peace at last'});
+  book.segments[0].text='Это наша планета.';
+  const changed=await draftDialogue(book,'en',engine.translate,initial);
+  assert.equal(changed.entries[1].approved,false);
+  assert.equal(changed.entries[1].text,'Peace at last');
+  assert.equal((await draftDialogue(book,'en',engine.translate)).entries[1].text,'World');
+  assert.equal(dialogueSegments(book.segments,'ru')[1].adjacent.after,'');
+  assert.equal(await engine.translate('Замок','ru','en','',{before:'Найди ключ!'}),'Lock');
+  assert.equal(await engine.translate('Замок','ru','en','',{before:'Ключ!',after:'Рыцари!'}),'unknown');
+  assert.equal(await engine.translate('Замок','ru','en','castle',{before:'Ключ!'}),'Castle');
+  assert.equal(await engine.translate('Замок','ru','en','',{before:'Приключения!'}),'unknown');
+  assert.equal(read({format:initial.format,documentId:'sample',locale:'en',entries:[{approved:true,id:'a',text:'stale'}]},
+     'sample','en',{id:'a',text:'original'}),'original');
+});
+
+test('review mode separates uncertain OCR from default results and preserves coordinates',async()=>{
+  const input=[['Да!',90],['Я?',99],['А!',89],['?!',92],['…',90],['Стой!',42],['//',91],['l I',91],['А',4]];
+  const reader=recognizer('ru',async()=>({recognize:async()=>({data:{blocks:[{
+    paragraphs:input.map(([text,confidence])=>({text,confidence,bbox:{x0:10,y0:20,x1:26,y1:56}}))
+  }]}}),terminate:async()=>{}}));
+  const canvas={width:100,height:200};
+  const normal=await reader.read(canvas);
+  const result=await reader.read(canvas,{review:true});
+  assert.deepEqual(normal,result.lines);
+  assert.deepEqual(normal.map(x=>x.text),['Да!']);
+  assert.deepEqual(result.candidates.map(x=>x.text),['Я?','А!','?!','…','Стой!']);
+  assert.deepEqual(result.candidates[0].box,[600,800,2400,2200]);
+  await reader.close();
+});
