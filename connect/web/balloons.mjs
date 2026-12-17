@@ -338,6 +338,76 @@ function captionBox(canvas,first,last,all) {
   if((!marks || connected) && clear>=width*height*.6) return box;
 }
 
+// A sparse OCR rectangle can stop in the middle of its last letter or
+// just before punctuation. Stop at blank columns before any panel edge.
+function captionEnd(canvas,line,all) {
+  if(line.balloon || line.surface || !(line.confidence>=80) || !line.text.includes(' ') ||
+     !/^\p{L}.{4,100}\p{Ll}$/u.test(line.text)) return;
+  const [x,y,w,h]=line.box;
+  const top=Math.round(y*canvas.height/10000),bottom=Math.round((y+h)*canvas.height/10000);
+  const em=bottom-top,right=Math.round((x+w)*canvas.width/10000);
+  const margin=Math.ceil(em*.22),width=Math.ceil(em*1.1);
+  if(em<12 || em>100 || top<margin || bottom+margin>canvas.height || right+width>canvas.width) return;
+  const ctx=canvas.getContext('2d');
+  if(!ctx) return;
+  const {data}=ctx.getImageData(right,top-margin,width,em+2*margin);
+  const paper=data[0];
+  if(paper>32 && paper<223) return;
+  let end=-1;
+  for(let i=0;i<width;i++) {
+    if(i-end>margin) break;
+    let ink=false;
+    for(let j=0;j<em+2*margin;j++) {
+      const p=(j*width+i)*4;
+      if(data[p+3]!==255) return;
+      if(Math.abs(data[p]-paper)<50) continue;
+      if(j<margin*.55 || j>=em+margin) return;
+      ink=true;
+    }
+    if(ink) end=i;
+  }
+  if(end<0 || end>=width-margin) return;
+  const dy=Math.ceil(h*.09),extra=Math.ceil((end+1)*10000/canvas.width);
+  const trial={...line,box:[x,y-dy,w+extra,h+dy]};
+  const box=captionBox(canvas,trial,trial,all.filter(r=>r!==line));
+  if(box) return {trial,box,inverse:paper<128};
+}
+
+async function recoverCaptions(worker,canvas,lines,others,budget) {
+  if(!canvas.getContext || !canvas.ownerDocument || lines.length>200) return;
+  for(let index=0;index<lines.length && budget>0;index++) {
+    const line=lines[index],info=captionEnd(canvas,line,lines.concat(others));
+    if(!info) continue;
+    budget--;
+    const {trial,box,inverse}=info;
+    const [x,y,w,h]=box.map((p,i)=>Math.round(p*(i%2?canvas.height:canvas.width)/10000));
+    const crop=canvas.ownerDocument.createElement('canvas');
+    try {
+      const scale=Math.min(3,42/h,1800/w),pad=12;
+      crop.width=Math.round(w*scale)+2*pad;
+      crop.height=Math.round(h*scale)+2*pad;
+      const ctx=crop.getContext('2d',{willReadFrequently:true});
+      ctx.fillStyle='white';
+      ctx.fillRect(0,0,crop.width,crop.height);
+      ctx.drawImage(canvas,x,y,w,h,pad,pad,crop.width-2*pad,crop.height-2*pad);
+      if(inverse) {
+        const pixels=ctx.getImageData(pad,pad,crop.width-2*pad,crop.height-2*pad);
+        for(let i=0;i<pixels.data.length;i+=4) {
+          for(let j=i;j<i+3;j++) pixels.data[j]=255-pixels.data[j];
+        }
+        ctx.putImageData(pixels,pad,pad);
+      }
+      const {data}=await worker.recognize(crop,{tessedit_pageseg_mode:'7'},{text:true});
+      const text=normalize(data.text||'');
+      if(data.confidence>=80 && text.startsWith(line.text) &&
+          /^\p{Ll}?[.!?…]$/u.test(text.slice(line.text.length))) {
+        lines[index]={...trial,text,rawText:line.text,recoveredEnding:true,
+          confidence:Math.min(data.confidence,line.confidence),review:true};
+      }
+    } finally {crop.width=crop.height=0;}
+  }
+}
+
 // Only link a leading clause and its unique lower-case continuation. Leave
 // headings, sign planes, separate sentences and other ambiguous rows alone.
 export function groupCaptions(canvas,lines,others=[],{hints=false}={}) {
@@ -365,7 +435,8 @@ export function groupCaptions(canvas,lines,others=[],{hints=false}={}) {
     if(matches.length!==1) continue;
     const last=matches[0],box=captionBox(canvas,first,last,all);
     if(!box) continue;
-    replacements.set(first,{text:first.text+' '+last.text,box,review:true,...(hints?{reason:'caption'}:{}),
+    const recovered=last.recoveredEnding?{rawText:first.text+' '+last.rawText,recoveredEnding:true}:{};
+    replacements.set(first,{text:first.text+' '+last.text,box,review:true,...recovered,...(hints?{reason:'caption'}:{}),
       confidence:Math.min(first.confidence,last.confidence)});
     joined.add(last);
   }
@@ -386,6 +457,8 @@ export function termCheck(terms) {
 }
 export async function checkLatinTerms(line,latin,read) {
   if(latin.remaining<=0 || line.text.length>600) return line;
+  const single=line.reason==='confidence';
+  if(single && !/^\S{2,41}[.!?…]$/u.test(line.text)) return line;
   const tokens=line.text.split(' ');
   const parts=word=>word.match(/^([«“"'(]*)(.+?)([.,!?:;…»”"']*)$/u);
   const suspects=[];
@@ -410,6 +483,9 @@ export async function checkLatinTerms(line,latin,read) {
     const word=words[i];
     if(typeof word?.text!=='string') continue;
     const term=parts(word.text)?.[2];
+    // Before moving a weak hint to the draft, require confirmation of the
+    // whole token, including the punctuation. Never infer other words.
+    if(single && (word.confidence<85 || word.text!==match[1]+term+match[3])) continue;
     if(!latin.terms.has(term) || !Number.isFinite(word.confidence) ||
       word.confidence<(term.length<=2?75:70) || Math.abs(term.length-match[2].length)>1) continue;
     tokens[i]=match[1]+term+match[3];
@@ -470,7 +546,7 @@ export async function checkLabelNames(canvas,scan,latin,names) {
 export async function scanBalloons(worker,canvas,sparse,language,dialogue,latin) {
   if(!canvas.ownerDocument) return sparse;
   const regions=detectBalloons(canvas);
-  const lines=[],candidates=[],claimed=new Set();
+  const lines=[],candidates=[],claimed=new Set(),uncertain=[];
   const all=[...sparse.lines,...sparse.candidates];
   const alphabet=language==='ru'?/[а-яё]/giu:/\p{Script=Latin}/gu;
   let scans=0;
@@ -512,15 +588,24 @@ export async function scanBalloons(worker,canvas,sparse,language,dialogue,latin)
     for(const item of parts) claimed.add(item);
     const line={text:best,confidence:score,box,balloon:true};
     if(short || conflict || letterHeight>72 || /[а-яё][А-ЯЁ]|\d\)[.!?]|\p{L}[!|]\s+\p{Ll}/u.test(best)) line.review=true;
+    const verify=async()=>{
+      const height=letterHeight>72?50:Math.max(23,letterHeight);
+      const page=isolated(canvas,region,height,true);
+      try {return await latin.read(page);}
+      finally {page.width=page.height=0;}
+    };
     if((short && best===text) || dialogue(best,score,language)) {
-      if(!latin) lines.push(line);
-      else lines.push(await checkLatinTerms(line,latin,async()=>{
-        const height=letterHeight>72?50:Math.max(23,letterHeight);
-        const page=isolated(canvas,region,height,true);
-        try {return await latin.read(page);}
-        finally {page.width=page.height=0;}
-      }));
-    } else candidates.push({...line,reason:'confidence'});
+      lines.push(latin?await checkLatinTerms(line,latin,verify):line);
+    } else if(latin) uncertain.push({line,verify});
+    else candidates.push({...line,reason:'confidence'});
+  }
+  // Give the regular dialogue pass priority over isolated names.
+  for(const {line,verify} of uncertain) {
+    const result=await checkLatinTerms({...line,reason:'confidence'},latin,verify);
+    if(result.matchedTerms) {
+      const {reason,...confirmed}=result;
+      lines.push(confirmed);
+    } else candidates.push(result);
   }
   for(const line of all) {
     if(claimed.has(line)) continue;
@@ -534,5 +619,6 @@ export async function scanBalloons(worker,canvas,sparse,language,dialogue,latin)
       (line.reason==='punctuation' && line.confidence>=55)) && quietPaper(canvas,line.box))
       candidates.push({...line,reason:line.reason||'confidence'});
   }
+  await recoverCaptions(worker,canvas,lines,candidates,Math.min(4,20-scans));
   return {lines:groupCaptions(canvas,lines,candidates).sort(byPosition),candidates:candidates.sort(byPosition)};
 }

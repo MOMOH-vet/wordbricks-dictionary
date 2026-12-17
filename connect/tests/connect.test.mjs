@@ -431,7 +431,7 @@ test('a page with a filled line can still have missing fragments, merge never ap
   assert.throws(()=>mergeLines([first,{...last,page:6}]),TypeError);
 });
 
-import {balloonRegions,groupCaptions,termCheck,checkLatinTerms} from '../web/balloons.mjs';
+import {balloonRegions,groupCaptions,termCheck,checkLatinTerms,scanBalloons} from '../web/balloons.mjs';
 import {latinTerms} from '../web/engine.mjs';
 
 test('a second alphabet can recover an author term but cannot rewrite the surrounding sentence',async()=>{
@@ -862,6 +862,67 @@ function captionPage(ink=[],paper=10) {
     }
   })};
 }
+
+test('a weak isolated name needs its entire spelling and original punctuation independently confirmed',async()=>{
+  const latin=termCheck(['BETA_2']);
+  const line={text:'ВЕТА_2?',reason:'confidence',balloon:true,confidence:36};
+  const scan=(text,confidence=90)=>async()=>[{text,confidence}];
+  const result=await checkLatinTerms(line,latin,scan('BETA_2?'));
+  assert.deepEqual(result,{...line,rawText:line.text,text:'BETA_2?',review:true,matchedTerms:['BETA_2']});
+  for(const word of ['BETA_2','BETA_2!','BETA_3?','beta_2?']) {
+    assert.equal(await checkLatinTerms(line,latin,scan(word)),line);
+  }
+  assert.equal(await checkLatinTerms(line,latin,scan('BETA_2?',83)),line);
+  for(const text of ['ВЕТА_2','Это ВЕТА_2?']) {
+    const other={...line,text};
+    assert.equal(await checkLatinTerms(other,latin,async()=>assert.fail('no single name')),other);
+  }
+  assert.equal(latin.remaining,2);
+});
+
+test('an ending needs ink, a clear margin and a confident reread of the complete prefix',async()=>{
+  const first={box:[1000,2000,1300,200],confidence:95,text:'I once saw'};
+  const last={box:[1020,2290,1500,210],confidence:93,text:'a come'};
+  const ink=[[253,239],[254,240],[257,247]];
+  const crops=[];
+  const check=async(text,confidence=94,marks=ink,nearby=[],paper=245)=>{
+    const page=captionPage(marks,paper);
+    page.ownerDocument={createElement(){
+      const ctx={...page.getContext(),fillRect(){},drawImage(){},putImageData(){}};
+      const crop={getContext:()=>ctx};
+      crops.push(crop);
+      return crop;
+    }};
+    const worker={recognize:async(crop,options)=>{
+      assert(crop.width>0 && crop.height>0);
+      assert.equal(options.tessedit_pageseg_mode,'7');
+      if(text instanceof Error) throw text;
+      return {data:{text,confidence}};
+    }};
+    const result=await scanBalloons(worker,page,{lines:[first,last,...nearby],candidates:[]},'en',()=>false);
+    assert(crops.every(c=>!c.width && !c.height));
+    return result.lines;
+  };
+  for(const paper of [245,10]) {
+    const [line,...rest]=await check('a comet.',90,ink,[],paper);
+    assert.equal(rest.length,0);
+    assert.equal(line.text,'I once saw a comet.');
+    assert.equal(line.rawText,'I once saw a come');
+    assert(line.review && line.recoveredEnding);
+    assert.equal(line.confidence,90);
+  }
+  for(const sample of ['A comet.','a comet now.','a comet','a comet. |']) {
+    assert.deepEqual(await check(sample),[first,last]);
+  }
+  assert.deepEqual(await check('a comet.',65),[first,last]);
+  const fail=new Error('aborted');
+  assert.deepEqual(await check(fail,99,[]),[first,last]);
+  assert.deepEqual(await check(fail,99,[[252,226]]),[first,last]);
+  const label={box:[2590,2290,500,200],text:'Sign',confidence:87};
+  assert.deepEqual(await check(fail,99,ink,[label]),[first,last,label]);
+  await assert.rejects(check(fail),/aborted/);
+  assert(crops.every(c=>!c.width && !c.height));
+});
 
 test('open captions link a continuation on clear paper without accepting review hints',()=>{
   const first={box:[1000,2000,1300,200],confidence:94,text:'I once saw'};
@@ -1961,6 +2022,33 @@ test('game vocabulary covers exact borrowed nouns in context and respects an aut
   assert.deepEqual(terms('билды и скилы',[{term:'Билд',allowed:['Bill']},{term:'Скилл',allowed:['Power','Ability']}]),[]);
   assert.deepEqual(terms('Выбери скилл героя',[{term:'скилл героя',allowed:['ultimate']}]),[]);
   assert.deepEqual(terms('Скилы скиллы и баги'),[['Скилы','skills'],['скиллы','skills'],['баги','bugs']]);
+});
+
+test('a game draft fixes literal pumping only when both languages identify the same action',async()=>{
+  const {gameTerms}=await import('../web/engine.mjs');
+  let response;
+  const engine=translator({en:{'Прокачай скил.':'Authored'}},{platform:null,bergamot:{
+    async translate(){return {target:{text:response}};}
+  }});
+  const run=async(text,value,options={})=>{
+    response=value;
+    return engine.draftLine(text,'ru','en',{domain:'games',...options});
+  };
+  const mixed='Прокачай этот скил!',literal='pump this skill!';
+  assert.deepEqual(await run(mixed,literal),{text:'Level up this skill!',adjustments:['game']});
+  assert.equal((await run('Я прокачал скилл.','I pumped a skill.')).text,'I leveled up a skill.');
+  assert.equal((await run('Пора прокачать скиллы.','Time to pump up the skills.')).text,'Time to level up the skills.');
+  assert.equal((await run('ПРОКАЧАЙ СКИЛЛЫ!','PUMP SKILLS!')).text,'LEVEL UP SKILLS!');
+  assert.equal((await run(mixed,'Upgrade this skill!')).text,'Upgrade this skill!');
+  assert.equal((await run('Прокачай скил.',literal)).text,'Authored');
+  assert.equal((await run(mixed,literal,{domain:undefined})).text,literal);
+  for(const term of ['Скилл','прокачать'])
+    assert.equal((await run(mixed,literal,{glossary:[{term,allowed:['Other']}]})).text,literal);
+  assert.equal((await run('Насос и скилл.','Pump and skill.')).text,'Pump and skill.');
+  assert.equal((await run(mixed,'pump water and test this skill!')).text,'pump water and test this skill!');
+  assert.deepEqual(gameTerms('Сейв, сейвы, сейф, краш').map(t=>t.allowed[0]),['save','saves']);
+  assert.equal(gameTerms(mixed,[],literal).at(-1).allowed[0],'Level up');
+  assert.equal(gameTerms(mixed,[],'Level up this skill!').length,1);
 });
 
 test('the game lexicon is optional and keeps catalogue, author, other language and ordinary translation choices',async()=>{

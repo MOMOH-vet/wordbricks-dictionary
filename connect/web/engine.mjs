@@ -263,7 +263,7 @@ for(const [stems,singular,plural] of [
   ['баг','bug','bugs'],['скин','skin','skins'],['стрим','stream','streams'],
   ['крафт','craft'],['крафтинг','crafting'],['лут','loot'],['хил','heal','heals'],
   ['кулдаун','cooldown','cooldowns'],['респаун','respawn','respawns'],
-  ['ивент','event','events'],['энкаунтер','encounter','encounters'],
+  ['ивент','event','events'],['энкаунтер','encounter','encounters'],['сейв','save','saves'],
 ]) for(const stem of stems.split(' ')) {
   const soft=stem.endsWith('ч');
   const add=(endings,word)=>{
@@ -273,9 +273,29 @@ for(const [stems,singular,plural] of [
   if(plural) add([/[гч]$/u.test(stem)?'и':'ы',soft?'ей':'ов','ам','ами','ах'],plural);
 }
 
+// Correct one literal verb only when the source and the draft agree on
+// the action and its object. A different translation can be intentional.
+function literalSkill(text,translation,terms,glossary) {
+  if(typeof translation!=='string' || !translation || translation.length>4096 ||
+     !terms.some(t=>gameForms.get(t.term.toLowerCase())?.family==='skill') ||
+     glossary.some(g=>/прокач/iu.test(g?.term))) return;
+  const verb=/(?:^|[^\p{L}\p{M}\p{N}_-])(прокач(?:а(?:ть|й(?:те)?|л[аио]?)|ива(?:ть|й(?:те)?|л[аио]?)))\s+(?:(?:этот|эти|свой|свои|мой|мои|твой|твои|его|её|ее|их|все|новый|новые)\s+)?скилл?ы?(?![\p{L}\p{M}\p{N}_-])/giu;
+  const source=[...text.matchAll(verb)];
+  if(source.length!==1) return;
+  const literal=/\bpump(?:s|ed|ing)?(?: up)?(?= (?:(?:this|these|my|your|his|her|their|a|the|all|new) )?(?:[a-z]+['’]s )?skills?\b)/gi;
+  const target=[...translation.matchAll(literal)];
+  if(target.length!==1) return;
+  const [{index}]=target,current=target[0][0],term=source[0][1];
+  const action=current.toLowerCase().split(' ')[0];
+  let word=({pumped:'leveled',pumping:'leveling',pumps:'levels',pump:'level'})[action]+' up';
+  if(current===current.toUpperCase()) word=word.toUpperCase();
+  else if(current[0]==='P' || (index===0 && term[0]==='П')) word='L'+word.slice(1);
+  return {term,word,text:translation.slice(0,index)+word+translation.slice(index+current.length)};
+}
+
 // Return ordinary glossary entries for just this line. Keep game and name
 // policy separate. An author's alternative for any inflection wins.
-export function gameTerms(text,glossary=[]) {
+export function gameTerms(text,glossary=[],translation='') {
   if(typeof text!=='string' || text.length>4096 || !Array.isArray(glossary) || glossary.length>=100) return [];
   const hits=new Map();
   for(const match of text.matchAll(/[А-Яа-яЁё]+/gu)) {
@@ -293,15 +313,17 @@ export function gameTerms(text,glossary=[]) {
       if(rule) skip.add(rule.family);
     }
   }
-  const out=[];
+  const out=[],limit=Math.min(8,100-glossary.length);
   for(const {term,family,word} of hits.values()) {
     if(skip.has(family)) continue;
     const alone=!/[\p{L}\p{N}]/u.test(text.replace(term,''));
     const display=term===term.toUpperCase()?word.toUpperCase():
       alone && /\p{Lu}/u.test(term[0])?word[0].toUpperCase()+word.slice(1):word;
     out.push({term,allowed:[display],ignoreCase:!alone});
-    if(out.length>=Math.min(8,100-glossary.length)) break;
+    if(out.length>=limit) break;
   }
+  const fix=out.length<limit && literalSkill(text,translation,out,glossary);
+  if(fix) out.push({term:fix.term,allowed:[fix.word],ignoreCase:true});
   return out;
 }
 
@@ -447,6 +469,8 @@ export function translator(catalog={}, {platform,bergamot}={}) {
             const edits=custom.length?answer.adjustments:answer.adjustments.filter(tag=>tag!=='glossary');
             answer.adjustments=[...edits,'game'];
           }
+          const fix=literalSkill(text,answer.text,terms,custom);
+          if(fix) return {text:fix.text,adjustments:[...new Set([...answer.adjustments,'game'])]};
           return answer;
         }
       }
