@@ -166,6 +166,8 @@ using this option. `typeset` accepts a `lineLimit` from 1 to 24 and handles
 Japanese line breaks without adding spaces. Always check legibility at target
 display size and provide access to the transcript.
 
+For short centred paragraphs the browser balances line widths at the fitted size. Set `balance:false` to keep a greedy wrap. Explicit line breaks take precedence. Use a soft hyphen (`\u00ad`) at an approved break inside a long word or a zero-width space (`\u200b`) to permit a break without a visible dash. Nonbreaking spaces keep names and numbers together. Supply these hints in the display string and preserve the original transcript.
+
 For a private author workflow, explicitly use `createPagePreview(manifest)`
 from reader.mjs. It accepts current entries with `approved: false` and reports
 `draft` on success. This never writes approval or changes the public reader.
@@ -266,3 +268,15 @@ The usual `translate` callback remains available. A host that already manages a 
 Use `reviewLettering(region, layout, {scale:360 / imageWidth})` from the visual module on the prepared region and its typeset result. The default 10 px font and 3 to 1 median contrast are adjustable review hints at that reader width. Pass `ink:[r,g,b]` if overriding the main RGB colour. The estimate omits outlines and cannot judge artistic intent. Inspect `edge-ink` for a protected letter-sized stroke crossing a dialogue border. A drawing can trigger this warning. An empty result is not a guarantee of complete removal. A failed layout returns its original reason.
 
 For editable text, the app owns its fonts and licenses. Register local fonts with the browser, await font loading for the actual script and pass the CSS family list, weight and minimum size in the renderer's style. Test fallback glyphs and metrics before approval. No font downloads are required by the SDK.
+
+For stricter checks pass `faces` instead of a CSS list to `typeset`, `typesetSurface` or the reader style. Provide up to 16 loaded families with synchronous grapheme coverage from your own font metadata. A single face covering all the text wins. Otherwise the browser gets the contributing families in order. If coverage is incomplete the layout returns `{reason:'glyphs', missing}` without painting. The helper checks the coverage you declare. A browser can still substitute fonts at render time.
+
+~~~js
+import {letteringFont, typeset} from './wordbricks-connect/visual.mjs';
+const faces = loadedProjectFonts.map(({family, coverage}) => ({
+  family, hasGlyph: cluster => coverage.has(cluster)
+}));
+const choice = letteringFont(text, faces);
+if (choice.reason) showFontWarning(choice.reason, choice.missing);
+else showPreview(typeset(region, text, {faces, minSize: 14}));
+~~~

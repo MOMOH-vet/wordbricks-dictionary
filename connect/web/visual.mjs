@@ -483,11 +483,24 @@ function layoutTokens(text) {
   const closing=/^[、。，．！？：；・ー〜…」』）］｝〉》】〕〗々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ!?.,:;%)]/u;
   const opening=/[「『（［｛〈《【〔〖(]$/u;
   let segmenter,space=false;
-  for(const word of text.trim().replace(/\n+/g,'\n').split(/(\n|[^\S\n]+)/u)) {
+  for(const word of text.trim().replace(/\n+/g,'\n').split(/(\n|[^\S\n\u00a0\u202f]+)/u)) {
     if(!word) continue;
     if(word==='\n') {out.push({text:word,gap:false});space=false;continue;}
     if(!word.trim()) {space=true;continue;}
-    if(!east.test(word)) {out.push({text:word,gap:space});space=false;continue;}
+    if(!east.test(word)) {
+      // Keep normal words intact. A host or translator can mark safe breaks
+      // in a compound with a soft hyphen or a zero-width space.
+      if(!/[\u00ad\u200b]/u.test(word)) {out.push({text:word,gap:space});space=false;continue;}
+      let start=0;
+      for(const br of word.matchAll(/[\p{L}\p{N}\p{M}]([\u00ad\u200b])(?=[\p{L}\p{N}])/gu)) {
+        const end=br.index+br[0].length;
+        out.push({text:word.slice(start,end-1).replace(/[\u00ad\u200b]/gu,''),gap:space,hyphen:br[1]==='\u00ad'});
+        start=end;space=false;
+      }
+      const rest=word.slice(start).replace(/[\u00ad\u200b]/gu,'');
+      if(rest) {out.push({text:rest,gap:space});space=false;}
+      continue;
+    }
     if(globalThis.Intl?.Segmenter) segmenter??=new Intl.Segmenter(undefined,{granularity:'grapheme'});
     const parts=segmenter?Array.from(segmenter.segment(word),x=>x.segment):Array.from(word);
     let previous,wasEast=false;
@@ -507,46 +520,124 @@ function layoutTokens(text) {
   return out;
 }
 
+// Optimize only the break positions of a block that already fits. A shorter
+// first or last line can follow a balloon's curve. Never trade away font size.
+function balancedBreaks(words,measured,space,widths) {
+  const n=words.length,count=widths.length;
+  const total=measured.reduce((s,v,i)=>s+v+(words[i].gap?space:0),0);
+  const target=total/count;
+  // Let the end of a sentence or a clause win a near tie.
+  const pause=words.map(({text})=>target*target*
+    (/[.!?…。！？]$/u.test(text) ? .045 : /[,，、;:]$/u.test(text) ? .012 : 0));
+  let cost=new Float64Array(n+1).fill(Infinity);
+  cost[0]=0;
+  const starts=[];
+  for(let line=0;line<count;line++) {
+    const next=new Float64Array(n+1).fill(Infinity),from=new Uint16Array(n+1);
+    for(let start=line;start<n;start++) {
+      if(!Number.isFinite(cost[start])) continue;
+      let length=0;
+      for(let end=start;end<n-(count-line-1);end++) {
+        length+=measured[end]+(end>start && words[end].gap?space:0);
+        if(length>widths[line]) break;
+        const score=cost[start]+(length-target)**2-pause[end];
+        if(score<next[end+1]) {next[end+1]=score;from[end+1]=start;}
+      }
+    }
+    cost=next;starts.push(from);
+  }
+  if(!Number.isFinite(cost[n])) return;
+  const ends=[];
+  for(let line=count-1,k=n;line>=0;line--) {ends[line]=k;k=starts[line][k];}
+  return ends;
+}
+
+// Coverage belongs to the host's loaded font files. A browser can silently
+// substitute another face even if document.fonts.check() returns true.
+export function letteringFont(text,faces) {
+  if(typeof text!=='string' || !text.trim() || text.length>1200) return {reason:'text'};
+  if(!Array.isArray(faces) || !faces.length || faces.length>16 ||
+    faces.some(face=>!face || typeof face.family!=='string' || !face.family.trim() ||
+      face.family.length>128 || /["\\\u0000-\u001f]/u.test(face.family) ||
+      typeof face.hasGlyph!=='function')) return {reason:'font'};
+  if(!globalThis.Intl?.Segmenter) return {reason:'unsupported'};
+  const glyphs=new Set();
+  const visible=text.replace(/[\u00ad\u200b]/gu,'');
+  for(const {segment} of new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(visible)) {
+    if(segment.trim()) glyphs.add(segment);
+  }
+  if(text.includes('\u00ad')) glyphs.add('-');
+  const missing=new Set(glyphs),fonts=[];
+  for(const face of faces) {
+    const family='"'+face.family+'"';
+    let matched=0,added=false;
+    for(const glyph of glyphs) if(face.hasGlyph(glyph)===true) {
+      matched++;
+      if(missing.delete(glyph)) added=true;
+    }
+    if(matched===glyphs.size) return {font:family};
+    if(added) fonts.push(family);
+  }
+  return missing.size?{reason:'glyphs',missing:[...missing]}:{font:fonts.join(', ')};
+}
+
 // Find the largest block with a safe interval for every line. Respect
 // explicit line breaks. Refuse illegible output instead of clipping the text.
-export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,lineLimit=24,stroke,
-  align='center',maxSize=region.height,minSize=Math.max(5,Math.round((region.letterHeight||0)*.58))}={}) {
+export function typeset(region,text,{font='Arial, sans-serif',faces,weight=600,colour,lineLimit=24,stroke,
+  align='center',balance=align==='center',maxSize=region.height,minSize=Math.max(5,Math.round((region.letterHeight||0)*.58))}={}) {
   if(region.reason) return {reason:region.reason};
   const {width:w,height:h,ink,limits}=region;
   if(!Number.isFinite(maxSize) || !Number.isFinite(minSize)) return {reason:'size'};
   if(!['left','center','right'].includes(align)) return {reason:'alignment'};
   if(typeof text!=='string' || !text.trim() || text.length>1200) return {reason:'text'};
+  if(faces!==undefined) {
+    const resolved=letteringFont(text,faces);
+    if(resolved.reason) return resolved;
+    font=resolved.font;
+  }
   const canvas=document.createElement('canvas');
   canvas.width=region.patchWidth||w; canvas.height=region.patchHeight||h;
   const ctx=canvas.getContext('2d');
   ctx.textBaseline='alphabetic';
   const words=layoutTokens(text);
-  function arrange(size) {
+  if(!words.length) return {reason:'text'};
+  const optional=words.some(word=>word.hyphen);
+  function arrange(size,fixedCount) {
     ctx.font=weight+' '+size+'px '+font;
     const rim=stroke?Math.ceil(size*.115):0;
     const leading=Math.ceil(size*1.1);
     const measured=words.map(s=>ctx.measureText(s.text).width);
     const space=ctx.measureText(' ').width;
+    const dash=optional?ctx.measureText('-').width:0;
     const maxLines=Math.min(24,lineLimit,Math.floor(h/leading),words.length);
-    for(let count=1;count<=maxLines;count++) {
+    for(let count=fixedCount||1;count<=(fixedCount||maxLines);count++) {
       const lines=[];
       let next=0;
-      for(let line=0;line<count && next<words.length;line++) {
+      const bounds=line=>{
         const y=Math.floor((h-count*leading)/2)+line*leading;
         let a=0,b=w;
         for(let row=y;row<y+leading;row++) {
           a=Math.max(a,limits[row][0]);b=Math.min(b,limits[row][1]);
         }
-        a+=rim/2;b-=rim/2;
+        return [a+rim/2,b-rim/2,y];
+      };
+      const ends=fixedCount?balancedBreaks(words,measured,space,Array.from({length:count},(_,i)=>{
+        const [a,b]=bounds(i);return b-a-2;
+      })):null;
+      if(fixedCount && !ends) return;
+      for(let line=0;line<count && next<words.length;line++) {
+        const [a,b,y]=bounds(line);
         const first=next;
         let length=0;
-        while(next<words.length && words[next].text!=='\n') {
-          const longer=length+(next===first || !words[next].gap?0:space)+measured[next];
+        for(let k=first;k<(ends?.[line]??words.length) && words[k].text!=='\n';k++) {
+          const longer=length+(k===first || !words[k].gap?0:space)+measured[k];
           if(longer>b-a-2) break;
-          length=longer;next++;
+          length=longer;
+          if(!words[k].hyphen || length+dash<=b-a-2) next=k+1;
         }
         if(next===first) break;
-        const value=words.slice(first,next).map((w,i)=>(i && w.gap?' ':'')+w.text).join('');
+        const value=words.slice(first,next).map((w,i)=>(i && w.gap?' ':'')+w.text).join('')+
+          (words[next-1].hyphen?'-':'');
         const m=ctx.measureText(value);
         const ascent=m.actualBoundingBoxAscent, descent=m.actualBoundingBoxDescent;
         if(ascent+descent+rim>leading || m.actualBoundingBoxLeft+m.actualBoundingBoxRight>b-a-2) break;
@@ -576,6 +667,16 @@ export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,
     if(lines) {fit={size,lines,font:ctx.font};break;}
   }
   if(!fit) return {reason:'overflow'};
+  if(balance && fit.lines.length>1 && words.length<=128 && !optional && !text.includes('\n')) {
+    const revised=arrange(fit.size,fit.lines.length);
+    if(revised) {
+      const ratio=rows=>{
+        const widths=rows.map(row=>ctx.measureText(row.value).width);
+        return Math.min(...widths)/Math.max(...widths);
+      };
+      if(ratio(revised)>ratio(fit.lines)) fit.lines=revised;
+    }
+  }
   ctx.putImageData(new ImageData(region.patch,canvas.width,canvas.height),0,0);
   ctx.translate(region.dx||0,region.dy||0);
   ctx.font=fit.font;

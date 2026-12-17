@@ -112,7 +112,21 @@ test('review mode separates uncertain OCR from default results and preserves coo
   await reader.close();
 });
 
-import {restoreRegion,prepareLettering,typeset} from '../web/visual.mjs';
+import {restoreRegion,prepareLettering,typeset,letteringFont} from '../web/visual.mjs';
+
+test('local fonts use host coverage, preserve whole graphemes and report absent glyphs before painting',()=>{
+  const letters={family:'Book',hasGlyph:x=>/^[A-Z-]$/.test(x)};
+  const cjk={family:'Signs',hasGlyph:x=>x==='海'};
+  const all={family:'Mixed',hasGlyph:()=>true};
+  const faces=[letters,cjk];
+  assert.deepEqual(letteringFont('A 海',faces),{font:'"Book", "Signs"'});
+  assert.deepEqual(letteringFont('A 海',[...faces,all]),{font:'"Mixed"'});
+  assert.deepEqual(letteringFont('A\u00adB',faces),{font:'"Book"'});
+  assert.deepEqual(letteringFont('A海 И\u0306И\u0306 👩‍🚀',faces),{reason:'glyphs',missing:['И\u0306','👩‍🚀']});
+  assert.equal(letteringFont('Hi',[]).reason,'font');
+  assert.equal(letteringFont('Hi',[{...all,family:'"Bad'}]).reason,'font');
+  assert.equal(typeset({height:80},'П',{faces}).reason,'glyphs');
+});
 
 function sample(background) {
   const width=88,height=46,data=new Uint8ClampedArray(4*width*height);
@@ -651,6 +665,20 @@ test('Japanese text wraps without inserted spaces or stranded punctuation, names
     assert.equal(typeset(box,phrase,{lineLimit:1}).reason,'overflow');
     assert.equal(typeset(box,'LongName').reason,'overflow');
     assert.deepEqual(typeset(box,'I am\nMia').lines.map(x=>x.value),['I am','Mia']);
+    assert.deepEqual(typeset(box,'пут\u00adник').lines.map(x=>x.value),['пут-','ник']);
+    assert.deepEqual(typeset(box,'AB\u00adCD').lines.map(x=>x.value),['ABCD']);
+    assert.equal(typeset(box,'путь\u00adник').reason,'overflow');
+    assert.equal(typeset(box,'\u00ad\u200b').reason,'text');
+    assert.deepEqual(typeset(box,'MOM\u200bON').lines.map(x=>x.value),['MOM','ON']);
+    assert.equal(typeset(box,'Dr.\u00a0Li').reason,'overflow');
+    assert.equal(typeset(box,'15\u202f000').reason,'overflow');
+    const wider={...box,width:112,limits:Array(88).fill([0,112])};
+    const linesOf=(text,style)=>typeset(wider,text,style).lines.map(row=>row.value);
+    assert.match(typeset(wider,'Добро',{faces:[{family:'Title',hasGlyph:()=>true}]}).font,/"Title"/);
+    assert.deepEqual(linesOf('See me from afar.'),['See me','from afar.']);
+    assert.deepEqual(linesOf('See me from afar.',{balance:false}),['See me from','afar.']);
+    assert.deepEqual(linesOf('See me from\nafar.'),['See me from','afar.']);
+    assert.deepEqual(linesOf('See me from afar.',{align:'left'}),['See me from','afar.']);
   } finally {
     if(oldDocument===undefined) delete globalThis.document; else globalThis.document=oldDocument;
     if(oldImageData===undefined) delete globalThis.ImageData; else globalThis.ImageData=oldImageData;
@@ -797,6 +825,9 @@ test('a stacked sign keeps graphemes upright, aligned and separated by word gaps
     assert.ok(lines.every(row=>row.x===lines[0].x));
     assert.ok(lines[2].y-lines[1].y>lines[1].y-lines[0].y);
     assert.deepEqual(typesetSurface(region,'O‘Z Gʻ').lines.map(row=>row.value),['O‘','Z','Gʻ']);
+    const faces=[{family:'Local',hasGlyph:c=>c==='海'}];
+    assert.deepEqual(typesetSurface(region,'海文',{faces}),{reason:'glyphs',missing:['文']});
+    assert.match(typesetSurface(region,'海',{faces}).font,/"Local"/);
     assert.equal(typesetSurface(region,'x'.repeat(100)).reason,'overflow');
     assert.equal(typesetSurface(region,' ').reason,'text');
     assert.equal(typesetSurface(region,'AAA',{minSize:120}).reason,'overflow');

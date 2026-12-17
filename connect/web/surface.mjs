@@ -1,6 +1,6 @@
 // A reviewed line on a planar surface. Coordinates are clockwise from the
 // top left, in the same 0..10000 page space as the host's OCR rectangles.
-import {typeset} from './visual.mjs';
+import {letteringFont,typeset} from './visual.mjs';
 
 const clamp=(n,a,b)=>Math.min(b,Math.max(n,a));
 const size=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -374,10 +374,16 @@ export function prepareSurface(image,surface) {
 
 // One display column on a shop sign. Upright glyphs share a size, with
 // a half-cell pause at spaces. The transcript keeps the original words.
-function stacked({width,height,ink},text,{font='Arial, sans-serif',weight=700,colour,stroke,minSize=5,maxSize=512}) {
+function stacked({width,height,ink},text,{font='Arial, sans-serif',faces,weight=700,colour,stroke,minSize=5,maxSize=512}) {
   if(!Number.isFinite(minSize) || !Number.isFinite(maxSize)) return {reason:'size'};
   if(typeof text!=='string' || !text.trim() || text.length>1200) return {reason:'text'};
-  const value=text.trim().normalize('NFC').replace(/\s+/gu,' ');
+  const value=text.replace(/[\u00ad\u200b]/gu,'').trim().normalize('NFC').replace(/\s+/gu,' ');
+  if(!value) return {reason:'text'};
+  if(faces!==undefined) {
+    const resolved=letteringFont(value,faces);
+    if(resolved.reason) return resolved;
+    font=resolved.font;
+  }
   if(typeof Intl.Segmenter!=='function') return {reason:'unsupported'};
   const segments=[];
   for(const {segment} of new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)) {
@@ -411,7 +417,7 @@ function stacked({width,height,ink},text,{font='Arial, sans-serif',weight=700,co
       if(stroke) ctx.strokeText(value,x,y);
       ctx.fillText(value,x,y);
     }
-    return {canvas,lines,size};
+    return {canvas,lines,size,font:ctx.font};
   }
   return {reason:'overflow'};
 }
@@ -449,7 +455,8 @@ export function typesetSurface(region,text,style={}) {
   const copy=column?stacked(region,text,style):typeset({width,height,letterHeight:region.letterHeight,ink,
     limits:Array(height).fill([0,width]),patch:new Uint8ClampedArray(4*width*height)},text,
     {weight:400,...style,lineLimit:1});
-  if(copy.reason || (!column && copy.lines.length!==1)) return {reason:copy.reason||'overflow'};
+  if(copy.reason) return copy;
+  if(!column && copy.lines.length!==1) return {reason:'overflow'};
   const ctx=copy.canvas.getContext('2d');
   const letters=ctx.getImageData(0,0,width,height).data;
   if(region.softness && !style.stroke && !style.colour && style.matchInk!==false && copy.size>=12)
