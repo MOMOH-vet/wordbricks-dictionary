@@ -990,6 +990,32 @@ test('chat and menu text can keep a common ceiling and align within the safe int
   }
 });
 
+test('engraved signs clean connected reverse shadows only inside the permitted face',()=>{
+  const quad=[[0,0],[100,0],[100,60],[0,60]],width=100,height=60;
+  assert.equal(validSurface({quad,finish:'wood'}),false);
+  assert.equal(validSurface({quad,finish:null}),false);
+  for(const light of [true,false]) {
+    const data=new Uint8ClampedArray(width*height*4);
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      const u=x%20;
+      const glyph=x>=20 && x<80 && u<8 && y>=14 && y<46;
+      const shadow=x>=20 && x<80 && u>=8 && u<13 && y>=21 && y<38;
+      const value=glyph?(light?239:17):shadow || x===94?(light?63:193):128;
+      data.set([value,value,value,255],4*(y*width+x));
+    }
+    const original=data.slice(),protect=[[71,20],[74,20],[74,40],[71,40]];
+    const clean=finish=>restoreSurface({width,height,data},quad,light?'light':'dark',.04,
+      light?210:40,protect,undefined,undefined,finish);
+    const without=clean(),withFinish=clean('engraved');
+    assert.equal(withFinish.reason,undefined);
+    assert.deepEqual(data,original);
+    const pick=(result,x)=>[...result.patch.slice(4*(3000+x),4*(3001+x))];
+    assert.equal(pick(without,32)[3],0);
+    for(const x of [23,28,32,52,70]) assert.deepEqual(pick(withFinish,x),[128,128,128,255]);
+    for(const x of [0,33,71,72,80,94]) assert.equal(pick(withFinish,x)[3],0);
+  }
+});
+
 test('outlined light lettering restores the shadow and protects nearby midtone graphics',()=>{
   const page=sample(()=>[34,34,34]);
   for(let y=12;y<34;y++) for(let x=20;x<61;x++) {

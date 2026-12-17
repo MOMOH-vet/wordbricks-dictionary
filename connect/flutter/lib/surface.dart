@@ -3,7 +3,7 @@ part of 'lettering.dart';
 /// Reviewed clockwise face and optional foreground polygon in page units.
 class LetteringSurface {
   final List<(int, int)> quad, protect;
-  final bool light, stacked;
+  final bool light, stacked, engraved;
   final double fringe;
   final int? inkLimit;
   final String? grain;
@@ -12,6 +12,7 @@ class LetteringSurface {
     this.quad,
     this.light,
     this.stacked,
+    this.engraved,
     this.fringe,
     this.inkLimit,
     this.grain,
@@ -42,6 +43,7 @@ class LetteringSurface {
         points.length != 4 ||
         (polarity != 'dark' && polarity != 'light') ||
         (raw.containsKey('flow') && raw['flow'] != 'stacked') ||
+        (raw.containsKey('finish') && raw['finish'] != 'engraved') ||
         (raw.containsKey('grain') &&
             grain != 'horizontal' &&
             grain != 'vertical') ||
@@ -62,6 +64,7 @@ class LetteringSurface {
       List.unmodifiable(quad),
       polarity == 'light',
       raw['flow'] == 'stacked',
+      raw['finish'] == 'engraved',
       fringe.toDouble(),
       limit as int?,
       grain as String?,
@@ -473,7 +476,11 @@ LetteringPatch? restoreSign(
     if (mask[p] == 2) queue[tail++] = p;
   }
   if (surface.fringe > 0 || surface.grain != null) {
-    if (surface.fringe > 0 && extra <= 3 && surface.inkLimit == null) {
+    if (surface.fringe > 0 && surface.engraved) {
+      _cleanRelief(
+        points, w, mask, queue, tail, tone, peak, surface.fringe, extra,
+      );
+    } else if (surface.fringe > 0 && extra <= 3 && surface.inkLimit == null) {
       _cleanHalo(points, w, mask, queue, tail, delta, peak, noise);
     }
     final profile = switch (surface.grain) {
@@ -514,6 +521,59 @@ LetteringPatch? restoreSign(
       protect,
     ),
   );
+}
+
+// An engraved line has both a highlight and a shadow. Extend only into
+// connected deviations from the median tone of the remaining material.
+void _cleanRelief(
+  List<int> points,
+  int w,
+  Uint8List mask,
+  Int32List queue,
+  int tail,
+  Float32List tone,
+  double peak,
+  double fringe,
+  int extra,
+) {
+  final limit = points.length - math.max(12, (points.length * .07).ceil());
+  if (tail >= limit) return;
+  final values = Float32List(points.length - tail);
+  var i = 0;
+  for (final p in points) {
+    if (mask[p] == 0) values[i++] = tone[p];
+  }
+  final middle = (values.length - 1) ~/ 2;
+  final mid = (values..sort())[middle];
+  for (var k = 0; k < values.length; k++) {
+    values[k] = (values[k] - mid).abs();
+  }
+  final spread = (values..sort())[middle];
+  if (spread > 13) return;
+  final threshold = math.max(6.0, math.max(spread * 1.65, peak * (.4 - fringe)));
+  final start = tail, rings = math.min(6, (extra * 1.5).round());
+  var head = 0;
+  for (var pass = 0; pass < rings && head < tail; pass++) {
+    final end = tail;
+    while (head < end) {
+      final p = queue[head++], x = p % w;
+      for (var dy = -w; dy <= w; dy += w) {
+        for (var dx = -1; dx <= 1; dx++) {
+          final q = p + dy + dx;
+          if (x + dx < 0 || x + dx >= w || q < 0 || q >= mask.length ||
+              mask[q] != 0 || (tone[q] - mid).abs() < threshold) {
+            continue;
+          }
+          if (tail + 1 >= limit) {
+            while (tail > start) mask[queue[--tail]] = 0;
+            return;
+          }
+          mask[q] = 2;
+          queue[tail++] = q;
+        }
+      }
+    }
+  }
 }
 
 // Match the web mask. Treat small opposite-polarity deviations as ringing

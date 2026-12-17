@@ -262,6 +262,14 @@ ink. It can separate lettering from a midtone object. Keep important lines
 outside the face. Use two faces on opposite sides of a divider. The optional
 typesetting style `stroke` takes a CSS colour for a rounded outline.
 
+For a relief with a highlight and an opposing shadow, set
+`surface.finish = 'engraved'` and a positive `fringe`. The adapters follow
+connected light and dark edges while protecting the foreground and
+reserving clean samples. Preview the mask before accepting it. The browser
+adds a contrasting rim unless the host specifies a custom stroke, colour
+or `matchInk: false`. A Flutter host can use `surface.engraved` and
+`surface.light` to style the outline inside its existing clip.
+
 For repeated ridges, panel joints or wood grain, set `surface.grain` to
 `'vertical'` or `'horizontal'` in the local axes of the face. The browser and
 Flutter adapters sample the visible texture from the same row or column,

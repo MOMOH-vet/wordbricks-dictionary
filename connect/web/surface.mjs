@@ -33,6 +33,7 @@ function inside(points,x,y) {
 export function validSurface(surface,box=[0,0,10000,10000]) {
   if(!surface) return false;
   const {quad,polarity='dark',fringe=0,inkLimit,protect}=surface;
+  if(surface.finish!==undefined && surface.finish!=='engraved') return false;
   if(surface.flow!==undefined && surface.flow!=='stacked') return false;
   if(surface.grain!==undefined && !['vertical','horizontal'].includes(surface.grain)) return false;
   const {curve}=surface;
@@ -199,6 +200,40 @@ function cleanHalo(points,w,mask,queue,tail,delta,peak,noise) {
   }
 }
 
+// A relief can have a bright crest and a dark recess (or vice versa).
+// Estimate the unpainted material from the remaining samples, then follow
+// outliers only if they touch the original mask. Keep enough clean donors.
+function cleanRelief(points,w,mask,queue,tail,tone,peak,fringe,extra) {
+  const limit=points.length-Math.max(12,Math.ceil(points.length*.07));
+  if(tail>=limit) return;
+  const values=new Float32Array(points.length-tail);
+  let i=0;
+  for(const p of points) if(mask[p]===1) values[i++]=tone[p];
+  const mid=quantile(values.sort(),.5);
+  for(let k=0;k<values.length;k++) values[k]=Math.abs(values[k]-mid);
+  const spread=quantile(values.sort(),.5);
+  if(spread>13) return;
+  const threshold=Math.max(6,spread*1.65,peak*(.4-fringe));
+  const start=tail,rings=Math.min(6,Math.round(extra*1.5));
+  let head=0;
+  for(let pass=0;pass<rings && head<tail;pass++) {
+    const end=tail;
+    while(head<end) {
+      const p=queue[head++],x=p%w;
+      for(let dy=-w;dy<=w;dy+=w) for(let dx=-1;dx<=1;dx++) {
+        const q=p+dy+dx;
+        if(x+dx<0 || x+dx>=w || mask[q]!==1 || Math.abs(tone[q]-mid)<threshold) continue;
+        if(tail+1>=limit) {
+          while(tail>start) mask[queue[--tail]]=1;
+          return;
+        }
+        mask[q]=2;
+        queue[tail++]=q;
+      }
+    }
+  }
+}
+
 // Estimate fine ridges across a reviewed grain direction in rectified
 // coordinates. Splitting votes between adjacent bins follows a tilted seam.
 // Keep slowly varying colour and lighting in the normal reconstruction.
@@ -342,11 +377,11 @@ function inkMetrics(points,mask,w,vs,width,height,core) {
   return {capHeight,weight:ratio>=.15 && stem>=.17 || ratio>=.12 && stem>=.22 ? 700 : 400};
 }
 
-export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect,grain,curve) {
+export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect,grain,curve,finish) {
   if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
     !Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w<4 || h<4 ||
     w*h>cropLimit(curve) || data.length!==4*w*h ||
-    !validSurface({quad,polarity,fringe,inkLimit,grain,curve},[0,0,w,h])) throw new RangeError('Invalid surface');
+    !validSurface({quad,polarity,fringe,inkLimit,grain,curve,finish},[0,0,w,h])) throw new RangeError('Invalid surface');
   const [a,b,c,d]=quad;
   if(protect!==undefined && !polygon(protect,-1048576,1048576)) return {reason:'box'};
   const width=Math.round((size(a,b)+size(d,c))/2);
@@ -446,7 +481,8 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
       }
     }
   }
-  if(fringe && extra<=3 && inkLimit===undefined) cleanHalo(points,w,mask,queue,tail,delta,peak,noise);
+  if(fringe && finish==='engraved') cleanRelief(points,w,mask,queue,tail,tone,peak,fringe,extra);
+  else if(fringe && extra<=3 && inkLimit===undefined) cleanHalo(points,w,mask,queue,tail,delta,peak,noise);
   const patch=new Uint8ClampedArray(4*n);
   const profile=grain==='vertical' ? grainProfile(data,mask,points,us,width)
     : grain==='horizontal' ? grainProfile(data,mask,points,vs,height) : null;
@@ -481,6 +517,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
     patch[4*p+3]=255;covered++;
   }
   return {width,height,patchWidth:w,patchHeight:h,patch,us,vs,points,softness,...metrics,
+    ...(finish==='engraved'?{rim:sign<0?'rgba(0,0,0,.68)':'rgba(255,255,255,.68)'}:{}),
     ...(band?{lean:band.lean(width,height)}:{}),coverage:covered/points.length,
     letterHeight:height*.68,ink:inks.map(values=>quantile(sort(values),.5))};
 }
@@ -502,7 +539,7 @@ export function prepareSurface(image,surface) {
   try {
     ctx.drawImage(image,-left,-top);
     return {...restoreSurface(ctx.getImageData(0,0,w,h),local,surface.polarity,
-      surface.fringe,surface.inkLimit,protect,surface.grain,surface.curve),flow:surface.flow,x:left,y:top};
+      surface.fringe,surface.inkLimit,protect,surface.grain,surface.curve,surface.finish),flow:surface.flow,x:left,y:top};
   } catch(error) {
     if(error.name==='SecurityError') return {reason:'unreadable'};
     throw error;
@@ -590,6 +627,7 @@ export function typesetSurface(region,text,style={}) {
   const {width,height,patchWidth:w,patchHeight:h,ink,us,vs,points,lean}=region;
   const column=region.flow==='stacked';
   const auto=style.matchInk!==false;
+  if(auto && region.rim && style.stroke===undefined && !style.colour) style={...style,stroke:region.rim};
   const weight=auto && region.weight || 400;
   // Keep the adaptive range for an explicitly styled host. A custom font
   // can have a very different cap height from the type on the source image.

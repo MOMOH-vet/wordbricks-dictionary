@@ -39,6 +39,8 @@ void main() {
     {'fringe': .21},
     {'grain': 'diagonal'},
     {'grain': null},
+    {'finish': 'wood'},
+    {'finish': null},
     {'flow': 'inverse'},
     {
       'protect': [
@@ -56,6 +58,42 @@ void main() {
     },
   ]) {
     assert(LetteringSurface.fromMap({...sign, ...patch}) == null);
+  }
+  for (final light in [false, true]) {
+    const w = 100, h = 60;
+    final data = Uint8List(w * h * 4);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final u = x % 20;
+        final core = x >= 20 && x < 80 && u < 8 && y >= 14 && y < 46;
+        final edge = x >= 20 && x < 80 && u >= 8 && u < 13 && y >= 21 && y < 38;
+        final luma = core ? (light ? 239 : 17)
+            : edge || x == 94 ? (light ? 63 : 193) : 128;
+        final p = (y * w + x) * 4;
+        data.setRange(p, p + 4, [luma, luma, luma, 255]);
+      }
+    }
+    Uint8List clean(bool embossed) {
+      final surface = LetteringSurface.fromMap({
+        'quad': [[0, 0], [10000, 0], [10000, 10000], [0, 10000]],
+        'protect': [[7100, 3333], [7400, 3333], [7400, 6667], [7100, 6667]],
+        'polarity': light ? 'light' : 'dark',
+        'inkLimit': light ? 210 : 40,
+        'fringe': .04,
+        if (embossed) 'finish': 'engraved',
+      })!;
+      final r = LetteringRegion.fromBox(surface.box, w, h)!;
+      return restoreSign(surface, r, data, w, h)!.rgba;
+    }
+    final patch = clean(true);
+    assert(clean(false)[4 * 3032 + 3] == 0);
+    for (final x in [23, 28, 32, 52, 70]) {
+      assert(patch[(3000 + x) * 4] == 128);
+      assert(patch[(3000 + x) * 4 + 3] == 255);
+    }
+    for (final x in [0, 33, 71, 72, 80, 94]) {
+      assert(patch[(3000 + x) * 4 + 3] == 0);
+    }
   }
   for (final curve in [
     null,
