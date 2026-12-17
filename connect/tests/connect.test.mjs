@@ -955,3 +955,14 @@ test('tap checks the actual angled sign, not an empty corner of its bounding box
   await stale.select('en');
   assert.equal(stale.pick(1,{x:30,y:20,width:400,height:600}),null);
 });
+
+test('a tap can read a whole sign in author order without merging paint boxes or adjacent pages',async()=>{
+  const regions=chapter.regions.map(r=>({...r,group:'notice'}));
+  const reader=createPageReader({...chapter,regions,load:async code=>translation(code)});
+  await reader.select('en');
+  assert.deepEqual(reader.pick(1,{x:30,y:71,width:400,height:600}),
+    {id:'b',text:'ena\nenb',box:[500,0,500,1500]});
+  assert.equal(reader.lines(1).length,2);
+  assert.equal(reader.pick(2,{x:30,y:130,width:400,height:600}).text,'enc');
+  assert.throws(()=>createPageReader({...chapter,regions:[{...regions[0],group:''}],load:async()=>{}}));
+});

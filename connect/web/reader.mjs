@@ -99,6 +99,7 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
           r.outline[i]+r.outline[i+2]<r.box[i]+r.box[i+2]))) ||
        (r.surface!==undefined && (!r.surface || r.frame!==undefined || r.angle!==undefined ||
          !validSurface(r.surface,r.box))) ||
+       (r.group!==undefined && (typeof r.group!=='string' || !r.group.trim())) ||
        (r.frame!==undefined && !validBox(r.frame)) ||
        (r.angle!==undefined && (!Number.isFinite(r.angle) || Math.abs(r.angle)>180)))
       throw new TypeError('Invalid page region');
@@ -149,16 +150,29 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     if(![x,y,width,height,radius].every(Number.isFinite) || width<=0 || height<=0 ||
        radius<0 || x<0 || y<0 || x>width || y>height) return null;
     const transcript=lines(page);
-    let winner=null,best=radius,tie=Infinity;
+    let best=radius,tie=Infinity,winner=-1;
+    const items=byPage.get(page);
     for(let i=0;i<transcript.length;i++) {
-      const item=byPage.get(page)[i];
+      const item=items[i];
       const {distance,center}=hitDistance(item,{x,y,width,height});
       if(distance<best || (distance===best && center<tie)) {
-        winner={...transcript[i],box:[...(item.frame||item.box)]};
+        winner=i;
         best=distance;tie=center;
       }
     }
-    return winner;
+    if(winner<0) return null;
+    // Reading order belongs to the author. Paper masks and the per-line
+    // transcript remain separate even for several lines on one plaque.
+    const {group,id,frame,box}=items[winner];
+    if(group) {
+      const rows=items.flatMap((item,i)=>item.group===group?
+        [{page,box:item.frame||item.box,text:transcript[i].text}]:[]);
+      if(rows.length>1) {
+        const joined=mergeLines(rows,'\n');
+        return {id,text:joined.text,box:joined.box};
+      }
+    }
+    return {...transcript[winner],box:[...(frame||box)]};
   }
   function render({page,image,overlay,assetRevision,style={}}) {
     if(overlay===image) throw new Error('Use a separate overlay canvas');
