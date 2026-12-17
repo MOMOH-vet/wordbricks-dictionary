@@ -309,11 +309,25 @@ export function uncoveredLines(candidates,regions) {
   return candidates.filter(({box})=>{
     if(!validBox(box)) return true;
     const [x,y,w,h]=box;
-    return !boxes.some(([a,b,u,v])=>{
+    const across=[],down=[];
+    const covered=boxes.some(([a,b,u,v])=>{
       const dx=Math.max(0,Math.min(x+w,a+u)-Math.max(x,a));
       const dy=Math.max(0,Math.min(y+h,b+v)-Math.max(y,b));
+      if(dy===h && dx) across.push([a,a+u]);
+      if(dx===w && dy) down.push([b,b+v]);
       return dx*dy>=.65*w*h;
     });
+    // A split OCR line may be tiled by two or more adjacent boxes. Demand
+    // continuous coverage on both axes. Never add overlapping areas twice.
+    function spans(parts,start,end) {
+      if(parts.length<2) return false;
+      for(const [left,right] of parts.sort((a,b)=>a[0]-b[0])) {
+        if(left>start) return false;
+        start=Math.max(start,right);
+      }
+      return start>=end;
+    }
+    return !covered && !spans(across,x,x+w) && !spans(down,y,y+h);
   });
 }
 
@@ -329,4 +343,28 @@ export function mergeLines(lines,separator=' ') {
   const bottom=Math.max(...lines.map(r=>r.box[1]+r.box[3]));
   return {page:lines[0].page,box:[x,y,right-x,bottom-y],
     text:lines.map(r=>r.text.trim()).join(separator),approved:false};
+}
+
+// Split a rectangular draft without guessing where the translation changes
+// speaker. Geometry is in page units. The string offsets match selectionStart.
+export function splitLine(line,{axis,at,reverse=false,originalAt,textAt}={}) {
+  const i=['x','y'].indexOf(axis);
+  if(i<0 || typeof reverse!=='boolean' || !Number.isInteger(at) ||
+     !Number.isSafeInteger(line?.page) || line.page<1 || !validBox(line.box) ||
+     line.surface || line.frame || line.outline || line.angle ||
+     at<=line.box[i] || at>=line.box[i]+line.box[i+2]) throw new TypeError('Invalid cut');
+  const segmenter=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+  function cut(value,offset) {
+    if(typeof value!=='string' || !Number.isInteger(offset) || offset<0 || offset>value.length ||
+       (offset!==value.length && segmenter.segment(value).containing(offset)?.index!==offset))
+      throw new TypeError('Choose a break between characters');
+    return [value.slice(0,offset).trimEnd(),value.slice(offset).trimStart()];
+  }
+  const original=cut(line.original??'',originalAt),text=cut(line.text,textAt);
+  const first=[...line.box],last=[...line.box];
+  first[i+2]=at-first[i];
+  last[i]=at;
+  last[i+2]-=first[i+2];
+  return (reverse?[last,first]:[first,last]).map((box,n)=>
+    ({page:line.page,box,original:original[n],text:text[n],approved:false}));
 }

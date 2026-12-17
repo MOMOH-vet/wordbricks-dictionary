@@ -324,7 +324,7 @@ test('edition atlas rejects stale, corrupted and out-of-bounds data before drawi
   assert.equal(await page.show(rec,()=>patch),'closed');
 });
 
-import {uncoveredLines,mergeLines} from '../web/reader.mjs';
+import {uncoveredLines,mergeLines,splitLine} from '../web/reader.mjs';
 test('a page with a filled line can still have missing fragments, merge never approves',()=>{
   const first={page:5,box:[200,150,350,50],text:'First',approved:true};
   const last={page:5,box:[180,210,400,55],text:'second'};
@@ -850,4 +850,34 @@ test('an optional device retry does not download a fallback model on failure',as
   assert.equal(attempts,2);
   assert.equal(fallback,false);
   await engine.close();
+});
+
+test('split keeps text in reading order, independent language offsets and no inherited approvals',()=>{
+  const line={page:7,box:[105,122,605,301],original:'Бегите! Сюда…',text:'Run! Over here…',
+    id:'a',approved:true,revision:'old'};
+  const halves=splitLine(line,{axis:'x',at:405,reverse:true,originalAt:7,textAt:4});
+  assert.deepEqual(halves,[
+    {page:7,box:[405,122,305,301],original:'Бегите!',text:'Run!',approved:false},
+    {page:7,box:[105,122,300,301],original:'Сюда…',text:'Over here…',approved:false}
+  ]);
+  assert.deepEqual(line.box,[105,122,605,301]);
+  assert.deepEqual(uncoveredLines([line],halves),[]);
+  assert.deepEqual(uncoveredLines([line],halves.slice(0,1)),[line]);
+  // Two duplicates or a gap between boxes still merit a review.
+  assert.deepEqual(uncoveredLines([line],[halves[0],halves[0]]),[line]);
+  assert.deepEqual(uncoveredLines([line],[halves[0],{box:[105,122,295,301]}]),[line]);
+  const vertical=splitLine({...line,original:'',text:'先終'},{axis:'y',at:275,originalAt:0,textAt:1});
+  assert.deepEqual(vertical.map(e=>e.box),[[105,122,605,153],[105,275,605,148]]);
+  assert.deepEqual(vertical.map(e=>e.text),['先','終']);
+  assert.deepEqual(uncoveredLines([line],vertical),[]);
+});
+
+test('split rejects invalid geometry, signs and breaks inside a grapheme',()=>{
+  const line={page:1,box:[1,1,500,300],original:'🤝о́к',text:'✍️ok'};
+  const split={axis:'x',at:200,textAt:2,originalAt:2};
+  for(const change of [{axis:'z'},{at:1},{at:501},{at:90.5},{originalAt:1},
+    {originalAt:3},{textAt:-1},{textAt:5},{textAt:1},{reverse:1}])
+    assert.throws(()=>splitLine(line,{...split,...change}),TypeError);
+  assert.throws(()=>splitLine({...line,surface:{}},split),TypeError);
+  assert.deepEqual(splitLine(line,split).map(e=>e.original),['🤝','о́к']);
 });
