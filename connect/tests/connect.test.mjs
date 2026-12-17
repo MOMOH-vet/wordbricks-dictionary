@@ -391,6 +391,34 @@ test('secondary OCR has a fixed page budget and degrades to a review on missing 
 });
 import {inscriptionRegions,inscriptionHints} from '../web/inscriptions.mjs';
 
+test('estimate stroke weight before dilation and exclude faint edge donors on smooth signs',()=>{
+  const width=230,height=88,quad=[[0,0],[width,0],[width,height],[0,height]];
+  for(const [stem,weight] of [[5,400],[10,700]]) for(const light of [false,true]) {
+    const data=new Uint8ClampedArray(4*width*height);
+    const paper=light?40:215;
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      const dx=(x+10)%30;
+      const stroke=x>=15 && x<220 && dx>=10 && dx<10+stem && y>=22 && y<66;
+      const rim=x>=15 && x<220 && dx>=8 && dx<12+stem && y>=20 && y<68;
+      const v=paper+(light?1:-1)*(stroke?160:rim?12:0);
+      data.set([v,v,v,255],4*(width*y+x));
+    }
+    const before=data.slice();
+    const reg=restoreSurface({width,height,data},quad,light?'light':'dark');
+    assert.equal(reg.weight,weight);
+    assert.equal(reg.capHeight,44);
+    let touched=0;
+    for(let p=0;p<width*height;p++){
+      if(reg.patch[4*p+3]){
+        assert.equal(reg.patch[4*p],paper);
+        touched++;
+      } else assert.equal(data[4*p],paper);
+    }
+    assert.ok(touched>2200);
+    assert.deepEqual(data,before);
+  }
+});
+
 test('the curved band follows the arch through a face and excludes unrelated lettering',()=>{
   const width=240,height=100,quad=[[0,0],[240,0],[240,100],[0,100]],curve=[40,0,40];
   for(const bad of [null,'arc',[],[0,12],[10,10,10],[0,0,0],[-1,0,1],[0,1.5,0],[0,61,0],Array(18).fill(0)]) {

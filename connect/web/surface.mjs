@@ -312,6 +312,36 @@ function inkSoftness(points,delta,mask,w,peak,side) {
   return edge<.58?0:Math.min(1.4,Math.sqrt(edge*edge-.13),side*.047);
 }
 
+// Compare stroke area with perimeter and the width of repeated stems.
+// Ignore very small text and sparse shapes, where a single pixel dominates.
+function inkMetrics(points,mask,w,vs,width,height,core) {
+  if(height<16 || width<height || core<96) return {};
+  const rows=new Uint32Array(height),runs=new Uint32Array(w+1);
+  let count=0,edges=0;
+  for(const p of points) if(mask[p]===2) {
+    const x=p%w;
+    rows[Math.min(height-1,Math.floor(vs[p]*height))]++;
+    if(!x || mask[p-1]!==2) {
+      let q=p+1;
+      while(q<p+w-x && mask[q]===2) q++;
+      runs[q-p]++;count++;edges+=2;
+    }
+    if(mask[p-w]!==2) edges++;
+    if(mask[p+w]!==2) edges++;
+  }
+  let first=0,last=height-1,n=0;
+  while(first<last && (n+=rows[first])<=core*.01) first++;
+  n=0;
+  while(last>first && (n+=rows[last])<=core*.01) last--;
+  const capHeight=last-first+1;
+  if(capHeight<12 || count<capHeight*2 || capHeight<height*.25) return {};
+  let stroke=0;
+  n=0;
+  while(stroke<w && (n+=runs[stroke])<count*.45) stroke++;
+  const ratio=2*core/(edges*capHeight),stem=stroke/capHeight;
+  return {capHeight,weight:ratio>=.15 && stem>=.17 || ratio>=.12 && stem>=.22 ? 700 : 400};
+}
+
 export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect,grain,curve) {
   if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
     !Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w<4 || h<4 ||
@@ -370,7 +400,11 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
   residual.sort();
   const peak=quantile(residual,.975),noise=Math.max(1,-quantile(residual,.06));
   if(peak<6 || peak<noise*2.6) return {reason:'uncertain'};
-  const strong=Math.max(peak*.43,noise*1.9),weak=Math.max(peak*.105,noise*.88,1.5);
+  const strong=Math.max(peak*.43,noise*1.9);
+  // On uniform material even a faint antialiased edge contaminates the
+  // nearest donor. Extend only the connected rim, never an isolated mark.
+  const smooth=peak>=55 && noise<=2 && inkLimit===undefined;
+  const weak=smooth ? Math.max(1,noise*1.25) : Math.max(peak*.105,noise*.88,1.5);
   const inks=[[],[],[]];
   let core=0,edge=0;
   for(const p of points) {
@@ -392,6 +426,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
   // shadow. Grow only within the reviewed face, never into the next line.
   const shortSide=Math.min(width,height);
   const softness=inkSoftness(points,delta,mask,w,peak,shortSide);
+  const metrics=inkMetrics(points,mask,w,vs,width,height,core);
   const extra=clamp(Math.round(shortSide*fringe),1,16);
   // Grow one ring at a time. A pixel rejected after the unconditional
   // fringe cannot qualify on a later ring. Visit each accepted pixel once.
@@ -445,7 +480,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
     for(let c=0;c<3;c++) patch[4*p+c]=data[4*left+c]*(1-alpha)+data[4*right+c]*alpha;
     patch[4*p+3]=255;covered++;
   }
-  return {width,height,patchWidth:w,patchHeight:h,patch,us,vs,points,softness,
+  return {width,height,patchWidth:w,patchHeight:h,patch,us,vs,points,softness,...metrics,
     ...(band?{lean:band.lean(width,height)}:{}),coverage:covered/points.length,
     letterHeight:height*.68,ink:inks.map(values=>quantile(sort(values),.5))};
 }
@@ -554,9 +589,15 @@ export function typesetSurface(region,text,style={}) {
   if(region.reason) return region;
   const {width,height,patchWidth:w,patchHeight:h,ink,us,vs,points,lean}=region;
   const column=region.flow==='stacked';
+  const auto=style.matchInk!==false;
+  const weight=auto && region.weight || 400;
+  // Keep the adaptive range for an explicitly styled host. A custom font
+  // can have a very different cap height from the type on the source image.
+  const maxSize=auto && region.capHeight && style.weight===undefined
+    ? Math.ceil(Math.max(region.capHeight*1.48,region.letterHeight*.58,style.minSize??5)) : height;
   const copy=column?stacked(region,text,style):typeset({width,height,letterHeight:region.letterHeight,ink,
     limits:Array(height).fill([0,width]),patch:new Uint8ClampedArray(4*width*height)},text,
-    {weight:400,...style,lineLimit:1});
+    {...style,weight:style.weight??weight,maxSize:style.maxSize??maxSize,lineLimit:1});
   if(copy.reason) return copy;
   if(!column && copy.lines.length!==1) return {reason:'overflow'};
   const ctx=copy.canvas.getContext('2d');

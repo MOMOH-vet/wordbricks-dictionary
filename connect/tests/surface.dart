@@ -131,6 +131,51 @@ void main() {
     }
     assert(removed == strokes);
   }
+  for (final stem in [5, 10]) {
+    const w = 230, h = 88;
+    final surface = LetteringSurface.fromMap({
+      'quad': [
+        [0, 0],
+        [10000, 0],
+        [10000, 10000],
+        [0, 10000]
+      ],
+    })!;
+    final data = Uint8List(w * h * 4);
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        final dx = (x + 10) % 30;
+        final stroke = x >= 15 &&
+            x < 220 &&
+            dx >= 10 &&
+            dx < 10 + stem &&
+            y >= 22 &&
+            y < 66;
+        final rim = x >= 15 &&
+            x < 220 &&
+            dx >= 8 &&
+            dx < 12 + stem &&
+            y >= 20 &&
+            y < 68;
+        final value = stroke
+            ? 55
+            : rim
+                ? 203
+                : 215;
+        data.setAll(4 * (w * y + x), [value, value, value, 255]);
+      }
+    }
+    final region = LetteringRegion.fromBox(surface.box, w, h)!;
+    final restored = restoreSign(surface, region, data, w, h)!;
+    assert(restored.plane!.capHeight == 44);
+    assert(restored.plane!.bold == (stem == 10));
+    for (int i = 0; i < w * h; i++) {
+      assert((restored.rgba[4 * i + 3] == 0
+              ? data[4 * i]
+              : restored.rgba[4 * i]) ==
+          215);
+    }
+  }
   for (final grain in ['horizontal', 'vertical']) {
     const w = 180, h = 96;
     final truth = Uint8List(4 * w * h);

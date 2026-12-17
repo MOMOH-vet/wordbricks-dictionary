@@ -186,6 +186,10 @@ class LetteringPlane {
   /// Estimated source softness in face pixels. Leave small glyphs sharp.
   final double softness;
 
+  /// Optional estimate before cleanup. Hosts may supply their own type style.
+  final int? capHeight;
+  final bool bold;
+
   /// Subtract this polygon in crop pixels before applying [transform].
   final List<(int, int)> protect;
   const LetteringPlane._(
@@ -195,6 +199,8 @@ class LetteringPlane {
     this.bend,
     this.stacked,
     this.softness,
+    this.capHeight,
+    this.bold,
     this.protect,
   );
 }
@@ -202,6 +208,50 @@ class LetteringPlane {
 double _edge((int, int) a, (int, int) b) {
   final dx = a.$1 - b.$1, dy = a.$2 - b.$2;
   return math.sqrt(dx * dx + dy * dy);
+}
+
+// Estimate the original cap height and weight before any mask dilation.
+({int cap, bool bold})? _inkMetrics(List<int> points, Uint8List mask, int w,
+    Float32List v, int width, int height, int core) {
+  if (height < 16 || width < height || core < 96) return null;
+  final rows = Uint32List(height), runs = Uint32List(w + 1);
+  int count = 0, edges = 0;
+  for (final p in points) {
+    if (mask[p] != 2) continue;
+    final x = p % w;
+    rows[math.min(height - 1, (v[p] * height).floor())]++;
+    if (x == 0 || mask[p - 1] != 2) {
+      int q = p + 1;
+      while (q < p + w - x && mask[q] == 2) {
+        q++;
+      }
+      runs[q - p]++;
+      count++;
+      edges += 2;
+    }
+    if (p < w || mask[p - w] != 2) edges++;
+    if (p + w >= mask.length || mask[p + w] != 2) edges++;
+  }
+  int first = 0, last = height - 1, n = 0;
+  while (first < last && (n += rows[first]) <= core * .01) {
+    first++;
+  }
+  n = 0;
+  while (last > first && (n += rows[last]) <= core * .01) {
+    last--;
+  }
+  final cap = last - first + 1;
+  if (cap < 12 || count < cap * 2 || cap < height * .25) return null;
+  int stroke = 0;
+  n = 0;
+  while (stroke < w && (n += runs[stroke]) < count * .45) {
+    stroke++;
+  }
+  final ratio = 2 * core / (edges * cap), stem = stroke / cap;
+  return (
+    cap: cap,
+    bold: ratio >= .15 && stem >= .17 || ratio >= .12 && stem >= .22
+  );
 }
 
 /// Restore only the ink inside a reviewed sign. The same homography is used
@@ -343,7 +393,10 @@ LetteringPatch? restoreSign(
       noise = math.max(1.0, -quantile(residual, .06));
   if (peak < 6 || peak < noise * 2.6) return null;
   final strong = math.max(peak * .43, noise * 1.9);
-  final weak = math.max(1.5, math.max(peak * .105, noise * .88));
+  final smooth = peak >= 55 && noise <= 2 && surface.inkLimit == null;
+  final weak = smooth
+      ? math.max(1.0, noise * 1.25)
+      : math.max(1.5, math.max(peak * .105, noise * .88));
   final inks = <int>[];
   var core = 0, edge = 0;
   for (final p in points) {
@@ -396,6 +449,9 @@ LetteringPatch? restoreSign(
       }
     }
   }
+  final metrics = surface.stacked
+      ? null
+      : _inkMetrics(points, mask, w, v, width, height, core);
   final extra = (short * surface.fringe).round().clamp(1, 16);
   final rounds = extra + (short / 9).round().clamp(1, 4) - 1;
   for (var round = 0; round < rounds; round++) {
@@ -453,6 +509,8 @@ LetteringPatch? restoreSign(
       band?.strip(width, height) ?? const [],
       surface.stacked,
       softness,
+      metrics?.cap,
+      metrics?.bold ?? false,
       protect,
     ),
   );

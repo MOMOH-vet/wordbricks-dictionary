@@ -231,6 +231,14 @@ lettering. Set `matchInk: false` in the browser style to opt out. Explicit
 colour or stroke overrides retain their authored edges. Flutter hosts can
 apply `plane.softness` to the text paint and keep glyphs below 12 px sharp.
 
+On a sufficiently large horizontal line, `prepareSurface` also estimates
+`weight` (400 or 700) and `capHeight` from the original strokes. Flutter
+exposes `plane.bold` and nullable `plane.capHeight`. These values are hints,
+especially on mixed scripts and decorated type. The browser uses the estimates
+for automatic fitting. Pass an explicit `weight` to keep your chosen font
+weight and size range, or set `matchInk: false` to disable automatic styling.
+No fonts are installed by the renderer.
+
 For a single column of upright letters on a tall sign, use
 `surface.flow = 'stacked'`. Keep natural spaces in the text. The renderer
 groups graphemes, preserves Uzbek Oʻ and Gʻ, and spaces words apart.
