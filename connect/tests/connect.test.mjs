@@ -1862,3 +1862,41 @@ test('automatic display faces stay inside the selection and reject a neighbourin
   assert.equal(suggestLabelSurface(page,[2000,2000,2000,160],'EXIT'),undefined);
   assert.equal(suggestLabelSurface(page,box,'EXIT',{avoid:[null]}),undefined);
 });
+
+test('a second screen size or a known chapter label can supply context, never an arbitrary sentence',async()=>{
+  const {menuLabels}=await import('../web/engine.mjs');
+  const row=(text,height)=>({text,box:[0,0,1300,height],page:1});
+  const small=row('НАСТРОЙКИ',100),wide=row('ВЫБРАТЬ',176),other=row('ВЫХОД',108);
+  assert.equal(menuLabels([small,wide,other]).size,0);
+  const list=[small,{...small},wide,{...wide},other];
+  assert.deepEqual([...menuLabels(list)],list);
+  const alternate=row('ВЫХОД',260);
+  assert.equal(menuLabels([...list,alternate]).has(alternate),true);
+  const known=new Set(['ВЫБРАТЬ','ПЕРЕЙТИ']);
+  assert.deepEqual([...menuLabels([small,wide,other,row('ПЕРЕЙТИ',350),row('ВЫБРАТЬ!',160)],{known})],[wide]);
+  assert.deepEqual([...known],['ВЫБРАТЬ','ПЕРЕЙТИ']);
+  assert.equal(menuLabels([wide]).size,0);
+});
+
+test('only exact one-word duplication in an automatic local draft is collapsed, preserving punctuation',async()=>{
+  for(const [input,raw,expected,options={ocr:true}]of [
+    ['Гранит','Granite Granite','Granite'],['Трудно?','Difficult? Difficult?','Difficult?'],
+    ['Синица.','Tit. Tit.','Tit.'],['БЕРЕГ','SHORE SHORE','SHORE',{ocr:true,menuLabel:true}],
+    ['БЕРЕГ','SHORE SHORE','SHORE SHORE',{ocr:false}],['Ворон','Raven Raven','Raven Raven',{ocr:true,context:'name'}],
+    ['Ворон','Raven Raven','Raven Raven',{ocr:true,glossary:[{term:'ворон',allowed:['Raven','Crow']}]}],
+    ['Ворон','Raven Raven','Raven Raven',{ocr:true,adjacent:{before:'Name'}}],
+    ['Трудно?','Difficult Difficult?','Difficult Difficult?'],['Гранит','Granite granite','Granite granite'],
+    ['Ворон, ворон','Raven Raven','Raven Raven'],['Гранит','Grey granite','Grey granite'],
+    ['Синица.','Tit! Tit!','Tit! Tit!'],['Кто?','Who? Who? Who?','Who? Who? Who?'],
+  ]) {
+    const engine=translator({}, {platform:null,bergamot:{async translate(){return {target:{text:raw}};}}});
+    const result=await engine.draftLine(input,'ru','en',options);
+    assert.deepEqual(result,{text:expected,adjustments:raw===expected?[]:['duplicate']},input);
+    assert.equal(await engine.translate(input,'ru','en'),raw);
+    await engine.close();
+  }
+  await withDraft(['Raven Raven'],async engine=>{
+    const r=await engine.draftLine('Ворон','ru','en',{ocr:true});
+    assert.deepEqual(r,{text:'Raven Raven',adjustments:[]});
+  });
+});

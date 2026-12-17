@@ -18,22 +18,37 @@ const labelWord=text=>typeof text==='string' && /^[А-ЯЁ]{4,24}$/u.test(text) 
 
 // A small group of distinct, similarly sized words can be a menu in the
 // artwork. This is only a hint for an author. Do not change the OCR result.
-export function menuLabels(rows) {
+export function menuLabels(rows,{known}={}) {
   const candidates=rows.filter(({original,text,box})=>labelWord(original??text) &&
     Array.isArray(box) && box.length===4 && box.every(Number.isInteger) &&
     box[3]>0 && box[3]<=320 && box[2]>1.7*box[3]);
-  const hints=new Set();
+  const pages=new Map();
   for(const row of candidates) {
-    const words=new Set();
-    for(const peer of candidates) {
-      if(row.page!==peer.page) continue;
+    const page=pages.get(row.page) || {rows:[],labels:new Set()};
+    page.rows.push(row);
+    pages.set(row.page,page);
+  }
+  for(const {rows,labels} of pages.values()) for(const row of rows) {
+    const key=row.original??row.text;
+    if(labels.has(key) || known?.has(key)) continue;
+    const close=new Set(),wide=new Set(),repeated=new Set();
+    for(const peer of rows) {
       const a=row.box[3],b=peer.box[3];
-      if(Math.min(a,b)<.65*Math.max(a,b)) continue;
-      words.add(peer.original??peer.text);
-      if(words.size===3) {hints.add(row);break;}
+      const ratio=Math.min(a,b)/Math.max(a,b);
+      if(ratio<.55) continue;
+      const word=peer.original??peer.text;
+      if(ratio>=.65) close.add(word);
+      if(wide.has(word)) repeated.add(word);
+      wide.add(word);
+      // Screens often have two sizes of type. Require two different
+      // repeated labels before accepting the wider size range.
+      if(close.size>=3 || (wide.size>=3 && repeated.size>=2)) {labels.add(key);break;}
     }
   }
-  return hints;
+  return new Set(candidates.filter(row=>{
+    const key=row.original??row.text;
+    return known?.has(key) || pages.get(row.page).labels.has(key);
+  }));
 }
 
 async function createReader(language) {
@@ -275,7 +290,16 @@ async function localDraft(engine,align,original,from,to,{ocr=false,inscription=f
   const first=await engine.infer(input,from,to,context,adjacent);
   if(first.provider==='lookup') return {text:first.text,adjustments};
   const text=display(first.text);
-  const base={text,adjustments};
+  let base={text,adjustments};
+  // Some local models echo a short input. Do not rewrite emphasis,
+  // alternate punctuation, names, dialogue context or provider overrides.
+  if(ocr && pair && first.provider==='fallback' && !context && !adjacent &&
+     /^[А-ЯЁа-яё]{3,40}[.!?]?$/u.test(input) &&
+     !glossary.some(e=>e.term.trim().toUpperCase()===input.replace(/[.!?]$/u,'').toUpperCase())) {
+    const echo=text.trim().match(/^([A-Za-z]{3,40})([.!?]?) \1\2$/u);
+    if(echo && echo[2]===(input.match(/[.!?]$/u)?.[0]||''))
+      base={text:echo[1]+echo[2],adjustments:[...adjustments,'duplicate']};
+  }
   // All-caps labels in isolation can be read as names or arbitrary
   // acronyms. Try one contextual reading on the same local model. Only
   // one word with the expected prefix may replace the original draft.
