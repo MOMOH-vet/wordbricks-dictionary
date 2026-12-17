@@ -352,7 +352,43 @@ test('a page with a filled line can still have missing fragments, merge never ap
   assert.throws(()=>mergeLines([first,{...last,page:6}]),TypeError);
 });
 
-import {balloonRegions,groupCaptions} from '../web/balloons.mjs';
+import {balloonRegions,groupCaptions,termCheck,checkLatinTerms} from '../web/balloons.mjs';
+import {latinTerms} from '../web/engine.mjs';
+
+test('a second alphabet can recover an author term but cannot rewrite the surrounding sentence',async()=>{
+  const glossary=[{term:'COAST',allowed:['SHORE']},{term:'UI'},{term:'Имя'},{term:'New York'}];
+  const terms=latinTerms('ru',glossary);
+  assert.deepEqual(terms,['COAST','UI']);
+  assert.deepEqual(latinTerms('en',glossary),[]);
+  const check=termCheck(terms);
+  const first={text:'Это «СОАСТ»!',box:[200,500,600,300],confidence:96,balloon:true};
+  const scan=(token,confidence=93)=>async()=>[{text:'3To',confidence:99},{text:token,confidence}];
+  const result=await checkLatinTerms(first,check,scan('COAST.'));
+  assert.deepEqual(result,{...first,text:'Это «COAST»!',rawText:'Это «СОАСТ»!',review:true,
+    matchedTerms:['COAST'],confidence:93});
+  assert.equal(await checkLatinTerms(first,check,scan('SHORE')),first);
+  assert.equal(await checkLatinTerms(first,check,scan('coast')),first);
+  assert.equal(await checkLatinTerms(first,check,scan('COAST',32)),first);
+  assert.equal(await checkLatinTerms(first,check,async()=>[{text:'COAST',confidence:99}]),first);
+  const ordinary={...first,text:'Он не знает.'};
+  assert.equal(await checkLatinTerms(ordinary,check,async()=>assert.fail('ordinary sentence')),ordinary);
+  assert.equal(check.remaining,3);
+  assert.equal(first.text,'Это «СОАСТ»!');
+});
+
+test('secondary OCR has a fixed page budget and degrades to a review on missing model',async()=>{
+  const latin=termCheck(['API']);
+  const line={text:'АРИ',confidence:80};
+  let calls=0;
+  for(let n=0;n<12;n++) await checkLatinTerms(line,latin,async()=>{calls++;return [];});
+  assert.equal(calls,8);
+  const offline=termCheck(['API']);
+  for(let n=0;n<2;n++) {
+    const result=await checkLatinTerms(line,offline,async()=>{calls++;throw Error('offline');});
+    assert.deepEqual(result,{...line,review:true,termCheck:'unavailable'});
+  }
+  assert.equal(calls,9);
+});
 import {inscriptionRegions} from '../web/inscriptions.mjs';
 
 test('the inscription pass finds slanted ink on open surfaces in both polarities',()=>{

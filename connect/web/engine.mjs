@@ -28,12 +28,30 @@ async function createReader(language) {
   }
 }
 
+// Restrict the optional Latin pass to exact single-token spellings supplied
+// by the author. The translated form is never used as source evidence.
+export function latinTerms(language,glossary) {
+  if(language!=='ru' || !Array.isArray(glossary)) return [];
+  return glossary.slice(0,100).map(entry=>entry?.term).filter(term=>
+    typeof term==='string' && /^[A-Za-z][A-Za-z0-9_-]{1,39}$/.test(term));
+}
+
 // Each lane is owned by one sequential caller for one source language.
 // Workers are created lazily, including when the whole document is cached.
 export function recognizer(language, create=createReader) {
-  let worker, busy=false, closed=false;
+  let worker, english, latinUnavailable=false, busy=false, closed=false;
+  async function latinWords(page) {
+    try {
+      english??=await create('en');
+      const {data}=await english.recognize(page,{tessedit_pageseg_mode:'6'},{blocks:true});
+      return (data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines.flatMap(l=>l.words)));
+    } catch(error) {
+      latinUnavailable=true;
+      throw error;
+    }
+  }
   return {
-    async read(canvas, {review=false,balloons=false,inscriptions=false}={}) {
+    async read(canvas, {review=false,balloons=false,inscriptions=false,glossary}={}) {
       if (closed || busy) throw new Error('Inactive or busy recognizer');
       busy=true;
       try {
@@ -42,8 +60,10 @@ export function recognizer(language, create=createReader) {
         if(!balloons && !(review && inscriptions)) return sparse;
         let result=sparse;
         if(balloons) {
-          const {scanBalloons}=await import('./balloons.mjs');
-          result=await scanBalloons(worker,canvas,sparse,language,likelyDialogue);
+          const {scanBalloons,termCheck}=await import('./balloons.mjs');
+          const terms=review?latinTerms(language,glossary):[];
+          const latin=terms.length?{...termCheck(terms),read:latinWords,unavailable:latinUnavailable}:null;
+          result=await scanBalloons(worker,canvas,sparse,language,likelyDialogue,latin);
         }
         if(review && inscriptions) {
           const {inscriptionHints}=await import('./inscriptions.mjs');
@@ -60,7 +80,8 @@ export function recognizer(language, create=createReader) {
       if (busy) throw new Error('Wait for the current page before closing');
       if (!closed) {
         closed=true;
-        await worker?.terminate();
+        try {await worker?.terminate();}
+        finally {await english?.terminate();}
       }
     },
   };

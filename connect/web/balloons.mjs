@@ -377,7 +377,50 @@ export function groupCaptions(canvas,lines,others=[],{hints=false}={}) {
   return lines.filter(line=>!joined.has(line)).map(line=>replacements.get(line)||line);
 }
 
-export async function scanBalloons(worker,canvas,sparse,language,dialogue) {
+// Mixing scripts in a page-wide OCR pass can change common Cyrillic words
+// to Latin lookalikes. Recheck only suspect words inside an existing group.
+// The original string remains available to the author and no box moves.
+export function termCheck(terms) {
+  return {terms:new Set(terms),remaining:8,
+    lengths:new Set(terms.flatMap(t=>[t.length-1,t.length,t.length+1]))};
+}
+export async function checkLatinTerms(line,latin,read) {
+  if(latin.remaining<=0 || line.text.length>600) return line;
+  const tokens=line.text.split(' ');
+  const parts=word=>word.match(/^([«“"'(]*)(.+?)([.,!?:;…»”"']*)$/u);
+  const suspects=[];
+  for(const [i,token] of tokens.entries()) {
+    const match=parts(token);
+    if(!match || !/[А-ЯЁ].*[А-ЯЁ]|^\d\)$/u.test(match[2])) continue;
+    if(latin.lengths.has(match[2].length)) suspects.push([i,match]);
+  }
+  if(!suspects.length) return line;
+  if(latin.unavailable) return {...line,review:true,termCheck:'unavailable'};
+  latin.remaining--;
+  let words;
+  try {words=await read();}
+  catch {
+    latin.unavailable=true;
+    return {...line,review:true,termCheck:'unavailable'};
+  }
+  if(!Array.isArray(words) || words.length!==tokens.length) return line;
+  let score=line.confidence;
+  const matchedTerms=[];
+  for(const [i,match] of suspects) {
+    const word=words[i];
+    if(typeof word?.text!=='string') continue;
+    const term=parts(word.text)?.[2];
+    if(!latin.terms.has(term) || !Number.isFinite(word.confidence) ||
+      word.confidence<(term.length<=2?75:70) || Math.abs(term.length-match[2].length)>1) continue;
+    tokens[i]=match[1]+term+match[3];
+    matchedTerms.push(term);
+    score=Math.min(score,word.confidence);
+  }
+  const text=tokens.join(' ');
+  return text===line.text ? line : {...line,rawText:line.text,text,matchedTerms,confidence:score,review:true};
+}
+
+export async function scanBalloons(worker,canvas,sparse,language,dialogue,latin) {
   if(!canvas.ownerDocument) return sparse;
   const regions=detectBalloons(canvas);
   const lines=[],candidates=[],claimed=new Set();
@@ -422,8 +465,15 @@ export async function scanBalloons(worker,canvas,sparse,language,dialogue) {
     for(const item of parts) claimed.add(item);
     const line={text:best,confidence:score,box,balloon:true};
     if(short || conflict || letterHeight>72 || /[а-яё][А-ЯЁ]|\d\)[.!?]|\p{L}[!|]\s+\p{Ll}/u.test(best)) line.review=true;
-    if((short && best===text) || dialogue(best,score,language)) lines.push(line);
-    else candidates.push({...line,reason:'confidence'});
+    if((short && best===text) || dialogue(best,score,language)) {
+      if(!latin) lines.push(line);
+      else lines.push(await checkLatinTerms(line,latin,async()=>{
+        const height=letterHeight>72?50:Math.max(23,letterHeight);
+        const page=isolated(canvas,region,height,true);
+        try {return await latin.read(page);}
+        finally {page.width=page.height=0;}
+      }));
+    } else candidates.push({...line,reason:'confidence'});
   }
   for(const line of all) {
     if(claimed.has(line)) continue;
