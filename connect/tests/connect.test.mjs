@@ -424,6 +424,7 @@ test('low contrast ink and perspective stay inside the reviewed surface and leav
     assert.equal(r.reason,undefined);
     assert.deepEqual(data,before);
     assert(r.coverage>.07 && r.coverage<.4);
+    assert.deepEqual(reviewLettering(r,{size:15}).map(i=>i.reason),['low-contrast']);
     assert.ok(r.us[13*width+20]<r.us[13*width+80]);
     assert.ok(r.vs[13*width+20]<r.vs[13*width+80]);
     for(let p=0;p<width*height;p++) {
@@ -880,4 +881,41 @@ test('split rejects invalid geometry, signs and breaks inside a grapheme',()=>{
     assert.throws(()=>splitLine(line,{...split,...change}),TypeError);
   assert.throws(()=>splitLine({...line,surface:{}},split),TypeError);
   assert.deepEqual(splitLine(line,split).map(e=>e.original),['🤝','о́к']);
+});
+
+import {reviewLettering} from '../web/visual.mjs';
+
+test('local lettering review estimates contrast and legibility at reader width, not source width',()=>{
+  const page=sample(()=>[234,232,230]);
+  for(let y=12;y<31;y++) for(let x=24;x<28;x++) page.dot(x,y,[12,14,16]);
+  const region=restoreRegion(page,[8,6,72,34]);
+  const before=region.patch.slice();
+  assert.deepEqual(reviewLettering(region,{size:24},{scale:.5}),[]);
+  const warnings=reviewLettering(region,{size:24},{scale:.35,ink:[202,195,190]});
+  assert.deepEqual(warnings.map(i=>i.reason),['small-type','low-contrast']);
+  assert.ok(warnings[1].ratio<2 && warnings[1].ratio>1);
+  assert.deepEqual(reviewLettering(region,{size:24},{scale:.35,minSize:8}),[]);
+  assert.deepEqual(reviewLettering(region,{reason:'overflow'}),[{reason:'overflow'}]);
+  assert.throws(()=>reviewLettering(region,{size:24},{scale:0}),RangeError);
+  assert.deepEqual(region.patch,before);
+});
+
+test('warn if a protected glyph-sized stroke enters the selection without erasing it',()=>{
+  const page=sample(()=>[250,250,250]);
+  for(let y=14;y<32;y++) for(let x=24;x<28;x++) page.dot(x,y,[0,0,0]);
+  for(let y=15;y<32;y++) for(let x=6;x<12;x++) page.dot(x,y,[5,5,5]);
+  const region=restoreRegion(page,[8,6,72,34]);
+  assert.equal(region.patch[4*(12*72+1)+3],0);
+  assert.deepEqual(reviewLettering(region,{size:22}),[{reason:'edge-ink'}]);
+  for(let y=0;y<46;y++) page.dot(8,y,[5,5,5]);
+  assert.deepEqual(reviewLettering(restoreRegion(page,[8,6,72,34]),{size:22}),[]);
+});
+
+test('a balloon arc leaving both edges of a crop is protected without a false leftover warning',()=>{
+  const page=sample(()=>[255,255,255]);
+  for(let y=13;y<33;y++) for(let x=34;x<39;x++) page.dot(x,y,[12,12,12]);
+  for(let x=0;x<=24;x++) for(let a=0;a<3;a++) page.dot(x,21-Math.round(x*.875)+a,[5,5,5]);
+  const region=restoreRegion(page,[8,6,72,34]);
+  assert.equal(region.edgeInk,false);
+  assert.equal(region.patch[4*(6*72+3)+3],0);
 });

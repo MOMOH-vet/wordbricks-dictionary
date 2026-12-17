@@ -246,4 +246,6 @@ For new, automatic browser drafts, `await engine.draftLine(original, from, to, {
 
 The usual `translate` callback remains available. A host that already manages a local Bergamot BatchTranslator can pass it as `translator(catalog, {bergamot})` and remains responsible for closing that instance. Use `platform:null` to disable the browser provider.
 
+Use `reviewLettering(region, layout, {scale:360 / imageWidth})` from the visual module on the prepared region and its typeset result. The default 10 px font and 3 to 1 median contrast are adjustable review hints at that reader width. Pass `ink:[r,g,b]` if overriding the main RGB colour. The estimate omits outlines and cannot judge artistic intent. Inspect `edge-ink` for a protected letter-sized stroke crossing a dialogue border. A drawing can trigger this warning. An empty result is not a guarantee of complete removal. A failed layout returns its original reason.
+
 For editable text, the app owns its fonts and licenses. Register local fonts with the browser, await font loading for the actual script and pass the CSS family list, weight and minimum size in the renderer's style. Test fallback glyphs and metrics before approval. No font downloads are required by the SDK.

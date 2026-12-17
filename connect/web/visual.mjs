@@ -138,7 +138,7 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
     if(delta>=62) mask[p]=1;
   }
   // 0 background, 1 unvisited, 2 lettering, 3 protected art.
-  const sizes=[], inks=[[],[],[]];
+  const sizes=[], inks=[[],[],[]],clipped=[];
   let cut=false;
   for(let p=0;p<n;p++) {
     if(mask[p]!==1) continue;
@@ -157,10 +157,18 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
        (bottom-top>h*.88 && right-left>w*.42) || tail>w*h*.36) {
       // An unclassified stroke cutting through the middle may be a drawing
       // touching the letters. Do not publish a partially erased sentence.
+      let entering=0;
       for(let k=0;k<tail;k++) {
         const i=queue[k]%width-x,j=Math.floor(queue[k]/width)-y;
         if(i>w*.22 && i<w*.78 && j>h*.28 && j<h*.72) cut=true;
+        if(i>=1 && j>=1 && i<w-1 && j<h-1) entering++;
       }
+      // An arc exiting both edges of the sampled corner is typically the
+      // balloon wall. Keep it protected without flagging it as a cut letter.
+      const corner=(left===0 || right===width-1) && (top===0 || bottom===height-1);
+      if(!corner && entering>=3 && entering>=tail*.18 && entering<tail &&
+         (!inside(left,top) || !inside(right,bottom)) && clipped.length<128)
+        clipped.push([right-left+1,bottom-top+1]);
       continue;
     }
     if(tail>=3) sizes.push(bottom-top+1);
@@ -293,8 +301,38 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
   const letters=sizes.filter(value=>value>=lineHeight*.44);
   const letterHeight=letters.length && (sizes.length<=6 || lineHeight<=typical*2.15)?
     median(letters):typical;
+  const edgeInk=clipped.some(([u,v])=>u<=letterHeight*1.5 && v>=letterHeight*.44 && v<=letterHeight*1.45);
   return {patch,width:w,height:h,limits,repeat,ink,ramp:inkRamp(data,mask,width,box),background:bg,coverage:covered/(w*h),
-    letterHeight};
+    letterHeight,edgeInk};
+}
+
+// Optional author-side check, independent of rendering and OCR. Sample the
+// reconstructed paper, including sign surfaces, before adding replacement
+// letters. This estimates contrast for the main ink, without the outline.
+export function reviewLettering(region,layout,{scale=1,minSize=10,minContrast=3,ink=region.ink}={}) {
+  if(layout.reason || region.reason) return [{reason:layout.reason||region.reason}];
+  if(![scale,minSize,minContrast,layout.size].every(n=>Number.isFinite(n) && n>0) ||
+     !Array.isArray(ink) || ink.length!==3 || !ink.every(n=>Number.isFinite(n) && n>=0 && n<=255))
+    throw new RangeError('Invalid lettering review');
+  const issues=[];
+  const size=layout.size*scale;
+  if(size<minSize) issues.push({reason:'small-type',size});
+  const linear=n=>n<=10 ? n/3294.6 : ((n/255+.055)/1.055)**2.4;
+  const light=(p,i=0)=>.2126*linear(p[i])+.7152*linear(p[i+1])+.0722*linear(p[i+2])+.05;
+  const {patch}=region;
+  const foreground=light(ink),ratios=[];
+  const step=4*Math.max(1,Math.ceil(patch.length/8192));
+  for(let i=0;i<patch.length;i+=step) {
+    if(patch[i+3]!==255) continue;
+    const paper=light(patch,i);
+    ratios.push(Math.max(paper/foreground,foreground/paper));
+  }
+  if(ratios.length) {
+    const ratio=median(ratios);
+    if(ratio<minContrast) issues.push({reason:'low-contrast',ratio});
+  }
+  if(region.edgeInk) issues.push({reason:'edge-ink'});
+  return issues;
 }
 
 // The source mask stays tight. A second, wider outline permits longer text
