@@ -212,9 +212,50 @@ export function suggestPlacement(image,box) {
   return validBox(frame)?{frame,angle:best.angle}:{reason:'bounds'};
 }
 
+// These checks are prompts for the author, never a reason to rewrite a line.
+function mentions(text,term) {
+  if(!/[\p{Script=Latin}\p{Script=Cyrillic}]/u.test(term)) return text.includes(term);
+  const part=/[\p{L}\p{M}\p{N}_]/u;
+  for(let i=text.indexOf(term);i>=0;i=text.indexOf(term,i+1)) {
+    if(!part.test(text[i-1] || '') && !part.test(text[i+term.length] || '')) return true;
+  }
+  return false;
+}
+
+function automaticChecks(from,to,source,locale) {
+  const issues=[];
+  const tokens=value=>value.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+  const numbers=value=>(value.match(/\p{N}+/gu)||[]).sort().join(',');
+  if(numbers(from)!==numbers(to)) issues.push({reason:'numbers'});
+  if(/(?:…|\.{2,})$/u.test(from)) issues.push({reason:'fragment'});
+  if(/\p{Lu}/u.test(from[0]) && /^\p{Ll}/u.test(to)) issues.push({reason:'capitalization'});
+  if(source==='ru' && locale==='en') {
+    const words=tokens(from),output=tokens(to);
+    const first=['мне','мой','моего','мою','мои','моё','моя','мое','мной'];
+    const second=['тебе','тебя','твой','твоего','твою','твои','твоя','вас','ваш','вашего','вашу','ваши','ваша'];
+    const mine=words.some(w=>first.includes(w)),yours=words.some(w=>second.includes(w));
+    if((mine && !yours && output.includes('your')) || (!mine && yours && output.includes('my')))
+      issues.push({reason:'possessive'});
+  }
+  return issues;
+}
+
+// Keep the original OCR text intact in the draft. A host may opt into
+// normalizing accidental mid-word capitals for the local translation model.
+// Acronyms, mixed scripts and terms the author defined stay verbatim.
+export function modelInput(text,source,glossary=[]) {
+  if(source!=='ru' || typeof text!=='string') return text;
+  return text.replace(/[\p{L}\p{N}_]+/gu,word=>{
+    if(!/^[а-яё]+$/iu.test(word) || !/[а-яё][А-ЯЁ]/u.test(word) ||
+       /[А-ЯЁ]{2}/u.test(word) ||
+       glossary.some(e=>e.term.toLowerCase().includes(word.toLowerCase()))) return word;
+    return word[0]+word.slice(1).toLowerCase();
+  });
+}
+
 // Optional author checks. The host supplies a glossary scoped to this work
 // and target locale. Alternatives are explicit (including grammatical forms).
-export function reviewText({original,translation,confidence,glossary=[],layout}) {
+export function reviewText({original,translation,confidence,glossary=[],layout,automatic=false,source,locale}) {
   const issues=[];
   const clean=value=>typeof value==='string'?value.normalize('NFC').trim().replace(/\s+/gu,' '):'';
   const from=clean(original),to=clean(translation);
@@ -223,10 +264,11 @@ export function reviewText({original,translation,confidence,glossary=[],layout})
   if(confidence!==undefined && (!Number.isFinite(confidence) || confidence<.5))
     issues.push({reason:'ocr'});
   if(layout?.reason && layout.reason!=='text') issues.push({reason:layout.reason});
+  if(automatic && from && to) issues.push(...automaticChecks(from,to,source,locale));
   for(const {term,allowed} of glossary) {
     if(!clean(term) || !Array.isArray(allowed) || !allowed.length || !allowed.every(clean))
       throw new TypeError('Invalid glossary entry');
-    if(from.includes(clean(term)) && to && !allowed.some(name=>to.includes(clean(name))))
+    if(mentions(from.toLowerCase(),clean(term).toLowerCase()) && to && !allowed.some(name=>mentions(to,clean(name))))
       issues.push({reason:'term',term});
   }
   return issues;

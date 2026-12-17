@@ -377,3 +377,20 @@ test('optional balloon recognition preserves the sparse API on non-DOM canvases'
   assert.deepEqual(await reader.read(canvas,{review:true,balloons:true}),normal);
   await reader.close();
 });
+
+import {modelInput} from '../web/reader.mjs';
+
+test('automatic risk flags distinguish possessives, numbers, fragments and intentional names',()=>{
+  const flags=(original,translation)=>reviewText({original,translation,source:'ru',locale:'en',automatic:true}).map(i=>i.reason);
+  assert.deepEqual(flags('Верните мне мою книгу!','Give me your book!'),['possessive']);
+  assert.deepEqual(flags('Верните мне мою книгу!','Give me my book!'),[]);
+  assert.deepEqual(flags('Дай мне твою книгу','Give me your book'),[]);
+  assert.deepEqual(flags('Нужно 27…','need 2…'),['numbers','fragment','capitalization']);
+  assert.deepEqual(reviewText({original:'Маяк',translation:'Beaconhouse',
+    glossary:[{term:'маяк',allowed:['Beacon']}]}),[{reason:'term',term:'маяк'}]);
+  assert.deepEqual(reviewText({original:'Маяки',translation:'Towers',
+    glossary:[{term:'Маяк',allowed:['Beacon']}]}),[]);
+  assert.equal(modelInput('ТаК я их сКормил. ВЕТКА и iPhone 2К.','ru'),'Так я их скормил. ВЕТКА и iPhone 2К.');
+  assert.equal(modelInput('иГра','ru',[{term:'иГра'}]),'иГра');
+  assert.equal(modelInput('WordBricks','en'),'WordBricks');
+});
