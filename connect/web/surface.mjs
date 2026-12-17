@@ -627,7 +627,14 @@ export function typesetSurface(region,text,style={}) {
   const {width,height,patchWidth:w,patchHeight:h,ink,us,vs,points,lean}=region;
   const column=region.flow==='stacked';
   const auto=style.matchInk!==false;
-  if(auto && region.rim && style.stroke===undefined && !style.colour) style={...style,stroke:region.rim};
+  const autoRim=auto && region.rim && style.stroke===undefined && !style.colour;
+  // Allow one pixel for the inferred outline on a small sign. An explicit
+  // host size or stroke is binding, an optional rim may be omitted.
+  if(autoRim) {
+    style={...style,stroke:region.rim};
+    if(!column && style.minSize===undefined)
+      style.minSize=Math.max(5,Math.round((region.letterHeight||0)*.58)-1);
+  }
   const weight=auto && region.weight || 400;
   // Keep the adaptive range for an explicitly styled host. A custom font
   // can have a very different cap height from the type on the source image.
@@ -636,6 +643,7 @@ export function typesetSurface(region,text,style={}) {
   const copy=column?stacked(region,text,style):typeset({width,height,letterHeight:region.letterHeight,ink,
     limits:Array(height).fill([0,width]),patch:new Uint8ClampedArray(4*width*height)},text,
     {...style,weight:style.weight??weight,maxSize:style.maxSize??maxSize,lineLimit:1});
+  if(autoRim && copy.reason==='overflow') return typesetSurface(region,text,{...style,stroke:null});
   if(copy.reason) return copy;
   if(!column && copy.lines.length!==1) return {reason:'overflow'};
   const ctx=copy.canvas.getContext('2d');

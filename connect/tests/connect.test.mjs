@@ -1110,6 +1110,32 @@ test('a glossary name can touch Japanese particles but cannot be a code prefix',
 
 import {typesetSurface} from '../web/surface.mjs';
 
+test('a small relief allows one pixel for its automatic rim and honours explicit type limits',()=>{
+  const oldDocument=globalThis.document,oldImageData=globalThis.ImageData;
+  let strokes=0;
+  try {
+    const ctx={measureText(text) {
+      const width=text.length*parseInt(this.font.split(' ')[1])*.7;
+      return {width,actualBoundingBoxLeft:0,actualBoundingBoxRight:width,
+        actualBoundingBoxAscent:6,actualBoundingBoxDescent:1};
+    },getImageData:()=>({data:new Uint8ClampedArray(44*25*4)}),translate(){},
+      putImageData(){},fillText(){},strokeText(){strokes++;}};
+    globalThis.document={createElement:()=>({getContext:()=>ctx})};
+    globalThis.ImageData=class {};
+    const region={width:44,height:25,patchWidth:44,patchHeight:25,letterHeight:17,rim:'black',
+      points:[],ink:[230,195,130],patch:new Uint8ClampedArray(44*25*4)};
+    assert.equal(typesetSurface(region,'FOREST').size,9);
+    assert.equal(strokes,1);
+    assert.equal(typesetSurface(region,'FOREST',{minSize:10}).size,10);
+    assert.equal(strokes,1);
+    assert.equal(typesetSurface(region,'FOREST',{minSize:10,stroke:'black'}).reason,'overflow');
+    assert.equal(typesetSurface(region,'FOREST',{minSize:11}).reason,'overflow');
+  } finally {
+    if(oldDocument===undefined) delete globalThis.document; else globalThis.document=oldDocument;
+    if(oldImageData===undefined) delete globalThis.ImageData; else globalThis.ImageData=oldImageData;
+  }
+});
+
 test('a stacked sign keeps graphemes upright, aligned and separated by word gaps',()=>{
   const quad=[[0,0],[22,0],[22,150],[0,150]];
   assert.equal(validSurface({quad,flow:'diagonal'}),false);
