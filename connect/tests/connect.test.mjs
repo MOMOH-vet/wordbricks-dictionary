@@ -337,3 +337,43 @@ test('a page with a filled line can still have missing fragments, merge never ap
   assert.equal(first.approved,true);
   assert.throws(()=>mergeLines([first,{...last,page:6}]),TypeError);
 });
+
+import {balloonRegions} from '../web/balloons.mjs';
+
+test('independent balloon geometry groups rows, keeps neighbours apart and ignores the panel border',()=>{
+  const width=360,height=240,data=new Uint8ClampedArray(width*height*4);
+  function rect(x,y,w,h,v) {
+    for(let j=y;j<y+h;j++) for(let i=x;i<x+w;i++) data.set([v,v,v,255],4*(j*width+i));
+  }
+  rect(0,0,width,height,124);
+  rect(5,5,width-10,height-10,248);
+  rect(7,7,width-14,height-14,124);
+  for(const [left,paper,ink] of [[20,250,5],[190,5,250]]) {
+    rect(left,25,150,105,paper);
+    for(const top of [48,84]) for(let x=left+24;x<left+129;x+=25) {
+      rect(x,top,10,22,ink);
+      rect(x+3,top+3,4,8,paper);
+    }
+  }
+  const found=balloonRegions({data,width,height});
+  assert.equal(found.length,2);
+  assert.deepEqual(found.map(r=>r.inverse),[false,true]);
+  assert.ok(found[0].box[0]+found[0].box[2]<found[1].box[0]);
+  assert.ok(found.every(r=>r.box[1]<2000 && r.box[1]+r.box[3]>4400));
+  assert.ok(found.every(r=>r.pixels.includes(0) && r.pixels.includes(250)));
+  assert.deepEqual(balloonRegions({data:new Uint8Array(3),width,height}),[]);
+  assert.deepEqual(balloonRegions({data,width:40000,height:30000}),[]);
+  data.fill(0);
+  assert.deepEqual(balloonRegions({data,width,height}),[]);
+});
+
+test('optional balloon recognition preserves the sparse API on non-DOM canvases',async()=>{
+  const reader=recognizer('ru',async()=>({recognize:async()=>({data:{blocks:[{paragraphs:[
+    {text:'Текст',confidence:90,bbox:{x0:23,y0:15,x1:75,y1:57}},
+    {text:'Да',confidence:68,bbox:{x0:13,y0:90,x1:30,y1:120}},
+  ]}]}}),terminate:async()=>{}}));
+  const canvas={width:120,height:150};
+  const normal=await reader.read(canvas,{review:true});
+  assert.deepEqual(await reader.read(canvas,{review:true,balloons:true}),normal);
+  await reader.close();
+});

@@ -33,12 +33,16 @@ async function createReader(language) {
 export function recognizer(language, create=createReader) {
   let worker, busy=false, closed=false;
   return {
-    async read(canvas, {review=false}={}) {
+    async read(canvas, {review=false,balloons=false}={}) {
       if (closed || busy) throw new Error('Inactive or busy recognizer');
       busy=true;
       try {
         worker ??= await create(language);
-        return await scan(worker,canvas,language,review);
+        const sparse=await scan(worker,canvas,language,review || balloons);
+        if(!balloons) return sparse;
+        const {scanBalloons}=await import('./balloons.mjs');
+        const result=await scanBalloons(worker,canvas,sparse,language,likelyDialogue);
+        return review?result:result.lines;
       } finally {busy=false;}
     },
     async close() {

@@ -64,10 +64,14 @@ The host renders a PDF page or image to a canvas. It supplies an empty container
 
 ~~~js
 import {recognize, reviewPanel} from './wordbricks-connect/engine.mjs';
-const {lines, candidates} = await recognize(canvas, 'ru', {review:true});
+const {lines, candidates} = await recognize(canvas, 'ru', {
+  review:true, balloons:true
+});
 for (const line of lines) addDraft(line);
 reviewPanel(container, candidates, {locate:highlightBox, accept:addDraft});
 ~~~
+
+The optional `balloons` pass looks for enclosed lettering on light or dark paper and reads each group together. It reuses the same local worker. Use a readable browser canvas and keep the page alive until recognition finishes. The pass inspects at most 1.8 million pixels and retries up to 20 regions per page. Dense art, vertical script, open outlines and very small lettering may require manual selection. Keep `review` enabled to see uncertain regions. A line with `balloon:true` is a proposed group. Flag `line.review` and low confidence scores (0 to 100) for human review. A recognised page can still have omissions. Track manual confirmation independently.
 
 Each box holds x, y, width and height in ten-thousandths of the canvas dimensions. Review actions are local. Adding an OCR fragment does not approve its translation.
 
