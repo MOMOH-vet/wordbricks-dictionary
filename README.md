@@ -1,4 +1,4 @@
-# WordBricks Dictionary SDK 0.21.0
+# WordBricks Dictionary SDK 0.22.0
 
 [Desktop checks](https://github.com/MOMOH-vet/wordbricks-dictionary/actions/workflows/pilot.yml) · [Dictionary](https://wordbricks.vet-ka.uz/dictionary) · [Roadmap / Долгосрочный план](ROADMAP.md) · [Приёмка утилиты](ROADMAP.md#приёмка-утилиты) · [For agents / Агентам](AGENTS.md) · [Русский](#проверка-на-windows)
 
@@ -8,9 +8,9 @@ Choose a project, original language and translation languages. Connect the game'
 
 For word games, the same manifest also describes the separate dictionary with word pairs, senses and difficulty. Players never run contributor jobs.
 
-**New in 0.21.0**  Select **WordBricks Connect** when adding a project, then copy the [offline example](connect/README.md) for Web, Flutter or Unity. The optional browser engine can flag short OCR fragments for review. A small set of Russian dialogue cues helps distinguish specific meanings. Approve each translation in your editor. Keep author drafts private.
+**New in 0.22.0**  The optional [Web lettering module](connect/README.md#optional-visual-translation-in-browsers) draws translated lines over a copy of the selected page area. Keep the original visible when a region is too complex. Desktop contributors can now review short public lines from the [dialogue pilot](WEEKLY.md#пилот-выражений-connect).
 
-**Новое в 0.21.0**  В разделе «Локализация» выберите проект, отметьте **WordBricks Connect** и скопируйте пример для Web, Flutter или Unity. [Как подключить](CONNECT.md#wordbricks-connect-для-перевода-контента). В браузере можно отдельно проверить короткие реплики с изображений. Подсказки из соседних реплик помогают различать значения «мира» и «замка». Содержимое проектов и правки авторов остаются вне очереди добровольцев.
+**Новое в 0.22.0**  [Веб-модуль Connect](connect/README.md#optional-visual-translation-in-browsers) помещает перевод поверх выбранной области страницы. Оригинал сохраняется. Участникам облачной очереди доступны [задания с открытыми репликами](WEEKLY.md#пилот-выражений-connect). [Подключить Connect к проекту](CONNECT.md#wordbricks-connect-для-перевода-контента).
 
 ### Before installing · До установки
 
