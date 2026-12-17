@@ -72,7 +72,15 @@ class Queue:
             # A deliberate abstention counts as a completed check. Missing positions do not.
             self.check_answers(batch, msg["report"])
             return
-        weekly.validate(batch, msg["report"])
+        self.validate(batch, msg["report"])
+
+    @staticmethod
+    def validate(batch, report):
+        return weekly.validate(batch, report)
+
+    @staticmethod
+    def collect(batch, fetch):
+        return weekly.collect(batch, fetch)
 
     @staticmethod
     def check_answers(batch, answers):
@@ -281,7 +289,7 @@ def deliver(queue, directory, call, paused=lambda: False, fetch=None, *, review=
             raise ValueError("Wrong assignment")
         if paused():
             return ""
-        report = review(batch, offer["lease"]) if review else weekly.collect(batch, fetch)
+        report = review(batch, offer["lease"]) if review else queue.collect(batch, fetch)
         msg = queue.request(send_op, packet=offer["packet"], lease=offer["lease"], report=report)
         queue.check(msg)
         pending = directory / (msg["lease"] + ".pending.json")

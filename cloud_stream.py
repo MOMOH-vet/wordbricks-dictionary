@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 import cloud
+import dialogue_pool
 import pool
 import weekly
 from wordbricks import PUBLICATION, encode, sha, save_result
@@ -220,7 +221,7 @@ def process(q,directory,call,paused,review,turbo,effort=1,count=1):
             result = group(q,pending,call,paused,review,turbo)
             if result != pool.IDLE:
                 return result
-    if effort>1 and not any(directory.glob("*.pending.json")):
+    if effort>1 and q.week != dialogue_pool.PAGE and not any(directory.glob("*.pending.json")):
         return collect_batch(q,directory,call,paused,turbo,effort,count)
     def collect(message):
         if message["op"]=="claim":
@@ -281,6 +282,8 @@ def select(name, book, monday):
     # Validate a returned identifier before using it as a local directory.
     if not isinstance(name,str):
         raise ValueError("Invalid queue identifier")
+    if name == dialogue_pool.PAGE:
+        return dialogue_pool.Dialogue()
     if name.startswith("b"):
         return Page(name)
     if not re.fullmatch("[0-9]{4}-[0-9]{2}-[0-9]{2}",name):
@@ -308,7 +311,7 @@ def pending_page(base,profile,review):
     return None
 
 
-def receipt_summary(root, week, *, verify=None):
+def receipt_summary(root, week, *, verify=None, expressions=False):
     """Local files only. Old acknowledgements have no date or position count."""
     from collections import Counter, defaultdict
     from datetime import datetime, timedelta
@@ -318,9 +321,10 @@ def receipt_summary(root, week, *, verify=None):
     groups = defaultdict(dict)
     result = dict(week=week.isoformat(), dateSource="fileMtime+05:00", duplicates=0,
                   byDirection={}, totals={})
-    if root.is_symlink() or (root/"cloud").is_symlink():
+    base = root / ("expressions" if expressions else "cloud")
+    if root.is_symlink() or base.is_symlink():
         raise ValueError("Unexpected local receipt folder")
-    for page in (root/"cloud").glob("*"):
+    for page in base.glob("*"):
         if page.is_symlink() or not page.is_dir():
             continue
         for profile in page.glob("*"):
@@ -348,7 +352,9 @@ def receipt_summary(root, week, *, verify=None):
                     group[row["packet"]] = (path.stat().st_mtime_ns,row)
     book = queue_page = None
     for (page,op,digest), group in sorted(groups.items()):
-        if not page.startswith("b") and book is None:
+        if expressions != (page == dialogue_pool.PAGE):
+            raise ValueError("Wrong receipt catalog")
+        if not expressions and not page.startswith("b") and book is None:
             # Do not let archive() download or populate a participant's cache.
             book = weekly.Dictionary(data=(root.parent/(VERSION+".zip")).read_bytes())
         if not queue_page or queue_page.week != page:

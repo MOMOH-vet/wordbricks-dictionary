@@ -1,0 +1,18 @@
+{
+  "source": "WordBricks original dialogue pilot 1",
+  "license": "MIT",
+  "rows": [
+    ["return", "I'll be back.", "Promise to return in person.", "Я вернусь.", "Je reviendrai."],
+    ["secret", "It's a secret.", "Friendly and confidential.", "Это секрет.", "C'est un secret."],
+    ["late", "It's too late.", "The opportunity has passed.", "Уже слишком поздно.", "Il est trop tard."],
+    ["idea", "I have an idea!", "Sudden realization.", "У меня есть идея!", "J'ai une idée !"],
+    ["wait", "Wait for me!", "Calling to one friend ahead.", "Подожди меня!", "Attends-moi !"],
+    ["giveup", "Don't give up!", "Encouraging one friend.", "Не сдавайся!", "N'abandonne pas !"],
+    ["close", "Close the door.", "Speaking to one friend.", "Закрой дверь.", "Ferme la porte."],
+    ["follow", "Follow me!", "Leading one friend.", "Иди за мной!", "Suis-moi !"],
+    ["hurry", "Hurry up!", "Addressing one friend.", "Поторопись!", "Dépêche-toi !"],
+    ["where", "Where are we?", "Lost in an unfamiliar place.", "Где мы?", "Où sommes-nous ?"],
+    ["turn", "It's your turn.", "One friend playing a board game.", "Твой ход.", "C'est à toi de jouer."],
+    ["end", "Time's up!", "The countdown just ended.", "Время вышло!", "Le temps est écoulé !"]
+  ]
+}

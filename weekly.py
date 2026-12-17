@@ -522,7 +522,10 @@ def main():
                 or args.file or args.folder or args.decisions):
             parser.error("Use receipts [--week YYYY-MM-DD] with a pilot Monday")
         import cloud_stream
-        print(encode(cloud_stream.receipt_summary(ROOT,args.week)).decode())
+        summary = cloud_stream.receipt_summary(ROOT,args.week)
+        if (ROOT/"expressions").exists():
+            summary["expressions"] = cloud_stream.receipt_summary(ROOT,args.week,expressions=True)
+        print(encode(summary).decode())
         return
     if not args.slot:
         parser.error("Specify a participant slot")

@@ -7,6 +7,7 @@ import secrets
 import ssl
 import time
 
+import dialogue_pool
 import instance
 import pool
 import weekly
@@ -83,12 +84,18 @@ def post(msg, installation):
         return exchange(SECONDARY, raw, context)
 
 
+class UnsupportedRequest(ValueError):
+    """An older region may not understand the optional route capability."""
+
+
 def exchange(host, raw, context):
     conn = http.client.HTTPSConnection(host, timeout=25, context=context)
     try:
         conn.request("POST", ROUTE, body=raw, headers={"Content-Type":"application/json",
                      "Accept-Encoding":"identity","User-Agent":f"WordBricks-Dictionary/{SDK}"})
         response = conn.getresponse()
+        if response.status == 400:
+            raise UnsupportedRequest("Unsupported queue request")
         if response.status in (500,502,503,504):
             raise ConnectionError("Transient queue outage")
         if response.status != 200 or response.getheader("Content-Encoding","identity") != "identity":
@@ -145,7 +152,16 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
     base = root / "cloud"
     cursor = base / (profile+".json")
     checking = bool(review and not review.cancelled)
+    # Keep pending replies and cursors readable after rolling back to a word-only client.
+    expressions = root / "expressions"
+    if expressions.is_symlink():
+        raise ValueError("Unexpected expression folder")
+    cooldown = expressions / (profile+".skip")
     page = cloud_stream.pending_page(base,profile,checking)
+    if page is None:
+        page = cloud_stream.pending_page(expressions,profile,checking)
+        if page is not None and page != dialogue_pool.PAGE:
+            raise ValueError("Unknown expression page")
     directory = None
     def call(msg):
         if paused() or weekly.monday()!=week or (scope is not None and scope!=weekly.resume_scope(root)):
@@ -163,8 +179,17 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
         skip = weekly.read(cursor,64) if can_review and cursor.exists() else ""
         if skip:
             cloud_stream.select(skip,book,week)
-        reply = call(dict(op="route",week=week.isoformat(),plan=cloud_stream.BANK,
-                          review=bool(can_review),skip=skip or ""))
+        route = dict(op="route",week=week.isoformat(),plan=cloud_stream.BANK,
+                     review=bool(can_review),skip=skip or "")
+        if cooldown.exists():
+            # Always give the word stream its next turn, including after a busy page.
+            reply = call(route)
+            cooldown.unlink(missing_ok=True)
+        else:
+            try:
+                reply = call(dict(route, dialogue=dialogue_pool.PLAN))
+            except UnsupportedRequest:
+                reply = call(route)
         if reply=={"idle":True}:
             if skip:
                 cursor.unlink(missing_ok=True)
@@ -173,6 +198,10 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
             raise ValueError("Unexpected queue route")
         page=reply["page"]
     q = cloud_stream.select(page,book,week)
+    dialogue = page == dialogue_pool.PAGE
+    if dialogue:
+        base = expressions
+        save_result(cooldown, b"1")
     directory = base / q.week / profile
     if any(path.is_symlink() for path in (base,directory.parent,directory,directory/"reviews",directory/"receipts")):
         raise ValueError("Unexpected queue folder")
@@ -181,11 +210,12 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
         # for collection instead of reclaiming the known blocked reservation.
         result = cloud_stream.process(q,directory,call,paused,None if page==skip else review,turbo,effort,count)
     except RepeatReview as refusal:
-        save_result(cursor, encode(page))
+        if not dialogue:
+            save_result(cursor, encode(page))
         return Status(str(refusal),180,stage="peer")
     except ReviewDeferred as refusal:
         return Status(str(refusal),180)
-    if can_review and result:
+    if can_review and result and not dialogue:
         if (result==pool.IDLE and page != skip) or getattr(result,"skip_review",False):
             save_result(cursor, encode(page))
         else:
@@ -195,6 +225,8 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
     reviewed = len(list((directory/"receipts").glob("send_review-*.json")))
     received = len(list((directory/"receipts").glob("send-*.json")))
     title = "Пачка "+str(int(page[1:])+1) if page.startswith("b") else "План "+page
+    if dialogue:
+        title = "Выражения"
     text = f"{title} · сдано {received} · проверено {reviewed}"
     if result == pool.IDLE:
         text += " · ждём задания"
