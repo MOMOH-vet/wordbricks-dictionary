@@ -608,3 +608,33 @@ test('a glossary name can touch Japanese particles but cannot be a code prefix',
   for(const name of ['Luna2','Luna_Code','Lunar','ALuna','Lunaя'])
     assert.deepEqual(check(name),[{reason:'term',term:'Луна'}]);
 });
+
+import {typesetSurface} from '../web/surface.mjs';
+
+test('a stacked sign keeps graphemes upright, aligned and separated by word gaps',()=>{
+  const quad=[[0,0],[22,0],[22,150],[0,150]];
+  assert.equal(validSurface({quad,flow:'diagonal'}),false);
+  assert.equal(validSurface({quad,flow:'stacked'}),true);
+  const oldDocument=globalThis.document,oldImageData=globalThis.ImageData;
+  try{
+    const ctx={measureText() {
+      return {width:13,actualBoundingBoxLeft:0,actualBoundingBoxRight:13,
+        actualBoundingBoxAscent:10,actualBoundingBoxDescent:2};
+    },getImageData(){return {data:new Uint8ClampedArray(22*150*4)};},putImageData(){},fillText(){}};
+    globalThis.document={createElement:()=>({getContext:()=>ctx})};
+    globalThis.ImageData=class {};
+    const region={width:22,height:150,patchWidth:22,patchHeight:150,
+      points:[],ink:[255,255,255],flow:'stacked',patch:new Uint8ClampedArray(22*150*4)};
+    const {lines}=typesetSurface(region,'AИ\u0306 海');
+    assert.deepEqual(lines.map(row=>row.value),['A','Й','海']);
+    assert.ok(lines.every(row=>row.x===lines[0].x));
+    assert.ok(lines[2].y-lines[1].y>lines[1].y-lines[0].y);
+    assert.deepEqual(typesetSurface(region,'O‘Z Gʻ').lines.map(row=>row.value),['O‘','Z','Gʻ']);
+    assert.equal(typesetSurface(region,'x'.repeat(100)).reason,'overflow');
+    assert.equal(typesetSurface(region,' ').reason,'text');
+    assert.equal(typesetSurface(region,'AAA',{minSize:120}).reason,'overflow');
+  }finally {
+    if(oldDocument===undefined) delete globalThis.document; else globalThis.document=oldDocument;
+    if(oldImageData===undefined) delete globalThis.ImageData; else globalThis.ImageData=oldImageData;
+  }
+});

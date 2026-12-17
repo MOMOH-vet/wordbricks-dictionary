@@ -177,6 +177,12 @@ remain visible above the new text and cannot supply background samples.
 Keep the polygon simple, check at every published resolution, and include
 the full text in the transcript.
 
+For a single column of upright letters on a tall sign, use
+`surface.flow = 'stacked'`. Keep natural spaces in the text. The renderer
+groups graphemes, preserves Uzbek Oʻ and Gʻ, and spaces words apart.
+This needs `Intl.Segmenter` and a suitable host font. Use horizontal
+lettering or a separate layout for cursive scripts and vertical punctuation.
+
 For outlined headings, `surface.fringe` sets extra cleanup as a fraction
 of line height from 0 to 0.2. This opts into multiscale reconstruction of
 shadowed areas. `surface.inkLimit` (0–255) restricts the initial ink samples

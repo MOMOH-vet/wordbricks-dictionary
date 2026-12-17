@@ -30,6 +30,7 @@ function inside(points,x,y) {
 export function validSurface(surface,box=[0,0,10000,10000]) {
   if(!surface) return false;
   const {quad,polarity='dark',fringe=0,inkLimit,protect}=surface;
+  if(surface.flow!==undefined && surface.flow!=='stacked') return false;
   if(protect!==undefined && !polygon(protect,0,10000)) return false;
   if(inkLimit!==undefined && (!Number.isInteger(inkLimit) || inkLimit<0 || inkLimit>255)) return false;
   if(!Number.isFinite(fringe) || fringe<0 || fringe>.2) return false;
@@ -187,8 +188,9 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
   const dx=[1,0,1,-1],steps=[1,w,w+1,w-1];
   // Outlined letters can have a second, opposite-colour stroke and a drop
   // shadow. Grow only within the reviewed face, never into the next line.
-  const extra=clamp(Math.round(height*fringe),1,16);
-  for(let round=0;round<extra+clamp(Math.round(height/9),1,4)-1;round++) {
+  const shortSide=Math.min(width,height);
+  const extra=clamp(Math.round(shortSide*fringe),1,16);
+  for(let round=0;round<extra+clamp(Math.round(shortSide/9),1,4)-1;round++) {
     const prev=mask.slice();
     for(const p of points) {
       if(prev[p]!==1 || (delta[p]<weak && round>=extra)) continue;
@@ -253,20 +255,64 @@ export function prepareSurface(image,surface) {
   try {
     ctx.drawImage(image,-left,-top);
     return {...restoreSurface(ctx.getImageData(0,0,w,h),local,surface.polarity,
-      surface.fringe,surface.inkLimit,protect),x:left,y:top};
+      surface.fringe,surface.inkLimit,protect),flow:surface.flow,x:left,y:top};
   } catch(error) {
     if(error.name==='SecurityError') return {reason:'unreadable'};
     throw error;
   } finally {canvas.width=canvas.height=0;}
 }
 
+// One display column on a shop sign. Upright glyphs share a size, with
+// a half-cell pause at spaces. The transcript keeps the original words.
+function stacked({width,height,ink},text,{font='Arial, sans-serif',weight=700,colour,stroke,minSize=5}) {
+  if(typeof text!=='string' || !text.trim() || text.length>1200) return {reason:'text'};
+  const value=text.trim().normalize('NFC').replace(/\s+/gu,' ');
+  if(typeof Intl.Segmenter!=='function') return {reason:'unsupported'};
+  const segments=[];
+  for(const {segment} of new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)) {
+    // Treat the modifier of Uzbek Oʻ and Gʻ as part of its base letter.
+    if(/^[ʻ‘’'ʼ]$/u.test(segment) && /^[oOgG]$/.test(segments.at(-1)||'')) {
+      segments[segments.length-1]+=segment;
+    } else segments.push(segment);
+  }
+  if(segments.length>64) return {reason:'overflow'};
+  const cell=height/segments.reduce((n,s)=>n+(s===' ' ? .55 : 1),0);
+  const canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');
+  ctx.textBaseline='alphabetic';
+  for(let size=Math.floor(Math.min(cell*1.06,width*1.2,512));size>=Math.max(1,minSize);size--) {
+    ctx.font=weight+' '+size+'px '+font;
+    const rim=stroke?Math.ceil(size*.115):0,lines=[];
+    let top=0,fit=true;
+    for(const s of segments) {
+      if(s===' ') {top+=cell*.55;continue;}
+      const m=ctx.measureText(s),a=m.actualBoundingBoxAscent,d=m.actualBoundingBoxDescent;
+      const l=m.actualBoundingBoxLeft,r=m.actualBoundingBoxRight;
+      if(l+r+rim>width-2 || a+d+rim>cell-2) {fit=false;break;}
+      lines.push({value:s,x:(width+l-r)/2,y:top+(cell+a-d)/2});
+      top+=cell;
+    }
+    if(!fit) continue;
+    ctx.fillStyle=colour||'rgb('+ink.join(',')+')';
+    if(stroke) {ctx.strokeStyle=stroke;ctx.lineWidth=rim;ctx.lineJoin='round';}
+    for(const {value,x,y} of lines) {
+      if(stroke) ctx.strokeText(value,x,y);
+      ctx.fillText(value,x,y);
+    }
+    return {canvas,lines,size};
+  }
+  return {reason:'overflow'};
+}
+
 export function typesetSurface(region,text,style={}) {
   if(region.reason) return region;
   const {width,height,patchWidth:w,patchHeight:h,ink,us,vs,points}=region;
-  const copy=typeset({width,height,letterHeight:region.letterHeight,ink,
+  const column=region.flow==='stacked';
+  const copy=column?stacked(region,text,style):typeset({width,height,letterHeight:region.letterHeight,ink,
     limits:Array(height).fill([0,width]),patch:new Uint8ClampedArray(4*width*height)},text,
     {weight:400,...style,lineLimit:1});
-  if(copy.reason || copy.lines.length!==1) return {reason:copy.reason||'overflow'};
+  if(copy.reason || (!column && copy.lines.length!==1)) return {reason:copy.reason||'overflow'};
   const ctx=copy.canvas.getContext('2d');
   const letters=ctx.getImageData(0,0,width,height).data;
   const pixels=region.patch.slice();
