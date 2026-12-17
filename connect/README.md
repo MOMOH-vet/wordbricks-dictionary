@@ -151,6 +151,8 @@ await show(savedLanguage || navigator.languages);
 
 Explicit selection takes priority. Regional preferences can fall back to a listed parent language. The original needs no translation request. Missing or stale lines leave their whole page in the source language. Invalid or unavailable bundles revert to the original. If safe lettering fails, the affected area stays original and its line includes a reason. Make the transcript accessible and provide an original toggle. Do not use innerHTML for translations.
 
+Hosts that draw their own overlays can use `nearestLettering(visibleRows, point)` from the reader module. It returns the nearest original row object or null using the same coordinate conventions. Supply only the visible page of the active, verified language. This geometry helper does not check editorial approval.
+
 After rendering a page, call `reader.pick(pageNumber, {x,y,width,height,radius:12})` to enlarge a short line without rescaling the art. Use pointer offsets from the displayed image’s top left and its displayed dimensions in CSS pixels. The result is `{id,text,box}` for the nearest line or `null` outside the radius, on the original or on a stale page. Match the rendered asset and active language before showing the result. Dismiss it on a page, size or language change. Keep a keyboard-accessible transcript as well. To read several rows of one sign with one tap, set the same optional `group` string on those manifest regions. The result keeps the tapped ID and combines the text in manifest order with line breaks and a joint bounding box. Groups are page-local. Rendering and `reader.lines` still use separate rows.
 
 For a balloon with room around a short source line, set an optional `outline`

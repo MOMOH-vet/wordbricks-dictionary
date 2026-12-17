@@ -50,6 +50,24 @@ function hitDistance(item,{x,y,width,height}) {
   return {distance:outside?distance:0,center};
 }
 
+// For hosts that already validate and render their own edition. Only supply
+// the visible page, never mix entries from different languages or revisions.
+export function nearestLettering(items,{x,y,width,height,radius=12}) {
+  if(![x,y,width,height,radius].every(Number.isFinite) || width<=0 || height<=0 ||
+     radius<0 || x<0 || y<0 || x>width || y>height) return null;
+  let best=radius,tie=Infinity,winner=null;
+  for(const item of items) {
+    if(!validBox(item?.frame||item?.outline||item?.box) ||
+       (item.surface && !validSurface(item.surface))) continue;
+    const {distance,center}=hitDistance(item,{x,y,width,height});
+    if(distance<best || (distance===best && center<tie)) {
+      winner=item;
+      best=distance;tie=center;
+    }
+  }
+  return winner;
+}
+
 // Source boxes are private to the host. A separate author-reviewed frame can
 // allow longer translations without erasing other artwork on the same sign.
 function place(region,entry,text,style) {
@@ -146,20 +164,11 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     return items.map(r=>({id:r.id,text:approved.get(r.id).text}));
   }
 
-  function pick(page,{x,y,width,height,radius=12}) {
-    if(![x,y,width,height,radius].every(Number.isFinite) || width<=0 || height<=0 ||
-       radius<0 || x<0 || y<0 || x>width || y>height) return null;
+  function pick(page,point) {
     const transcript=lines(page);
-    let best=radius,tie=Infinity,winner=-1;
+    if(!transcript.length) return null;
     const items=byPage.get(page);
-    for(let i=0;i<transcript.length;i++) {
-      const item=items[i];
-      const {distance,center}=hitDistance(item,{x,y,width,height});
-      if(distance<best || (distance===best && center<tie)) {
-        winner=i;
-        best=distance;tie=center;
-      }
-    }
+    const winner=items.indexOf(nearestLettering(items,point));
     if(winner<0) return null;
     // Reading order belongs to the author. Paper masks and the per-line
     // transcript remain separate even for several lines on one plaque.

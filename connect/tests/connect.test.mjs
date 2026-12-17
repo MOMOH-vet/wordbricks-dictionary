@@ -1135,3 +1135,16 @@ test('draft inscriptions use a single inference with normal capitalization, resp
     }
   },{en:{'КРАСНЫЙ ПАРУС':'CRIMSON CANVAS','Замок':'Castle'}});
 });
+
+import {nearestLettering} from '../web/reader.mjs';
+
+test('hosts rendering their own page can enlarge a valid line without a second text pack',()=>{
+  const sign={box:[0,0,6000,6000],surface:{quad:[[0,0],[6000,5000],[6000,6000],[0,1000]]}};
+  const b={box:[5000,300,1200,500]};
+  const hit=(x,y)=>nearestLettering([null,{},sign,b],{x,y,width:400,height:400});
+  assert.equal(hit(200,200),sign);
+  assert.equal(hit(210,25),b);
+  assert.equal(hit(120,25),null);
+  assert.equal(hit(NaN,12),null);
+  assert.equal(nearestLettering([],{x:100,y:11,width:400,height:400}),null);
+});
