@@ -101,6 +101,10 @@ export function createPagePreview(manifest) {
   return pageReader(manifest,true);
 }
 
+// A canvas may be reused for a different page, edition or reader while
+// a previous render is yielding to the browser.
+const activeRenders=new WeakMap();
+
 function pageReader({documentId,source,revision,regions,locales,load},preview) {
   const ready=preview?'draft':'ready';
   if(typeof documentId!=='string' || !documentId || typeof revision!=='string' || !revision ||
@@ -183,49 +187,99 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     }
     return {...transcript[winner],box:[...(frame||box)]};
   }
-  function render({page,image,overlay,assetRevision,style={}}) {
+  function* pageSteps({page,image,overlay,assetRevision,style={},signal}) {
     if(overlay===image) throw new Error('Use a separate overlay canvas');
+    const cancelled={locale:source,lines:[],status:'superseded'};
+    if(signal?.aborted) return cancelled;
+    activeRenders.delete(overlay);
     overlay.width=0;
     const width=image.naturalWidth??image.width, height=image.naturalHeight??image.height;
     const original={locale:source,lines:[],status:'original'};
     if(assetRevision!==revision || !width || !height || width*height>16*1024*1024) return original;
     const subtitles=lines(page);
     if(!subtitles.length) return original;
-    overlay.height=height;
-    overlay.width=width;
-    const ctx=overlay.getContext('2d');
-    const items=byPage.get(page);
-    const key=[page,image.currentSrc,overlay.width,overlay.height].join(':');
+    const items=byPage.get(page),src=image.currentSrc;
+    const key=[page,src,width,height].join(':');
     let memo=cache.get(image);
     if(memo?.key!==key) {memo={key,patches:new Map()};cache.set(image,memo);}
     const result={locale:selected,lines:subtitles,status:preview?'draft':'translated'};
+    const job={},request=current,prepared=[];
+    activeRenders.set(overlay,job);
+    const stale=()=>signal?.aborted || current!==request || activeRenders.get(overlay)!==job ||
+      overlay.width!==0 ||
+      cache.get(image)!==memo || image.currentSrc!==src ||
+      (image.naturalWidth??image.width)!==width || (image.naturalHeight??image.height)!==height;
+    const area=([,,w,h])=>(Math.ceil(w*width/10000)+16)*(Math.ceil(h*height/10000)+16);
     let remaining=2*1024*1024;
-    for(const [i,item] of items.entries()) {
-      const [,,w,h]=item.outline||item.box;
-      remaining-=(Math.ceil(w*overlay.width/10000)+16)*(Math.ceil(h*overlay.height/10000)+16);
-      if(remaining<0) {subtitles[i].reason='size';result.status='review';continue;}
-      const region=memo.patches.get(item.id)||(item.surface?
-        prepareSurface(image,item.surface):prepareLettering(image,item.box,{outline:item.outline}));
-      if(!region.reason) memo.patches.set(item.id,region);
-      const options=typeof style==='function'?style(item,selected):style;
-      const copy=item.surface?typesetSurface(region,subtitles[i].text,options):
-        place(region,item,subtitles[i].text,options);
-      if(copy.reason) {subtitles[i].reason=copy.reason;result.status='review';continue;}
-      if(copy.angle===undefined) ctx.drawImage(copy.canvas,copy.x,copy.y);
-      else {
-        const patch=document.createElement('canvas');
-        patch.width=region.patchWidth;patch.height=region.patchHeight;
-        patch.getContext('2d').putImageData(new ImageData(region.patch,patch.width,patch.height),0,0);
-        ctx.drawImage(patch,region.x,region.y);
-        ctx.save();
-        ctx.translate(copy.cx,copy.cy);ctx.rotate(copy.angle);
-        ctx.drawImage(copy.canvas,-copy.canvas.width/2,-copy.canvas.height/2);
-        ctx.restore();
+    try {
+      for(const [i,item] of items.entries()) {
+        if(i) yield;
+        if(stale()) return cancelled;
+        remaining-=Math.max(area(item.outline||item.box),item.frame?area(item.frame):0);
+        if(remaining<0) {subtitles[i].reason='size';result.status='review';continue;}
+        const region=memo.patches.get(item.id)||(item.surface?
+          prepareSurface(image,item.surface):prepareLettering(image,item.box,{outline:item.outline}));
+        if(!region.reason) memo.patches.set(item.id,region);
+        const options=typeof style==='function'?style(item,selected):style;
+        const copy=item.surface?typesetSurface(region,subtitles[i].text,options):
+          place(region,item,subtitles[i].text,options);
+        if(copy.reason) {subtitles[i].reason=copy.reason;result.status='review';continue;}
+        prepared.push({region,copy});
       }
+      // Commit once. Only small crops are retained between slices. Never
+      // expose half of a page or allocate a second page-sized canvas.
+      if(stale()) return cancelled;
+      overlay.height=height;
+      overlay.width=width;
+      const ctx=overlay.getContext('2d');
+      for(const {region,copy} of prepared) {
+        if(copy.angle===undefined) ctx.drawImage(copy.canvas,copy.x,copy.y);
+        else {
+          const patch=document.createElement('canvas');
+          patch.width=region.patchWidth;patch.height=region.patchHeight;
+          patch.getContext('2d').putImageData(new ImageData(region.patch,patch.width,patch.height),0,0);
+          ctx.drawImage(patch,region.x,region.y);
+          patch.width=0;
+          ctx.save();
+          ctx.translate(copy.cx,copy.cy);ctx.rotate(copy.angle);
+          ctx.drawImage(copy.canvas,-copy.canvas.width/2,-copy.canvas.height/2);
+          ctx.restore();
+        }
+      }
+      return result;
+    } catch(error) {
+      if(activeRenders.get(overlay)===job) overlay.width=0;
+      throw error;
+    } finally {
+      for(const {copy} of prepared) copy.canvas.width=0;
+      if(activeRenders.get(overlay)===job) activeRenders.delete(overlay);
     }
-    return result;
   }
-  return {select,lines,pick,render,invalidate:image=>cache.delete(image),close(){
+
+  function render(options) {
+    const work=pageSteps(options);
+    let step=work.next();
+    while(!step.done) step=work.next();
+    return step.value;
+  }
+
+  async function renderAsync(options) {
+    const {sliceMs=12}=options;
+    if(!Number.isFinite(sliceMs) || sliceMs<0) throw new RangeError('Invalid slice duration');
+    const work=pageSteps(options);
+    let start=performance.now();
+    try {
+      for(;;) {
+        const step=work.next();
+        if(step.done) return step.value;
+        if(performance.now()-start<sliceMs) continue;
+        if(globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+        else await new Promise(resolve=>setTimeout(resolve,0));
+        start=performance.now();
+      }
+    } finally { work.return(); }
+  }
+  return {select,lines,pick,render,renderAsync,invalidate:image=>cache.delete(image),close(){
     current?.abort();
     cache=new WeakMap();
     selected=source;

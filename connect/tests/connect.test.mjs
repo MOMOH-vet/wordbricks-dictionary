@@ -243,6 +243,40 @@ test('reader asks for one approved pack, handles locale preferences and clears o
   assert.deepEqual(reader.lines(1),[]);
   assert.deepEqual(calls,['en']);
 });
+test('cooperative page rendering discards stale crops without clearing a newer result',async()=>{
+  const image={width:60,height:60,currentSrc:'a'};
+  const reader=createPageReader({...chapter,load:translation});
+  const overlay={width:999,getContext(){return {};}};
+  const options={page:1,assetRevision:chapter.revision,overlay,image,sliceMs:0};
+  for(const action of ['language','source','invalidate','overlay','resize','abort','close']) {
+    image.currentSrc='a';
+    await reader.select('en');
+    const controller=new AbortController();
+    const job=reader.renderAsync({...options,signal:controller.signal});
+    assert.equal(overlay.width,0);
+    if(action==='language') await reader.select('ja');
+    if(action==='source') image.currentSrc='b';
+    if(action==='invalidate') reader.invalidate(image);
+    if(action==='overlay') {
+      const next=createPageReader({...chapter,load:translation});
+      await next.select('ja');
+      // The sample boxes are smaller than four pixels. Both rows need review.
+      assert.equal(next.render(options).status,'review');
+      next.close();
+    }
+    if(action==='resize') overlay.width=60;
+    if(action==='abort') controller.abort();
+    if(action==='close') reader.close();
+    assert.equal((await job).status,'superseded',action);
+    assert.equal(overlay.width,['resize','overlay'].includes(action)?60:0,action);
+  }
+  await reader.select('en');
+  assert.deepEqual(await reader.renderAsync(options),reader.render(options));
+  await assert.rejects(reader.renderAsync({...options,sliceMs:-1}),RangeError);
+  await assert.rejects(reader.renderAsync({...options,overlay:image}),/separate overlay/);
+  reader.close();
+});
+
 test('reader rejects a different edition, unreviewed lines, stale pages and ambiguous geometry',async()=>{
   for(const change of [b=>b.revision='old',b=>b.pack.source='ja',b=>b.pack.locale='ja',
       b=>b.pack.documentId='other',b=>b.pack.entries[1].approved=false,
