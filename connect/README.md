@@ -75,6 +75,8 @@ The optional `balloons` pass looks for enclosed lettering on light or dark paper
 
 The optional `inscriptions` pass runs only in review mode. It looks for rows of similar strokes on a sign, device or other open background. It measures local contrast, estimates the slope and reads a straightened strip with the same OCR worker. Each page gets a scan of up to four million pixels and at most 40 extra reads. Omit this option when only dialogue matters.
 
+With `balloons`, two high-confidence rows on the same plain background may form one caption even if they have no border. A joined line has `review:true`. Check the sentence, the gap and its margin in the original. If only the optional inscription pass found these rows, the combined text stays in `candidates` with `reason:'caption'` and a rectangular box for review.
+
 Inspect candidates with `reason === 'inscription'`. They can include an estimated `surface` for the sign editor. Show the original and the proposed placement before saving it. If no surface is available, let the author set the four corners or dismiss the hint. Tiny lettering, steep angles, logos, foreign scripts and artwork that resembles text still need human review. The optional pass never adds its guesses to `lines`.
 
 For accepted signs, import `inscriptionPairs` and `splitInscription` from `@wordbricks/connect/inscriptions`. Pass every row on the page to `inscriptionPairs(rows)`, including previously edited rows. Each row has a `surface` and `original` (or the OCR `text`). The helper suggests isolated pairs of uppercase words placed close together on parallel lines. It skips longer stacks, columns and ambiguous neighbours.

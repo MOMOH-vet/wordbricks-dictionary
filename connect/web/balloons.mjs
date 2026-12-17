@@ -296,6 +296,87 @@ function quietPaper(canvas,[x,y,w,h]) {
   sample.width=sample.height=0;
   return Math.max(black,white)>24*18*.5;
 }
+
+// A caption may have no outline. Give sentence endings and accents a little
+// space only if the rim, gap and both rows share a plain, opaque background.
+function captionBox(canvas,first,last,all) {
+  const [x,y,w,h]=first.box,[u,v,a,b]=last.box;
+  const dy=Math.ceil(Math.min(h,b)*.2),dx=Math.ceil(dy*canvas.height/canvas.width);
+  const l=Math.min(x,u)-dx,t=y-dy,r=Math.max(x+w,u+a)+dx,d=v+b+dy;
+  if(l<0 || t<0 || r>10000 || d>10000) return;
+  const box=[l,t,r-l,d-t];
+  if(all.some(item=>item!==first && item!==last && overlap(box,item.box)>0)) return;
+  const horizontal=i=>Math.round(i*canvas.width/10000);
+  const vertical=i=>Math.round(i*canvas.height/10000);
+  const left=horizontal(l),top=vertical(t);
+  const width=horizontal(r)-left,height=vertical(d)-top;
+  if(width*height>240000 || width<8 || height<8) return;
+  const ctx=canvas.getContext('2d');
+  if(!ctx) return;
+  const {data}=ctx.getImageData(left,top,width,height);
+  const paper=(data[0]+data[1]+data[2])/3;
+  if(paper>32 && paper<223) return;
+  const bounds=(i,j,k,m)=>[horizontal(i)-left,vertical(j)-top,
+    horizontal(i+k)-left,vertical(j+m)-top];
+  const one=bounds(x,y,w,h),two=bounds(u,v,a,b);
+  const inside=(box,i,j)=>i>=box[0] && j>=box[1] && i<box[2] && j<box[3];
+  const em=two[3]-two[1];
+  let clear=0,marks=0,connected=false;
+  for(let j=0;j<height;j++) for(let i=0;i<width;i++) {
+    const p=(j*width+i)*4;
+    if(data[p+3]!==255) return;
+    if(Math.abs(data[p]-data[0])<32 && Math.abs(data[p+1]-data[1])<32 &&
+       Math.abs(data[p+2]-data[2])<32) clear++;
+    else if(i===two[2]-1 && j>=two[1]+em*.55 && j<two[3]) connected=true;
+    else if(!inside(one,i,j) && !inside(two,i,j)) {
+      // A period may protrude past the OCR rectangle. Only admit a tiny
+      // mark on the baseline that stays clear of the new outside edge.
+      if(!last.text.endsWith('.') || i<two[2] || i>=width-1 || j>=two[3] ||
+          j<two[1]+em*.55 || ++marks>em*em*.035) return;
+    }
+  }
+  if((!marks || connected) && clear>=width*height*.6) return box;
+}
+
+// Only link a leading clause and its unique lower-case continuation. Leave
+// headings, sign planes, separate sentences and other ambiguous rows alone.
+export function groupCaptions(canvas,lines,others=[],{hints=false}={}) {
+  if(!canvas.getContext || lines.length>200) return lines;
+  const free=lines.filter(l=>{
+    if(l.balloon || !(l.confidence>=80)) return false;
+    if(!l.surface) return true;
+    if(!hints || l.surface.flow || l.surface.protect) return false;
+    const [a,b,c,d]=l.surface.quad;
+    return Math.max(Math.abs(a[1]-b[1]),Math.abs(c[1]-d[1]))<l.box[3]*.12;
+  });
+  if(!free.length) return lines;
+  const all=lines.concat(others),replacements=new Map(),joined=new Set();
+  for(const first of free) {
+    if(!/^\p{Lu}.*\p{Ll}$/u.test(first.text) || !first.text.includes(' ')) continue;
+    const [x,y,w,h]=first.box;
+    const matches=free.filter(line=>{
+      if(joined.has(line) || !/^\p{Ll}.*\p{Ll}[.!?…]$/u.test(line.text)) return false;
+      const [u,v,a,b]=line.box,em=h*canvas.height/canvas.width;
+      const gap=v-y-h;
+      return gap>=0 && gap<h*.55 && Math.min(h,b)>=Math.max(h,b)*.78 &&
+        Math.min(w,a)>=Math.max(w,a)*.5 &&
+        Math.min(Math.abs(x-u),Math.abs(x+w/2-u-a/2))<em*.4;
+    });
+    if(matches.length!==1) continue;
+    const last=matches[0],box=captionBox(canvas,first,last,all);
+    if(!box) continue;
+    replacements.set(first,{text:first.text+' '+last.text,box,review:true,...(hints?{reason:'caption'}:{}),
+      confidence:Math.min(first.confidence,last.confidence)});
+    joined.add(last);
+  }
+  if(!hints) for(const line of free) {
+    if(!/^\p{Lu}.*\p{Ll}[.!?…]$/u.test(line.text) || !line.text.includes(' ')) continue;
+    const box=captionBox(canvas,line,line,all);
+    if(box) replacements.set(line,{...line,box});
+  }
+  return lines.filter(line=>!joined.has(line)).map(line=>replacements.get(line)||line);
+}
+
 export async function scanBalloons(worker,canvas,sparse,language,dialogue) {
   if(!canvas.ownerDocument) return sparse;
   const regions=detectBalloons(canvas);
@@ -356,5 +437,5 @@ export async function scanBalloons(worker,canvas,sparse,language,dialogue) {
       (line.reason==='punctuation' && line.confidence>=55)) && quietPaper(canvas,line.box))
       candidates.push({...line,reason:line.reason||'confidence'});
   }
-  return {lines:lines.sort(byPosition),candidates:candidates.sort(byPosition)};
+  return {lines:groupCaptions(canvas,lines,candidates).sort(byPosition),candidates:candidates.sort(byPosition)};
 }

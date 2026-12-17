@@ -338,7 +338,7 @@ test('a page with a filled line can still have missing fragments, merge never ap
   assert.throws(()=>mergeLines([first,{...last,page:6}]),TypeError);
 });
 
-import {balloonRegions} from '../web/balloons.mjs';
+import {balloonRegions,groupCaptions} from '../web/balloons.mjs';
 import {inscriptionRegions} from '../web/inscriptions.mjs';
 
 test('the inscription pass finds slanted ink on open surfaces in both polarities',()=>{
@@ -458,6 +458,47 @@ test('optional balloon recognition preserves the sparse API on non-DOM canvases'
   const normal=await reader.read(canvas,{review:true});
   assert.deepEqual(await reader.read(canvas,{review:true,balloons:true}),normal);
   await reader.close();
+});
+
+function captionPage(ink=[],paper=10) {
+  return {width:1000,height:1000,getContext:()=>({
+    getImageData(x,y,w,h) {
+      const data=new Uint8ClampedArray(4*w*h).fill(paper);
+      for(let p=3;p<data.length;p+=4) data[p]=255;
+      for(const [a,b] of ink) if(a>=x && a<x+w && b>=y && b<y+h) {
+        const i=4*((b-y)*w+a-x);
+        data.fill(255-paper,i,i+3);
+      }
+      return {data,width:w,height:h};
+    }
+  })};
+}
+
+test('open captions link a continuation on clear paper without accepting review hints',()=>{
+  const first={box:[1000,2000,1300,200],confidence:94,text:'I once saw'};
+  const last={box:[1020,2250,1500,210],confidence:89,text:'a comet.'};
+  const page=captionPage([[170,211],[180,235]]);
+  const [joined]=groupCaptions(page,[last,first]);
+  assert.deepEqual(joined,{box:[960,1960,1600,540],confidence:89,text:'I once saw a comet.',review:true});
+  const hint={...first,reason:'inscription',surface:{quad:[[1000,2000],[2300,2010],[2300,2200],[1000,2190]]}};
+  const hints=groupCaptions(page,[hint,{...last,reason:'inscription'}],[],{hints:true});
+  assert.deepEqual(hints,[{...joined,reason:'caption'}]);
+  assert.equal(hint.reason,'inscription');
+  assert.equal(groupCaptions(page,[hint,last]).length,2);
+  for(const change of [{confidence:72},{text:'A comet.'},{box:[1020,2390,1500,210]},{balloon:true}])
+    assert.equal(groupCaptions(page,[first,{...last,...change}]).length,2);
+  assert.equal(groupCaptions(captionPage([[126,222]]),[first,last]).length,2);
+  assert.equal(groupCaptions(captionPage([],123),[first,last]).length,2);
+  assert.equal(groupCaptions(page,[first,last],[{box:[1500,2200,240,40]}]).length,2);
+});
+
+test('admit clipped punctuation, but keep other ink out of single-line selections',()=>{
+  const line={box:[1000,2000,1300,200],text:'Отойди туда.',confidence:84};
+  const read=dots=>groupCaptions(captionPage(dots,250),[line])[0].box;
+  assert.deepEqual(read([[229,216],[230,216],[231,216]]),[960,1960,1380,280]);
+  assert.deepEqual(read([[231,216]]),line.box);
+  assert.deepEqual(read([[229,216],[230,216],[231,216],[232,216],[233,216]]),line.box);
+  assert.deepEqual(read([[230,204],[231,204]]),line.box);
 });
 
 import {modelInput} from '../web/reader.mjs';

@@ -47,7 +47,11 @@ export function recognizer(language, create=createReader) {
         }
         if(review && inscriptions) {
           const {inscriptionHints}=await import('./inscriptions.mjs');
-          result.candidates.push(...await inscriptionHints(worker,canvas,result,language));
+          const hints=await inscriptionHints(worker,canvas,result,language);
+          if(balloons && hints.length>=2) {
+            const {groupCaptions}=await import('./balloons.mjs');
+            result.candidates.push(...groupCaptions(canvas,hints,result.lines.concat(result.candidates),{hints:true}));
+          } else result.candidates.push(...hints);
         }
         return review?result:result.lines;
       } finally {busy=false;}
