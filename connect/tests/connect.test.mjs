@@ -31,3 +31,13 @@ test('local only fallback, platform selection and cleanup',async()=>{
  const offline=localTranslator({platform:null,fallback:async()=> 'fallback'});
  assert.equal(await offline.translate('b','ru','en'),'fallback');
 });
+
+import {likelyDialogue} from '../web/engine.mjs';
+test('comic OCR ignores texture and retains confident short dialogue',()=>{
+  assert(!likelyDialogue('…',90,'ru'));
+  assert(!likelyDialogue('l I',91,'ru'));
+  assert(!likelyDialogue('ян',40,'ru'));
+  assert(likelyDialogue('Да!',92,'ru'));
+  assert(likelyDialogue('Où est le chat ?',80,'fr'));
+  assert(likelyDialogue('Hello!',88,'en'));
+});
