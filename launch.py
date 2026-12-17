@@ -124,4 +124,11 @@ def desktop():
 
 if __name__ == "__main__":
     os.chdir(Path(__file__).resolve().parent)
-    sys.exit(desktop())
+    import desktop_update
+    try:
+        sys.exit(desktop())
+    except desktop_update.InstalledCopyMismatch:
+        if "--probe-update" in sys.argv and "doctor" in sys.argv:
+            # The parent suppresses all diagnostic output to protect local paths.
+            sys.exit(42)
+        raise

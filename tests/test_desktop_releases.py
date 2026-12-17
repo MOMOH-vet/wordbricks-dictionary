@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 import json
+import subprocess
 import unittest
 from unittest.mock import Mock, patch
 from urllib.error import URLError
@@ -228,6 +229,17 @@ class MonitorTest(unittest.TestCase):
         self.m.request(self.manual)
         self.complete()
         self.activate.assert_called_once()
+
+    def test_local_difference_explained_without_restart_or_revealing_paths(self):
+        self.prepare.side_effect = subprocess.CalledProcessError(42, ["private-path"])
+        self.m.request(self.manual)
+        self.complete()
+        message, done = self.manual.call_args.args
+        self.assertIn("отличаются от подписанного выпуска", message)
+        self.assertNotIn("private-path", message)
+        self.assertTrue(done)
+        self.activate.assert_not_called()
+        self.app.quit.assert_not_called()
 
     def test_failed_probe_and_failed_activation_never_restart(self):
         self.announce()

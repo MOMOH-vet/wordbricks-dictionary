@@ -214,6 +214,10 @@ def activate(prepared, current):
     save_result(live, data)
 
 
+class InstalledCopyMismatch(ValueError):
+    """A running older window found locally changed files of the target version."""
+
+
 def check_installed_copy(staged):
     """Confirm an in-place update before probing the installed launch path."""
     for source in staged.rglob("*"):
@@ -224,7 +228,7 @@ def check_installed_copy(staged):
                 raise ValueError("Unexpected SDK directory")
         elif (not installed.is_file() or installed.stat().st_size != source.stat().st_size
               or installed.read_bytes() != source.read_bytes()):
-            raise ValueError("Installed SDK differs from the signed release")
+            raise InstalledCopyMismatch("Installed SDK differs from the signed release")
 
 
 @contextmanager

@@ -76,7 +76,7 @@ class Update(unittest.TestCase):
             self.assertFalse((self.root/u.ACTIVE).exists())
             self.assertFalse((self.root/u.PROBE).exists())
             (disk/"developer.py").write_bytes(b"changed")
-            with self.assertRaises(ValueError):
+            with self.assertRaises(u.InstalledCopyMismatch):
                 u.prepare("0.16.0")
             self.assertFalse((self.root/u.PROBE).exists())
             (self.root/u.PROBE).write_bytes(candidate)

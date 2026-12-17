@@ -5,6 +5,7 @@ from email.utils import parsedate_to_datetime
 import json
 import re
 import ssl
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -162,7 +163,10 @@ class Monitor:
 
     def checked(self, prepared, error):
         self.preparing = False
-        if error:
+        if isinstance(error, subprocess.CalledProcessError) and error.returncode == 42:
+            self.finish("Файлы этой версии уже есть в папке SDK и отличаются от подписанного выпуска. "
+                        "Обновление остановлено. Сохраните свои правки и используйте отдельную папку для выпуска.")
+        elif error:
             self.finish("Не удалось получить выпуск. Проверьте сеть и доступ к папке программы."
                         if isinstance(error, (OSError, TimeoutError)) else "Выпуск не прошёл проверку.")
         elif prepared is None:
