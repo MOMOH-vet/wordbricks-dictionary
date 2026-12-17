@@ -44,6 +44,46 @@ export function validSurface(surface,box=[0,0,10000,10000]) {
   return true;
 }
 
+// The bounding rectangles of two tilted rows often overlap even when the
+// writing does not. Clip the first convex face by the edges of the second.
+// Hosts can use the smaller area for collisions or the first for coverage.
+export function letteringOverlap(first,second,smaller=false) {
+  const [x,y,w,h]=first.box,[a,b,c,d]=second.box;
+  const dx=Math.min(x+w,a+c)-Math.max(x,a),dy=Math.min(y+h,b+d)-Math.max(y,b);
+  if(dx<=0 || dy<=0 || !(w*h>0 && c*d>0)) return 0;
+  if(!first.surface && !second.surface) return dx*dy/(smaller?Math.min(w*h,c*d):w*h);
+  function face({box,surface}) {
+    if(validSurface(surface,box)) return surface.quad;
+    const [l,t,u,v]=box;
+    return [[l,t],[l+u,t],[l+u,t+v],[l,t+v]];
+  }
+  function area(poly) {
+    let twice=0;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++)
+      twice+=poly[j][0]*poly[i][1]-poly[j][1]*poly[i][0];
+    return Math.abs(twice)/2;
+  }
+  let poly=face(first);
+  const clip=face(second),base=smaller?Math.min(area(poly),area(clip)):area(poly);
+  for(let edge=0;edge<4 && poly.length;edge++) {
+    const [l,t]=clip[edge],[r,u]=clip[(edge+1)%4];
+    const side=([x,y])=>(r-l)*(y-t)-(u-t)*(x-l);
+    const out=[];
+    let prev=poly.at(-1),p=side(prev);
+    for(const point of poly) {
+      const q=side(point);
+      if((p<0)!==(q<0)) {
+        const k=p/(p-q);
+        out.push([prev[0]+k*(point[0]-prev[0]),prev[1]+k*(point[1]-prev[1])]);
+      }
+      if(q>=0) out.push(point);
+      prev=point;p=q;
+    }
+    poly=out;
+  }
+  return base>0 && poly.length>=3 ? Math.min(1,area(poly)/base) : 0;
+}
+
 // Inverse of the homography from a unit square to the selected face. Use a
 // single sampling map for both the erase mask and the replacement lettering.
 function inverse([a,b,c,d]) {

@@ -339,6 +339,46 @@ test('a page with a filled line can still have missing fragments, merge never ap
 });
 
 import {balloonRegions} from '../web/balloons.mjs';
+import {inscriptionRegions} from '../web/inscriptions.mjs';
+
+test('the inscription pass finds slanted ink on open surfaces in both polarities',()=>{
+  const width=360,height=180,data=new Uint8ClampedArray(width*height*4);
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+    const value=60+Math.floor(x/64);
+    data.set([value,value,value,255],(y*width+x)*4);
+  }
+  // Two disconnected rows of outlined glyphs with different inclinations.
+  for(const [base,step,ink] of [[34,2,38],[113,-1,182]]) for(let i=0;i<8;i++) {
+    for(let j=0;j<16;j++) for(let k=0;k<11;k++) {
+      if(j>1 && j<14 && k>1 && k<9) continue;
+      const y=base+step*i+j,x=85+17*i+k;
+      data.set([ink,ink,ink,255],(y*width+x)*4);
+    }
+  }
+  const before=data.slice();
+  const found=inscriptionRegions({width,height,data}).sort((a,b)=>a.box[1]-b.box[1]);
+  assert.equal(found.length,2);
+  assert.ok(found[0].slope>0 && found[1].slope<0);
+  assert.deepEqual(found.map(r=>r.sign),[-1,1]);
+  assert.ok(found.every(r=>validSurface({quad:r.quad},r.box)));
+  assert.deepEqual(data,before);
+  assert.deepEqual(inscriptionRegions({width:32000,height,data}),[]);
+  data.fill(0);
+  assert.deepEqual(inscriptionRegions({width,height,data}),[]);
+});
+
+test('inscriptions are optional review candidates and never enter the automatic draft',async()=>{
+  let scans=0;
+  const reader=recognizer('ru',async()=>({
+    recognize:async()=>{scans++;return {data:{blocks:[]}};},
+    terminate:async()=>{},
+  }));
+  const canvas={width:240,height:170};
+  assert.deepEqual(await reader.read(canvas,{inscriptions:true}),[]);
+  assert.deepEqual(await reader.read(canvas,{review:true,inscriptions:true}),{lines:[],candidates:[]});
+  assert.equal(scans,2);
+  await reader.close();
+});
 
 test('independent balloon geometry groups rows, keeps neighbours apart and ignores the panel border',()=>{
   const width=360,height=240,data=new Uint8ClampedArray(width*height*4);
@@ -437,7 +477,23 @@ test('automatic risk flags distinguish possessives, numbers, fragments and inten
   assert.equal(modelInput('WordBricks','en'),'WordBricks');
 });
 
-import {validSurface,restoreSurface} from '../web/surface.mjs';
+import {validSurface,restoreSurface,letteringOverlap} from '../web/surface.mjs';
+
+test('overlap uses the lettering face on two closely stacked, inclined signs',()=>{
+  const row=y=>({box:[10,y,200,100],surface:{quad:[
+    [10,y+80],[210,y],[210,y+20],[10,y+100],
+  ]}});
+  const first=row(20),next=row(48),partial=row(30);
+  const both={box:[0,0,240,160]};
+  assert.equal(letteringOverlap(first,next,true),0);
+  assert.equal(letteringOverlap(first,partial),.5);
+  assert.equal(letteringOverlap(first,first),1);
+  assert.equal(letteringOverlap(first,both),1);
+  assert.equal(letteringOverlap(both,first,true),1);
+  assert.ok(letteringOverlap(both,first)<.15);
+  assert.deepEqual(uncoveredLines([first,next,partial],[first]),[next,partial]);
+  assert.deepEqual(uncoveredLines([first,next,partial],[both]),[]);
+});
 
 test('a reviewed surface is strictly convex, inside the source box and exclusive of legacy placement',()=>{
   const quad=[[500,100],[1000,0],[990,390],[510,440]],region={...chapter.regions[0],surface:{quad}};

@@ -1,7 +1,7 @@
 // Optional browser reader. The host owns media, release identity, access control
 // and URLs. Nothing here loads OCR, translation models or the developer's UI.
 import {prepareLettering,typeset} from './visual.mjs';
-import {validSurface,prepareSurface,typesetSurface} from './surface.mjs';
+import {validSurface,prepareSurface,typesetSurface,letteringOverlap} from './surface.mjs';
 
 function language(tag) {
   if(typeof tag!=='string') return '';
@@ -360,12 +360,15 @@ export function reviewText({original,translation,confidence,glossary=[],layout,a
 // Run an independent scan, even on pages with existing translations. Use
 // coverage of each candidate line rather than presence of a line on the page.
 export function uncoveredLines(candidates,regions) {
-  const boxes=regions.filter(r=>validBox(r.box)).map(r=>r.box);
-  return candidates.filter(({box})=>{
+  const boxes=regions.filter(r=>validBox(r.box));
+  return candidates.filter(item=>{
+    const {box}=item;
     if(!validBox(box)) return true;
     const [x,y,w,h]=box;
     const across=[],down=[];
-    const covered=boxes.some(([a,b,u,v])=>{
+    const covered=boxes.some(region=>{
+      if(item.surface || region.surface) return letteringOverlap(item,region)>=.65;
+      const [a,b,u,v]=region.box;
       const dx=Math.max(0,Math.min(x+w,a+u)-Math.max(x,a));
       const dy=Math.max(0,Math.min(y+h,b+v)-Math.max(y,b));
       if(dy===h && dx) across.push([a,a+u]);
