@@ -405,12 +405,14 @@ function layoutTokens(text) {
   return out;
 }
 
-// Find the largest centred block with a safe interval for every line. Respect
+// Find the largest block with a safe interval for every line. Respect
 // explicit line breaks. Refuse illegible output instead of clipping the text.
 export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,lineLimit=24,stroke,
-  minSize=Math.max(5,Math.round((region.letterHeight||0)*.58))}={}) {
+  align='center',maxSize=region.height,minSize=Math.max(5,Math.round((region.letterHeight||0)*.58))}={}) {
   if(region.reason) return {reason:region.reason};
   const {width:w,height:h,ink,limits}=region;
+  if(!Number.isFinite(maxSize) || !Number.isFinite(minSize)) return {reason:'size'};
+  if(!['left','center','right'].includes(align)) return {reason:'alignment'};
   if(typeof text!=='string' || !text.trim() || text.length>1200) return {reason:'text'};
   const canvas=document.createElement('canvas');
   canvas.width=region.patchWidth||w; canvas.height=region.patchHeight||h;
@@ -446,24 +448,28 @@ export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,
         const m=ctx.measureText(value);
         const ascent=m.actualBoundingBoxAscent, descent=m.actualBoundingBoxDescent;
         if(ascent+descent+rim>leading || m.actualBoundingBoxLeft+m.actualBoundingBoxRight>b-a-2) break;
-        lines.push({value,x:(a+b+m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,
-          y:y+(leading+ascent-descent)/2});
+        // Use the painted bounds, including italic overhang. Preserve the
+        // same single pixel inset as the width check above on either side.
+        const x=align==='left'?a+1+m.actualBoundingBoxLeft:
+          align==='right'?b-1-m.actualBoundingBoxRight:
+          (a+b+m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;
+        lines.push({value,x,y:y+(leading+ascent-descent)/2});
         if(words[next]?.text==='\n') next++;
       }
       if(next===words.length && lines.length===count) return lines;
     }
   }
-  let lo=Math.max(1,Math.ceil(minSize)), hi=Math.min(h,Math.ceil(region.letterHeight*1.54)), fit;
+  const ceiling=Math.min(h,Math.floor(maxSize),Math.ceil(region.letterHeight*1.54));
+  let lo=Math.max(1,Math.ceil(minSize)),hi=ceiling,fit;
   // Fit is not monotonic on an oval. Different line counts move a line
   // past a narrow row, and browser font hinting can change a glyph by 1 px.
   // Check nearby larger sizes directly, bounding the work for poster text.
-  const maxSize=hi;
   while(hi-lo>24) {
     const size=Math.floor((lo+hi)/2), lines=arrange(size);
     if(lines) {fit={size,lines,font:ctx.font};lo=size+1;}
     else hi=size-1;
   }
-  for(let size=Math.min(maxSize,hi+3);size>=lo;size--) {
+  for(let size=Math.min(ceiling,hi+3);size>=lo;size--) {
     const lines=arrange(size);
     if(lines) {fit={size,lines,font:ctx.font};break;}
   }

@@ -517,6 +517,33 @@ test('Japanese text wraps without inserted spaces or stranded punctuation, names
   }
 });
 
+test('chat and menu text can keep a common ceiling and align within the safe interval',()=>{
+  const oldDocument=globalThis.document,oldImageData=globalThis.ImageData;
+  try {
+    const ctx={measureText(text) {
+      const width=text.length*Number.parseInt(this.font.split(' ')[1])*.5;
+      return {width,actualBoundingBoxLeft:2,actualBoundingBoxRight:width,
+        actualBoundingBoxAscent:7,actualBoundingBoxDescent:2};
+    },translate(){},putImageData(){},fillText(){}};
+    globalThis.document={createElement:()=>({getContext:()=>ctx})};
+    globalThis.ImageData=class {};
+    const box={width:140,height:30,limits:Array(30).fill([12,120]),
+      ink:[0,0,0],letterHeight:17,patch:new Uint8ClampedArray(4*140*30)};
+    const left=typeset(box,'Hi',{align:'left',maxSize:14.7});
+    assert.equal(left.size,14);
+    assert.equal(left.lines[0].x-2,13);
+    assert.equal(typeset(box,'Hi',{align:'right',maxSize:14}).lines[0].x+14,119);
+    assert.equal(typeset(box,'Hi',{maxSize:14}).lines[0].x,60);
+    assert.ok(typeset(box,'Longer message',{maxSize:18,lineLimit:1}).size<18);
+    assert.equal(typeset(box,'Hi',{maxSize:9,minSize:10}).reason,'overflow');
+    assert.equal(typeset(box,'Hi',{maxSize:NaN}).reason,'size');
+    assert.equal(typeset(box,'Hi',{align:'bogus'}).reason,'alignment');
+  } finally {
+    if(oldDocument===undefined) delete globalThis.document; else globalThis.document=oldDocument;
+    if(oldImageData===undefined) delete globalThis.ImageData; else globalThis.ImageData=oldImageData;
+  }
+});
+
 test('outlined light lettering restores the shadow and protects nearby midtone graphics',()=>{
   const page=sample(()=>[34,34,34]);
   for(let y=12;y<34;y++) for(let x=20;x<61;x++) {
@@ -633,6 +660,8 @@ test('a stacked sign keeps graphemes upright, aligned and separated by word gaps
     assert.equal(typesetSurface(region,'x'.repeat(100)).reason,'overflow');
     assert.equal(typesetSurface(region,' ').reason,'text');
     assert.equal(typesetSurface(region,'AAA',{minSize:120}).reason,'overflow');
+    assert.equal(typesetSurface(region,'ABC',{maxSize:16}).size,16);
+    assert.equal(typesetSurface(region,'ABC',{maxSize:4}).reason,'overflow');
   }finally {
     if(oldDocument===undefined) delete globalThis.document; else globalThis.document=oldDocument;
     if(oldImageData===undefined) delete globalThis.ImageData; else globalThis.ImageData=oldImageData;

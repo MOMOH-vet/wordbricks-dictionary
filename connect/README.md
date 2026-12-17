@@ -170,6 +170,11 @@ face. It exposes uncertain contrast and overflow for review. The host can pass
 to render after loading its own fonts. To preview the reconstruction directly
 use `prepareSurface(image, region.surface)` followed by
 `typesetSurface(prepared, translation, style)` from `@wordbricks/connect/surface`.
+For chat messages next to names, set `align: 'left'` or `align: 'right'` on
+horizontal text. The default is `'center'`. Supply `maxSize` in source pixels
+to give adjacent labels a common size ceiling. Scale it with each available
+image resolution. Long lines still shrink as far as `minSize` and report
+`overflow` when they cannot fit. Upright columns also respect the ceiling.
 The host must inspect the result. This option assumes a locally smooth planar
 surface and cannot recover hidden artwork or infer the words on a sign.
 

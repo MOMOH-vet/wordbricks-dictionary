@@ -285,7 +285,8 @@ export function prepareSurface(image,surface) {
 
 // One display column on a shop sign. Upright glyphs share a size, with
 // a half-cell pause at spaces. The transcript keeps the original words.
-function stacked({width,height,ink},text,{font='Arial, sans-serif',weight=700,colour,stroke,minSize=5}) {
+function stacked({width,height,ink},text,{font='Arial, sans-serif',weight=700,colour,stroke,minSize=5,maxSize=512}) {
+  if(!Number.isFinite(minSize) || !Number.isFinite(maxSize)) return {reason:'size'};
   if(typeof text!=='string' || !text.trim() || text.length>1200) return {reason:'text'};
   const value=text.trim().normalize('NFC').replace(/\s+/gu,' ');
   if(typeof Intl.Segmenter!=='function') return {reason:'unsupported'};
@@ -302,7 +303,7 @@ function stacked({width,height,ink},text,{font='Arial, sans-serif',weight=700,co
   canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');
   ctx.textBaseline='alphabetic';
-  for(let size=Math.floor(Math.min(cell*1.06,width*1.2,512));size>=Math.max(1,minSize);size--) {
+  for(let size=Math.floor(Math.min(cell*1.06,width*1.2,512,maxSize));size>=Math.max(1,minSize);size--) {
     ctx.font=weight+' '+size+'px '+font;
     const rim=stroke?Math.ceil(size*.115):0,lines=[];
     let top=0,fit=true;
