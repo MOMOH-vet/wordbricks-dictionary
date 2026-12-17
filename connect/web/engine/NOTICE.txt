@@ -1,0 +1,9 @@
+Bergamot translator 0.4.9 (browser runtime, trailing whitespace trimmed), MPL 2.0.
+Source: https://github.com/browsermt/bergamot-translator
+https://registry.npmjs.org/@browsermt/bergamot-translator/-/bergamot-translator-0.4.9.tgz
+Model registry subset from https://bergamot.s3.amazonaws.com/models/index.json
+Models are downloaded by the author on demand and verified with SHA-256.
+Tesseract.js 6.0.1 and tesseract.js-core 6.1.2 (Apache 2.0)
+https://github.com/naptha/tesseract.js
+English, Russian and French LSTM data from https://github.com/naptha/tessdata
+https://github.com/tesseract-ocr/tessdata_best (Apache 2.0).
