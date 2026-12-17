@@ -367,6 +367,48 @@ test('independent balloon geometry groups rows, keeps neighbours apart and ignor
   assert.deepEqual(balloonRegions({data,width,height}),[]);
 });
 
+test('a narrow join separates captions but ordinary line spacing does not',()=>{
+  const width=320,height=420,data=new Uint8ClampedArray(width*height*4);
+  function fill(x,y,w,h,value) {
+    for(let j=y;j<y+h;j++) for(let i=x;i<x+w;i++)
+      data.set([value,value,value,255],4*(j*width+i));
+  }
+  fill(0,0,width,height,120);
+  for(const top of [16,136,256]) {
+    fill(30,top,158,108,206);
+    for(const y of [top+22,top+60])
+      for(let x=60;x<170;x+=20) fill(x,y,9,14,45);
+  }
+  fill(92,124,19,12,206);
+  fill(92,244,19,12,206);
+  const regions=balloonRegions({data,width,height});
+  assert.equal(regions.length,3);
+  assert.ok(regions.every(r=>r.characters===12 && r.height>48));
+  for(let i=1;i<regions.length;i++) {
+    const prev=regions[i-1];
+    assert.ok(prev.box[1]+prev.box[3]<regions[i].box[1]);
+    assert.ok(prev.outline[1]+prev.outline[3]<=regions[i].outline[1]+1);
+  }
+  // A continuous, wide column is one caption even when it has many lines.
+  fill(30,124,158,12,206);
+  fill(30,244,158,12,206);
+  assert.equal(balloonRegions({data,width,height}).length,1);
+});
+
+test('single joined letters need flat paper and strong local contrast',()=>{
+  const width=256,height=150,data=new Uint8ClampedArray(width*height*4);
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+    const i=x%120;
+    const paper=i>12 && i<108 && y>=34 && y<118;
+    const letter=i>=46 && i<75 && y>=66 && y<86 && (i<50 || i>=71 || (y>=74 && y<78));
+    const v=letter ? (x<120?48:162) : paper?221:134;
+    data.set([v,v,v,255],(y*width+x)*4);
+  }
+  const found=balloonRegions({data,width,height});
+  assert.equal(found.length,1);
+  assert.ok(found[0].box[0]<5000);
+});
+
 test('optional balloon recognition preserves the sparse API on non-DOM canvases',async()=>{
   const reader=recognizer('ru',async()=>({recognize:async()=>({data:{blocks:[{paragraphs:[
     {text:'Текст',confidence:90,bbox:{x0:23,y0:15,x1:75,y1:57}},

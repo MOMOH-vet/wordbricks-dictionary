@@ -42,46 +42,97 @@ function inspect(labels, tag, stride, bounds, queue, width, height, inverse, dat
       const i=queue[k]%padded-1,j=Math.floor(queue[k]/padded)-1;
       l=Math.min(l,i);r=Math.max(r,i);t=Math.min(t,j);b=Math.max(b,j);
     }
-    if(r-l+1>w*.92 || b-t+1>h*.88 || n>w*h*.34) return;
+    if(r-l+1>w*.92 || b-t+1>h*.88 || n>w*h*.42) return;
     holes.push({l,r,t,b,n});
     if(holes.length>640) return;
   }
-  const glyphs=holes.filter(v=>v.n>=5 && v.b-v.t>=3 && v.r>v.l);
-  if(glyphs.length<2) return;
+  const fullHeight=v=>v.n>=5 && v.b-v.t>=3 && v.r>v.l;
+  const glyphs=holes.filter(fullHeight);
+  if(!glyphs.length) return;
   const heights=glyphs.map(v=>v.b-v.t+1).sort((a,b)=>a-b);
   const size=heights[Math.floor(heights.length*.65)];
-  if(size<5 || size<Math.min(w,h)*.045) return;
-  const chars=holes.filter(v=>v.n>=Math.max(3,size*size*.006));
-  if(chars.length<2 || chars.length>350) return;
-  const l=Math.min(...chars.map(v=>v.l)),r=Math.max(...chars.map(v=>v.r));
-  const t=Math.min(...chars.map(v=>v.t)),b=Math.max(...chars.map(v=>v.b));
-  const ink=chars.reduce((sum,v)=>sum+v.n,0);
-  const density=ink/((r-l+1)*(b-t+1));
-  if(density<.07 || density>.78 || ink<w*h*.018 ||
-      (r-l+1)<w*.19 || (b-t+1)<h*.07 || b-t>size*10 || r-l>size*60) return;
-  // A page border or a panel around a drawing also encloses holes. Require
-  // several similar shapes on the same baseline before offering a text hint.
-  const similar=glyphs.filter(v=>v.b-v.t+1>=size*.48 && v.b-v.t+1<=size*1.85);
-  if(similar.length<2 || similar.length<glyphs.length*.46 ||
-      !similar.some(a=>similar.some(b=>a!==b && Math.abs(a.b-b.b)<size*.52))) return;
-  const padding=clamp(Math.round(size*.17),2,12);
-  const a=Math.max(0,l-padding),c=Math.max(0,t-padding);
-  const right=Math.min(w,r+padding+1),bottom=Math.min(h,b+padding+1);
-  const boxOf=(u,v,e,f)=>{
-    const x0=Math.floor((x+u)*10000/width),y0=Math.floor((y+v)*10000/height);
-    return [x0,y0,Math.ceil((x+e)*10000/width)-x0,Math.ceil((y+f)*10000/height)-y0];
-  };
-  const rect=boxOf(a,c,right,bottom);
-  const pixels=new Uint8Array((right-a)*(bottom-c));
-  for(let j=c;j<bottom;j++) for(let i=a;i<right;i++) {
-    if(mask[(j+1)*padded+i+1]!==3) continue;
+  if(size<5 || size<Math.min(w,h)*.022) return;
+  const chars=holes.filter(v=>v.n>=Math.max(3,size*size*.006)).sort((a,b)=>a.t-b.t);
+  if(!chars.length || chars.length>350) return;
+
+  // Distinguish flat paper with contrasting print from holes in the drawing.
+  const paper=new Uint32Array(256),dye=new Uint32Array(256);
+  let area=0,inkArea=0;
+  const shade=(i,j)=>{
     const k=4*((j+y)*width+i+x);
     const value=Math.round((data[k]*3+data[k+1]*6+data[k+2])/10);
-    pixels[(j-c)*(right-a)+i-a]=inverse?value:255-value;
+    return inverse?255-value:value;
+  };
+  for(let j=0;j<h;j++) for(let i=0;i<w;i++) {
+    const code=mask[(j+1)*padded+i+1];
+    if(code===1) {paper[shade(i,j)]++;area++;}
+    if(code===3) {dye[shade(i,j)]++;inkArea++;}
   }
-  return {box:rect,outline:boxOf(0,0,w,h),inverse,letterHeight:size,ink,
-    width:right-a,height:bottom-c,pixels,characters:similar.length,
-    density,uniformity:similar.length/glyphs.length};
+  const percentile=(hist,target)=>{
+    for(let n=0;n<256;n++) if((target-=hist[n])<0) return n;
+    return 255;
+  };
+  const tone=percentile(paper,area*.5),contrast=tone-percentile(dye,inkArea*.25);
+  const noise=percentile(paper,area*.75)-percentile(paper,area*.25);
+  const clean=tone>=196 && noise<=16 && contrast>=94;
+  if(contrast<54 || noise>30) return;
+
+  // A chain of connected balloons shares a single outline. Cut only across
+  // a blank band with a narrow join, never through a character or at a
+  // normal line break in a tall paragraph.
+  const groups=[];
+  let top=0,start=0,end=0;
+  for(let k=0;k<chars.length;k++) {
+    const gap=chars[k].t-end;
+    if(k>0 && gap>=size*1.15) {
+      let narrow=w;
+      for(let j=end;j<chars[k].t;j++) {
+        let span=0;
+        for(let i=0;i<w;i++) if(mask[(j+1)*padded+i+1]===1) span++;
+        narrow=Math.min(narrow,span);
+      }
+      if(narrow<w*.5) {
+        const cut=end+Math.floor(gap/2);
+        groups.push({top,bottom:cut,letters:chars.slice(start,k)});
+        if(groups.length>=8) return;
+        top=cut;start=k;
+      }
+    }
+    end=Math.max(end,chars[k].b+1);
+  }
+  groups.push({top,bottom:h,letters:chars.slice(start)});
+
+  function boxOf(u,v,e,f) {
+    const x0=Math.floor((x+u)*10000/width),y0=Math.floor((y+v)*10000/height);
+    return [x0,y0,Math.ceil((x+e)*10000/width)-x0,Math.ceil((y+f)*10000/height)-y0];
+  }
+  const regions=[];
+  for(const {top,bottom,letters} of groups) {
+    const l=Math.min(...letters.map(v=>v.l)),r=Math.max(...letters.map(v=>v.r));
+    const t=letters[0].t,b=Math.max(...letters.map(v=>v.b));
+    const ink=letters.reduce((sum,v)=>sum+v.n,0);
+    const density=ink/((r-l+1)*(b-t+1));
+    if(density<.07 || density>.78 || ink<w*(bottom-top)*(clean ? .005 : .018) ||
+        (r-l+1)<w*(clean ? .14 : .19) || (b-t+1)<(bottom-top)*.06 ||
+        b-t>size*(clean?22:10) || r-l>size*60) continue;
+    const full=letters.filter(fullHeight);
+    const similar=full.filter(v=>v.b-v.t+1>=size*.48 && v.b-v.t+1<=size*1.85);
+    if(!similar.length || similar.length<full.length*.46) continue;
+    if(inverse && letters.some(v=>v.b-v.t+1>size*2.55)) continue;
+    const aligned=similar.some(a=>similar.some(b=>a!==b && Math.abs(a.b-b.b)<size*.52));
+    if(!aligned && !(clean && !inverse && size>=8 && density>=.15 && density<=.65)) continue;
+    const padding=clamp(Math.round(size*.17),2,12);
+    const a=Math.max(0,l-padding),c=Math.max(top,t-padding);
+    const right=Math.min(w,r+padding+1),low=Math.min(bottom,b+padding+1);
+    const pixels=new Uint8Array((right-a)*(low-c));
+    for(let j=c;j<low;j++) for(let i=a;i<right;i++) {
+      if(mask[(j+1)*padded+i+1]===3) pixels[(j-c)*(right-a)+i-a]=255-shade(i,j);
+    }
+    regions.push({box:boxOf(a,c,right,low),outline:boxOf(0,top,w,bottom),inverse,letterHeight:size,ink,
+      width:right-a,height:low-c,pixels,characters:similar.length,clean,
+      density,uniformity:similar.length/full.length});
+  }
+  return regions;
 }
 
 export function balloonRegions({data,width,height}) {
@@ -91,11 +142,21 @@ export function balloonRegions({data,width,height}) {
   const stride=width+2, area=stride*(height+2), low=Math.max(100,Math.ceil(width*height*.00025));
   const labels=new Int32Array(area),queue=new Int32Array(area);
   const steps=offsets(stride),found=[];
+  // Keep antialiasing on pure white stock. On shaded, aged or textured
+  // paper the same threshold would break the outlines before the flood.
+  let bright=0,white=0;
+  for(let i=0;i<data.length;i+=4*17) {
+    if(data[i+3]<220) continue;
+    const value=(data[i]+2*data[i+1]+data[i+2])/4;
+    if(value>=174) bright++;
+    if(value>=245) white++;
+  }
+  const threshold=white>bright*.5 ? 210 : 174;
   for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
     const i=(y*width+x)*4;
     if(data[i+3]<220) continue;
     const luminance=(data[i]*3+data[i+1]*6+data[i+2])/10;
-    labels[(y+1)*stride+x+1]=luminance>=210?-1:luminance<=44?-2:0;
+    labels[(y+1)*stride+x+1]=luminance>=threshold?-1:luminance<=44?-2:0;
   }
   let tag=0,budget=width*height*4;
   for(let i=stride+1;i<area-stride;i++) {
@@ -112,16 +173,20 @@ export function balloonRegions({data,width,height}) {
       }
     }
     const w=r-l+1,h=b-t+1;
-    if(end<low || w<15 || h<12 || w*h>width*height*.5 || end<w*h*.28 ||
-        end>w*h*.97 || w*h>budget) continue;
+    if(end<low || w<15 || h<12 || w*h>width*height*.5 || end<w*h*.2 ||
+        end>w*h*.996 || w*h>budget) continue;
     budget-=w*h;
-    const region=inspect(labels,tag,stride,[l,t,w,h],queue,width,height,code===-2,data);
-    if(region) {
-      found.push(region);
+    const regions=inspect(labels,tag,stride,[l,t,w,h],queue,width,height,code===-2,data);
+    if(regions?.length) {
+      found.push(...regions.slice(0,MAX_REGIONS-found.length));
       if(found.length>=MAX_REGIONS) break;
     }
   }
-  return found;
+  // A dark illustration around a light balloon can itself form a large
+  // enclosing hole. Keep the inner lettering and do not scan across it.
+  return found.filter(r=>!found.some(o=>o!==r && o.inverse!==r.inverse &&
+    o.clean && o.characters>=2 && o.box[2]*o.box[3]<r.box[2]*r.box[3]*.65 &&
+    overlap(r.box,o.box)>=o.box[2]*o.box[3]*.8));
 }
 
 export function detectBalloons(canvas) {
@@ -140,23 +205,40 @@ export function detectBalloons(canvas) {
 
 // Give the recognizer only the inside of one balloon. Closed counters in
 // letters (A, O, B) retain their real luminance. The art never leaves the host.
-function isolated(canvas,region,desired) {
+function isolated(canvas,region,desired,native) {
   const {width,height,pixels,letterHeight}=region;
   const page=canvas.ownerDocument.createElement('canvas');
-  page.width=width;
-  page.height=height;
+  const [x,y,w,h]=region.box;
+  // Re-read fine print at the source resolution through the glyph mask.
+  // Using only the downscaled component loses serifs and punctuation.
+  const fine=native && letterHeight<21 && canvas.width*w/10000>width*1.15;
+  const factor=fine?Math.min(4,canvas.width*w/10000/width,Math.sqrt(900000/(width*height))):1;
+  page.width=Math.round(width*factor);
+  page.height=Math.round(height*factor);
   const ctx=page.getContext('2d',{willReadFrequently:true});
-  const data=ctx.createImageData(page.width,page.height);
-  data.data.fill(255);
-  for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
-    const k=4*(y*width+x);
-    data.data[k]=data.data[k+1]=data.data[k+2]=255-pixels[y*width+x];
+  if(fine) ctx.drawImage(canvas,x*canvas.width/10000,y*canvas.height/10000,
+    w*canvas.width/10000,h*canvas.height/10000,0,0,page.width,page.height);
+  const data=fine?ctx.getImageData(0,0,page.width,page.height):ctx.createImageData(width,height);
+  for(let j=0;j<page.height;j++) for(let i=0;i<page.width;i++) {
+    const k=4*(j*page.width+i),u=Math.floor(i*width/page.width),v=Math.floor(j*height/page.height);
+    const p=v*width+u;
+    let value=255-pixels[p];
+    if(fine) {
+      const ink=pixels[p] || (u && pixels[p-1]) || (u<width-1 && pixels[p+1]) ||
+        pixels[p-width] || pixels[p+width];
+      if(ink) {
+        value=Math.round((data.data[k]*3+data.data[k+1]*6+data.data[k+2])/10);
+        if(region.inverse) value=255-value;
+      }
+    }
+    data.data[k]=data.data[k+1]=data.data[k+2]=value;
+    data.data[k+3]=255;
   }
   ctx.putImageData(data,0,0);
   // Very large brush lettering and tiny print both benefit from a pass
   // near the typical x-height of the recognition model.
   const dest=canvas.ownerDocument.createElement('canvas');
-  const scale=Math.min(2,desired/letterHeight,Math.sqrt(900000/(width*height)));
+  const scale=Math.min(4,desired/letterHeight,Math.sqrt(900000/(width*height)));
   const margin=desired*.5;
   dest.width=Math.round(width*scale+2*margin);
   dest.height=Math.round(height*scale+2*margin);
@@ -180,10 +262,10 @@ const normalize=s=>s.trim().replace(/\s+/gu,' ');
 
 async function readRegion(worker,canvas,region) {
   const size=region.letterHeight;
-  const first=size>72 ? 50 : Math.max(16,size);
+  const first=size>72 ? 50 : Math.max(23,size);
   const samples=[];
   for(const height of [first,size>72?36:first===32?28:32,size>72?28:24]) {
-    const page=isolated(canvas,region,height);
+    const page=isolated(canvas,region,height,samples.length===0);
     try {
       const {data}=await worker.recognize(page,{tessedit_pageseg_mode:'6'},{text:true});
       samples.push({text:normalize(data.text||''),confidence:data.confidence || 0});
@@ -226,7 +308,13 @@ export async function scanBalloons(worker,canvas,sparse,language,dialogue) {
     const parts=all.filter(line=>!claimed.has(line) &&
       overlap(line.box,box)>=line.box[2]*line.box[3]*.60).sort(byPosition);
     const confident=parts.filter(line=>!line.reason);
-    const evidence=characters>=2 && density>(letterHeight<14 ? .18 : .12) && uniformity>=.6 &&
+    // A small heading above a much larger icon is not a speech balloon.
+    if(region.inverse && confident.length &&
+       !confident.some(p=>overlap(p.box,box)>=box[2]*box[3]*.34)) continue;
+    const flat=region.clean && !region.inverse && density>=.09 &&
+      region.width>=letterHeight*1.05 && region.height<=letterHeight*22;
+    const evidence=flat ||
+      characters>=2 && density>(letterHeight<14 ? .18 : .12) && uniformity>=.6 &&
       region.width>=letterHeight*1.6 && region.height<=letterHeight*7;
     if(!confident.length && !evidence) continue;
     if(confident.length && !evidence && !confident.some(p=>overlap(p.box,box)>=box[2]*box[3]*.45))
@@ -234,9 +322,14 @@ export async function scanBalloons(worker,canvas,sparse,language,dialogue) {
     if(++scans>20) break;
     const {text,confidence,conflict}=await readRegion(worker,canvas,region);
     const count=text.match(alphabet)?.length||0;
-    const reliable=dialogue(text,confidence,language);
-    if(!confident.length && !reliable && (!evidence || count<2 || confidence<20)) {
-      if(evidence && characters>=4 && letterHeight>=14 && density>.16)
+    const short=region.clean && count===1 && confidence>=72 &&
+      /^\p{L}[.!?…]{1,3}$/u.test(text) && characters<=3;
+    const reliable=short || dialogue(text,confidence,language);
+    if(!confident.length && !reliable && count<=2 && count && confidence<55) continue;
+    if(!confident.length && !reliable && (count<2 || confidence<20)) {
+      const unreadable=characters>=4 && letterHeight>=14 && density>.16;
+      const fragment=region.clean && count===1 && characters<=3 && /[.!?…]$/.test(text);
+      if(evidence && (unreadable && (!text || count || /^[!?….]+$/u.test(text)) || fragment))
         candidates.push({text,confidence,box,balloon:true,reason:'unreadable'});
       continue;
     }
@@ -247,12 +340,16 @@ export async function scanBalloons(worker,canvas,sparse,language,dialogue) {
     const score=preferSparse?Math.min(...confident.map(p=>p.confidence)):confidence;
     for(const item of parts) claimed.add(item);
     const line={text:best,confidence:score,box,balloon:true};
-    if(conflict || letterHeight>72 || /[а-яё][А-ЯЁ]/u.test(best)) line.review=true;
-    if(dialogue(best,score,language)) lines.push(line);
+    if(short || conflict || letterHeight>72 || /[а-яё][А-ЯЁ]|\d\)[.!?]|\p{L}[!|]\s+\p{Ll}/u.test(best)) line.review=true;
+    if((short && best===text) || dialogue(best,score,language)) lines.push(line);
     else candidates.push({...line,reason:'confidence'});
   }
   for(const line of all) {
     if(claimed.has(line)) continue;
+    const letters=line.text.toLowerCase().replace(/[^\p{L}]/gu,'');
+    if(letters && lines.some(r=>r.balloon &&
+      overlap(r.box,line.box)>=Math.min(line.box[2]*line.box[3],r.box[2]*r.box[3])*.36 &&
+      r.text.toLowerCase().replace(/[^\p{L}]/gu,'').includes(letters))) continue;
     const count=line.text.match(alphabet)?.length || 0;
     if(!line.reason && (line.confidence>=65 || !claimed.size)) lines.push(line);
     else if((line.confidence>=(count<3 ? 78 : 55) ||
