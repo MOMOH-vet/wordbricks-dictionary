@@ -265,6 +265,7 @@ function automaticChecks(from,to,source,locale) {
 // Keep the original OCR text intact in the draft. A host may opt into
 // normalizing accidental mid-word capitals for the local translation model.
 // Acronyms, mixed scripts and terms the author defined stay verbatim.
+/** @param {ReadonlyArray<{term:string}>} [glossary] */
 export function modelInput(text,source,glossary=[]) {
   if(source!=='ru' || typeof text!=='string') return text;
   return text.replace(/[\p{L}\p{N}_]+/gu,word=>{
@@ -277,6 +278,11 @@ export function modelInput(text,source,glossary=[]) {
 
 // Optional author checks. The host supplies a glossary scoped to this work
 // and target locale. Alternatives are explicit (including grammatical forms).
+/**
+ * @param {{original:string, translation:string, confidence?:number,
+ *   glossary?:ReadonlyArray<{term:string, allowed:ReadonlyArray<string>}>,
+ *   layout?:{reason?:string}, automatic?:boolean, source?:string, locale?:string}} options
+ */
 export function reviewText({original,translation,confidence,glossary=[],layout,automatic=false,source,locale}) {
   const issues=[];
   const clean=value=>typeof value==='string'?value.normalize('NFC').trim().replace(/\s+/gu,' '):'';
