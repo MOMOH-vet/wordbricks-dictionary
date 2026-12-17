@@ -87,6 +87,10 @@ For accepted signs, import `inscriptionPairs` and `splitInscription` from `@word
 
 When **both** rows need an automatic draft, call `engine.draftLine(pair.original, from, to, {inscription:true, glossary})` once. A single spelling for the entire heading takes precedence over the catalogue. Call `splitInscription(pair, result.text)` to propose a word break for the two available widths. A null result needs independent layout or an author decision. Show the combined phrase for review. Keep each original, ID, revision and surface, and save the two changes together. Translated words can change order, so never reuse half a heading as a dictionary entry.
 
+For a screen drawn inside a story, `menuLabels(rows)` from `@wordbricks/connect/engine` returns a set of small, similarly sized Russian capitals from a page with at least three distinct labels. A row has a `box` and `original` or OCR `text`. For a new automatic draft you can pass `{menuLabel:true, glossary}` to `draftLine` on those rows. The local Russian to English fallback can try one reading in menu context. It accepts only a single word with a recognized prefix, discards the prefix and restores capitals. Check the `label` adjustment against the art. Put names and abbreviations in the glossary to protect their spelling.
+
+When a new rectangular draft fails with `dense` or `overflow`, try `suggestLetteringBox(canvas, box, translation, {avoid, style})` from `@wordbricks/connect/inscriptions`. Use the original page canvas, a list of neighbouring boxes in `avoid` and the reader's typesetting options in `style`. A new box uses up to four extra source pixels per edge on clear paper. Recheck the page budget and show the changed frame to the author. Keep the original when there is no suggestion. Leave reviewed frames and sign geometry intact.
+
 Each box holds x, y, width and height in ten-thousandths of the canvas dimensions. Review actions are local. Adding an OCR fragment does not approve its translation.
 
 ### Neighbouring lines

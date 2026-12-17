@@ -1,6 +1,7 @@
 // Authoring only. Find local bright and dark strokes even when the lettering
 // does not sit on an enclosed piece of paper. Keep a rolling window instead
 // of allocating two full-page integral images.
+import {prepareLettering,typeset} from './visual.mjs';
 import {suggestSurface,validSurface,letteringOverlap} from './surface.mjs';
 
 const MAX_PIXELS=4000000;
@@ -360,6 +361,53 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
     }
   }
   return hints.sort((a,b)=>a.box[1]-b.box[1] || a.box[0]-b.box[0]);
+}
+
+// Short printed labels often have only one pixel of clear paper around
+// them. Test a small symmetric margin on a new OCR draft. A successful
+// fit is a suggestion only. Leave authored boxes and sign planes alone.
+export function suggestLetteringBox(canvas,box,text,{avoid=[],style}={}) {
+  const {width:w,height:h}=canvas;
+  if(!canvas.getContext || ![w,h].every(Number.isSafeInteger) || Math.min(w,h)<16 ||
+     Math.max(w,h)>8192 || !Array.isArray(box) || box.length!==4 ||
+     !box.every(v=>Number.isInteger(v) && v>=0) || box[0]+box[2]>10000 ||
+     box[1]+box[3]>10000 || !Array.isArray(avoid) ||
+     avoid.some(b=>!Array.isArray(b) || b.length!==4 || !b.every(Number.isInteger))) return;
+  const [x,y,width,height]=box.map((v,i)=>Math.round(v*(i%2?h:w)/10000));
+  if(width<10 || height<8 || height>96 || width*height>65536) return;
+  const result=patch=>{
+    const fit=typeset(patch,text,style);
+    if(fit.canvas) fit.canvas.width=fit.canvas.height=0;
+    return fit.reason;
+  };
+  const reason=result(prepareLettering(canvas,box));
+  if(reason!=='dense' && reason!=='overflow') return;
+  const limit=Math.min(4,Math.floor(height/5),x,y,w-x-width,h-y-height);
+  if(limit<1) return;
+  const pixels=canvas.getContext('2d').getImageData(x-limit,y-limit,width+2*limit,height+2*limit);
+  for(const pad of [2,3,4,1]) {
+    if(pad>limit) continue;
+    const candidate=[x-pad,y-pad,width+2*pad,height+2*pad]
+      .map((v,i)=>Math.round(v*10000/(i%2?h:w)));
+    const [l,t,u,v]=candidate;
+    if(l+u>10000 || t+v>10000 ||
+       avoid.some(([a,b,c,d])=>l<a+c && t<b+d && a<l+u && b<t+v)) continue;
+    const patch=prepareLettering(canvas,candidate);
+    if(patch.reason || patch.repeat || patch.edgeInk ||
+       patch.limits.some(([a,b])=>a>0 || b<patch.width)) continue;
+    // Inspect the original pixels, before any cleaning. The entire new
+    // band must match the background, even where no OCR neighbour exists.
+    let clear=true;
+    for(let j=-pad;clear && j<height+pad;j++) for(let i=-pad;i<width+pad;i++) {
+      if(i>=0 && i<width && j>=0 && j<height) continue;
+      const p=4*((j+limit)*pixels.width+i+limit);
+      if(pixels.data[p+3]!==255 ||
+         patch.background.some((tone,k)=>Math.abs(tone-pixels.data[p+k])>24)) {
+        clear=false;break;
+      }
+    }
+    if(clear && !result(patch)) return candidate;
+  }
 }
 
 // A draft phrase changes the words alone. Keep both masks, placements and

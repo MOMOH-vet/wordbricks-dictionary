@@ -13,6 +13,29 @@ export function likelyDialogue(text, confidence, language) {
   return confidence>=45;
 }
 
+const labelWord=text=>typeof text==='string' && /^[А-ЯЁ]{4,24}$/u.test(text) &&
+  /[АЕЁИОУЫЭЮЯ]/u.test(text) && /[БВГДЖЗЙКЛМНПРСТФХЦЧШЩ]/u.test(text);
+
+// A small group of distinct, similarly sized words can be a menu in the
+// artwork. This is only a hint for an author. Do not change the OCR result.
+export function menuLabels(rows) {
+  const candidates=rows.filter(({original,text,box})=>labelWord(original??text) &&
+    Array.isArray(box) && box.length===4 && box.every(Number.isInteger) &&
+    box[3]>0 && box[3]<=320 && box[2]>1.7*box[3]);
+  const hints=new Set();
+  for(const row of candidates) {
+    const words=new Set();
+    for(const peer of candidates) {
+      if(row.page!==peer.page) continue;
+      const a=row.box[3],b=peer.box[3];
+      if(Math.min(a,b)<.65*Math.max(a,b)) continue;
+      words.add(peer.original??peer.text);
+      if(words.size===3) {hints.add(row);break;}
+    }
+  }
+  return hints;
+}
+
 async function createReader(language) {
   const {default:Tesseract} = await import('./engine/tesseract.esm.min.js');
   const worker = await Tesseract.createWorker({ru:'rus',en:'eng',fr:'fra'}[language], 1, {
@@ -215,7 +238,7 @@ function namedLine(original,glossary=[]) {
 
 // This is an opt-in authoring operation. It never changes the source used
 // for revision hashing. The ordinary translate() method still runs once.
-async function localDraft(engine,align,original,from,to,{ocr=false,inscription=false,glossary=[],context='',adjacent}={}) {
+async function localDraft(engine,align,original,from,to,{ocr=false,inscription=false,menuLabel=false,glossary=[],context='',adjacent}={}) {
   const {modelInput,reviewText}=await import('./reader.mjs');
   const adjustments=[];
   const pair=from==='ru' && to==='en';
@@ -241,6 +264,22 @@ async function localDraft(engine,align,original,from,to,{ocr=false,inscription=f
   if(first.provider==='lookup') return {text:first.text,adjustments};
   const text=display(first.text);
   const base={text,adjustments};
+  // All-caps labels in isolation can be read as names or arbitrary
+  // acronyms. Try one contextual reading on the same local model. Only
+  // one word with the expected prefix may replace the original draft.
+  if(menuLabel && pair && first.provider==='fallback' && !context && !adjacent && labelWord(input) &&
+     !glossary.some(e=>e.term.trim().toUpperCase()===input)) {
+    const word=input[0]+input.slice(1).toLowerCase();
+    try {
+      const alternative=await first.retry('Меню: '+word);
+      const match=alternative?.trim().match(/^Menu: ([a-z]{2,24}(?:-[a-z]{1,12})?)$/i);
+      if(match && match[1].toUpperCase()!==text)
+        return {text:match[1].toUpperCase(),adjustments:['label']};
+    } catch(error) {
+      if(error.name==='AbortError') throw error;
+    }
+    return base;
+  }
   const check=translation=>reviewText({original,translation,glossary,source:from,locale:to,automatic:true});
   const issues=check(text);
   const has=reason=>issues.some(i=>i.reason===reason);

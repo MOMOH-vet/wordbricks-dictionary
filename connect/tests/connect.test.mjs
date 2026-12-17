@@ -1686,3 +1686,93 @@ test('a weak compression ring fades into flat paper but a neighbouring line rema
   for(const x of [24,25,35,36]) assert(Math.abs(pixel(x)-240)<5);
   assert.equal(result.patch[4*((23-6)*72+3)+3],0);
 });
+
+test('small groups of different capitals suggest menu labels, never a repeated line or cross-page dialogue',async()=>{
+  const {menuLabels}=await import('../web/engine.mjs');
+  const label=(text,h=120,page=1)=>({text,box:[100,200,970,h],page});
+  const a=label('РЕЗУЛЬТАТ'),b=label('ЭКРАН'),c=label('ПАРОЛЬ',150);
+  const no=[label('Продолжить'),label('ПОДОЖДИ!'),label('МИР'),label('НПВС'),label('ГЛАВА',430),
+    label('ВХОД',75),label('СКАЧАТЬ',120,2),label('BUTTON')];
+  assert.deepEqual([...menuLabels([a,b,{...a},...no])],[]);
+  assert.deepEqual([...menuLabels([a,b,c,...no])],[a,b,c]);
+  const draft={...a,original:'СКАЧАТЬ',text:'Download'};
+  assert.deepEqual([...menuLabels([draft,b,c])],[draft,b,c]);
+});
+
+test('optional local UI context keeps a single clean word, never the carrier or an ambiguous name',async()=>{
+  for(const [alternative,expected] of [
+    ['Menu: Password','PASSWORD'],['Menu: Back-up','BACK-UP'],['Menu: Pass word','RAW'],
+    ['Other: Secret','RAW'],['Menu: 4','RAW'],['Menu:','RAW'],['Menu: <b>Word</b>','RAW'],
+    ['Menu: • New','RAW'],[new Error('optional model failure'),'RAW'],
+  ]) {
+    const calls=[];
+    const engine=translator({}, {platform:null,bergamot:{async translate({text}) {
+      calls.push(text);
+      if(calls.length>1 && alternative instanceof Error) throw alternative;
+      return {target:{text:calls.length===1?'RAW':alternative}};
+    }}});
+    const result=await engine.draftLine('ПАРОЛЬ','ru','en',{menuLabel:true});
+    assert.deepEqual(calls,['ПАРОЛЬ','Меню: Пароль']);
+    assert.deepEqual(result,{text:expected,adjustments:expected==='RAW'?[]:['label']});
+  }
+  const calls=[];
+  const engine=translator({en:{'ПРОФИЛЬ':'Account'}},{platform:null,bergamot:{async translate({text}) {
+    calls.push(text);
+    return {target:{text:'RAW'}};
+  }}});
+  const draft=(s,options={})=>engine.draftLine(s,'ru','en',{menuLabel:true,...options});
+  await draft('ПАРОЛЬ',{context:'phrase'});
+  await draft('ГЛАВА',{glossary:[{term:'Глава',allowed:['RAW','Leader']}]});
+  await draft('СКАЧАТЬ',{menuLabel:false});
+  await draft('СТОП!');
+  await draft('ООН');
+  await draft('КАРТА',{adjacent:{before:'На столе'}});
+  assert.equal((await draft('ПРОФИЛЬ')).text,'Account');
+  assert.equal((await draft('ЭКРАН',{glossary:[{term:'Экран',allowed:['Monitor']}]})).text,'Monitor');
+  assert.deepEqual(calls,['ПАРОЛЬ','ГЛАВА','СКАЧАТЬ','СТОП!','ООН','КАРТА']);
+  await withDraft(['Device result'],async(engine,calls)=>{
+    await engine.draftLine('ПАРОЛЬ','ru','en',{menuLabel:true});
+    assert.deepEqual(calls,['ПАРОЛЬ']);
+  });
+});
+
+test('tight OCR boxes may use blank paper, never an adjacent stroke, a neighbour, or a working box',async t=>{
+  const {suggestLetteringBox}=await import('../web/inscriptions.mjs');
+  const prior=globalThis.document,oldImage=globalThis.ImageData;
+  t.after(()=>{
+    if(prior) globalThis.document=prior; else delete globalThis.document;
+    if(oldImage) globalThis.ImageData=oldImage; else delete globalThis.ImageData;
+  });
+  const page={width:100,height:100,data:new Uint8ClampedArray(40000).fill(255)};
+  const dot=(x,y,v=0)=>page.data.fill(v,4*(y*100+x),4*(y*100+x)+3);
+  for(let x=33;x<68;x+=7) for(let y=43;y<=56;y++) for(let k=0;k<2;k++) dot(x+k,y);
+  const crop=(a,b,w,h)=>{
+    const data=new Uint8ClampedArray(w*h*4);
+    for(let i=0;i<h;i++) data.set(page.data.subarray(4*((b+i)*100+a),4*((b+i)*100+a+w)),4*i*w);
+    return {width:w,height:h,data};
+  };
+  page.getContext=()=>({getImageData:crop});
+  globalThis.document={createElement:()=>{
+    let x=0,y=0;
+    const ctx={drawImage(_,a,b){x=-a;y=-b;},getImageData(a,b,w,h){return crop(x+a,y+b,w,h);},
+      measureText(text){return {width:text.length*11,actualBoundingBoxLeft:0,actualBoundingBoxRight:text.length*11,
+        actualBoundingBoxAscent:8,actualBoundingBoxDescent:2};},
+      translate(){},putImageData(){},fillText(){}};
+    return {getContext:()=>ctx};
+  }};
+  globalThis.ImageData=class {};
+  const original=[3000,4000,4000,2000],copy=page.data.slice();
+  assert.equal(typeset(prepareLettering(page,original),'Test').reason,'overflow');
+  const box=suggestLetteringBox(page,original,'Test');
+  assert.ok(box && box[2]>=4400 && box[2]<=4800);
+  assert.deepEqual(original,[3000,4000,4000,2000]);
+  assert.deepEqual(page.data,copy);
+  assert.equal(suggestLetteringBox(page,original,'Hi'),undefined);
+  assert.equal(suggestLetteringBox(page,original,'Test',{avoid:[[7000,4900,25,25]]}),undefined);
+  assert.equal(suggestLetteringBox(page,original,'Longer'),undefined);
+  dot(70,50,190);
+  assert.equal(suggestLetteringBox(page,original,'Test'),undefined);
+  dot(70,50,255);
+  for(let y=28;y<77;y++) dot(50,y);
+  assert.equal(suggestLetteringBox(page,original,'Test'),undefined);
+});
