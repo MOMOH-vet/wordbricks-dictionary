@@ -2,7 +2,7 @@
 // does not sit on an enclosed piece of paper. Keep a rolling window instead
 // of allocating two full-page integral images.
 import {prepareLettering,typeset} from './visual.mjs';
-import {suggestSurface,validSurface,letteringOverlap,prepareSurface,typesetSurface} from './surface.mjs';
+import {suggestSurface,validSurface,validTiles,letteringOverlap,prepareSurface,typesetSurface} from './surface.mjs';
 
 const MAX_PIXELS=4000000;
 const MAX_READS=40;
@@ -44,11 +44,10 @@ function contrast({data,width:w,height:h},fine) {
   return {luma,code};
 }
 
-function shapes(code,w,h,luma) {
+function shapes(code,w,h,luma,maxHeight=clamp(Math.round(Math.min(w,h)*.05),25,95)) {
   // Pixels within the window radius of the edge are always zero.
   const size=w*h;
   const letters=[],stack=new Uint32Array(size),steps=[-w-1,-w,-w+1,-1,1,w-1,w,w+1];
-  const maxHeight=clamp(Math.round(Math.min(w,h)*.05),25,95);
   for(let p=0;p<size;p++) {
     const sign=code[p];
     if(!sign) continue;
@@ -361,6 +360,91 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
     }
   }
   return hints.sort((a,b)=>a.box[1]-b.box[1] || a.box[0]-b.box[0]);
+}
+
+// With a user-supplied count, look for one separated high-contrast glyph
+// per object. This is an editable proposal. Never infer words from shapes.
+export function suggestTileFaces(canvas,box,count,{vertical=false,polarity='auto'}={}) {
+  const iw=canvas?.width,ih=canvas?.height;
+  if(!canvas?.getContext || ![iw,ih].every(v=>Number.isSafeInteger(v) && v>0 && v<=8192) ||
+     !Array.isArray(box) || box.length!==4 || !box.every(v=>Number.isInteger(v) && v>=0) ||
+     !Number.isInteger(count) || count<2 || count>24 ||
+     !['auto','light','dark'].includes(polarity)) return;
+  const [x,y,u,v]=box;
+  if(x+u>10000 || y+v>10000) return;
+  const left=Math.round(x*iw/10000),top=Math.round(y*ih/10000);
+  const w=Math.round((x+u)*iw/10000)-left,h=Math.round((y+v)*ih/10000)-top;
+  if(w*h>262144 || Math.max(w,h)>4096 || Math.min(w,h)<12) return;
+  let data;
+  try {
+    data=canvas.getContext('2d',{willReadFrequently:true}).getImageData(left,top,w,h).data;
+  } catch(error) {
+    if(error.name==='SecurityError') return;
+    throw error;
+  }
+  const luma=new Uint8Array(w*h);
+  for(let i=0;i<luma.length;i++) {
+    if(data[4*i+3]!==255) return;
+    luma[i]=(data[4*i]+2*data[4*i+1]+data[4*i+2])/4;
+  }
+  const values=luma.slice().sort(),mid=values[values.length>>1];
+  const light=values[Math.floor(values.length*.96)]-mid;
+  const dark=mid-values[Math.floor(values.length*.04)];
+  const sign=polarity==='auto'?(light>=dark?1:-1):polarity==='light'?1:-1;
+  const range=sign===1?light:dark;
+  if(range<14) return;
+  const typical=Math.sqrt(w*h/count);
+  const code=new Int8Array(w*h);
+  for(const level of [.45,.36,.56]) {
+    for(let j=1;j<h-1;j++) for(let i=j*w+1;i<(j+1)*w-1;i++)
+      code[i]=(luma[i]-mid)*sign>=range*level?sign:0;
+    const letters=shapes(code,w,h,luma,h).filter(r=>r.height>=Math.max(7,typical*.31) &&
+      r.height<=typical*1.4 && r.right-r.left<r.height*1.38 &&
+      r.left>1 && r.top>1 && r.bot<h-2 && r.right<w-2);
+    if(letters.length!==count) continue;
+    const cap=median(letters.map(r=>r.height));
+    if(letters.some(r=>r.height<cap*.56 || r.height>cap*1.58)) continue;
+    const across=vertical?'y':'x',down=vertical?'x':'y';
+    const rows=[];
+    for(const letter of letters.sort((a,b)=>a[down]-b[down])) {
+      const last=rows.at(-1);
+      if(!last || letter[down]-last[0][down]>cap*.78) rows.push([letter]);
+      else last.push(letter);
+    }
+    const ordered=[];
+    for(const row of rows) {
+      row.sort((a,b)=>a[across]-b[across]);
+      const slopes=[];
+      for(let j=1;j<row.length;j++) for(let i=0;i<j;i++) {
+        const dx=row[j].x-row[i].x,dy=row[j].y-row[i].y;
+        if(Math.abs(dx)>cap*.64 && Math.abs(dy)<=Math.abs(dx)*.35) slopes.push(dy/dx);
+      }
+      const slope=slopes.length?median(slopes):0;
+      for(const a of row) ordered.push({...a,slope});
+    }
+    const tiles=[];
+    for(const letter of ordered) {
+      let next;
+      for(const pad of [.32,.25,.19,.14]) {
+        const {x:cx,y:cy,height,slope}=letter;
+        const fw=Math.max(height*.88,letter.right-letter.left+1+2*pad*height);
+        const fh=height*(1+pad*1.5);
+        const l=Math.max(0,Math.round(cx+.5-fw/2)),r=Math.min(w,Math.round(cx+.5+fw/2));
+        const a=cy+.5+slope*(l-.5-cx),b=cy+.5+slope*(r-.5-cx);
+        const point=(i,j)=>[clamp(Math.round((left+i)*10000/iw),x,x+u),
+          clamp(Math.round((top+j)*10000/ih),y,y+v)];
+        const quad=[point(l,a-fh/2),point(r,b-fh/2),point(r,b+fh/2),point(l,a+fh/2)];
+        const tile={quad,polarity:sign===1?'light':'dark',fringe:.08};
+        if(tiles.length && !validTiles([...tiles,tile],box)) continue;
+        if(prepareSurface(canvas,tile).reason) continue;
+        next=tile;
+        break;
+      }
+      if(!next) break;
+      tiles.push(next);
+    }
+    if(tiles.length===count && validTiles(tiles,box)) return tiles;
+  }
 }
 
 // A small menu caption can have a tilted baseline, light ink or a blurred

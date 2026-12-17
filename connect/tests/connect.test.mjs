@@ -2039,3 +2039,49 @@ test('tile restoration samples only faces and fits all chunks before painting',a
   assert.equal(prepareTiles({...page,missing:60},tiles).tiles,undefined);
   assert.equal(painted.length,2);
 });
+
+test('tile hints count isolated glyphs in reading order, reject partial and ambiguous rows',async t=>{
+  const {suggestTileFaces}=await import('../web/inscriptions.mjs');
+  const previous=globalThis.document;
+  t.after(()=>{if(previous) globalThis.document=previous;else delete globalThis.document;});
+  function sample(w,h,ink,glyphs,show=true) {
+    function read(x,y,width,height) {
+      const data=new Uint8ClampedArray(width*height*4);
+      for(let j=0;j<height;j++) for(let i=0;i<width;i++) {
+        const mark=glyphs.some(([u,v])=>x+i>=u && x+i<u+12 && y+j>=v && y+j<v+23);
+        const tone=mark?ink:123;
+        data.set([tone,tone,tone,show?255:0],(j*width+i)*4);
+      }
+      return {width,height,data};
+    }
+    return {width:w,height:h,getContext:()=>({getImageData:read})};
+  }
+  globalThis.document={createElement:()=>{
+    let read;
+    const context={drawImage(image,a,b) {
+      read=(x,y,w,h)=>image.getContext().getImageData(x-a,y-b,w,h);
+    },getImageData:(...args)=>read(...args)};
+    return {getContext:()=>context};
+  }};
+  const box=[0,0,10000,10000];
+  for(const ink of [22,215]) {
+    const page=sample(100,100,ink,[[14,13],[18,57],[69,66]]);
+    const faces=suggestTileFaces(page,box,3);
+    assert.equal(faces.length,3);
+    assert(faces.every(f=>f.polarity===(ink===215?'light':'dark')));
+    const [a,b,c]=faces.map(f=>f.quad[0]);
+    assert(a[1]<b[1] && b[0]<c[0]);
+    for(const n of [1,2,4,25,3.1]) assert.equal(suggestTileFaces(page,box,n),undefined);
+    assert.equal(suggestTileFaces(page,box,3,{polarity:ink===215?'dark':'light'}),undefined);
+    const column=sample(60,161,ink,[[20,18],[19,68],[24,120]]);
+    const vertical=suggestTileFaces(column,box,3,{vertical:true});
+    assert.equal(vertical.length,3);
+    assert(vertical[0].quad[0][1]<vertical[1].quad[0][1]);
+    assert(vertical[1].quad[0][1]<vertical[2].quad[0][1]);
+  }
+  assert.equal(suggestTileFaces(sample(100,100,123,[]),box,2),undefined);
+  assert.equal(suggestTileFaces(sample(100,100,23,[[13,13],[66,12]],false),box,2),undefined);
+  assert.equal(suggestTileFaces({width:601,height:647,getContext:()=>assert.fail('huge crop')},box,3),undefined);
+  const tainted={width:200,height:100,getContext:()=>({getImageData(){throw new DOMException('denied','SecurityError');}})};
+  assert.equal(suggestTileFaces(tainted,box,2),undefined);
+});
