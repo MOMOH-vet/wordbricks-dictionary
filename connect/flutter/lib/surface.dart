@@ -333,6 +333,9 @@ LetteringPatch? restoreSign(
     if (mask[p] == 2) queue[tail++] = p;
   }
   if (surface.fringe > 0) {
+    if (extra <= 3 && surface.inkLimit == null) {
+      _cleanHalo(points, w, mask, queue, tail, delta, peak, noise);
+    }
     if (!_fillShadow(rgba, patch, w, h, mask, points)) return null;
   } else if (!_reconstruct(
     rgba,
@@ -356,6 +359,75 @@ LetteringPatch? restoreSign(
     Int32List(0),
     LetteringPlane._(width, height, matrix, surface.stacked, softness, protect),
   );
+}
+
+// Match the web mask. Treat small opposite-polarity deviations as ringing
+// only if they are substantially more common next to the original ink.
+void _cleanHalo(
+  List<int> points,
+  int w,
+  Uint8List mask,
+  Int32List queue,
+  int tail,
+  Float32List delta,
+  double peak,
+  double noise,
+) {
+  if (peak < 55 || noise > math.min(10, peak * .1)) return;
+  final limit = math.min(32.0, peak * .22), floor = math.max(3.0, noise * .4);
+  var near = 0, ring = 0, far = 0, rough = 0;
+  final n = mask.length;
+  for (final p in points) {
+    if (mask[p] != 0) continue;
+    final inverse = delta[p] < -floor && delta[p] >= -limit;
+    final x = p % w;
+    if ((x > 0 && mask[p - 1] == 2) ||
+        (x < w - 1 && mask[p + 1] == 2) ||
+        (p + w < n && mask[p + w] == 2) ||
+        (p >= w && mask[p - w] == 2)) {
+      near++;
+      if (inverse) ring++;
+    } else {
+      far++;
+      if (inverse) rough++;
+    }
+  }
+  if (far < 24 ||
+      ring < math.max(6, near * .06) ||
+      ring * far <= 1.5 * rough * near) {
+    return;
+  }
+  final max = points.length - math.max(12, (points.length * .07).ceil()),
+      seed = tail;
+  var head = 0;
+  for (var pass = 0; pass < 2; pass++) {
+    final end = tail;
+    while (head < end) {
+      final p = queue[head++], x = p % w;
+      for (var dy = -w; dy <= w; dy += w) {
+        for (var dx = -1; dx <= 1; dx++) {
+          final q = p + dy + dx;
+          if (q < 0 ||
+              q >= n ||
+              x + dx < 0 ||
+              x + dx >= w ||
+              mask[q] != 0 ||
+              delta[q] < -limit ||
+              delta[q].abs() < floor) {
+            continue;
+          }
+          if (tail + 1 >= max) {
+            while (tail > seed) {
+              mask[queue[--tail]] = 0;
+            }
+            return;
+          }
+          mask[q] = 2;
+          queue[tail++] = q;
+        }
+      }
+    }
+  }
 }
 
 // Outlined letters and their shadows can join into a single large stroke.

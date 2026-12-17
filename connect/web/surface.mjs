@@ -59,6 +59,47 @@ function inverse([a,b,c,d]) {
   };
 }
 
+// Lossy images can have a faint, opposite-polarity halo beyond the usual
+// antialiasing rim. Only extend a requested shadow mask if these deviations
+// cluster along the ink much more often than on the rest of the surface.
+function cleanHalo(points,w,mask,queue,tail,delta,peak,noise) {
+  if(peak<55 || noise>Math.min(10,peak*.1)) return;
+  const limit=Math.min(32,peak*.22),floor=Math.max(3,noise*.4);
+  let near=0,ring=0,far=0,rough=0;
+  for(const p of points) if(mask[p]===1) {
+    const inverse=delta[p]<-floor && delta[p]>=-limit;
+    const x=p%w;
+    if((x>0 && mask[p-1]===2) || (x<w-1 && mask[p+1]===2) || mask[p+w]===2 || mask[p-w]===2) {
+      near++;
+      if(inverse) ring++;
+    } else {
+      far++;
+      if(inverse) rough++;
+    }
+  }
+  if(far<24 || ring<Math.max(6,near*.06) || ring*far<=1.5*rough*near) return;
+  // Never use protected pixels, cross a strong opposite stroke or exhaust
+  // the clean donors. Roll back both rings together if there is too little paper.
+  const max=points.length-Math.max(12,Math.ceil(points.length*.07)),seed=tail;
+  let head=0;
+  for(let pass=0;pass<2;pass++) {
+    const end=tail;
+    while(head<end) {
+      const p=queue[head++],x=p%w;
+      for(let dy=-w;dy<=w;dy+=w) for(let dx=-1;dx<=1;dx++) {
+        const q=p+dy+dx;
+        if(x+dx<0 || x+dx>=w || mask[q]!==1 || delta[q]<-limit || Math.abs(delta[q])<floor) continue;
+        if(tail+1>=max) {
+          while(tail>seed) mask[queue[--tail]]=1;
+          return;
+        }
+        mask[q]=2;
+        queue[tail++]=q;
+      }
+    }
+  }
+}
+
 // On outlined type two neighbouring strokes often share the same shadow.
 // Extend clean samples from a coarse grid down to individual pixels. This
 // avoids long directional streaks where there is no narrow bridge of paper.
@@ -231,6 +272,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
       }
     }
   }
+  if(fringe && extra<=3 && inkLimit===undefined) cleanHalo(points,w,mask,queue,tail,delta,peak,noise);
   const patch=new Uint8ClampedArray(4*n);
   let covered=fringe?fillShadow(data,mask,w,h,points,patch):0;
   if(covered===false) return {reason:'texture'};

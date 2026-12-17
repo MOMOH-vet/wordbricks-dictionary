@@ -966,3 +966,32 @@ test('a tap can read a whole sign in author order without merging paint boxes or
   assert.equal(reader.pick(2,{x:30,y:130,width:400,height:600}).text,'enc');
   assert.throws(()=>createPageReader({...chapter,regions:[{...regions[0],group:''}],load:async()=>{}}));
 });
+
+test('an opposite-colour compression halo is removed only around strong lettering on smooth paper',()=>{
+  const width=132,height=32,quad=[[0,0],[132,0],[132,32],[0,32]];
+  for(const polarity of ['light','dark']) {
+    const data=new Uint8ClampedArray(width*height*4);
+    const step=polarity==='light'?1:-1;
+    const bg=step===1?50:205;
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      const dx=Math.abs((x%16)-8);
+      const bar=dx<=1 && y>=8 && y<=23;
+      const ring=dx===3 && y>=8 && y<=23;
+      const rule=x===4 && y<5;
+      const shade=bg+step*(bar?140:ring?-8:rule?-47:0);
+      data.set([shade,shade,shade,255],4*(y*width+x));
+    }
+    const input={data,width,height},before=data.slice();
+    const recovered=restoreSurface(input,quad,polarity,.04);
+    assert.equal(recovered.reason,undefined);
+    const pixel=(x,y)=>4*(y*width+x);
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      const i=pixel(x,y);
+      if(x===4 && y<5) assert.equal(recovered.patch[i+3],0);
+      else assert.equal(recovered.patch[i+3]?recovered.patch[i]:data[i],bg);
+    }
+    const plain=restoreSurface(input,quad,polarity,0);
+    assert.equal(plain.patch[pixel(5,15)+3],0);
+    assert.deepEqual(data,before);
+  }
+});

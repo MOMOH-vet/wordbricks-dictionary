@@ -98,4 +98,47 @@ void main() {
     data[(100 * 44 + 28) * 4 + 3] = 0;
     assert(restoreSign(surface, region, data, 100, 100) == null);
   }
+  for (final light in [true, false]) {
+    final surface = LetteringSurface.fromMap({
+      'quad': [
+        [0, 0],
+        [10000, 0],
+        [10000, 10000],
+        [0, 10000],
+      ],
+      'polarity': light ? 'light' : 'dark',
+      'fringe': .04,
+    })!;
+    const w = 132, h = 32;
+    final step = light ? 1 : -1, bg = light ? 50 : 205;
+    final region = LetteringRegion.fromBox(surface.box, w, h)!;
+    final data = Uint8List(4 * w * h);
+    for (var y = 0; y < h; y++)
+      for (var x = 0; x < w; x++) {
+        final dx = (x % 16 - 8).abs();
+        final bar = dx <= 1 && y >= 8 && y <= 23;
+        final ring = dx == 3 && y >= 8 && y <= 23;
+        final rule = x == 4 && y < 5;
+        final shade = bg +
+            step *
+                (bar
+                    ? 140
+                    : ring
+                        ? -8
+                        : rule
+                            ? -47
+                            : 0);
+        data.setAll(4 * (y * w + x), [shade, shade, shade, 255]);
+      }
+    final patch = restoreSign(surface, region, data, w, h)!.rgba;
+    for (var y = 0; y < h; y++)
+      for (var x = 0; x < w; x++) {
+        final i = 4 * (y * w + x);
+        if (x == 4 && y < 5) {
+          assert(patch[i + 3] == 0);
+        } else {
+          assert((patch[i + 3] == 0 ? data[i] : patch[i]) == bg);
+        }
+      }
+  }
 }

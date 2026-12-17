@@ -207,7 +207,10 @@ lettering or a separate layout for cursive scripts and vertical punctuation.
 
 For outlined headings, `surface.fringe` sets extra cleanup as a fraction
 of line height from 0 to 0.2. This opts into multiscale reconstruction of
-shadowed areas. `surface.inkLimit` (0–255) restricts the initial ink samples
+shadowed areas. On smooth high-contrast signs the web and Flutter adapters
+also check for faint compression halos immediately around the lettering.
+This extra pass skips protected areas, strong outlines and explicit ink limits.
+`surface.inkLimit` (0–255) restricts the initial ink samples
 to pixels at least this bright for light ink or at most this bright for dark
 ink. It can separate lettering from a midtone object. Keep important lines
 outside the face. Use two faces on opposite sides of a divider. The optional
