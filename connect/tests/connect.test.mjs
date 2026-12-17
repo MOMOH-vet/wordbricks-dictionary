@@ -111,3 +111,77 @@ test('review mode separates uncertain OCR from default results and preserves coo
   assert.deepEqual(result.candidates[0].box,[600,800,2400,2200]);
   await reader.close();
 });
+
+import {restoreRegion,prepareLettering,typeset} from '../web/visual.mjs';
+
+function sample(background) {
+  const width=88,height=46,data=new Uint8ClampedArray(4*width*height);
+  const dot=(x,y,colour)=>data.set([...colour,255],4*(y*width+x));
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++) dot(x,y,background(x,y));
+  return {width,height,data,dot};
+}
+
+test('visual cleanup leaves the page and a crossing bubble outline intact',()=>{
+  const page=sample(()=>[245,231,202]);
+  for(let y=0;y<46;y++) page.dot(11,y,[0,0,0]);
+  for(let y=12;y<31;y++) {
+    for(let x=24;x<28;x++) page.dot(x,y,[118,11,22]);
+    page.dot(28,y,[196,160,145]);page.dot(29,y,[228,217,190]);
+  }
+  const before=page.data.slice();
+  const restored=restoreRegion(page,[8,6,72,34]);
+  assert.deepEqual(page.data,before);
+  assert.deepEqual(restored.ink,[118,11,22]);
+  const rgba=x=>[...restored.patch.slice((14*72+x-8)*4,(14*72+x-7)*4)];
+  assert.deepEqual(rgba(11),[0,0,0,0]);
+  assert.equal(restored.limits[14][0],4);
+  for(let x=24;x<=29;x++) assert.deepEqual(rgba(x),[245,231,202,255]);
+  assert.deepEqual(rgba(55),[0,0,0,0]);
+});
+
+test('visual cleanup preserves a gradient, light ink, and a repeating paper pattern',()=>{
+  for(const background of [(x,y)=>[10+x,20+y,15],(x,y)=>[202+(x%4)*7,185+(y%4)*6,125]]) {
+    const page=sample(background), light=background(0,0)[0]<100;
+    const ink=light?[251,244,210]:[26,16,8];
+    for(let y=12;y<31;y++) for(let x=32;x<38;x++) page.dot(x,y,ink);
+    const r=restoreRegion(page,[8,6,72,34]);
+    assert.equal(r.repeat,light?0:4);
+    assert.deepEqual(r.ink,ink);
+    for(let y=12;y<31;y++) for(let x=32;x<38;x++) {
+      const offset=((y-6)*72+x-8)*4;
+      assert.deepEqual([...r.patch.slice(offset,offset+4)],[...background(x,y),255]);
+    }
+  }
+});
+
+test('overlapping art, missing ink and invalid selections fail without erasure',()=>{
+  const page=sample(()=>[240,240,240]);
+  assert.equal(restoreRegion(page).reason,'no-ink');
+  for(let y=0;y<46;y++) page.dot(44,y,[5,5,5]);
+  const result=restoreRegion(page,[8,6,72,34]);
+  assert.equal(typeset(result,'Hello').reason,'intersection');
+  assert.throws(()=>restoreRegion(page,[0,0,89,46]),RangeError);
+  assert.equal(prepareLettering(page,[9900,0,200,200]).reason,'box');
+  assert.equal(prepareLettering({width:4000,height:4000},[0,0,10000,10000]).reason,'size');
+  page.data[3]=0;
+  assert.equal(restoreRegion(page).reason,'transparent');
+});
+
+test('manual protection and erase strokes override the detected mask locally',()=>{
+  const page=sample(()=>[235,224,209]);
+  for(let y=18;y<25;y++) page.dot(23,y,[20,20,20]);
+  const edits=new Int8Array(72*34);
+  edits[14*72+15]=-1;
+  edits[14*72+50]=1;
+  const r=restoreRegion(page,[8,6,72,34],edits);
+  assert.equal(r.patch[4*(14*72+15)+3],0);
+  assert.equal(r.patch[4*(14*72+50)+3],255);
+});
+
+test('lettering preserves the direction of smooth ink gradients',()=>{
+  const page=sample(()=>[251,240,206]);
+  for(let y=12;y<35;y++) for(let x=24;x<31;x++) page.dot(x,y,[50+3*y,5,30]);
+  const r=restoreRegion(page,[8,6,72,34]);
+  assert.equal(r.ramp.length,5);
+  assert(r.ramp[4][0]>r.ramp[0][0]+40);
+});

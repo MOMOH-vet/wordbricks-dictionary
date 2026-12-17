@@ -76,3 +76,24 @@ Each box holds x, y, width and height in ten-thousandths of the canvas dimension
 Use `draftDialogue(document, locale, translate, previous)` from connect.mjs in reading order. Set a scene ID on each segment to limit the two neighbours to the current scene. The client applies [small Russian cue lists](context.json) to the standalone words «мир» and «замок». Explicit context wins. Conflicting or missing clues leave the sense unspecified. The effective sense participates in the revision. Use `dialogueSegments(segments, source)` to compute the same context before calling `revision` in a reader. Keep the chosen sense with the source when sharing packs across platforms. Existing `draft` keeps its original revision rules.
 
 For an individual line use `wb.translate('Замок','ru','en','',{before:'Где ключ?'})` in JavaScript or the named arguments `before` and `after` in Dart and C#. These hints are limited to the bundled meanings. The built-in neural translator still translates one line at a time. Keep names and uncommon terms in the host glossary. Never submit private text to the volunteer queue.
+
+### Optional visual translation in browsers
+
+Import `@wordbricks/connect/visual` or use the file installed alongside the Web adapter. Supply an opaque, readable canvas or decoded image and an OCR box in ten-thousandths of the page. A manual selection also works. The module makes no network requests. It leaves the source untouched.
+
+~~~js
+import {prepareLettering, typeset} from './wordbricks-connect/visual.mjs';
+
+const region = prepareLettering(pageCanvas, line.box);
+const result = typeset(region, translatedText);
+if (result.canvas) {
+  // The overlay canvas has the same intrinsic dimensions as the original page.
+  overlayCanvas.getContext('2d').drawImage(result.canvas, region.x, region.y);
+} else {
+  showTranslationBesideOriginal(translatedText, result.reason);
+}
+~~~
+
+Reuse the region for other languages while source pixels and selection are unchanged. Dispose of it after replacing the source. Keep it out of the content pack. `typeset` accepts optional `font`, `weight`, `colour` and `minSize` in source pixels for the minimum size. Wait for custom fonts to load. For manual retouching pass `{edits}` to `prepareLettering`, using an Int8Array of rounded selection width × height in source pixels. Each pixel uses 0 for automatic detection, 1 for erasure or -1 for protection.
+
+Best suited to horizontal, contrasting dialogue on paper, simple gradients and lightly screened backgrounds. The module estimates ink colour and simple vertical colour transitions. It cannot recover hidden line art, recognize typefaces or reliably separate overlapping effects. Check the result before approval. Selections above one megapixel including padding, inconclusive analysis and text that does not fit return a reason for review. The base translation API and the content.v1 format are unchanged.

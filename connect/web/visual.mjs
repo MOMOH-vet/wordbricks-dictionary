@@ -1,0 +1,327 @@
+// Optional local bitmap tools. All geometry below is in source pixels except the public OCR box.
+const MAX_AREA = 1024 * 1024;
+const median = values => values.sort((a,b)=>a-b)[values.length >> 1];
+const channels = [0,1,2];
+const neighbours = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+
+function background(data,width,box) {
+  const [x,y,w,h]=box, samples=[[],[],[]];
+  const step=Math.max(1,Math.floor(Math.sqrt(w*h/1600)));
+  for(let j=y;j<y+h;j+=step) for(let i=x;i<x+w;i+=step) {
+    const offset=4*(j*width+i);
+    for(const c of channels) samples[c].push(data[offset+c]);
+  }
+  return samples.map(median);
+}
+
+// Look for a repeating screen or paper pattern in clean pixels only. A plain
+// gradient, or noise without a strong repeat, keeps directional interpolation.
+function period(data,mask,width,height) {
+  let first, best=Infinity, step=0;
+  const stride=Math.max(1,Math.floor(mask.length/1400));
+  for(let offset=1;offset<=Math.min(20,Math.floor(Math.min(width,height)/3));offset++) {
+    let diff=0,n=0;
+    for(let base=0;base<mask.length;base+=stride) {
+      // Jitter within each stratum so the sampling grid cannot alias a screen.
+      const pos=base+(((base+1)*2654435761>>>0)/4294967296*stride|0);
+      if(mask[pos] || pos%width+offset>=width || pos+offset*width>=mask.length ||
+         mask[pos+offset] || mask[pos+offset*width]) continue;
+      for(const c of channels) {
+        const v=data[pos*4+c];
+        diff+=Math.abs(v-data[(pos+offset)*4+c])+Math.abs(v-data[(pos+offset*width)*4+c]);
+      }
+      n++;
+    }
+    const score=n>=32?diff/(6*n):Infinity;
+    if(offset===1) {
+      first=score;
+      if(!Number.isFinite(first) || first<2) return 0;
+    } else if(score<best && score<first*.3 && score<4) {best=score;step=offset;}
+  }
+  return step;
+}
+
+// Sample the interiors of broad strokes, excluding antialiasing. Keep a
+// vertical colour ramp only if the sampled bands actually form a gradient.
+function inkRamp(data,mask,width,[x,y,w,h]) {
+  const bands=Array.from({length:5},()=>[[],[],[]]);
+  let first=h,last=0;
+  const interior=p=>mask[p]===2 && mask[p-1]===2 && mask[p+1]===2 &&
+    mask[p-width]===2 && mask[p+width]===2;
+  for(let j=1;j<h-1;j++) for(let i=1;i<w-1;i++) {
+    const p=(y+j)*width+x+i;
+    if(!interior(p)) continue;
+    first=Math.min(first,j);last=Math.max(last,j);
+  }
+  if(last-first<10) return;
+  for(let j=first;j<=last;j++) for(let i=1;i<w-1;i++) {
+    const p=(y+j)*width+x+i;
+    if(!interior(p)) continue;
+    const band=bands[Math.floor(5*(j-first)/(last-first+1))];
+    if(band[0].length<512) for(const c of channels) band[c].push(data[4*p+c]);
+  }
+  if(bands.some(b=>b[0].length<6)) return;
+  const colours=bands.map(b=>b.map(median));
+  if(!channels.some(c=>Math.abs(colours[0][c]-colours[4][c])>=25)) return;
+  if(colours.some((v,i)=>channels.some(c=>
+    Math.abs(v[c]-(colours[0][c]*(4-i)+colours[4][c]*i)/4)>15))) return;
+  return colours;
+}
+
+// Components crossing the selection belong to the surrounding drawing. Retain
+// their silhouettes to constrain the line widths, including at the top of an oval.
+export function restoreRegion({data,width,height},box=[0,0,width,height],edits) {
+  const [x,y,w,h]=box, n=width*height;
+  if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
+      ![width,height,x,y,w,h].every(Number.isSafeInteger) || n>MAX_AREA ||
+      x<0 || y<0 || w<4 || h<4 || x+w>width || y+h>height || data.length!==4*n ||
+      (edits && edits.length!==w*h)) throw new RangeError('Invalid visual region');
+  const bg=background(data,width,box);
+  const mask=new Uint8Array(n), distance=new Uint8Array(n), queue=new Int32Array(n);
+  const inside=(i,j)=>i>=x && i<x+w && j>=y && j<y+h;
+  let identical=0;
+  for(let p=0;p<n;p++) {
+    if(data[p*4+3]!==255) return {reason:'transparent'};
+    const delta=Math.max(Math.abs(data[4*p]-bg[0]),Math.abs(data[4*p+1]-bg[1]),
+      Math.abs(data[4*p+2]-bg[2]));
+    if(delta===0 && inside(p%width,Math.floor(p/width))) identical++;
+    distance[p]=delta;
+    if(delta>=62) mask[p]=1;
+  }
+  // 0 background, 1 unvisited, 2 lettering, 3 protected art.
+  const sizes=[], inks=[[],[],[]];
+  let cut=false;
+  for(let p=0;p<n;p++) {
+    if(mask[p]!==1) continue;
+    let left=width,top=height,right=0,bottom=0,tail=1;
+    queue[0]=p; mask[p]=3;
+    for(let k=0;k<tail;k++) {
+      const pos=queue[k],i=pos%width,j=Math.floor(pos/width);
+      left=Math.min(left,i); right=Math.max(right,i);
+      top=Math.min(top,j); bottom=Math.max(bottom,j);
+      for(const [di,dj] of neighbours) {
+        const q=pos+di+dj*width;
+        if(i+di>=0 && i+di<width && mask[q]===1) {mask[q]=3;queue[tail++]=q;}
+      }
+    }
+    if(!inside(left,top) || !inside(right,bottom) || right-left>w*.84 ||
+       (bottom-top>h*.88 && right-left>w*.42) || tail>w*h*.36) {
+      // An unclassified stroke cutting through the middle may be a drawing
+      // touching the letters. Do not publish a partially erased sentence.
+      for(let k=0;k<tail;k++) {
+        const i=queue[k]%width-x,j=Math.floor(queue[k]/width)-y;
+        if(i>w*.22 && i<w*.78 && j>h*.28 && j<h*.72) cut=true;
+      }
+      continue;
+    }
+    if(tail>=3) sizes.push(bottom-top+1);
+    for(let k=0;k<tail;k++) {
+      const q=queue[k];mask[q]=2;
+      if(distance[q]>90 && k%Math.max(1,Math.floor(tail/64))===0)
+        for(const c of channels) inks[c].push(data[4*q+c]);
+    }
+  }
+  if(cut && !edits?.some(value=>value!==0)) return {reason:'intersection'};
+  if(sizes.length>Math.max(100,w*h/60)) return {reason:'texture'};
+  // Include the soft antialiased fringe. Keep protected components untouched.
+  const repeat=period(data,mask,width,height);
+  const flat=!repeat && identical>w*h*.55;
+  const expanded=mask.slice();
+  // Rasterized PDF text often has a two- or three-pixel grey halo.
+  // Never sample it as paper when the background is demonstrably flat.
+  if(flat) for(let pass=0;pass<3;pass++) {
+    const previous=expanded.slice();
+    for(let j=y;j<y+h;j++) for(let i=x;i<x+w;i++) {
+      const p=j*width+i;
+      if(!previous[p] && distance[p] && neighbours.some(([di,dj])=>
+        i+di>=0 && i+di<width && previous[p+di+dj*width]===2)) expanded[p]=2;
+    }
+  }
+  let covered=0;
+  const limits=[];
+  for(let j=y;j<y+h;j++) {
+    let a=x,b=x+w;
+    for(let i=x;i<x+w;i++) {
+      const p=j*width+i, local=(j-y)*w+i-x;
+      if(mask[p]===0 && distance[p]>2 && neighbours.some(([di,dj])=>
+        i+di>=0 && i+di<width && mask[p+di+dj*width]===2)) expanded[p]=2;
+      if(edits?.[local]===1) expanded[p]=2;
+      if(edits?.[local]===-1) expanded[p]=3;
+      if(expanded[p]===2) covered++;
+      if(expanded[p]===3) {
+        if(i<x+w/2) a=i+1;
+        else b=Math.min(b,i);
+      }
+    }
+    limits.push([a-x,b-x]);
+  }
+  if(!covered || (!edits && (!sizes.length || !inks[0].length))) return {reason:'no-ink'};
+  if(covered>w*h*.72) return {reason:'dense'};
+  const patch=new Uint8ClampedArray(w*h*4);
+  // Reconstruct each stroke from opposing clean samples. Prefer the shortest
+  // bridge across a stroke and never cross a protected outline to find a donor.
+  for(let j=y;j<y+h;j++) for(let i=x;i<x+w;i++) {
+    const p=j*width+i;
+    if(expanded[p]!==2) continue;
+    const out=4*((j-y)*w+i-x);
+    if(flat) {
+      patch.set(bg,out);patch[out+3]=255;
+      continue;
+    }
+    if(repeat) {
+      // Clone a sample at the same phase, keeping the dots aligned.
+      for(let radius=repeat;radius<=48 && !patch[out+3];radius+=repeat) {
+        for(const [dx,dy] of neighbours) {
+          const q=p+radius*(dy*width+dx);
+          if(i+radius*dx<0 || i+radius*dx>=width || expanded[q]!==0) continue;
+          patch.set(data.subarray(4*q,4*q+4),out);
+          break;
+        }
+      }
+      if(patch[out+3]) continue;
+    }
+    let best=Infinity, first, last, weight;
+    for(const [dx,dy] of [[1,0],[0,1],[1,1],[-1,1]]) {
+      const step=dy*width+dx;
+      let l=1,r=1;
+      while(l<=48 && i-dx*l>=0 && i-dx*l<width && expanded[p-step*l]===2) l++;
+      while(r<=48 && i+dx*r>=0 && i+dx*r<width && expanded[p+step*r]===2) r++;
+      if(l>48 || r>48 || i-dx*l<0 || i-dx*l>=width || i+dx*r<0 || i+dx*r>=width ||
+         expanded[p-step*l]!==0 || expanded[p+step*r]!==0) continue;
+      const score=(l+r)*(dx && dy?1.414:1);
+      if(score<best) {
+        best=score;first=4*(p-step*l);last=4*(p+step*r);weight=l/(l+r);
+      }
+    }
+    if(!Number.isFinite(best)) return {reason:'no-background'};
+    for(const c of channels) patch[out+c]=data[first+c]*(1-weight)+data[last+c]*weight;
+    patch[out+3]=255;
+  }
+  const ink=inks[0].length?inks.map(median):bg.map(v=>255-v);
+  // Copy a thin rim of unchanged source pixels around each glyph. Otherwise
+  // the page and transparent layer are downsampled independently, leaving a
+  // faint outline of the old letters on high-DPI displays.
+  const rim=6;
+  const edges=new Uint8Array(w*h);
+  let end=0;
+  for(let i=0;i<edges.length;i++) if(patch[i*4+3]) {
+    edges[i]=1;queue[end++]=i;
+  }
+  for(let k=0;k<end;k++) {
+    const pos=queue[k];
+    if(edges[pos]>rim) continue;
+    for(const [di,dj] of neighbours) {
+      const i=pos%w+di,j=Math.floor(pos/w)+dj,q=j*w+i;
+      if(i<0||i>=w||j<0||j>=h||edges[q]) continue;
+      const offset=(y+j)*width+x+i;
+      if(expanded[offset]===3) continue;
+      edges[q]=edges[pos]+1;queue[end++]=q;
+      for(let c=0;c<4;c++) patch[4*q+c]=data[4*offset+c];
+    }
+  }
+  return {patch,width:w,height:h,limits,repeat,ink,ramp:inkRamp(data,mask,width,box),background:bg,coverage:covered/(w*h),
+    letterHeight:sizes.length?median(sizes):h*.6};
+}
+
+// A host may cache the returned background independently of the destination text.
+export function prepareLettering(image,box,{edits}={}) {
+  const width=image.naturalWidth||image.width, height=image.naturalHeight||image.height;
+  if(!width || !height || !Array.isArray(box) || box.length!==4 || !box.every(v=>Number.isInteger(v)&&v>=0) ||
+      box[0]+box[2]>10000 || box[1]+box[3]>10000) return {reason:'box'};
+  const [x,y,w,h]=box.map((v,i)=>Math.round(v*(i%2?height:width)/10000));
+  if(w<4 || h<4 || Math.max(w,h)>8192 || (w+16)*(h+16)>MAX_AREA) return {reason:'size'};
+  const a=Math.max(0,x-8), b=Math.max(0,y-8);
+  const surface=document.createElement('canvas');
+  surface.width=Math.min(x+w+8,width)-a; surface.height=Math.min(y+h+8,height)-b;
+  const ctx=surface.getContext('2d',{willReadFrequently:true});
+  try {
+    ctx.drawImage(image,-a,-b);
+    const pixels=ctx.getImageData(0,0,surface.width,surface.height);
+    const result=restoreRegion(pixels,[x-a,y-b,w,h],edits);
+    if(result.reason) return result;
+    // Extend only the antialiasing rim outside the OCR rectangle. Keep the
+    // actual text layout and all erase operations inside the selection.
+    const dx=x-a,dy=y-b,sw=surface.width,sh=surface.height;
+    for(let j=0;j<sh;j++) for(let i=0;i<sw;i++) {
+      const u=Math.min(w-1,Math.max(0,i-dx)),v=Math.min(h-1,Math.max(0,j-dy));
+      const pos=4*(j*sw+i),original=4*(v*w+u);
+      if(i===u+dx && j===v+dy) {
+        for(let c=0;c<4;c++) pixels.data[pos+c]=result.patch[original+c];
+      } else if(!result.patch[original+3]) pixels.data[pos+3]=0;
+    }
+    return {...result,patch:pixels.data,patchWidth:sw,patchHeight:sh,dx,dy,x:a,y:b,
+      sourceWidth:width,sourceHeight:height};
+  } catch(error) {
+    if(error.name==='SecurityError') return {reason:'unreadable'};
+    throw error;
+  } finally {surface.width=surface.height=0;}
+}
+
+// Find the largest centred block with a safe interval for every line. Respect
+// explicit line breaks. Refuse illegible output instead of clipping the text.
+export function typeset(region,text,{font='Arial, sans-serif',weight=600,colour,
+  minSize=Math.max(5,Math.round((region.letterHeight||0)*.58))}={}) {
+  if(region.reason) return {reason:region.reason};
+  const {width:w,height:h,ink,limits}=region;
+  if(typeof text!=='string' || !text.trim() || text.length>1200) return {reason:'text'};
+  const canvas=document.createElement('canvas');
+  canvas.width=region.patchWidth||w; canvas.height=region.patchHeight||h;
+  const ctx=canvas.getContext('2d');
+  ctx.textBaseline='alphabetic';
+  const words=text.trim().replace(/\n+/g,'\n').split(/(\n)|[^\S\n]+/u).filter(Boolean);
+  function arrange(size) {
+    ctx.font=weight+' '+size+'px '+font;
+    const leading=Math.ceil(size*1.1);
+    const measured=words.map(s=>ctx.measureText(s).width);
+    const space=ctx.measureText(' ').width;
+    const maxLines=Math.min(24,Math.floor(h/leading),words.length);
+    for(let count=1;count<=maxLines;count++) {
+      const lines=[];
+      let next=0;
+      for(let line=0;line<count && next<words.length;line++) {
+        const y=Math.floor((h-count*leading)/2)+line*leading;
+        let a=0,b=w;
+        for(let row=y;row<y+leading;row++) {
+          a=Math.max(a,limits[row][0]);b=Math.min(b,limits[row][1]);
+        }
+        const first=next;
+        let length=0;
+        while(next<words.length && words[next]!=='\n') {
+          const longer=length+(next===first?0:space)+measured[next];
+          if(longer>b-a-2) break;
+          length=longer;next++;
+        }
+        if(next===first) break;
+        const value=words.slice(first,next).join(' ');
+        const m=ctx.measureText(value);
+        const ascent=m.actualBoundingBoxAscent, descent=m.actualBoundingBoxDescent;
+        if(ascent+descent>leading || m.actualBoundingBoxLeft+m.actualBoundingBoxRight>b-a-2) break;
+        lines.push({value,x:(a+b+m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,
+          y:y+(leading+ascent-descent)/2});
+        if(words[next]==='\n') next++;
+      }
+      if(next===words.length && lines.length===count) return lines;
+    }
+  }
+  let lo=Math.max(1,Math.ceil(minSize)), hi=Math.min(h,Math.ceil(region.letterHeight*1.54)), fit;
+  while(lo<=hi) {
+    const size=Math.floor((lo+hi)/2), lines=arrange(size);
+    if(lines) {fit={size,lines,font:ctx.font};lo=size+1;}
+    else hi=size-1;
+  }
+  if(!fit) return {reason:'overflow'};
+  ctx.putImageData(new ImageData(region.patch,canvas.width,canvas.height),0,0);
+  ctx.translate(region.dx||0,region.dy||0);
+  ctx.font=fit.font;
+  ctx.fillStyle=colour || 'rgb('+ink.join(',')+')';
+  for(const line of fit.lines) {
+    if(region.ramp && !colour) {
+      const m=ctx.measureText(line.value);
+      const gradient=ctx.createLinearGradient(0,line.y-m.actualBoundingBoxAscent,0,line.y+m.actualBoundingBoxDescent);
+      region.ramp.forEach((rgb,i)=>gradient.addColorStop(i/(region.ramp.length-1),'rgb('+rgb.join(',')+')'));
+      ctx.fillStyle=gradient;
+    }
+    ctx.fillText(line.value,line.x,line.y);
+  }
+  return {...fit,canvas};
+}
