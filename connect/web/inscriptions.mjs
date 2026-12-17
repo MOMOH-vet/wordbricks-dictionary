@@ -5,12 +5,14 @@ import {suggestSurface,validSurface,letteringOverlap} from './surface.mjs';
 
 const MAX_PIXELS=4000000;
 const MAX_READS=40;
+const DETAILED_READS=64;
+const MAX_RETRIES=20;
 const clamp=(n,a,b)=>Math.min(b,Math.max(n,a));
 const median=values=>values.sort((a,b)=>a-b)[values.length>>1];
 
-function contrast({data,width:w,height:h}) {
+function contrast({data,width:w,height:h},fine) {
   const luma=new Uint8Array(w*h),code=new Int8Array(w*h);
-  const radius=clamp(Math.round(Math.min(w,h)/180),4,14);
+  const radius=clamp(Math.round(Math.min(w,h)/(fine?300:180)),4,14);
   const side=radius*2+1,area=side*side;
   const sums=new Uint32Array(w),squares=new Uint32Array(w);
   for(let y=0;y<h;y++) {
@@ -34,7 +36,7 @@ function contrast({data,width:w,height:h}) {
       if(data[p*4+3]!==255) continue;
       const diff=luma[p]*area-sum;
       const deviation=Math.sqrt(ss*area-sum*sum);
-      const band=clamp(deviation*.8,5*area,24*area);
+      const band=fine ? clamp(deviation*.72,4*area,42*area) : clamp(deviation*.8,5*area,24*area);
       code[p]=diff< -band ? -1 : diff>band ? 1 : 0;
     }
   }
@@ -112,12 +114,12 @@ function group(letters,w,luma) {
   }
   return rows;
 }
-function rowBox(row,w,h,luma) {
+function rowBox(row,w,h,luma,fine) {
   if(row.length<3) return;
   const size=median(row.map(a=>a.height));
   const left=row[0].left,right=row.at(-1).right+1;
   const width=right-left;
-  if(width<size*1.55 || width>size*52 || size<7) return;
+  if(width<size*1.55 || width>size*52 || size<(fine?6:7)) return;
   const x=row.reduce((sum,a)=>sum+a.x,0)/row.length;
   const y=row.reduce((sum,a)=>sum+a.y,0)/row.length;
   let sx=0,sxy=0;
@@ -129,7 +131,7 @@ function rowBox(row,w,h,luma) {
   const high=Math.min(...asc),low=Math.max(...desc),height=low-high;
   if(height>size*1.73)return;
   const spread=median(row.map(a=>Math.abs(a.y-y-(a.x-x)*slope)))/size;
-  if(spread>.098)return;
+  if(spread>(fine ? .124 : .098))return;
   const sign=row[0].sign,ink=median(row.map(a=>a.ink));
   const samples=[];
 
@@ -144,7 +146,8 @@ function rowBox(row,w,h,luma) {
   const noise=samples[(samples.length*.87)|0]-samples[(samples.length*.13)|0];
   const density=row.reduce((d,a)=>d+a.area,0)/height/width;
   const uniformity=median(row.map(a=>Math.abs(a.ink-ink)));
-  if(delta<10 || noise>Math.min(delta*.54,38) || density<.18 || density>.57 ||
+  const noiseLimit=fine ? Math.min(delta*.68,45) : Math.min(delta*.54,38);
+  if(delta<10 || noise>noiseLimit || density<.18 || density>.57 ||
      uniformity>delta*.29 || (row.length<4 && width<size*2)) return;
   const pad=Math.max(2,Math.round(size*.26));
   const l=Math.max(0,left-pad),r=Math.min(w,right+pad);
@@ -161,18 +164,33 @@ function rowBox(row,w,h,luma) {
 }
 
 // Return only small geometric descriptions. No crops survive the scan.
-export function inscriptionRegions(patch) {
+export function inscriptionRegions(patch,{detailed=false}={}) {
   const {width,height,data}=patch;
   if(!Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
       width<16 || height<16 || width*height>MAX_PIXELS ||
       Math.max(width,height)>4096 || data?.length!==4*width*height) return [];
-  const {code,luma}=contrast(patch);
-  const rows=group(shapes(code,width,height,luma),width,luma);
-  return rows.map(row=>rowBox(row,width,height,luma)).filter(Boolean)
-    .sort((a,b)=>b.score-a.score).slice(0,160);
+  function extract(fine) {
+    const {code,luma}=contrast(patch,fine);
+    const rows=group(shapes(code,width,height,luma),width,luma);
+    return rows.map(row=>rowBox(row,width,height,luma,fine)).filter(Boolean)
+      .sort((a,b)=>b.score-a.score).slice(0,160);
+  }
+  const all=extract(false);
+  // Small type on crowded screens can merge into a button or disappear
+  // into the texture. Try a narrower contrast window after regular rows.
+  if(detailed && all.length>=10 && all.length<160) {
+    for(const r of extract(true)) {
+      if(r.score<1.16 || all.length>=160) break;
+      const duplicate=all.some(q=>Math.abs(q.left-r.left)<q.size*.55 &&
+        Math.abs(q.right-r.right)<q.size*.55 && Math.abs(q.ya-r.ya)<q.size*.4 &&
+        Math.abs(q.size-r.size)<q.size*.15 && Math.abs(q.slope-r.slope)<.04);
+      if(!duplicate) all.push({...r,fine:true});
+    }
+  }
+  return all;
 }
 
-function detect(canvas) {
+function detect(canvas,detailed) {
   const ratio=Math.min(1,4096/Math.max(canvas.width,canvas.height),
     Math.sqrt(MAX_PIXELS/(canvas.width*canvas.height)));
   if(!Number.isFinite(ratio) || !canvas.ownerDocument) return [];
@@ -185,14 +203,43 @@ function detect(canvas) {
     if(scaled.width<16 || scaled.height<16) return [];
     const ctx=scaled.getContext('2d',{willReadFrequently:true});
     if(scaled!==canvas) ctx.drawImage(canvas,0,0,scaled.width,scaled.height);
-    return inscriptionRegions(ctx.getImageData(0,0,scaled.width,scaled.height))
+    return inscriptionRegions(ctx.getImageData(0,0,scaled.width,scaled.height),{detailed})
       .map(row=>({...row,scaleX:scaled.width/canvas.width,scaleY:scaled.height/canvas.height}));
   } finally {
     if(scaled!==canvas) scaled.width=scaled.height=0;
   }
 }
 
-function straight(canvas,region) {
+// Levelling the baseline leaves the letters leaning on a rotated or
+// perspective surface. Find the shear that concentrates ink into vertical
+// stems. Distribute each pixel over two columns to avoid favouring zero.
+function stemShear(strip,slope) {
+  const {width:w,height:h}=strip;
+  const {data}=strip.getContext('2d').getImageData(0,0,w,h);
+  const xs=[],ys=[];
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+    if(data[4*(y*w+x)]<172){xs.push(x);ys.push(y-h*.5);}
+  }
+  const bins=new Float32Array(w+2*h+2);
+  const rotation=slope/(1+slope*slope);
+  let best=0,high=0;
+  for(let i=-12;i<=12;i++) {
+    const shear=i/24;
+    bins.fill(0);
+    for(let j=0;j<xs.length;j++) {
+      const x=xs[j]+shear*ys[j]+h,k=Math.floor(x);
+      bins[k]+=1-(x-k);
+      bins[k+1]+=x-k;
+    }
+    let score=0;
+    for(let j=0;j<bins.length-1;j++) score+=bins[j]*(bins[j]+bins[j+1]);
+    score/=1+.2*(shear-rotation)**2;
+    if(score>high){best=shear;high=score;}
+  }
+  return best;
+}
+
+function straight(canvas,region,shear=0) {
   const {left,right,ya,scaleX,scaleY,high,low,slope,sign,paper,delta,size}=region;
   const strip=canvas.ownerDocument.createElement('canvas');
   const ratio=Math.min(4,26/size,1600/(right-left));
@@ -201,8 +248,9 @@ function straight(canvas,region) {
   strip.width=w+pad*2;strip.height=h+pad*2;
   const ctx=strip.getContext('2d',{willReadFrequently:true});
   ctx.fillStyle='white';ctx.fillRect(0,0,strip.width,strip.height);
-  ctx.setTransform(scaleX*ratio,-slope*scaleX*ratio,0,scaleY*ratio,
-    pad-left*ratio,pad+(-ya-high+slope*left)*ratio);
+  const axis=1-slope*shear;
+  ctx.setTransform(axis*scaleX*ratio,-slope*scaleX*ratio,shear*scaleY*ratio,scaleY*ratio,
+    pad-(axis*left+shear*(ya+(high+low)/2))*ratio,pad+(-ya-high+slope*left)*ratio);
   ctx.drawImage(canvas,0,0);
   const image=ctx.getImageData(0,0,strip.width,strip.height),{data}=image;
   for(let j=0;j<h+pad*2;j++) for(let i=0;i<w+pad*2;i++){
@@ -222,27 +270,50 @@ function covered(item,list) {
 
 // Keep all new inscriptions in the review panel. A host can inspect the
 // proposed surface and accept, adjust or dismiss each item independently.
-export async function inscriptionHints(worker,canvas,{lines,candidates},language) {
+export async function inscriptionHints(worker,canvas,{lines,candidates},language,{detailed=false}={}) {
   const alphabet=language==='ru' ? /[а-яё]/giu : /\p{Script=Latin}/gu;
   const hints=[];
-  let scans=0;
-  for(const row of detect(canvas)) {
-    if(scans>=MAX_READS) break;
+  const budget=detailed ? DETAILED_READS : MAX_READS;
+  let scans=0,retries=0;
+  async function read(strip,extra) {
+    const {data}=await worker.recognize(strip,{tessedit_pageseg_mode:'7'},{text:true});
+    const text=(data.text||'').trim().replace(/\s+/gu,' ');
+    const count=text.match(alphabet)?.length||0;
+    const confidence=data.confidence;
+    const minimum=count<=3 ? 84 : extra ? 72 : 65;
+    if(!Number.isFinite(confidence) || count<2 || count<text.replace(/\s/gu,'').length*.6 ||
+       confidence<minimum) return;
+    return {text,confidence};
+  }
+  for(const row of detect(canvas,detailed)) {
+    if(scans>=budget) break;
+    // On very dense pages reserve eight reads for the fine pass.
+    if(detailed && !row.fine && scans>=budget-8) continue;
+    const short=row.right-row.left<=row.size*18;
+    if(row.fine && !short) continue;
     const seed={box:row.box,surface:{quad:row.quad}};
     if(covered(seed,lines) || covered(seed,candidates) || covered(seed,hints)) continue;
     scans++;
-    const strip=straight(canvas,row);
+    let strip=straight(canvas,row);
     try {
-      const {data}=await worker.recognize(strip,{tessedit_pageseg_mode:'7'},{text:true});
-      const text=(data.text||'').trim().replace(/\s+/gu,' ');
-      const count=text.match(alphabet)?.length||0;
-      const confidence=data.confidence;
-      if(!Number.isFinite(confidence) || count<2 || count<text.replace(/\s/gu,'').length*.6 ||
-          confidence<(count<=3?84:65)) continue;
+      let result=row.fine ? undefined : await read(strip,false);
+      const retry=detailed && short && retries<MAX_RETRIES && row.score>=1.05 &&
+        (Math.abs(row.slope)>=.025 || row.score>=1.7);
+      if(!result && (row.fine || retry)) {
+        const shear=stemShear(strip,row.slope);
+        if(shear) {
+          strip.width=strip.height=0;
+          strip=straight(canvas,row,shear);
+        }
+        if(!row.fine && !shear) continue;
+        if(!row.fine) retries++;
+        result=await read(strip,true);
+      }
+      if(!result) continue;
       const hint=suggestSurface(canvas,row.box,{quad:row.quad,polarity:row.sign>0?'light':'dark'});
       const placement=hint.reason ? {box:row.box} : hint;
       if(!covered(placement,lines) && !covered(placement,candidates) && !covered(placement,hints))
-        hints.push({text,confidence,...placement,reason:'inscription'});
+        hints.push({...result,...placement,reason:'inscription'});
     } finally {strip.width=strip.height=0;}
   }
   return hints.sort((a,b)=>a.box[1]-b.box[1] || a.box[0]-b.box[0]);

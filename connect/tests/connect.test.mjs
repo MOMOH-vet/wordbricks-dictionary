@@ -389,9 +389,9 @@ test('secondary OCR has a fixed page budget and degrades to a review on missing 
   }
   assert.equal(calls,9);
 });
-import {inscriptionRegions} from '../web/inscriptions.mjs';
+import {inscriptionRegions,inscriptionHints} from '../web/inscriptions.mjs';
 
-test('the inscription pass finds slanted ink on open surfaces in both polarities',()=>{
+function tiltedSigns() {
   const width=360,height=180,data=new Uint8ClampedArray(width*height*4);
   for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
     const value=60+Math.floor(x/64);
@@ -405,6 +405,11 @@ test('the inscription pass finds slanted ink on open surfaces in both polarities
       data.set([ink,ink,ink,255],(y*width+x)*4);
     }
   }
+  return {width,height,data};
+}
+
+test('the inscription pass finds slanted ink on open surfaces in both polarities',()=>{
+  const {width,height,data}=tiltedSigns();
   const before=data.slice();
   const found=inscriptionRegions({width,height,data}).sort((a,b)=>a.box[1]-b.box[1]);
   assert.equal(found.length,2);
@@ -415,6 +420,48 @@ test('the inscription pass finds slanted ink on open surfaces in both polarities
   assert.deepEqual(inscriptionRegions({width:32000,height,data}),[]);
   data.fill(0);
   assert.deepEqual(inscriptionRegions({width,height,data}),[]);
+});
+
+test('detailed signs retry a failed line using the stem direction and keep both hints for review',async t=>{
+  const page=tiltedSigns(),strips=[];
+  const ownerDocument={createElement() {
+    const ctx={
+      setTransform(a,b,c) {ctx.shear=c;},fillRect(){},drawImage(){},putImageData(){},
+      getImageData(x,y,width,height) {
+        const data=new Uint8ClampedArray(width*height*4).fill(255);
+        if(ctx.shear===0) for(let j=15;j<height-15;j++) for(let k=25;k<width-15;k+=22) {
+          data.fill(0,4*(j*width+k-Math.round(j/4)),4*(j*width+k+3-Math.round(j/4)));
+        }
+        return {data,width,height};
+      },
+    };
+    const strip={getContext:()=>ctx};
+    strips.push(strip);
+    return strip;
+  }};
+  const canvas={...page,ownerDocument,getContext:()=>({getImageData:()=>page})};
+  const previous=globalThis.document;
+  t.after(()=>{if(previous) globalThis.document=previous; else delete globalThis.document;});
+  globalThis.document=ownerDocument;
+  for(const detailed of [false,true]) {
+    const seen=[],original={lines:[],candidates:[]};
+    const worker={recognize:async strip=>{
+      const shear=strip.getContext().shear;
+      seen.push(shear);
+      return {data:{text:'ВЫХОД',confidence:seen.length===1 || shear>0 ? 94 : 30}};
+    }};
+    const hints=await inscriptionHints(worker,canvas,original,'ru',{detailed});
+    assert.equal(hints.length,detailed?2:1);
+    assert.deepEqual(seen.slice(0,2),[0,0]);
+    assert.equal(seen.length,detailed?3:2);
+    if(detailed) assert.ok(seen[2]>0);
+    assert.ok(hints.every(h=>h.reason==='inscription' && h.text==='ВЫХОД'));
+    assert.deepEqual(original,{lines:[],candidates:[]});
+    assert.ok(strips.every(s=>!s.width && !s.height));
+  }
+  await assert.rejects(inscriptionHints({recognize:async()=>{throw new Error('stop');}},
+    canvas,{lines:[],candidates:[]},'ru',{detailed:true}),/stop/);
+  assert.ok(strips.every(s=>!s.width && !s.height));
 });
 
 test('inscriptions are optional review candidates and never enter the automatic draft',async()=>{
