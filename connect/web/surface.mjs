@@ -5,7 +5,6 @@ import {typeset} from './visual.mjs';
 const clamp=(n,a,b)=>Math.min(b,Math.max(n,a));
 const size=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const quantile=(values,q)=>values[Math.floor(q*(values.length-1))];
-const channels=[0,1,2];
 const sort=values=>values.sort((a,b)=>a-b);
 
 function polygon(points,min,max) {
@@ -69,7 +68,7 @@ function fillShadow(data,mask,w,h,points,patch) {
   for(const p of points) {
     if(mask[p]===2) {covered++;continue;}
     clean++;
-    for(const c of channels) values[4*p+c]=data[4*p+c];
+    for(let c=0;c<3;c++) values[4*p+c]=data[4*p+c];
     values[4*p+3]=1;
   }
   if(clean<Math.max(12,points.length*.045)) return false;
@@ -83,19 +82,19 @@ function fillShadow(data,mask,w,h,points,patch) {
     }
     values=smaller;w=nw;h=nh;
   }
-  for(const c of channels) values[c]/=values[3];
+  for(let c=0;c<3;c++) values[c]/=values[3];
   while(levels.length) {
     const next=levels.pop();
     for(let y=0;y<next.h;y++) for(let x=0;x<next.w;x++) {
       const p=4*(y*next.w+x),count=next.values[p+3];
       if(count) {
-        for(const c of channels) next.values[p+c]/=count;
+        for(let c=0;c<3;c++) next.values[p+c]/=count;
         continue;
       }
       const u=clamp(x*.5-.25,0,w-1),v=clamp(y*.5-.25,0,h-1);
       const l=Math.floor(u),t=Math.floor(v),a=(t*w+l)*4,b=l===w-1?a:a+4;
       const step=t===h-1?0:w*4;
-      for(const c of channels) {
+      for(let c=0;c<3;c++) {
         const top=values[a+c]*(1+l-u)+values[b+c]*(u-l);
         const bottom=values[a+step+c]*(1+l-u)+values[b+step+c]*(u-l);
         next.values[p+c]=top*(1+t-v)+bottom*(v-t);
@@ -107,12 +106,12 @@ function fillShadow(data,mask,w,h,points,patch) {
       const p=(y*w+x)*4;
       if(values[p+3]) continue;
       const left=x?p-4:p,right=x<w-1?p+4:p,up=y?p-4*w:p,down=y<h-1?p+4*w:p;
-      for(const c of channels) values[p+c]=
+      for(let c=0;c<3;c++) values[p+c]=
         (values[left+c]+values[right+c]+values[up+c]+values[down+c])*.25;
     }
   }
   for(const p of points) if(mask[p]===2) {
-    for(const c of channels) patch[p*4+c]=values[4*p+c];
+    for(let c=0;c<3;c++) patch[p*4+c]=values[4*p+c];
     patch[p*4+3]=255;
   }
   return covered;
@@ -176,16 +175,19 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
     for(const i of [0,1]) if(rows[i].length<6) rows[i]=rows[1-i];
   }
   if(points.length<48 || bands.some(rows=>rows.some(row=>row.length<6))) return {reason:'size'};
-  const levels=bands.map(rows=>rows.map(row=>quantile(sort(row),.72)));
-  const residual=[];
+  // Tone and delta are already float32. Native numeric sorting avoids a JS
+  // comparator call per comparison on large, softly shaded signs.
+  const levels=bands.map(rows=>rows.map(row=>quantile(new Float32Array(row).sort(),.72)));
+  const residual=new Float32Array(points.length);
+  let sample=0;
   for(const p of points) {
     const u=clamp(us[p]*count-.5,0,count-1),i=Math.floor(u),j=Math.min(i+1,count-1);
     const v=clamp(vs[p]*2-.5,0,1);
     const bg=k=>levels[k][0]*(1-v)+levels[k][1]*v;
     delta[p]=bg(i)*(1-u+i)+bg(j)*(u-i)-tone[p];
-    residual.push(delta[p]);
+    residual[sample++]=delta[p];
   }
-  sort(residual);
+  residual.sort();
   const peak=quantile(residual,.975),noise=Math.max(1,-quantile(residual,.06));
   if(peak<6 || peak<noise*2.6) return {reason:'uncertain'};
   const strong=Math.max(peak*.43,noise*1.9),weak=Math.max(peak*.105,noise*.88,1.5);
@@ -200,7 +202,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
       mask[p]=2;core++;
       if(Math.min(us[p]*width,(1-us[p])*width,vs[p]*height,(1-vs[p])*height)<.9) edge++;
     }
-    if(delta[p]>=peak) for(const c of channels) inks[c].push(data[4*p+c]);
+    if(delta[p]>=peak) for(let c=0;c<3;c++) inks[c].push(data[4*p+c]);
   }
   if(!inks[0].length || core<4 || core<points.length*.018) return {reason:'no-ink'};
   if(edge>Math.max(2,core*.02)) return {reason:'intersection'};
@@ -211,16 +213,21 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
   const shortSide=Math.min(width,height);
   const softness=inkSoftness(points,delta,mask,w,peak,shortSide);
   const extra=clamp(Math.round(shortSide*fringe),1,16);
-  for(let round=0;round<extra+clamp(Math.round(shortSide/9),1,4)-1;round++) {
-    const prev=mask.slice();
-    for(const p of points) {
-      if(prev[p]!==1 || (delta[p]<weak && round>=extra)) continue;
-      const x=p%w;
-      for(let k=0;k<4;k++) {
-        if((x+dx[k]<w && x+dx[k]>=0 && prev[p+steps[k]]===2) ||
-           (x-dx[k]<w && x-dx[k]>=0 && prev[p-steps[k]]===2)) {
-          mask[p]=2;break;
-        }
+  // Grow one ring at a time. A pixel rejected after the unconditional
+  // fringe cannot qualify on a later ring. Visit each accepted pixel once.
+  const queue=new Int32Array(points.length);
+  let head=0,tail=0;
+  for(const p of points) if(mask[p]===2) queue[tail++]=p;
+  const rounds=extra+clamp(Math.round(shortSide/9),1,4)-1;
+  for(let round=0;round<rounds && head<tail;round++) {
+    const end=tail;
+    while(head<end) {
+      const p=queue[head++],x=p%w;
+      for(let k=0;k<4;k++) for(let dir=-1;dir<=1;dir+=2) {
+        const col=x+dir*dx[k],q=p+dir*steps[k];
+        if(col<0 || col>=w || mask[q]!==1 || (round>=extra && delta[q]<weak)) continue;
+        mask[q]=2;
+        queue[tail++]=q;
       }
     }
   }
@@ -252,7 +259,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
       }
       if(left===undefined) return {reason:'texture'};
     }
-    for(const c of channels) patch[4*p+c]=data[4*left+c]*(1-alpha)+data[4*right+c]*alpha;
+    for(let c=0;c<3;c++) patch[4*p+c]=data[4*left+c]*(1-alpha)+data[4*right+c]*alpha;
     patch[4*p+3]=255;covered++;
   }
   return {width,height,patchWidth:w,patchHeight:h,patch,us,vs,points,softness,coverage:covered/points.length,
@@ -348,7 +355,7 @@ function softenInk(pixels,w,h,ink,sigma) {
       const q=p+w*d;
       if(q>=0 && q<tmp.length) alpha+=kernel[radius+d]*tmp[q]/sum;
     }
-    if(alpha>0) for(const c of channels) pixels[4*p+c]=ink[c];
+    if(alpha>0) for(let c=0;c<3;c++) pixels[4*p+c]=ink[c];
     pixels[4*p+3]=alpha;
   }
 }
@@ -372,16 +379,16 @@ export function typesetSurface(region,text,style={}) {
     const x=clamp(us[p]*width-.5,0,width-1),y=clamp(vs[p]*height-.5,0,height-1);
     const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
     const a=j*width+i,b=Math.min(a+1,j*width+width-1),dy=j===height-1?0:width;
-    let alpha=0,red=0,green=0,blue=0;
-    for(const [q,weight] of [[a,(1-u)*(1-v)],[b,u*(1-v)],[a+dy,(1-u)*v],[b+dy,u*v]]) {
-      const f=letters[4*q+3]*weight/255;
-      alpha+=f;red+=letters[4*q]*f;green+=letters[4*q+1]*f;blue+=letters[4*q+2]*f;
-    }
+    const ia=4*a,ib=4*b,ic=4*(a+dy),id=4*(b+dy);
+    const fa=letters[ia+3]*((1-u)*(1-v))/255,fb=letters[ib+3]*(u*(1-v))/255;
+    const fc=letters[ic+3]*((1-u)*v)/255,fd=letters[id+3]*(u*v)/255;
+    const alpha=fa+fb+fc+fd;
     if(!alpha) continue;
     const offset=p*4,under=(1-alpha)*pixels[offset+3]/255,total=under+alpha;
-    pixels[offset]=(red+pixels[offset]*under)/total;
-    pixels[offset+1]=(green+pixels[offset+1]*under)/total;
-    pixels[offset+2]=(blue+pixels[offset+2]*under)/total;
+    for(let k=0;k<3;k++) {
+      const colour=letters[ia+k]*fa+letters[ib+k]*fb+letters[ic+k]*fc+letters[id+k]*fd;
+      pixels[offset+k]=(colour+pixels[offset+k]*under)/total;
+    }
     pixels[offset+3]=255*total;
   }
   copy.canvas.width=w;copy.canvas.height=h;

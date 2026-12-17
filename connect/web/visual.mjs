@@ -1,15 +1,22 @@
 // Optional local bitmap tools. All geometry below is in source pixels except the public OCR box.
 const MAX_AREA = 1024 * 1024;
-const median = values => values.sort((a,b)=>a-b)[values.length >> 1];
+const median = values => new Float64Array(values).sort()[values.length >> 1];
 const channels = [0,1,2];
 const neighbours = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+
+// This query runs for each fringe pixel on up to four passes.
+function touchesInk(mask,p,x,width) {
+  return mask[p-width]===2 || mask[p+width]===2 ||
+    (x>0 && (mask[p-1]===2 || mask[p-1-width]===2 || mask[p-1+width]===2)) ||
+    (x+1<width && (mask[p+1]===2 || mask[p+1-width]===2 || mask[p+1+width]===2));
+}
 
 function background(data,width,box) {
   const [x,y,w,h]=box, samples=[[],[],[]];
   const step=Math.max(1,Math.floor(Math.sqrt(w*h/1600)));
   for(let j=y;j<y+h;j+=step) for(let i=x;i<x+w;i+=step) {
     const offset=4*(j*width+i);
-    for(const c of channels) samples[c].push(data[offset+c]);
+    for(let c=0;c<3;c++) samples[c].push(data[offset+c]);
   }
   return samples.map(median);
 }
@@ -26,7 +33,7 @@ function period(data,mask,width,height) {
       const pos=base+(((base+1)*2654435761>>>0)/4294967296*stride|0);
       if(mask[pos] || pos%width+offset>=width || pos+offset*width>=mask.length ||
          mask[pos+offset] || mask[pos+offset*width]) continue;
-      for(const c of channels) {
+      for(let c=0;c<3;c++) {
         const v=data[pos*4+c];
         diff+=Math.abs(v-data[(pos+offset)*4+c])+Math.abs(v-data[(pos+offset*width)*4+c]);
       }
@@ -58,7 +65,7 @@ function inkRamp(data,mask,width,[x,y,w,h]) {
     const p=(y+j)*width+x+i;
     if(!interior(p)) continue;
     const band=bands[Math.floor(5*(j-first)/(last-first+1))];
-    if(band[0].length<512) for(const c of channels) band[c].push(data[4*p+c]);
+    if(band[0].length<512) for(let c=0;c<3;c++) band[c].push(data[4*p+c]);
   }
   if(bands.some(b=>b[0].length<6)) return;
   const colours=bands.map(b=>b.map(median));
@@ -79,7 +86,7 @@ function paperField(data,width,box,mask,distance,background) {
     if(mask[p] || distance[p]>15) continue;
     const bucket=grid[Math.floor(j/cell)*cols+Math.floor(i/cell)];
     const weight=distance[p]<6?2:1;
-    for(const c of channels) bucket[c]+=data[4*p+c]*weight;
+    for(let c=0;c<3;c++) bucket[c]+=data[4*p+c]*weight;
     bucket[3]+=weight;
   }
   const field=grid.map((bucket,k)=>{
@@ -97,7 +104,7 @@ function paperField(data,width,box,mask,distance,background) {
     const v=Math.max(0,Math.min(rows-1,(j-y+.5)/cell-.5));
     const l=Math.floor(u),t=Math.floor(v),a=t*cols+l,b=l===cols-1?a:a+1;
     const dy=t===rows-1?0:cols;
-    for(const c of channels) {
+    for(let c=0;c<3;c++) {
       const top=field[a][c]*(1+l-u)+field[b][c]*(u-l);
       const bottom=field[a+dy][c]*(1+l-u)+field[b+dy][c]*(u-l);
       patch[out+c]=top*(1+t-v)+bottom*(v-t);
@@ -141,8 +148,8 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
       const pos=queue[k],i=pos%width,j=Math.floor(pos/width);
       left=Math.min(left,i); right=Math.max(right,i);
       top=Math.min(top,j); bottom=Math.max(bottom,j);
-      for(const [di,dj] of neighbours) {
-        const q=pos+di+dj*width;
+      for(let m=0;m<neighbours.length;m++) {
+        const di=neighbours[m][0],dj=neighbours[m][1],q=pos+di+dj*width;
         if(i+di>=0 && i+di<width && mask[q]===1) {mask[q]=3;queue[tail++]=q;}
       }
     }
@@ -160,7 +167,7 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
     for(let k=0;k<tail;k++) {
       const q=queue[k];mask[q]=2;
       if(distance[q]>90 && k%Math.max(1,Math.floor(tail/64))===0)
-        for(const c of channels) inks[c].push(data[4*q+c]);
+        for(let c=0;c<3;c++) inks[c].push(data[4*q+c]);
     }
   }
   if(cut && !edits?.some(value=>value!==0)) return {reason:'intersection'};
@@ -175,8 +182,7 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
     const previous=expanded.slice();
     for(let j=y;j<y+h;j++) for(let i=x;i<x+w;i++) {
       const p=j*width+i;
-      if(!previous[p] && distance[p]>4 && neighbours.some(([di,dj])=>
-        i+di>=0 && i+di<width && previous[p+di+dj*width]===2)) expanded[p]=2;
+      if(!previous[p] && distance[p]>4 && touchesInk(previous,p,i,width)) expanded[p]=2;
     }
   }
   let covered=0;
@@ -185,8 +191,7 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
     let a=x,b=x+w;
     for(let i=x;i<x+w;i++) {
       const p=j*width+i, local=(j-y)*w+i-x;
-      if(mask[p]===0 && distance[p]>2 && neighbours.some(([di,dj])=>
-        i+di>=0 && i+di<width && mask[p+di+dj*width]===2)) expanded[p]=2;
+      if(mask[p]===0 && distance[p]>2 && touchesInk(mask,p,i,width)) expanded[p]=2;
       if(edits?.[local]===1) expanded[p]=2;
       if(edits?.[local]===-1) expanded[p]=3;
       if(expanded[p]===2) covered++;
@@ -237,14 +242,14 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
       }
     }
     if(!Number.isFinite(best)) return {reason:'no-background'};
-    for(const c of channels) patch[out+c]=data[first+c]*(1-weight)+data[last+c]*weight;
+    for(let c=0;c<3;c++) patch[out+c]=data[first+c]*(1-weight)+data[last+c]*weight;
     patch[out+3]=255;
   }
   // Measure ink in the cores, where compression has not blended it into
   // the page. Preserve the sampled channel ratios, including coloured ink.
   const core=inks[0].map((_,i)=>i).sort((a,b)=>{
     let diff=0;
-    for(const c of channels) diff+=Math.abs(inks[c][b]-bg[c])-Math.abs(inks[c][a]-bg[c]);
+    for(let c=0;c<3;c++) diff+=Math.abs(inks[c][b]-bg[c])-Math.abs(inks[c][a]-bg[c]);
     return diff;
   }).slice(0,Math.ceil(inks[0].length/3));
   const ink=core.length?inks.map(samples=>median(core.map(i=>samples[i]))):bg.map(v=>255-v);
@@ -260,8 +265,9 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
   for(let k=0;k<end;k++) {
     const pos=queue[k];
     if(edges[pos]>rim) continue;
-    for(const [di,dj] of neighbours) {
-      const i=pos%w+di,j=Math.floor(pos/w)+dj,q=j*w+i;
+    const col=pos%w,row=Math.floor(pos/w);
+    for(let m=0;m<neighbours.length;m++) {
+      const i=col+neighbours[m][0],j=row+neighbours[m][1],q=j*w+i;
       if(i<0||i>=w||j<0||j>=h||edges[q]) continue;
       const offset=(y+j)*width+x+i;
       if(expanded[offset]===3) continue;
