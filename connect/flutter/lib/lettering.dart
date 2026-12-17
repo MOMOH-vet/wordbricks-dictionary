@@ -79,12 +79,12 @@ int _repetition(Uint8List data, Uint8List mask, int w, int h) {
           p % w + d >= w ||
           mask[p] != 0 ||
           mask[p + d] != 0 ||
-          mask[p + d * w] != 0)
+          mask[p + d * w] != 0) {
         continue;
+      }
       for (var c = 0; c < 3; c++) {
         final i = p * 4 + c;
-        diff +=
-            (data[i] - data[i + 4 * d]).abs() +
+        diff += (data[i] - data[i + 4 * d]).abs() +
             (data[i] - data[i + 4 * d * w]).abs();
       }
       n++;
@@ -128,8 +128,9 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
     }
     distance[p] = delta;
     if (delta >= 62) mask[p] = 1;
-    if (delta <= 15 && p % w >= x && p % w < r && p ~/ w >= y && p ~/ w < b)
+    if (delta <= 15 && p % w >= x && p % w < r && p ~/ w >= y && p ~/ w < b) {
       paper++;
+    }
   }
   final sizes = <int>[], samples = <int>[];
   // 0 paper, 1 unvisited, 2 letters, 3 protected drawing.
@@ -162,8 +163,9 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
         tail > area * .36) {
       for (var k = 0; k < tail; k++) {
         final i = queue[k] % w - x, j = queue[k] ~/ w - y;
-        if (i > bw * .22 && i < bw * .78 && j > bh * .28 && j < bh * .72)
+        if (i > bw * .22 && i < bw * .78 && j > bh * .28 && j < bh * .72) {
           return null;
+        }
       }
       continue;
     }
@@ -174,8 +176,9 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
       mask[q] = 2;
       if (distance[q] > 90 &&
           samples.length < 8192 &&
-          k % math.max(1, tail ~/ 64) == 0)
+          k % math.max(1, tail ~/ 64) == 0) {
         samples.add(q);
+      }
     }
   }
   if (samples.isEmpty || sizes.isEmpty) return null;
@@ -225,13 +228,13 @@ LetteringPatch? restoreLettering(LetteringRegion region, Uint8List rgba) {
     tail,
     period: period,
     fallback: flat ? bg : null,
-  ))
+  )) {
     return null;
+  }
   samples.sort((a, b) => distance[b].compareTo(distance[a]));
   var ink = 255;
   for (var c = 0; c < 3; c++) {
-    ink =
-        (ink << 8) |
+    ink = (ink << 8) |
         _middle([
           for (final p in samples.take((samples.length + 2) ~/ 3))
             rgba[4 * p + c],
@@ -267,8 +270,9 @@ bool _reconstruct(
                 q >= n ||
                 i + dx * d < 0 ||
                 i + dx * d >= w ||
-                filled[q] != 0)
+                filled[q] != 0) {
               continue;
+            }
             patch.setRange(out, out + 4, rgba, q * 4);
             break donor;
           }
@@ -304,8 +308,9 @@ bool _reconstruct(
           p - step * u < 0 ||
           p + step * v >= n ||
           filled[p - step * u] != 0 ||
-          filled[p + step * v] != 0)
+          filled[p + step * v] != 0) {
         continue;
+      }
       final score = (u + v) * (dx != 0 && dy != 0 ? 1.414 : 1.0);
       if (score < best) {
         best = score;
@@ -326,8 +331,9 @@ bool _reconstruct(
                 q >= n ||
                 i + dx * t < 0 ||
                 i + dx * t >= w ||
-                filled[q] != 0)
+                filled[q] != 0) {
               continue;
+            }
             a = z = 4 * q;
             span = 1;
             break donor;
@@ -355,8 +361,9 @@ bool _reconstruct(
             q >= n ||
             (q % w - p % w).abs() > 1 ||
             (singleSide && filled[q] == 3) ||
-            patch[q * 4 + 3] != 0)
+            patch[q * 4 + 3] != 0) {
           continue;
+        }
         patch.setRange(4 * q, 4 * q + 4, rgba, 4 * q);
         queue[tail++] = q;
       }

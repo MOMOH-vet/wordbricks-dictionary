@@ -41,7 +41,7 @@ class WordBricksConnect {
       for (var i = 0; i < tokens.length; i++) {
         for (final cue in [
           tokens[i],
-          if (i + 1 < tokens.length) tokens[i] + ' ' + tokens[i + 1],
+          if (i + 1 < tokens.length) '${tokens[i]} ${tokens[i + 1]}',
         ]) {
           final hit = hints['$word|$cue'];
           if (hit != null) matches.add(hit);

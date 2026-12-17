@@ -30,8 +30,9 @@ class LetteringSurface {
         fringe < 0 ||
         fringe > .2 ||
         (raw.containsKey('inkLimit') &&
-            (limit is! int || limit < 0 || limit > 255)))
+            (limit is! int || limit < 0 || limit > 255))) {
       return null;
+    }
     final quad = _polygon(points);
     final protection = raw.containsKey('protect')
         ? _polygon(raw['protect'])
@@ -60,8 +61,9 @@ List<(int, int)>? _polygon(Object? raw) {
   for (final p in raw) {
     if (p is! List ||
         p.length != 2 ||
-        p.any((v) => v is! int || v < 0 || v > 10000))
+        p.any((v) => v is! int || v < 0 || v > 10000)) {
       return null;
+    }
     polygon.add((p[0] as int, p[1] as int));
   }
   int area = 0;
@@ -78,8 +80,9 @@ bool _inside(List<(int, int)> polygon, double x, double y) {
   for (var i = 0; i < polygon.length; i++) {
     final (a, b) = polygon[i];
     final (u, v) = polygon[(i + 1) % polygon.length];
-    if ((b > y) != (v > y) && x < (u - a) * (y - b) / (v - b) + a)
+    if ((b > y) != (v > y) && x < (u - a) * (y - b) / (v - b) + a) {
       inside = !inside;
+    }
   }
   return inside;
 }
@@ -137,19 +140,21 @@ LetteringPatch? restoreSign(
       pageWidth < 1 ||
       pageHeight < 1 ||
       pageWidth > 65536 ||
-      pageHeight > 65536)
+      pageHeight > 65536) {
     return null;
+  }
   List<(int, int)> local(List<(int, int)> polygon) => [
-    for (final (x, y) in polygon)
-      (
-        (x * pageWidth / 10000).round() - region.x,
-        (y * pageHeight / 10000).round() - region.y,
-      ),
-  ];
+        for (final (x, y) in polygon)
+          (
+            (x * pageWidth / 10000).round() - region.x,
+            (y * pageHeight / 10000).round() - region.y,
+          ),
+      ];
   final quad = local(surface.quad), protect = local(surface.protect);
   if (!_convex(quad) ||
-      quad.any((p) => p.$1 < 0 || p.$2 < 0 || p.$1 > w || p.$2 > h))
+      quad.any((p) => p.$1 < 0 || p.$2 < 0 || p.$1 > w || p.$2 > h)) {
     return null;
+  }
   final [a, b, c, d] = quad;
   final top = _edge(a, b),
       bottom = _edge(d, c),
@@ -162,8 +167,9 @@ LetteringPatch? restoreSign(
       width * height > 262144 ||
       math.max(width, height) > 4096 ||
       math.min(top, bottom) < width * .45 ||
-      math.min(left, right) < height * .45)
+      math.min(left, right) < height * .45) {
     return null;
+  }
   final dx = b.$1 - c.$1, dy = b.$2 - c.$2, ex = d.$1 - c.$1, ey = d.$2 - c.$2;
   final sx = a.$1 - b.$1 + c.$1 - d.$1, sy = a.$2 - b.$2 + c.$2 - d.$2;
   final det = dx * ey - ex * dy;
@@ -205,17 +211,16 @@ LetteringPatch? restoreSign(
   var mask = Uint8List(n)..fillRange(0, n, 3);
   for (var p = 0; p < n; p++) {
     final x = p % w + .5, y = p ~/ w + .5;
-    final den =
-        (m10 * k - m11 * g) * x +
+    final den = (m10 * k - m11 * g) * x +
         (m01 * g - m00 * k) * y +
         m00 * m11 -
         m01 * m10;
     final s =
         ((m11 - m12 * k) * x + (m02 * k - m01) * y + m01 * m12 - m02 * m11) /
-        den;
+            den;
     final t =
         ((m12 * g - m10) * x + (m00 - m02 * g) * y + m02 * m10 - m00 * m12) /
-        den;
+            den;
     if (!(s >= 0 && t >= 0 && s < 1 && t < 1)) continue;
     if (protect.isNotEmpty && _inside(protect, x, y)) {
       excluded++;
@@ -269,8 +274,9 @@ LetteringPatch? restoreSign(
             math.min(u[p], 1 - u[p]) * width,
             math.min(v[p], 1 - v[p]) * height,
           ) <
-          .9)
+          .9) {
         edge++;
+      }
     }
     if (delta[p] >= peak) inks.add(p);
   }
@@ -278,8 +284,9 @@ LetteringPatch? restoreSign(
       core < 4 ||
       core < points.length * .018 ||
       core > points.length * .52 ||
-      edge > math.max(2, core * .02))
+      edge > math.max(2, core * .02)) {
     return null;
+  }
   final short = math.min(width, height);
   var softness = 0.0;
   if (short >= 12) {
@@ -288,19 +295,21 @@ LetteringPatch? restoreSign(
       if (mask[p] != 2) continue;
       var slope = 0.0;
       for (final q in [p - 1, p + 1, p - w, p + w]) {
-        if (q < 0 || q >= n || mask[q] != 0 || (q % w - p % w).abs() > 1)
+        if (q < 0 || q >= n || mask[q] != 0 || (q % w - p % w).abs() > 1) {
           continue;
+        }
         slope = math.max(slope, delta[p] - delta[q]);
       }
       if (slope > 0) slopes.add(slope / peak);
     }
     if (slopes.length >= 12) {
       final edge = .39 / quantile(slopes..sort(), .83);
-      if (edge >= .58)
+      if (edge >= .58) {
         softness = math.min(
           1.4,
           math.min(math.sqrt(edge * edge - .13), short * .047),
         );
+      }
     }
   }
   final extra = (short * surface.fringe).round().clamp(1, 16);
@@ -364,7 +373,9 @@ bool _fillShadow(
   for (final p in points) {
     if (mask[p] == 2) continue;
     clean++;
-    for (int c = 0; c < 3; c++) values[p * 4 + c] = rgba[p * 4 + c].toDouble();
+    for (int c = 0; c < 3; c++) {
+      values[p * 4 + c] = rgba[p * 4 + c].toDouble();
+    }
     values[p * 4 + 3] = 1;
   }
   if (clean < math.max(12, points.length * .045)) return false;
@@ -377,20 +388,26 @@ bool _fillShadow(
       for (int x = 0; x < w; x++) {
         final p = (y * w + x) * 4, q = ((y >> 1) * nw + (x >> 1)) * 4;
         if (values[p + 3] == 0) continue;
-        for (int c = 0; c < 4; c++) small[q + c] += values[p + c];
+        for (int c = 0; c < 4; c++) {
+          small[q + c] += values[p + c];
+        }
       }
     }
     w = nw;
     h = nh;
     values = small;
   }
-  for (var c = 0; c < 3; c++) values[c] /= values[3];
+  for (var c = 0; c < 3; c++) {
+    values[c] /= values[3];
+  }
   for (final (next, nw, nh) in levels.reversed) {
     for (int y = 0; y < nh; y++) {
       for (int x = 0; x < nw; x++) {
         final p = (y * nw + x) * 4;
         if (next[p + 3] > 0) {
-          for (var c = 0; c < 3; c++) next[p + c] /= next[p + 3];
+          for (var c = 0; c < 3; c++) {
+            next[p + c] /= next[p + 3];
+          }
           continue;
         }
         final u = (x * .5 - .25).clamp(0.0, w - 1.0),
@@ -402,8 +419,7 @@ bool _fillShadow(
         final step = t == h - 1 ? 0 : w * 4;
         for (var c = 0; c < 3; c++) {
           final top = values[a + c] * (1 + l - u) + values[b + c] * (u - l);
-          final bottom =
-              values[a + step + c] * (1 + l - u) +
+          final bottom = values[a + step + c] * (1 + l - u) +
               values[b + step + c] * (u - l);
           next[p + c] = top * (1 + t - v) + bottom * (v - t);
         }
@@ -420,8 +436,7 @@ bool _fillShadow(
           final left = x == 0 ? p : p - 4, right = x == w - 1 ? p : p + 4;
           final up = y == 0 ? p : p - 4 * w, down = y == h - 1 ? p : p + 4 * w;
           for (var c = 0; c < 3; c++) {
-            values[p + c] =
-                (values[left + c] +
+            values[p + c] = (values[left + c] +
                     values[right + c] +
                     values[up + c] +
                     values[down + c]) *
@@ -433,8 +448,9 @@ bool _fillShadow(
   }
   for (final p in points) {
     if (mask[p] != 2) continue;
-    for (var c = 0; c < 3; c++)
+    for (var c = 0; c < 3; c++) {
       patch[p * 4 + c] = values[p * 4 + c].round().clamp(0, 255);
+    }
     patch[p * 4 + 3] = 255;
   }
   return true;
