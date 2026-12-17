@@ -1,7 +1,11 @@
-// A reviewed line on a planar surface. Coordinates are clockwise from the
+// A reviewed line on a flat or curved surface. Coordinates are clockwise from the
 // top left, in the same 0..10000 page space as the host's OCR rectangles.
 import {letteringFont,typeset} from './visual.mjs';
 
+// A curved strip can have substantial empty corners. Bound the input
+// separately from the number of samples and the fitted glyph bitmap.
+const maxPixels=262144;
+const cropLimit=curve=>curve ? 2*maxPixels : maxPixels;
 const clamp=(n,a,b)=>Math.min(b,Math.max(n,a));
 const size=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const quantile=(values,q)=>values[Math.floor(q*(values.length-1))];
@@ -31,6 +35,10 @@ export function validSurface(surface,box=[0,0,10000,10000]) {
   const {quad,polarity='dark',fringe=0,inkLimit,protect}=surface;
   if(surface.flow!==undefined && surface.flow!=='stacked') return false;
   if(surface.grain!==undefined && !['vertical','horizontal'].includes(surface.grain)) return false;
+  const {curve}=surface;
+  if(curve!==undefined && (surface.flow || !Array.isArray(curve) || curve.length<3 || curve.length>17 ||
+    !curve.every(v=>Number.isInteger(v) && v>=0 && v<=60) || Math.min(...curve)!==0 || !Math.max(...curve)))
+    return false;
   if(protect!==undefined && !polygon(protect,0,10000)) return false;
   if(inkLimit!==undefined && (!Number.isInteger(inkLimit) || inkLimit<0 || inkLimit>255)) return false;
   if(!Number.isFinite(fringe) || fringe<0 || fringe>.2) return false;
@@ -85,19 +93,69 @@ export function letteringOverlap(first,second,smaller=false) {
   return base>0 && poly.length>=3 ? Math.min(1,area(poly)/base) : 0;
 }
 
-// Inverse of the homography from a unit square to the selected face. Use a
+// Homography from a unit square to the selected face. Use a
 // single sampling map for both the erase mask and the replacement lettering.
-function inverse([a,b,c,d]) {
+function homography([a,b,c,d],forward=false) {
   const dx=b[0]-c[0],dy=b[1]-c[1],ex=d[0]-c[0],ey=d[1]-c[1];
   const sx=a[0]-b[0]+c[0]-d[0],sy=a[1]-b[1]+c[1]-d[1],det=dx*ey-ex*dy;
   const g=(sx*ey-ex*sy)/det,h=(dx*sy-sx*dy)/det;
   const A=b[0]-a[0]+g*b[0],B=d[0]-a[0]+h*d[0],C=a[0];
   const D=b[1]-a[1]+g*b[1],E=d[1]-a[1]+h*d[1],F=a[1];
+  if(forward) return (u,v)=>{
+    const w=g*u+h*v+1;
+    return [(A*u+B*v+C)/w,(D*u+E*v+F)/w];
+  };
   return (x,y)=>{
     const den=(D*h-E*g)*x+(B*g-A*h)*y+A*E-B*D;
     return [((E-F*h)*x+(C*h-B)*y+B*F-C*E)/den,
       ((F*g-D)*x+(A-C*g)*y+C*D-A*F)/den];
   };
+}
+
+// Monotone cubic interpolation keeps every point inside the specified strip,
+// even next to a sharp reversal. Use the same profile for the mask and text.
+function curveProfile(samples) {
+  const end=samples.length-1;
+  const slopes=samples.slice(1).map((y,i)=>y-samples[i]);
+  const edge=(a,b)=>a===0 ? 0 : a*clamp((3-b/a)/2,0,3);
+  const tangent=samples.map((_,i)=>{
+    if(i===0) return edge(slopes[0],slopes[1]);
+    if(i===end) return edge(slopes[end-1],slopes[end-2]);
+    const a=slopes[i-1],b=slopes[i];
+    return a*b>0 ? 2*a*b/(a+b) : 0;
+  });
+  const span=(100-Math.max(...samples))/100;
+  function offset(u) {
+    const x=u*end,i=Math.min(end-1,Math.floor(x)),t=x-i,r=1-t;
+    return ((1+2*t)*r*r*samples[i]+(1+2*r)*t*t*samples[i+1]+
+      t*r*(r*tangent[i]-t*tangent[i+1]))/100;
+  }
+  // Shear the glyph coordinates along the local normal. Bound the change
+  // between neighbours so tight bends cannot fold the glyph texture over.
+  const steps=Math.max(64,end*8);
+  function lean(width,height) {
+    const shifts=new Float32Array(steps+1),limit=width/steps*.45;
+    for(let i=1;i<steps;i++) {
+      const slope=(offset((i+1)/steps)-offset((i-1)/steps))*height*steps/(2*width*span);
+      const shift=height*.5*slope/(1+slope*slope),tail=(steps-i)*limit;
+      shifts[i]=clamp(shift,Math.max(-tail,shifts[i-1]-limit),Math.min(tail,shifts[i-1]+limit));
+    }
+    return shifts;
+  }
+  return {span,offset,steps,lean};
+}
+
+// Top and bottom edges in the coordinate system of the selected quadrilateral.
+// Use this for editor guides, including when the face is in perspective.
+export function surfaceBand(surface) {
+  if(!validSurface(surface)) return [];
+  const project=homography(surface.quad,true);
+  const curve=surface.curve && curveProfile(surface.curve);
+  const steps=curve?.steps??1;
+  return Array.from({length:steps+1},(_,i)=>{
+    const u=i/steps,start=curve?curve.offset(u):0;
+    return [project(u,start),project(u,start+(curve?.span??1))];
+  });
 }
 
 // Lossy images can have a faint, opposite-polarity halo beyond the usual
@@ -254,19 +312,21 @@ function inkSoftness(points,delta,mask,w,peak,side) {
   return edge<.58?0:Math.min(1.4,Math.sqrt(edge*edge-.13),side*.047);
 }
 
-export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect,grain) {
+export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect,grain,curve) {
   if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
     !Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w<4 || h<4 ||
-    w*h>262144 || data.length!==4*w*h ||
-    !validSurface({quad,polarity,fringe,inkLimit,grain},[0,0,w,h])) throw new RangeError('Invalid surface');
+    w*h>cropLimit(curve) || data.length!==4*w*h ||
+    !validSurface({quad,polarity,fringe,inkLimit,grain,curve},[0,0,w,h])) throw new RangeError('Invalid surface');
   const [a,b,c,d]=quad;
   if(protect!==undefined && !polygon(protect,-1048576,1048576)) return {reason:'box'};
   const width=Math.round((size(a,b)+size(d,c))/2);
-  const height=Math.round((size(a,d)+size(b,c))/2);
-  if(width<8 || height<6 || width*height>262144 || Math.max(width,height)>4096 ||
-     Math.min(size(a,b),size(c,d))<width*.45 || Math.min(size(a,d),size(b,c))<height*.45)
+  const faceHeight=Math.round((size(a,d)+size(b,c))/2);
+  const band=curve && curveProfile(curve);
+  const height=band ? Math.round(faceHeight*band.span) : faceHeight;
+  if(width<8 || height<6 || width*height>maxPixels || Math.max(width,faceHeight)>4096 ||
+     Math.min(size(a,b),size(c,d))<width*.45 || Math.min(size(a,d),size(b,c))<faceHeight*.45)
     return {reason:'size'};
-  const project=inverse(quad),n=w*h,us=new Float32Array(n),vs=new Float32Array(n);
+  const project=homography(quad),n=w*h,us=new Float32Array(n),vs=new Float32Array(n);
   const sign=polarity==='light'?-1:1;
   const tone=new Float32Array(n),delta=new Float32Array(n),mask=new Uint8Array(n);
   // Local percentiles follow slow changes in illumination. Only samples from
@@ -276,11 +336,14 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
   const points=[];
   let excluded=0;
   for(let p=0;p<n;p++) {
-    const [u,v]=project(p%w+.5,Math.floor(p/w)+.5);
-    if(!(u>=0 && v>=0 && u<1 && v<1)) continue;
+    const [u,t]=project(p%w+.5,Math.floor(p/w)+.5);
+    if(!(u>=0 && t>=0 && u<1 && t<1)) continue;
+    const v=band ? (t-band.offset(u))/band.span : t;
+    if(band && (v<0 || v>=1)) continue;
     // A foreground object blocks both cleanup and new type. Only
     // these sample positions are visited by the final typesetter.
     if(protect && inside(protect,p%w+.5,Math.floor(p/w)+.5)) {excluded++;continue;}
+    if(points.length>=maxPixels) return {reason:'size'};
     if(data[4*p+3]!==255) return {reason:'transparent'};
     us[p]=u;vs[p]=v;
     tone[p]=sign*(data[4*p]+2*data[4*p+1]+data[4*p+2])/4;
@@ -382,7 +445,8 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
     for(let c=0;c<3;c++) patch[4*p+c]=data[4*left+c]*(1-alpha)+data[4*right+c]*alpha;
     patch[4*p+3]=255;covered++;
   }
-  return {width,height,patchWidth:w,patchHeight:h,patch,us,vs,points,softness,coverage:covered/points.length,
+  return {width,height,patchWidth:w,patchHeight:h,patch,us,vs,points,softness,
+    ...(band?{lean:band.lean(width,height)}:{}),coverage:covered/points.length,
     letterHeight:height*.68,ink:inks.map(values=>quantile(sort(values),.5))};
 }
 
@@ -395,7 +459,7 @@ export function prepareSurface(image,surface) {
   const local=quad.map(([x,y])=>[x-left,y-top]);
   const protect=surface.protect?.map(([u,v])=>
     [Math.round(u*iw/10000)-left,Math.round(v*ih/10000)-top]);
-  if(!iw || !ih || w<4 || h<4 || w*h>262144 || !validSurface({quad:local},[0,0,w,h]))
+  if(!iw || !ih || w<4 || h<4 || w*h>cropLimit(surface.curve) || !validSurface({quad:local},[0,0,w,h]))
     return {reason:'size'};
   const canvas=document.createElement('canvas');
   canvas.width=w;canvas.height=h;
@@ -403,7 +467,7 @@ export function prepareSurface(image,surface) {
   try {
     ctx.drawImage(image,-left,-top);
     return {...restoreSurface(ctx.getImageData(0,0,w,h),local,surface.polarity,
-      surface.fringe,surface.inkLimit,protect,surface.grain),flow:surface.flow,x:left,y:top};
+      surface.fringe,surface.inkLimit,protect,surface.grain,surface.curve),flow:surface.flow,x:left,y:top};
   } catch(error) {
     if(error.name==='SecurityError') return {reason:'unreadable'};
     throw error;
@@ -488,7 +552,7 @@ function softenInk(pixels,w,h,ink,sigma) {
 
 export function typesetSurface(region,text,style={}) {
   if(region.reason) return region;
-  const {width,height,patchWidth:w,patchHeight:h,ink,us,vs,points}=region;
+  const {width,height,patchWidth:w,patchHeight:h,ink,us,vs,points,lean}=region;
   const column=region.flow==='stacked';
   const copy=column?stacked(region,text,style):typeset({width,height,letterHeight:region.letterHeight,ink,
     limits:Array(height).fill([0,width]),patch:new Uint8ClampedArray(4*width*height)},text,
@@ -503,7 +567,12 @@ export function typesetSurface(region,text,style={}) {
   // Bilinear filtering in premultiplied alpha keeps the edge colour of
   // small letters even where the surrounding paper remains transparent.
   for(const p of points) {
-    const x=clamp(us[p]*width-.5,0,width-1),y=clamp(vs[p]*height-.5,0,height-1);
+    let tx=us[p]*width-.5;
+    if(lean) {
+      const at=us[p]*(lean.length-1),k=Math.min(lean.length-2,Math.floor(at));
+      tx+=(2*vs[p]-1)*(lean[k]+(at-k)*(lean[k+1]-lean[k]));
+    }
+    const x=clamp(tx,0,width-1),y=clamp(vs[p]*height-.5,0,height-1);
     const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
     const a=j*width+i,b=Math.min(a+1,j*width+width-1),dy=j===height-1?0:width;
     const ia=4*a,ib=4*b,ic=4*(a+dy),id=4*(b+dy);
@@ -532,7 +601,7 @@ export function measureSurface({data,width:w,height:h},seed,polarity='auto') {
      w*h>262144 || data.length!==4*w*h) return {reason:'size'};
   if(!['auto','light','dark'].includes(polarity) ||
     !validSurface({quad:seed},[0,0,w,h])) return {reason:'box'};
-  const [a,b,c,d]=seed,project=inverse(seed);
+  const [a,b,c,d]=seed,project=homography(seed);
   const dx=b[0]-a[0]+c[0]-d[0],dy=b[1]-a[1]+c[1]-d[1];
   const length=Math.hypot(dx,dy)/2,ux=dx/(2*length),uy=dy/(2*length);
   const depth=(size(a,d)+size(b,c))/2;

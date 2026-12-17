@@ -7,6 +7,7 @@ class LetteringSurface {
   final double fringe;
   final int? inkLimit;
   final String? grain;
+  final List<int>? curve;
   const LetteringSurface._(
     this.quad,
     this.light,
@@ -14,6 +15,7 @@ class LetteringSurface {
     this.fringe,
     this.inkLimit,
     this.grain,
+    this.curve,
     this.protect,
   );
 
@@ -24,6 +26,18 @@ class LetteringSurface {
     final fringe = raw.containsKey('fringe') ? raw['fringe'] : 0;
     final limit = raw['inkLimit'];
     final grain = raw['grain'];
+    List<int>? curve;
+    if (raw.containsKey('curve')) {
+      final samples = raw['curve'];
+      if (raw.containsKey('flow') ||
+          samples is! List ||
+          samples.length < 3 ||
+          samples.length > 17 ||
+          samples.any((v) => v is! int || v < 0 || v > 60) ||
+          !samples.contains(0) ||
+          samples.every((v) => v == 0)) return null;
+      curve = List<int>.unmodifiable(samples);
+    }
     if (points is! List ||
         points.length != 4 ||
         (polarity != 'dark' && polarity != 'light') ||
@@ -51,6 +65,7 @@ class LetteringSurface {
       fringe.toDouble(),
       limit as int?,
       grain as String?,
+      curve,
       List.unmodifiable(protection),
     );
   }
@@ -104,12 +119,68 @@ bool _convex(List<(int, int)> points) {
   return true;
 }
 
-/// Matrix maps a rectangle of [width] × [height] pixels into the crop.
-/// Translate to the crop origin, apply [transform] to the canvas and clip
-/// the new type to this rectangle. Paint the restored bitmap before doing so.
+// Shape-preserving cubic slopes keep the band inside the selected face.
+// Match the browser sampling map even at a reversal of direction.
+class _Curve {
+  final List<int> samples;
+  final List<double> tangent;
+  final double span;
+
+  _Curve(this.samples)
+      : span = (100 - samples.reduce(math.max)) / 100,
+        tangent = List.filled(samples.length, 0.0) {
+    final end = samples.length - 1;
+    final slopes = List.generate(end, (i) => samples[i + 1] - samples[i]);
+    double edge(int a, int b) =>
+        a == 0 ? 0 : a * ((3 - b / a) / 2).clamp(0.0, 3.0);
+    tangent[0] = edge(slopes[0], slopes[1]);
+    tangent[end] = edge(slopes[end - 1], slopes[end - 2]);
+    for (int i = 1; i < end; i++) {
+      final a = slopes[i - 1], b = slopes[i];
+      if (a * b > 0) tangent[i] = 2 * a * b / (a + b);
+    }
+  }
+  double offset(double u) {
+    final end = samples.length - 1;
+    final x = u * end, i = math.min(end - 1, x.floor()), t = x - i, r = 1 - t;
+    return ((1 + 2 * t) * r * r * samples[i] +
+            (1 + 2 * r) * t * t * samples[i + 1] +
+            t * r * (r * tangent[i] - t * tangent[i + 1])) /
+        100;
+  }
+
+  List<(double, double, double)> strip(int width, int height) {
+    final steps = math.max(64, (samples.length - 1) * 8);
+    final limit = width / steps * .45;
+    final shifts = Float64List(steps + 1);
+    for (int i = 1; i < steps; i++) {
+      final slope = (offset((i + 1) / steps) - offset((i - 1) / steps)) *
+          height *
+          steps /
+          (2 * width * span);
+      final shift = height * .5 * slope / (1 + slope * slope),
+          tail = (steps - i) * limit;
+      shifts[i] = shift
+          .clamp(shifts[i - 1] - limit, shifts[i - 1] + limit)
+          .clamp(-tail, tail);
+    }
+    return List.unmodifiable([
+      for (int i = 0; i <= steps; i++)
+        (width * i / steps, height * offset(i / steps) / span, shifts[i]),
+    ]);
+  }
+}
+
+/// Translate to the crop origin and paint the restored bitmap first. Apply
+/// [transform] to the canvas, then draw the [width] × [height] glyph layer
+/// either as a rectangle or along the top edge described by [bend].
 class LetteringPlane {
   final int width, height;
   final Float64List transform;
+
+  /// For each (x,y,lean), map texture coordinates (x-lean,0) and
+  /// (x+lean,height) to (x,y) and (x,y+height). Empty on a flat sign.
+  final List<(double, double, double)> bend;
   final bool stacked;
 
   /// Estimated source softness in face pixels. Leave small glyphs sharp.
@@ -121,6 +192,7 @@ class LetteringPlane {
     this.width,
     this.height,
     this.transform,
+    this.bend,
     this.stacked,
     this.softness,
     this.protect,
@@ -168,13 +240,16 @@ LetteringPatch? restoreSign(
       left = _edge(a, d),
       right = _edge(b, c);
   final width = ((top + bottom) / 2).round(),
-      height = ((left + right) / 2).round();
+      faceHeight = ((left + right) / 2).round();
+  final band = surface.curve == null ? null : _Curve(surface.curve!);
+  final span = band?.span ?? 1.0;
+  final height = (faceHeight * span).round();
   if (width < 8 ||
       height < 6 ||
       width * height > 262144 ||
-      math.max(width, height) > 4096 ||
+      math.max(width, faceHeight) > 4096 ||
       math.min(top, bottom) < width * .45 ||
-      math.min(left, right) < height * .45) {
+      math.min(left, right) < faceHeight * .45) {
     return null;
   }
   final dx = b.$1 - c.$1, dy = b.$2 - c.$2, ex = d.$1 - c.$1, ey = d.$2 - c.$2;
@@ -193,10 +268,10 @@ LetteringPatch? restoreSign(
     m10 / width,
     0,
     g / width,
-    m01 / height,
-    m11 / height,
+    m01 * span / height,
+    m11 * span / height,
     0,
-    k / height,
+    k * span / height,
     0,
     0,
     1,
@@ -225,15 +300,17 @@ LetteringPatch? restoreSign(
     final s =
         ((m11 - m12 * k) * x + (m02 * k - m01) * y + m01 * m12 - m02 * m11) /
             den;
-    final t =
+    final rawT =
         ((m12 * g - m10) * x + (m00 - m02 * g) * y + m02 * m10 - m00 * m12) /
             den;
-    if (!(s >= 0 && t >= 0 && s < 1 && t < 1)) continue;
+    if (!(s >= 0 && rawT >= 0 && s < 1 && rawT < 1)) continue;
+    final t = band == null ? rawT : (rawT - band.offset(s)) / span;
+    if (band != null && (t < 0 || t >= 1)) continue;
     if (protect.isNotEmpty && _inside(protect, x, y)) {
       excluded++;
       continue;
     }
-    if (rgba[p * 4 + 3] != 255) return null;
+    if (points.length >= 262144 || rgba[p * 4 + 3] != 255) return null;
     u[p] = s;
     v[p] = t;
     tone[p] = sign * (rgba[4 * p] + 2 * rgba[4 * p + 1] + rgba[4 * p + 2]) / 4;
@@ -369,7 +446,15 @@ LetteringPatch? restoreSign(
     ink,
     (height * .68).round(),
     Int32List(0),
-    LetteringPlane._(width, height, matrix, surface.stacked, softness, protect),
+    LetteringPlane._(
+      width,
+      height,
+      matrix,
+      band?.strip(width, height) ?? const [],
+      surface.stacked,
+      softness,
+      protect,
+    ),
   );
 }
 

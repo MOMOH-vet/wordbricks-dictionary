@@ -57,6 +57,80 @@ void main() {
   ]) {
     assert(LetteringSurface.fromMap({...sign, ...patch}) == null);
   }
+  for (final curve in [
+    null,
+    'arc',
+    [0, 0, 0],
+    [-1, 0, 1],
+    [0, 61, 0],
+    [0, 1.5, 0],
+    [1, 2, 3],
+    [0, 1],
+  ]) {
+    assert(LetteringSurface.fromMap({'quad': quad, 'curve': curve}) == null);
+  }
+  assert(
+    LetteringSurface.fromMap({
+          ...sign,
+          'curve': [40, 0, 40],
+        }) ==
+        null,
+  );
+  {
+    const w = 240, h = 100;
+    final data = Uint8List(w * h * 4);
+    final surface = LetteringSurface.fromMap({
+      'quad': [
+        [0, 0],
+        [10000, 0],
+        [10000, 10000],
+        [0, 10000],
+      ],
+      'curve': [40, 0, 40],
+    })!;
+    final area = LetteringRegion.fromBox(surface.box, w, h)!;
+    var strokes = 0;
+    for (int x = 0; x < w; x++) {
+      final shift = 40 * math.pow(2 * (x + .5) / w - 1, 2);
+      for (int y = 0; y < h; y++) {
+        final stroke = x >= 20 &&
+            x < 220 &&
+            x % 23 < 8 &&
+            y + .5 > shift + 14 &&
+            y + .5 < shift + 46;
+        final other = y + .5 < shift - 3 || y + .5 > shift + 63;
+        final tone = stroke || other ? 24 : 218;
+        if (stroke) strokes++;
+        data.setAll(4 * (w * y + x), [tone, tone, tone, 255]);
+      }
+    }
+    final before = Uint8List.fromList(data);
+    final restored = restoreSign(surface, area, data, w, h)!;
+    final plane = restored.plane!;
+    assert(plane.height == 60 && plane.width == 240);
+    assert(plane.bend.first == (0.0, 40.0, 0.0));
+    assert(plane.bend.last == (240.0, 40.0, 0.0));
+    assert(plane.bend[plane.bend.length ~/ 2] == (120.0, 0.0, 0.0));
+    for (int i = 1; i < plane.bend.length; i++) {
+      final (x, _, lean) = plane.bend[i];
+      final (last, _, prior) = plane.bend[i - 1];
+      assert((lean - prior).abs() < x - last);
+      if (x == 60) assert(lean < -5);
+      if (x == 180) assert(lean > 5);
+    }
+    var removed = 0;
+    for (int p = 0; p < w * h; p++) {
+      final x = p % w, y = p ~/ w;
+      assert(data[4 * p] == before[4 * p]);
+      if (restored.rgba[4 * p + 3] > 0) {
+        final shift = 40 * math.pow(2 * (x + .5) / w - 1, 2);
+        assert(y + .5 >= shift && y + .5 < shift + 60);
+        assert(restored.rgba[4 * p] >= 217);
+        if (data[4 * p] == 24) removed++;
+      }
+    }
+    assert(removed == strokes);
+  }
   for (final grain in ['horizontal', 'vertical']) {
     const w = 180, h = 96;
     final truth = Uint8List(4 * w * h);

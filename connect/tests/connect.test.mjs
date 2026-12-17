@@ -391,6 +391,65 @@ test('secondary OCR has a fixed page budget and degrades to a review on missing 
 });
 import {inscriptionRegions,inscriptionHints} from '../web/inscriptions.mjs';
 
+test('the curved band follows the arch through a face and excludes unrelated lettering',()=>{
+  const width=240,height=100,quad=[[0,0],[240,0],[240,100],[0,100]],curve=[40,0,40];
+  for(const bad of [null,'arc',[],[0,12],[10,10,10],[0,0,0],[-1,0,1],[0,1.5,0],[0,61,0],Array(18).fill(0)]) {
+    assert.equal(validSurface({quad,curve:bad}),false);
+  }
+  assert.equal(validSurface({quad,curve,flow:'stacked'}),false);
+  const guide=surfaceBand({quad,curve});
+  assert.deepEqual(guide[0],[[0,40],[0,100]]);
+  assert.deepEqual(guide[guide.length>>1],[[120,0],[120,60]]);
+  const frame={quad:[[15,7],[226,1],[240,85],[0,100]],curve:[15,30,15,0,15]};
+  assert.ok(surfaceBand(frame).every(pair=>pair.flat().every(Number.isFinite)));
+  assert.deepEqual(surfaceBand({...frame,curve:null}),[]);
+  const data=new Uint8ClampedArray(4*width*height);
+  let strokes=0;
+  for(let x=0;x<width;x++) for(let y=0;y<height;y++) {
+    const shift=40*(2*(x+.5)/width-1)**2;
+    const stroke=x>=20 && x<220 && x%23<8 && y+.5>shift+14 && y+.5<shift+46;
+    const other=y+.5<shift-3 || y+.5>shift+63;
+    const v=stroke || other ? 24 : 218;
+    if(stroke) strokes++;
+    data.set([v,v,v,255],4*(width*y+x));
+  }
+  const before=data.slice();
+  const region=restoreSurface({width,height,data},quad,'dark',0,undefined,undefined,undefined,curve);
+  assert.equal(region.reason,undefined);
+  assert.deepEqual(data,before);
+  assert.equal(region.height,60);
+  const lean=region.lean;
+  assert.ok(lean[16]<-5 && lean[48]>5 && Math.abs(lean[32])<1e-5);
+  assert.ok(lean.every((v,i)=>!i || Math.abs(v-lean[i-1])<width/(lean.length-1)));
+  let removed=0;
+  for(let p=0;p<width*height;p++) {
+    const x=p%width,y=Math.floor(p/width),shift=40*(2*(x+.5)/width-1)**2;
+    if(region.patch[4*p+3]) {
+      assert.ok(y+.5>=shift && y+.5<shift+60);
+      assert.ok(region.patch[4*p]>=217);
+      if(data[4*p]===24) removed++;
+    }
+    if(region.us[p]) assert.ok(Math.abs((y+.5-shift)/60-region.vs[p])<.00001);
+  }
+  assert.equal(removed,strokes);
+});
+
+test('a high-resolution ribbon is bounded by both crop and active strip pixel limits',()=>{
+  const width=880,height=320;
+  const quad=[[0,0],[width,0],[width,height],[0,height]];
+  const data=new Uint8ClampedArray(width*height*4).fill(255);
+  for(let x=85;x<810;x++) for(let y=0;y<height;y++) {
+    const v=y/height-.35*(2*x/width-1)**2;
+    if(x%76<22 && v>.18 && v<.48) data.fill(8,4*(y*width+x),4*(y*width+x)+3);
+  }
+  const run=curve=>restoreSurface({data,width,height},quad,'dark',0,undefined,undefined,undefined,curve);
+  assert.equal(run([35,0,35]).height,208);
+  assert.equal(run([2,0,2]).reason,'size');
+  assert.throws(()=>run(undefined),RangeError);
+  assert.throws(()=>restoreSurface({width,height:620,data:new Uint8ClampedArray(width*620*4)},
+    quad,'dark',0,undefined,undefined,undefined,[35,0,35]),RangeError);
+});
+
 test('grain restoration follows the selected face axis and only changes the masked strokes',()=>{
   const width=180,height=96;
   const quad=[[3,3],[177,3],[177,93],[3,93]];
@@ -655,7 +714,7 @@ test('automatic risk flags distinguish possessives, numbers, fragments and inten
   assert.equal(modelInput('WordBricks','en'),'WordBricks');
 });
 
-import {validSurface,restoreSurface,letteringOverlap} from '../web/surface.mjs';
+import {validSurface,restoreSurface,letteringOverlap,surfaceBand} from '../web/surface.mjs';
 
 test('overlap uses the lettering face on two closely stacked, inclined signs',()=>{
   const row=y=>({box:[10,y,200,100],surface:{quad:[

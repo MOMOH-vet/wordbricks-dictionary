@@ -122,7 +122,7 @@ Import the Flutter adapter above. Call `LetteringRegion.fromBox(box, pageWidth, 
 
 Draw the returned transparent patch at `region.x, region.y` in page pixels. Fit the translated text with the app's font and the sampled `inkArgb`. Use `letterHeight` as a guide. Constrain every line to the intersection of `limits[2 * row]` and `limits[2 * row + 1]` across its rows, relative to the crop. Keep the original and offer a transcript if either call returns null or the text cannot fit. Discard the patch and text together on page or language changes. Run `dart --enable-asserts connect/tests/lettering.dart` for synthetic paper and border tests.
 
-For a reviewed sign, parse `LetteringSurface.fromMap(entry['surface'])` and crop its `box` with the same helper. Use `restoreSign(surface, region, rgba, pageWidth, pageHeight)` in place of `restoreLettering`. Draw the patch at its page position. For text, save the canvas, translate to the same position, subtract `patch.plane!.protect` from the clip in crop pixels, apply `canvas.transform(plane.transform)` and clip to the plane width and height. Fit a single line or a column of graphemes when `plane.stacked` is set. Restore the canvas. A sign uses the plane instead of the per-row limits. Test corner mapping and foreground protection with `dart --enable-asserts connect/tests/surface.dart`.
+For a reviewed sign, parse `LetteringSurface.fromMap(entry['surface'])` and crop its `box` with the same helper. Use `restoreSign(surface, region, rgba, pageWidth, pageHeight)` in place of `restoreLettering`. Draw the patch at its page position. For text, save the canvas, translate to the same position, subtract `patch.plane!.protect` from the clip in crop pixels, apply `canvas.transform(plane.transform)` and clip to the plane width and height when `plane.bend` is empty. For a curved line, texture a triangle strip with the fitted transparent text bitmap. Each `(x, y, lean)` in `plane.bend` pairs vertices `(x, y)` and `(x, y + height)` with texture coordinates `(x - lean, 0)` and `(x + lean, height)` in bitmap pixels. Keep that mesh in the transformed canvas. Fit a single line or a column of graphemes when `plane.stacked` is set. Restore the canvas. A sign uses the plane instead of the per-row limits. Test corner mapping and foreground protection with `dart --enable-asserts connect/tests/surface.dart`.
 
 ### One original and reviewed language packs
 
@@ -195,8 +195,22 @@ horizontal text. The default is `'center'`. Supply `maxSize` in source pixels
 to give adjacent labels a common size ceiling. Scale it with each available
 image resolution. Long lines still shrink as far as `minSize` and report
 `overflow` when they cannot fit. Upright columns also respect the ceiling.
-The host must inspect the result. This option assumes a locally smooth planar
-surface and cannot recover hidden artwork or infer the words on a sign.
+The host must inspect the result. The default assumes a locally smooth plane.
+The renderer cannot recover hidden artwork or infer the words on a sign.
+
+For a curved banner, enclose the whole line in the quad and add a reviewed
+`surface.curve`. Supply 3 to 17 evenly spaced integer offsets for the top of
+the usable band, from left to right. Each offset is 0–60 percent of the face
+height. Include a zero and at least one positive value. The band uses the
+remaining height after the largest offset. Use `[30, 0, 30]` for an arch,
+`[0, 30, 0]` for a dip or `[8, 0, 18, 35, 27]` for a wave. The renderer
+interpolates the guide, restores only ink within the band, and adjusts
+letter tilt along it. Draw the two edges in the editor with
+`surfaceBand(surface)`, an array of pairs of top and bottom points in
+page units. Curves are for a single horizontal line. Tight turns, folds,
+vertical columns and occlusion still require individual review. A bent
+line can use a crop up to 524,288 pixels. The fitted bitmap and the number
+of active samples are each limited to 262,144 pixels.
 
 For a first estimate, call `suggestSurface(image, box, {quad, polarity})`
 from the surface module with a single OCR line. Both options are optional.
