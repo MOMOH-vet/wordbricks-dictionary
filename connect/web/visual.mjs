@@ -79,12 +79,13 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
   const bg=background(data,width,box);
   const mask=new Uint8Array(n), distance=new Uint8Array(n), queue=new Int32Array(n);
   const inside=(i,j)=>i>=x && i<x+w && j>=y && j<y+h;
-  let identical=0;
+  let paper=0;
   for(let p=0;p<n;p++) {
     if(data[p*4+3]!==255) return {reason:'transparent'};
     const delta=Math.max(Math.abs(data[4*p]-bg[0]),Math.abs(data[4*p+1]-bg[1]),
       Math.abs(data[4*p+2]-bg[2]));
-    if(delta===0 && inside(p%width,Math.floor(p/width))) identical++;
+    // Compression makes a flat paper colour vary by a few intensity levels.
+    if(delta<=5 && inside(p%width,Math.floor(p/width))) paper++;
     distance[p]=delta;
     if(delta>=62) mask[p]=1;
   }
@@ -125,7 +126,7 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
   if(sizes.length>Math.max(100,w*h/60)) return {reason:'texture'};
   // Include the soft antialiased fringe. Keep protected components untouched.
   const repeat=period(data,mask,width,height);
-  const flat=!repeat && identical>w*h*.55;
+  const flat=!repeat && paper>w*h*.55;
   const expanded=mask.slice();
   // Rasterized PDF text often has a two- or three-pixel grey halo.
   // Never sample it as paper when the background is demonstrably flat.
@@ -133,7 +134,7 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
     const previous=expanded.slice();
     for(let j=y;j<y+h;j++) for(let i=x;i<x+w;i++) {
       const p=j*width+i;
-      if(!previous[p] && distance[p] && neighbours.some(([di,dj])=>
+      if(!previous[p] && distance[p]>4 && neighbours.some(([di,dj])=>
         i+di>=0 && i+di<width && previous[p+di+dj*width]===2)) expanded[p]=2;
     }
   }

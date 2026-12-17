@@ -1,0 +1,213 @@
+// Optional browser reader. The host owns media, release identity, access control
+// and URLs. Nothing here loads OCR, translation models or the developer's UI.
+import {prepareLettering,typeset} from './visual.mjs';
+
+function language(tag) {
+  if(typeof tag!=='string') return '';
+  try { return new Intl.Locale(tag).baseName; } catch { return ''; }
+}
+
+export function chooseLocale(available,preferences,source) {
+  const byTag=new Map([source,...available].map(code=>[language(code),code]));
+  for(const value of Array.isArray(preferences)?preferences:[preferences]) {
+    let tag=language(value);
+    while(tag) {
+      if(byTag.has(tag)) return byTag.get(tag);
+      tag=tag.split('-').slice(0,-1).join('-');
+    }
+  }
+  return source;
+}
+
+function validBox(b) {
+  return Array.isArray(b) && b.length===4 && b.every(Number.isInteger) &&
+    b[0]>=0 && b[1]>=0 && b[2]>0 && b[3]>0 && b[0]+b[2]<=10000 && b[1]+b[3]<=10000;
+}
+
+// Source boxes are private to the host. A separate author-reviewed frame can
+// allow longer translations without erasing other artwork on the same sign.
+function place(region,entry,text,style) {
+  if(region.reason) return region;
+  if(!entry.frame && !entry.angle) {
+    return {...typeset(region,text,style),x:region.x,y:region.y};
+  }
+  const [x,y,width,height]=(entry.frame||entry.box).map((v,i)=>
+    Math.round(v*(i%2?region.sourceHeight:region.sourceWidth)/10000));
+  if(width<4 || height<4 || width*height>1048576 || Math.max(width,height)>8192)
+    return {reason:'size'};
+  const angle=(entry.angle||0)*Math.PI/180;
+  const cx=x+width/2,cy=y+height/2;
+  const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+  const hw=(width*c+height*s)/2,hh=(width*s+height*c)/2;
+  if(cx<hw || cy<hh || cx+hw>region.sourceWidth || cy+hh>region.sourceHeight)
+    return {reason:'bounds'};
+  const layout=typeset({width,height,letterHeight:region.letterHeight,ink:region.ink,
+    ramp:region.ramp,patch:new Uint8ClampedArray(width*height*4),
+    limits:Array(height).fill([0,width])},text,style);
+  return {...layout,cx,cy,angle};
+}
+
+export function createPageReader({documentId,source,revision,regions,locales,load}) {
+  if(typeof documentId!=='string' || !documentId || typeof revision!=='string' || !revision ||
+     !language(source) || !Array.isArray(regions) ||
+     !Array.isArray(locales) || !locales.every(language) ||
+     new Set([source,...locales].map(language)).size!==locales.length+1 || typeof load!=='function')
+    throw new TypeError('Invalid page manifest');
+  const byPage=new Map(), ids=new Set();
+  for(const r of regions) {
+    if(!r?.id || typeof r.id!=='string' || ids.has(r.id) || typeof r.revision!=='string' || !r.revision ||
+       !Number.isSafeInteger(r.page) || r.page<1 || !validBox(r.box) ||
+       (r.frame!==undefined && !validBox(r.frame)) ||
+       (r.angle!==undefined && (!Number.isFinite(r.angle) || Math.abs(r.angle)>180)))
+      throw new TypeError('Invalid page region');
+    ids.add(r.id);
+    if(!byPage.has(r.page)) byPage.set(r.page,[]);
+    byPage.get(r.page).push(r);
+  }
+  let current,selected=source,approved=new Map();
+  let cache=new WeakMap();
+  async function select(preferences=globalThis.navigator?.languages) {
+    const code=chooseLocale(locales,preferences,source);
+    if(code===selected && code!==source) return {locale:code,status:'ready'};
+    current?.abort();
+    const request=current=new AbortController();
+    selected=source;
+    approved=new Map();
+    if(code===source) return {locale:source,status:'original'};
+    let bundle;
+    try {bundle=await load(code,request.signal);}
+    catch {return request.signal.aborted?{status:'superseded'}:{locale:source,status:'unavailable'};}
+    if(request.signal.aborted) return {status:'superseded'};
+    const pack=bundle?.pack;
+    const invalid={locale:source,status:'invalid'};
+    if(bundle?.revision!==revision || !pack || pack.documentId!==documentId ||
+       pack.format!=='wordbricks.content.v1' || pack.locale!==code || pack.source!==source ||
+       !Array.isArray(pack.entries) || pack.entries.length>ids.size) return invalid;
+    const next=new Map();
+    for(const row of pack.entries) {
+      if(!ids.has(row?.id) || next.has(row.id) || row.approved!==true ||
+         typeof row.text!=='string' || !row.text.trim() || row.text.length>1200) return invalid;
+      next.set(row.id,row);
+    }
+    approved=next;
+    selected=code;
+    return {locale:code,status:'ready'};
+  }
+
+  // Return a transcript even for complex artwork. Never mix an old asset
+  // with a new translation, or stale and current lines on the same page.
+  function lines(page) {
+    if(selected===source) return [];
+    const items=byPage.get(page)||[];
+    if(items.some(r=>approved.get(r.id)?.revision!==r.revision)) return [];
+    return items.map(r=>({id:r.id,text:approved.get(r.id).text}));
+  }
+  function render({page,image,overlay,assetRevision,style={}}) {
+    if(overlay===image) throw new Error('Use a separate overlay canvas');
+    overlay.width=0;
+    const width=image.naturalWidth??image.width, height=image.naturalHeight??image.height;
+    const original={locale:source,lines:[],status:'original'};
+    if(assetRevision!==revision || !width || !height || width*height>16*1024*1024) return original;
+    const subtitles=lines(page);
+    if(!subtitles.length) return original;
+    overlay.height=height;
+    overlay.width=width;
+    const ctx=overlay.getContext('2d');
+    const items=byPage.get(page);
+    const key=[page,image.currentSrc,overlay.width,overlay.height].join(':');
+    let memo=cache.get(image);
+    if(memo?.key!==key) {memo={key,patches:new Map()};cache.set(image,memo);}
+    const result={locale:selected,lines:subtitles,status:'translated'};
+    let remaining=2*1024*1024;
+    for(const [i,item] of items.entries()) {
+      const [,,w,h]=item.box;
+      remaining-=(Math.ceil(w*overlay.width/10000)+16)*(Math.ceil(h*overlay.height/10000)+16);
+      if(remaining<0) {subtitles[i].reason='size';result.status='review';continue;}
+      const region=memo.patches.get(item.id)||prepareLettering(image,item.box);
+      if(!region.reason) memo.patches.set(item.id,region);
+      const copy=place(region,item,subtitles[i].text,style);
+      if(copy.reason) {subtitles[i].reason=copy.reason;result.status='review';continue;}
+      if(copy.angle===undefined) ctx.drawImage(copy.canvas,copy.x,copy.y);
+      else {
+        const patch=document.createElement('canvas');
+        patch.width=region.patchWidth;patch.height=region.patchHeight;
+        patch.getContext('2d').putImageData(new ImageData(region.patch,patch.width,patch.height),0,0);
+        ctx.drawImage(patch,region.x,region.y);
+        ctx.save();
+        ctx.translate(copy.cx,copy.cy);ctx.rotate(copy.angle);
+        ctx.drawImage(copy.canvas,-copy.canvas.width/2,-copy.canvas.height/2);
+        ctx.restore();
+      }
+    }
+    return result;
+  }
+  return {select,lines,render,invalidate:image=>cache.delete(image),close(){
+    current?.abort();
+    cache=new WeakMap();
+    selected=source;
+    approved=new Map();
+  }};
+}
+
+// Author-side hint for a single sign or caption. Only the tight original box
+// is erased. Review and store frame and angle separately from that box.
+export function suggestPlacement(image,box) {
+  const region=prepareLettering(image,box);
+  if(region.reason) return {reason:region.reason};
+  const {sourceWidth:w,sourceHeight:h,width,height,letterHeight,background}=region;
+  const cx=region.x+region.dx+width/2,cy=region.y+region.dy+height/2;
+  const surface=document.createElement('canvas');
+  surface.width=width;surface.height=height;
+  const ctx=surface.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(image,-cx+width/2,-cy+height/2);
+  const data=ctx.getImageData(0,0,width,height).data;
+  const points=[];
+  const contrast=(pixels,i)=>Math.max(...background.map((v,c)=>Math.abs(pixels[i+c]-v)));
+  const stride=Math.max(1,Math.floor(Math.sqrt(width*height/12000)));
+  for(let y=0;y<height;y+=stride) for(let x=0;x<width;x+=stride) {
+    if(contrast(data,4*(y*width+x))>90) points.push([x-width/2,y-height/2]);
+  }
+  if(points.length<12 || width<letterHeight*1.8) return {reason:'uncertain'};
+  // Choose the rotation that makes the original ink band narrowest.
+  function bounds(angle) {
+    const rad=angle*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+    let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+    for(const [x,y] of points) {
+      const u=c*x+s*y,v=c*y-s*x;
+      left=Math.min(left,u);right=Math.max(right,u);
+      top=Math.min(top,v);bottom=Math.max(bottom,v);
+    }
+    return {angle,halfW:Math.ceil(Math.max(-left,right))+2,
+      halfH:Math.ceil(Math.max(-top,bottom))+2,span:bottom-top};
+  }
+  const base=bounds(0);
+  let best=base;
+  for(let i=-25;i<=25;i++) {
+    const candidate=bounds(i);
+    if(candidate.span<best.span) best=candidate;
+  }
+  if(best.span>base.span*.90 || Math.abs(best.angle)<3) best=base;
+  if(best.span>letterHeight*1.7 || Math.abs(best.angle)===25) return {reason:'uncertain'};
+  const mx=Math.min(1024,Math.ceil(best.halfW*2.8)),my=Math.min(384,Math.ceil(best.halfH*2.6));
+  let a=best.halfW,b=best.halfH;
+  if(a>=mx || b>=my) return {reason:'size'};
+  surface.width=mx*2;surface.height=my*2;
+  ctx.translate(mx,my);ctx.rotate(-best.angle*Math.PI/180);ctx.drawImage(image,-cx,-cy);
+  const pixels=ctx.getImageData(0,0,mx*2,my*2).data;
+  const clear=(x,y)=>{
+    const offset=4*((my+y)*2*mx+mx+x);
+    return pixels[offset+3]===255 && contrast(pixels,offset)<50;
+  };
+  // Grow symmetrically, stopping at a change of material, line art or page edge.
+  while(a<mx-1 || b<my-1) {
+    let horizontal=a<mx-1, vertical=b<my-1;
+    for(let y=-b;horizontal && y<=b;y++) horizontal=clear(-a-1,y)&&clear(a+1,y);
+    if(horizontal) a++;
+    for(let x=-a;vertical && x<=a;x++) vertical=clear(x,-b-1)&&clear(x,b+1);
+    if(vertical) b++;
+    if(!horizontal && !vertical) break;
+  }
+  a=Math.max(best.halfW,a-3);b=Math.max(best.halfH,b-3);
+  const frame=[cx-a,cy-b,2*a,2*b].map((v,i)=>Math.round(10000*v/(i%2?h:w)));
+  return validBox(frame)?{frame,angle:best.angle}:{reason:'bounds'};
+}

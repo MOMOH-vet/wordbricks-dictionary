@@ -97,3 +97,38 @@ if (result.canvas) {
 Reuse the region for other languages while source pixels and selection are unchanged. Dispose of it after replacing the source. Keep it out of the content pack. `typeset` accepts optional `font`, `weight`, `colour` and `minSize` in source pixels for the minimum size. Wait for custom fonts to load. For manual retouching pass `{edits}` to `prepareLettering`, using an Int8Array of rounded selection width × height in source pixels. Each pixel uses 0 for automatic detection, 1 for erasure or -1 for protection.
 
 Best suited to horizontal, contrasting dialogue on paper, simple gradients and lightly screened backgrounds. The module estimates ink colour and simple vertical colour transitions. It cannot recover hidden line art, recognize typefaces or reliably separate overlapping effects. Check the result before approval. Selections above one megapixel including padding, inconclusive analysis and text that does not fit return a reason for review. The base translation API and the content.v1 format are unchanged.
+
+### One original and reviewed language packs
+
+For Web, install the adapter above or import `@wordbricks/connect/reader`. The reader uses only reader.mjs and visual.mjs. The host provides one readable image or PDF page canvas and a transparent overlay canvas with the same CSS size and position. Wait for image decoding and font loading. A PDF viewer still handles PDF decoding, navigation and export.
+
+1. Assign stable segment IDs in reading order. Record the tight source boxes from [author review](#author-review). Use `revision(source,text,context)` from connect.mjs for each line. If using dialogue hints, use the same effective context as the draft.
+2. Provide a trusted manifest with `{documentId, source, revision, locales, regions}`. Use a media release ID as the outer revision. List only available translations in locales. Each region has `{id, page, box, revision}` with a one-based page number and a line revision. Coordinates are integer ten-thousandths of page width and height. On a single sign, preview `suggestPlacement(image,box)` from reader.mjs. It estimates a straight tilt and available space on light textures. After visual review, add its optional `frame` and clockwise `angle` in degrees to the region. Only the original box is cleaned. A frame allows lettering across the whole rectangle, so check its corners and adjacent art. A reason means manual placement is needed.
+3. For each language, wrap the reviewed content.v1 pack in `{revision, pack}` with the same media release ID. Only include approved entries. Keep private drafts separate. The host must verify the manifest, language files and the identity of the displayed page. For example, compare the page bytes with the page hash in your trusted release before passing its release ID as assetRevision. The reader only compares identifiers.
+
+~~~js
+import {createPageReader} from './wordbricks-connect/reader.mjs';
+
+const reader = createPageReader({...manifest, load: async (locale, signal) => {
+  const response = await fetch(packURLs[locale], {signal});
+  if (!response.ok) throw Error('Translation unavailable');
+  return response.json();
+}});
+
+async function show(preferences) {
+  overlay.width = 0;
+  transcript.replaceChildren();
+  const choice = await reader.select(preferences);
+  if (choice.status === 'superseded') return;
+  const page = reader.render({page: pageNumber, image, overlay, assetRevision});
+  transcript.lang = page.locale;
+  transcript.textContent = page.lines.map(line => line.text).join('\n');
+  transcript.hidden = page.status !== 'review';
+  return page.status;
+}
+await show(savedLanguage || navigator.languages);
+~~~
+
+Explicit selection takes priority. Regional preferences can fall back to a listed parent language. The original needs no translation request. Missing or stale lines leave their whole page in the source language. Invalid or unavailable bundles revert to the original. If safe lettering fails, the affected area stays original and its line includes a reason. Make the transcript accessible and provide an original toggle. Do not use innerHTML for translations.
+
+Reuse the reader across pages in one release. Call `render` on a page change and `reader.invalidate(image)` before reusing a canvas with new pixels. Call `reader.close()` and clear the overlay on teardown. Create a new reader for a revised manifest. Use pages up to 16 megapixels, with up to two megapixels of padded source selections per page. For large catalogs, split by chapter. Cache verified immutable media and packs independently. This module does not migrate editions, straighten curved lettering or publish files.

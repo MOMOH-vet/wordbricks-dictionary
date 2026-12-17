@@ -185,3 +185,92 @@ test('lettering preserves the direction of smooth ink gradients',()=>{
   assert.equal(r.ramp.length,5);
   assert(r.ramp[4][0]>r.ramp[0][0]+40);
 });
+
+import {chooseLocale,createPageReader} from '../web/reader.mjs';
+
+const chapter={
+  documentId:'test',source:'ru',revision:'release-1',locales:['en','ja'],
+  regions:['a','b','c'].map((id,i)=>({id,revision:id+'1',page:i===2?2:1,
+    box:[500,i*1000,500,500]}))
+};
+function translation(locale) {
+  return {revision:chapter.revision,pack:{format:'wordbricks.content.v1',
+    documentId:chapter.documentId,source:chapter.source,locale,
+    entries:chapter.regions.map(({id,revision})=>({id,revision,text:locale+id,approved:true}))}};
+}
+test('reader asks for one approved pack, handles locale preferences and clears obsolete overlays',async()=>{
+  assert.equal(chooseLocale(['zh-Hant','en'],['zh-Hant-TW','en'],'ru'),'zh-Hant');
+  assert.equal(chooseLocale(['en'],['invalid!','ru-RU','en'],'ru'),'ru');
+  const calls=[];
+  const reader=createPageReader({...chapter,load:async code=>{calls.push(code);return translation(code);}});
+  assert.equal((await reader.select('fr')).status,'original');
+  assert.equal((await reader.select(['de','en-US'])).status,'ready');
+  await reader.select('en');
+  assert.deepEqual(calls,['en']);
+  assert.deepEqual(reader.lines(1),[{id:'a',text:'ena'},{id:'b',text:'enb'}]);
+  const image={width:100,height:100},overlay={width:100};
+  assert.equal(reader.render({image,overlay,page:1,assetRevision:'old'}).status,'original');
+  assert.equal(overlay.width,0);
+  assert.throws(()=>reader.render({image,overlay:image}));
+  assert.equal(image.width,100);
+  await reader.select('ru');
+  assert.deepEqual(reader.lines(1),[]);
+  assert.deepEqual(calls,['en']);
+});
+test('reader rejects a different edition, unreviewed lines, stale pages and ambiguous geometry',async()=>{
+  for(const change of [b=>b.revision='old',b=>b.pack.source='ja',b=>b.pack.locale='ja',
+      b=>b.pack.documentId='other',b=>b.pack.entries[1].approved=false,
+      b=>b.pack.entries[1].id='a',b=>b.pack.entries[1]=null]) {
+    const b=translation('en');change(b);
+    const reader=createPageReader({...chapter,load:async()=>b});
+    assert.equal((await reader.select('en')).status,'invalid');
+    assert.deepEqual(reader.lines(1),[]);
+  }
+  for(const partial of [true,false]) {
+    const b=translation('en');
+    if(partial) b.pack.entries.shift();
+    else b.pack.entries[0].revision='old';
+    const reader=createPageReader({...chapter,load:async()=>b});
+    await reader.select('en');
+    assert.deepEqual(reader.lines(1),[]);
+    assert.deepEqual(reader.lines(2),[{id:'c',text:'enc'}]);
+  }
+  for(const change of [{angle:Infinity},{frame:[1,2,3,10000]},{page:0},{box:[0,0,0,1]}]) {
+    assert.throws(()=>createPageReader({...chapter,load:translation,
+      regions:[{...chapter.regions[0],...change}]}),TypeError);
+  }
+});
+test('slow responses never replace a later choice, including original or close',async()=>{
+  let finish,signal;
+  const reader=createPageReader({...chapter,load:(code,s)=>{
+    if(code==='ja') return translation(code);
+    signal=s;return new Promise(resolve=>{finish=()=>resolve(translation(code));});
+  }});
+  for(const choice of ['ja','ru','close']) {
+    const pending=reader.select('en');
+    if(choice==='close') reader.close();
+    else await reader.select(choice);
+    assert(signal.aborted);
+    finish();
+    assert.equal((await pending).status,'superseded');
+    assert.equal(reader.lines(1).length,choice==='ja'?2:0);
+  }
+  const offline=createPageReader({...chapter,load:async()=>{throw Error('offline');}});
+  assert.equal((await offline.select('ja')).status,'unavailable');
+  assert.deepEqual(offline.lines(1),[]);
+});
+
+test('slightly noisy paper does not leave the grey fringe around a removed stroke',()=>{
+  const page=sample((x,y)=>Array(3).fill(247+((x*17+y*23+x*y)%5)));
+  for(let y=12;y<31;y++) {
+    for(let x=25;x<29;x++) page.dot(x,y,[22,22,22]);
+    page.dot(29,y,[212,212,212]);
+    page.dot(30,y,[228,228,228]);
+    page.dot(31,y,[237,237,237]);
+  }
+  const result=restoreRegion(page,[8,6,72,34]);
+  for(let x=25;x<=31;x++) {
+    const pos=4*(14*72+x-8);
+    assert.deepEqual([...result.patch.slice(pos,pos+4)],[...result.background,255]);
+  }
+});
