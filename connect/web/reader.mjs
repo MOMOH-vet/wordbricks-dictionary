@@ -1,7 +1,7 @@
 // Optional browser reader. The host owns media, release identity, access control
 // and URLs. Nothing here loads OCR, translation models or the developer's UI.
 import {prepareLettering,typeset} from './visual.mjs';
-import {validSurface,prepareSurface,typesetSurface,letteringOverlap} from './surface.mjs';
+import {validSurface,prepareSurface,typesetSurface,letteringOverlap,validTiles,prepareTiles,typesetTiles} from './surface.mjs';
 
 function language(tag) {
   if(typeof tag!=='string') return '';
@@ -139,6 +139,7 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     if(!r?.id || typeof r.id!=='string' || ids.has(r.id) || typeof r.revision!=='string' || !r.revision ||
        !Number.isSafeInteger(r.page) || r.page<1 || !validBox(r.box) ||
        (r.transcriptOnly!==undefined && typeof r.transcriptOnly!=='boolean') ||
+       (r.tiles!==undefined && (!r.transcriptOnly || r.group!==undefined || !validTiles(r.tiles,r.box))) ||
        (r.transcriptOnly && (r.outline!==undefined || r.surface!==undefined ||
          r.frame!==undefined || r.angle!==undefined)) ||
        (r.outline!==undefined && (r.frame!==undefined || r.angle!==undefined || r.surface!==undefined ||
@@ -191,7 +192,7 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     const items=byPage.get(page)||[];
     if(items.some(r=>approved.get(r.id)?.revision!==r.revision)) return [];
     return items.map(r=>({id:r.id,text:approved.get(r.id).text,
-      ...(r.transcriptOnly ? {transcriptOnly:true} : {})}));
+      ...(r.transcriptOnly && !r.tiles ? {transcriptOnly:true} : {})}));
   }
 
   function pick(page,point) {
@@ -241,16 +242,17 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
       for(const [i,item] of items.entries()) {
         if(i) yield;
         if(stale()) return cancelled;
-        // The lettering itself may be part of the drawing or a puzzle.
-        // Its box is a reading target only. Do not even sample those pixels.
-        if(item.transcriptOnly) continue;
+        // A tiled word is encoded as a note for old readers. Only reviewed
+        // individual faces can be painted. Never erase the whole target.
+        if(item.transcriptOnly && !item.tiles) continue;
         remaining-=Math.max(area(item.outline||item.box),item.frame?area(item.frame):0);
         if(remaining<0) {subtitles[i].reason='size';result.status='review';continue;}
-        const region=memo.patches.get(item.id)||(item.surface?
+        const region=memo.patches.get(item.id)||(item.tiles?prepareTiles(image,item.tiles):item.surface?
           prepareSurface(image,item.surface):prepareLettering(image,item.box,{outline:item.outline}));
         if(!region.reason) memo.patches.set(item.id,region);
         const options=typeof style==='function'?style(item,selected):style;
-        const copy=item.surface?typesetSurface(region,subtitles[i].text,options):
+        const copy=item.tiles?typesetTiles(region,subtitles[i].text,options):
+          item.surface?typesetSurface(region,subtitles[i].text,options):
           place(region,item,subtitles[i].text,options);
         if(copy.reason) {subtitles[i].reason=copy.reason;result.status='review';continue;}
         prepared.push({region,copy});
@@ -427,7 +429,7 @@ export function modelInput(text,source,glossary=[]) {
 // and target locale. Alternatives are explicit (including grammatical forms).
 /**
  * @param {{original:string, translation:string, confidence?:number,
- *   glossary?:ReadonlyArray<{term:string, allowed:ReadonlyArray<string>}>,
+ *   glossary?:ReadonlyArray<{term:string, allowed:ReadonlyArray<string>, ignoreCase?:boolean}>,
  *   layout?:{reason?:string}, automatic?:boolean, source?:string, locale?:string}} options
  */
 export function reviewText({original,translation,confidence,glossary=[],layout,automatic=false,source,locale}) {
@@ -440,10 +442,12 @@ export function reviewText({original,translation,confidence,glossary=[],layout,a
     issues.push({reason:'ocr'});
   if(layout?.reason && layout.reason!=='text') issues.push({reason:layout.reason});
   if(automatic && from && to) issues.push(...automaticChecks(from,to,source,locale));
-  for(const {term,allowed} of glossary) {
+  for(const {term,allowed,ignoreCase} of glossary) {
     if(!clean(term) || !Array.isArray(allowed) || !allowed.length || !allowed.every(clean))
       throw new TypeError('Invalid glossary entry');
-    if(mentions(from.toLowerCase(),clean(term).toLowerCase()) && to && !allowed.some(name=>mentions(to,clean(name))))
+    const target=value=>ignoreCase===true?value.toLowerCase():value;
+    if(mentions(from.toLowerCase(),clean(term).toLowerCase()) && to &&
+       !allowed.some(name=>mentions(target(to),target(clean(name)))))
       issues.push({reason:'term',term});
   }
   return issues;

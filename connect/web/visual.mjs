@@ -369,6 +369,18 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
 // letters. This estimates contrast for the main ink, without the outline.
 export function reviewLettering(region,layout,{scale=1,minSize=10,minContrast=3,ink=region.ink}={}) {
   if(layout.reason || region.reason) return [{reason:layout.reason||region.reason}];
+  if(Array.isArray(region.tiles)) {
+    // Review the actual occupied faces. A clean empty tile should never
+    // influence the contrast reported for a different background.
+    const issues=new Map();
+    for(const [tile,part] of region.tiles.entries()) if(layout.chunks[tile]) {
+      for(const flag of reviewLettering(part,layout,{scale,minSize,minContrast,ink:ink||part.ink})) {
+        const current=issues.get(flag.reason);
+        if(!current || flag.ratio<current.ratio) issues.set(flag.reason,{...flag,tile});
+      }
+    }
+    return [...issues.values()];
+  }
   if(![scale,minSize,minContrast,layout.size].every(n=>Number.isFinite(n) && n>0) ||
      !Array.isArray(ink) || ink.length!==3 || !ink.every(n=>Number.isFinite(n) && n>=0 && n<=255))
     throw new RangeError('Invalid lettering review');

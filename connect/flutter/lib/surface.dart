@@ -82,6 +82,158 @@ class LetteringSurface {
   }
 }
 
+/// Non-overlapping interior faces in reading order. The outer box is a hit
+/// target. Its pixels can never be used as a single rectangular erase mask.
+class LetteringTiles {
+  final List<LetteringSurface> surfaces;
+  const LetteringTiles._(this.surfaces);
+
+  static LetteringTiles? fromMaps(Object? raw, List<int> box) {
+    if (raw is! List ||
+        raw.length < 2 ||
+        raw.length > 24 ||
+        box.length != 4 ||
+        box.any((n) => n < 0 || n > 10000) ||
+        box[0] + box[2] > 10000 ||
+        box[1] + box[3] > 10000) return null;
+    const fields = {'quad', 'polarity', 'inkLimit', 'fringe', 'finish'};
+    final surfaces = <LetteringSurface>[];
+    final bounds = <List<int>>[];
+    for (final tile in raw) {
+      if (tile is! Map ||
+          !tile.containsKey('polarity') ||
+          tile.keys.any((key) => !fields.contains(key))) return null;
+      final surface = LetteringSurface.fromMap(tile);
+      if (surface == null) return null;
+      final face = surface.box;
+      final [x, y, w, h] = face;
+      if (x < box[0] ||
+          y < box[1] ||
+          w < 10 ||
+          h < 10 ||
+          x + w > box[0] + box[2] ||
+          y + h > box[1] + box[3] ||
+          bounds.any(
+            (b) =>
+                x < b[0] + b[2] &&
+                x + w > b[0] &&
+                y < b[1] + b[3] &&
+                y + h > b[1],
+          )) return null;
+      for (var i = 0; i < 4; i++) {
+        if (_edge(surface.quad[i], surface.quad[(i + 1) % 4]) < 10) return null;
+      }
+      surfaces.add(surface);
+      bounds.add(face);
+    }
+    return LetteringTiles._(List.unmodifiable(surfaces));
+  }
+}
+
+/// Supply trimmed grapheme clusters (Flutter String.characters). Preserve
+/// combining marks and glue a modifier apostrophe to the previous letter.
+List<String>? splitTileText(Iterable<String> graphemes, int count) {
+  if (count < 2 || count > 24) return null;
+  final letter = RegExp(r'^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*$', unicode: true);
+  const marks = {"'", '‘', '’', 'ʻ', 'ʼ'};
+  final letters = <String>[];
+  var length = 0;
+  for (final cluster in graphemes) {
+    length += cluster.length;
+    if (length > 128) return null;
+    if (marks.contains(cluster)) {
+      if (letters.isEmpty || marks.any(letters.last.endsWith)) return null;
+      letters.last += cluster;
+    } else if (letter.hasMatch(cluster) && letters.length < count * 2) {
+      letters.add(cluster);
+    } else {
+      return null;
+    }
+  }
+  if (letters.isEmpty) return null;
+  final chunks = List.filled(count, '');
+  var offset = 0;
+  for (var i = math.max(0, (count - letters.length + 1) ~/ 2);
+      offset < letters.length;
+      i++) {
+    final n = letters.length - offset > count - i ? 2 : 1;
+    chunks[i] = letters.getRange(offset, offset + n).join();
+    offset += n;
+  }
+  return chunks;
+}
+
+typedef LetteringTile = ({
+  LetteringRegion region,
+  LetteringPlane plane,
+  int inkArgb,
+});
+
+/// Restore a group in one crop. Reject all faces if a single one is unsafe.
+/// The result stays transparent in gaps. Draw it only after fitting every
+/// occupied face at the same size with the application's font.
+LetteringPatch? restoreTiles(
+  LetteringTiles tiles,
+  LetteringRegion region,
+  Uint8List rgba,
+  int pageWidth,
+  int pageHeight,
+) {
+  final stride = region.width * 4;
+  if (rgba.length != region.height * stride ||
+      pageWidth < 1 ||
+      pageHeight < 1 ||
+      pageWidth > 65536 ||
+      pageHeight > 65536) return null;
+  final restored = Uint8List(rgba.length);
+  final result = <LetteringTile>[];
+  var left = pageWidth, top = pageHeight, right = 0, bottom = 0;
+  var firstHeight = 0;
+  for (final surface in tiles.surfaces) {
+    final [x, y, w, h] = surface.box;
+    final a = (x * pageWidth / 10000).round();
+    final b = (y * pageHeight / 10000).round();
+    final r = ((x + w) * pageWidth / 10000).round();
+    final d = ((y + h) * pageHeight / 10000).round();
+    final width = r - a, height = d - b;
+    left = math.min(left, a);
+    top = math.min(top, b);
+    right = math.max(right, r);
+    bottom = math.max(bottom, d);
+    if (width < 4 ||
+        height < 4 ||
+        a < region.x ||
+        b < region.y ||
+        r > region.x + region.width ||
+        d > region.y + region.height ||
+        (right - left) * (bottom - top) > 262144) return null;
+    final child = LetteringRegion._(a, b, width, height, 0, 0, width, height);
+    final start = (b - region.y) * stride + (a - region.x) * 4;
+    final row = width * 4;
+    final part = Uint8List(row * height);
+    for (var i = 0; i < height; i++) {
+      part.setRange(i * row, (i + 1) * row, rgba, start + i * stride);
+    }
+    final patch = restoreSign(surface, child, part, pageWidth, pageHeight);
+    if (patch == null || patch.plane == null) return null;
+    if (result.isEmpty) firstHeight = patch.letterHeight;
+    result.add((region: child, plane: patch.plane!, inkArgb: patch.inkArgb));
+    for (var i = 0; i < height; i++) {
+      final dest = start + i * stride;
+      restored.setRange(dest, dest + row, patch.rgba, i * row);
+    }
+  }
+  return LetteringPatch._(
+    restored,
+    result.first.inkArgb,
+    firstHeight,
+    Int32List(0),
+    null,
+    null,
+    List.unmodifiable(result),
+  );
+}
+
 List<(int, int)>? _polygon(Object? raw) {
   if (raw is! List || raw.length < 3 || raw.length > 24) return null;
   final polygon = <(int, int)>[];

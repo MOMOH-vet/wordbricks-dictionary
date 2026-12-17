@@ -813,3 +813,110 @@ export function suggestSurface(image,box,{quad,polarity='auto'}={}) {
     throw error;
   } finally {canvas.width=canvas.height=0;}
 }
+
+// A word on separate pieces is one translation, one reading target and
+// several independent patches. Never paint the spaces between the pieces.
+// A modifier apostrophe stays attached to the preceding letter (e.g. Oʻ).
+export function splitTileText(text,count) {
+  if(typeof text!=='string' || text.length>128 || !Number.isInteger(count) || count<2 || count>24) return;
+  const value=text.trim().normalize('NFC');
+  if(!value || !globalThis.Intl?.Segmenter) return;
+  const letters=[];
+  const apostrophe=/^['‘’ʻʼ]$/u;
+  for(const {segment} of new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)) {
+    if(apostrophe.test(segment)) {
+      if(!letters.length || apostrophe.test(letters.at(-1).slice(-1))) return;
+      letters[letters.length-1]+=segment;
+    } else if(/^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*$/u.test(segment)) letters.push(segment);
+    else return;
+  }
+  if(!letters.length || letters.length>2*count) return;
+  const chunks=Array(count).fill('');
+  let offset=0;
+  for(let i=Math.max(0,Math.ceil((count-letters.length)/2));offset<letters.length;i++) {
+    const n=letters.length-offset>count-i?2:1;
+    chunks[i]=letters.slice(offset,offset+n).join('');
+    offset+=n;
+  }
+  return chunks;
+}
+
+const tileFields=new Set(['quad','polarity','inkLimit','fringe','finish']);
+export function validTiles(tiles,box=[0,0,10000,10000]) {
+  if(!Array.isArray(tiles) || tiles.length<2 || tiles.length>24 || !Array.isArray(box) ||
+     box.length!==4 || !box.every(v=>Number.isInteger(v) && v>=0) ||
+     box[0]+box[2]>10000 || box[1]+box[3]>10000) return false;
+  const bounds=[];
+  for(const tile of tiles) {
+    if(!validSurface(tile,box) || !tile.polarity || Object.keys(tile).some(key=>!tileFields.has(key))) return false;
+    const xs=tile.quad.map(point=>point[0]),ys=tile.quad.map(point=>point[1]);
+    const x=Math.min(...xs),y=Math.min(...ys),r=Math.max(...xs),b=Math.max(...ys);
+    if(r-x<10 || b-y<10 || tile.quad.some((point,i)=>size(point,tile.quad[(i+1)%4])<10) ||
+       bounds.some(([u,v,a,c])=>x<a && r>u && y<c && b>v)) return false;
+    bounds.push([x,y,r,b]);
+  }
+  return true;
+}
+
+export function prepareTiles(image,tiles) {
+  if(!validTiles(tiles)) return {reason:'box'};
+  const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
+  const pts=tiles.flatMap(t=>t.quad);
+  const xs=pts.map(p=>Math.round(p[0]*iw/10000)),ys=pts.map(p=>Math.round(p[1]*ih/10000));
+  const x=Math.min(...xs),y=Math.min(...ys),width=Math.max(...xs)-x,height=Math.max(...ys)-y;
+  if(![iw,ih].every(Number.isSafeInteger) || Math.min(width,height)<6 ||
+     Math.max(width,height)>4096 || width*height>maxPixels) return {reason:'size'};
+  const parts=[];
+  let bytes=0;
+  for(const tile of tiles) {
+    const part=prepareSurface(image,tile);
+    if(part.reason) return {reason:part.reason};
+    bytes+=part.patch.byteLength+part.us.byteLength+part.vs.byteLength+part.points.length*8;
+    parts.push(part);
+  }
+  return {tiles:parts,x,y,width,height,bytes};
+}
+
+// Fit the entire word before exposing a single patch. Keep all letters
+// the same size. An unused cell gets just the restored surface.
+export function typesetTiles(group,text,style={}) {
+  if(group.reason) return {reason:group.reason};
+  const {tiles,x,y,width,height}=group;
+  const chunks=splitTileText(text,tiles.length);
+  if(!chunks) return {reason:'overflow'};
+  const fitted=[];
+  const options={minSize:5,...style,align:'center'};
+  let size=Infinity,canvas;
+  try {
+    for(const [i,part] of tiles.entries()) {
+      if(!chunks[i]) continue;
+      const item=typesetSurface(part,chunks[i],options);
+      if(item.reason) return {reason:item.reason,missing:item.missing};
+      fitted[i]=item;
+      size=Math.min(size,item.size);
+    }
+    canvas=document.createElement('canvas');
+    canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext('2d');
+    for(const [i,part] of tiles.entries()) {
+      const left=part.x-x,top=part.y-y;
+      if(!chunks[i]) {
+        ctx.putImageData(new ImageData(part.patch.slice(),part.patchWidth,part.patchHeight),left,top);
+        continue;
+      }
+      let item=fitted[i];
+      if(item.size!==size) {
+        item.canvas.width=item.canvas.height=0;
+        item=fitted[i]=typesetSurface(part,chunks[i],{...options,minSize:size,maxSize:size});
+        if(item.reason) return {reason:item.reason,missing:item.missing};
+      }
+      ctx.drawImage(item.canvas,left,top);
+    }
+    const result={canvas,x,y,size,chunks};
+    canvas=null;
+    return result;
+  } finally {
+    for(const item of fitted) if(item?.canvas) item.canvas.width=item.canvas.height=0;
+    if(canvas) canvas.width=canvas.height=0;
+  }
+}

@@ -1936,3 +1936,106 @@ test('the game lexicon is optional and keeps catalogue, author, other language a
   assert.deepEqual(result,{text:'Try build.',adjustments:['game']});
   assert.deepEqual(calls.at(-1),['Попробуй <span data-i="0">билд</span>.',true]);
 });
+
+test('one word across tile faces distributes whole letters with a two-letter limit and no truncation',async()=>{
+  const {splitTileText}=await import('../web/surface.mjs');
+  assert.deepEqual(splitTileText('ELEPHANT',4),['EL','EP','HA','NT']);
+  assert.deepEqual(splitTileText('ABCDE',3),['AB','CD','E']);
+  assert.deepEqual(splitTileText(' DO‘ST ',4),['D','O‘','S','T']);
+  assert.deepEqual(splitTileText('DOʻST',4),['D','Oʻ','S','T']);
+  assert.deepEqual(splitTileText('FİL',3),['F','İ','L']);
+  assert.deepEqual(splitTileText('A\u0301路',4),['','Á','路','']);
+  assert.deepEqual(splitTileText('風',3),['','風','']);
+  assert.deepEqual(splitTileText('光年',3),['','光','年']);
+  for(const [word,n] of [['TOOLONG',3],['ABC',1],['Z',25],['',2],['A B',2],['🍀',3],['7',2.1]])
+    assert.equal(splitTileText(word,n),undefined);
+});
+
+test('tile geometry requires independent, contained faces and a safe fallback for older readers',async()=>{
+  const {validTiles,typesetTiles}=await import('../web/surface.mjs');
+  const tile=x=>({quad:[[x,100],[x+300,120],[x+300,400],[x,380]],polarity:'light',finish:'engraved',fringe:.1});
+  const tiles=[tile(100),tile(455)];
+  const entry={...chapter.regions[0],box:[100,100,660,320],transcriptOnly:true,tiles};
+  const book=change=>createPageReader({...chapter,load:translation,regions:[{...entry,...change}]});
+  assert(validTiles(tiles,entry.box));
+  book({}).close();
+  for(const bad of [null,[],[tiles[0]],Array(25).fill(tiles[0]),[tile(90),tile(410)],[tile(100),tile(350)],
+    [tile(100),{...tile(455),flow:'stacked'}],[tile(100),{...tile(455),fringe:2}],[tile(100),null]]) {
+    assert.equal(validTiles(bad,entry.box),false);
+    assert.throws(()=>book({tiles:bad}));
+  }
+  for(const bad of [{transcriptOnly:false},{outline:entry.box},{group:'pair'}]) assert.throws(()=>book(bad));
+  assert.deepEqual(typesetTiles({reason:'intersection'},'WORD'),{reason:'intersection'});
+  assert.equal(typesetTiles({tiles:[{},{}]},'EXCESS').reason,'overflow');
+});
+
+test('review identifies the weakest occupied tile and ignores empty faces',()=>{
+  const face=value=>({patch:new Uint8ClampedArray([value,value,value,255]),ink:[210,210,210]});
+  const tiles=[face(210),face(30),face(116),face(156)];
+  const issues=reviewLettering({tiles},{chunks:['','SE','A','T'],size:8});
+  assert.deepEqual(issues.map(flag=>[flag.reason,flag.tile]),[['small-type',1],['low-contrast',3]]);
+  assert.deepEqual(reviewLettering({tiles},{chunks:['','S','',''],size:14}),[]);
+});
+
+test('only automatic game terms tolerate legitimate target capitalization inside dialogue',async()=>{
+  const {gameTerms}=await import('../web/engine.mjs');
+  const original='Готово! Крафт работает.',translation='Done! Craft works.';
+  const glossary=gameTerms(original);
+  assert.deepEqual(reviewText({original,translation,glossary}),[]);
+  assert.deepEqual(reviewText({original,translation,glossary:[{term:'крафт',allowed:['craft']}]}),
+    [{reason:'term',term:'крафт'}]);
+  const calls=[];
+  const engine=translator({}, {platform:null,bergamot:{async translate({text}) {
+    calls.push(text);return {target:{text:translation}};
+  }}});
+  assert.deepEqual(await engine.draftLine(original,'ru','en',{ocr:true,domain:'games'}),{text:translation,adjustments:[]});
+  assert.deepEqual(calls,[original]);
+  await engine.close();
+});
+
+test('tile restoration samples only faces and fits all chunks before painting',async t=>{
+  const {prepareTiles,typesetTiles}=await import('../web/surface.mjs');
+  const originals={document:globalThis.document,ImageData:globalThis.ImageData};
+  t.after(()=>{for(const [key,value] of Object.entries(originals))
+    if(value===undefined) delete globalThis[key]; else globalThis[key]=value;});
+  const crops=[],painted=[];
+  globalThis.ImageData=class {constructor(data,width,height){Object.assign(this,{data,width,height});}};
+  globalThis.document={createElement:()=>{
+    let source;
+    const ctx={drawImage(image,x,y) {
+      if(image.page) source={image,left:-x,top:-y};
+      else painted.push([image.fontSize,x,y]);
+    },getImageData(x,y,w,h) {
+      const data=new Uint8ClampedArray(w*h*4);
+      if(source) {
+        crops.push([source.left,source.top,w,h]);
+        for(let j=0;j<h;j++) for(let i=0;i<w;i++) {
+          const v=source.image.missing!==source.left && i>=9 && i<16 && j>8 && j<h-9 ? 20 : 219;
+          data.set([v,v,v,255],4*(j*w+i));
+        }
+      }
+      return {width:w,height:h,data};
+    },measureText(value) {
+      const size=parseFloat(this.font.split(' ')[1]),width=value.length*size*.63;
+      return {width,actualBoundingBoxLeft:0,actualBoundingBoxRight:width,
+        actualBoundingBoxAscent:size*.7,actualBoundingBoxDescent:size*.2};
+    },translate(){},putImageData(){},fillText(){canvas.fontSize=parseFloat(this.font.split(' ')[1]);}};
+    const canvas={getContext:()=>ctx};
+    return canvas;
+  }};
+  const page={page:true,width:100,height:100};
+  const face=(x,w)=>({quad:[[x,2000],[x+w,2000],[x+w,8000],[x,8000]],polarity:'dark'});
+  const tiles=[face(1000,3800),face(6000,2400)];
+  const region=prepareTiles(page,tiles);
+  assert.deepEqual(crops,[[10,20,38,60],[60,20,24,60]]);
+  assert(region.bytes>0);
+  const copy=typesetTiles(region,'DOOR');
+  assert.deepEqual(copy.chunks,['DO','OR']);
+  assert.ok(copy.size>=5);
+  assert.deepEqual(painted,[[copy.size,0,0],[copy.size,50,0]]);
+  assert.equal(copy.canvas.width,74);
+  assert.equal(copy.canvas.height,60);
+  assert.equal(typesetTiles(region,'DOOR',{minSize:30}).reason,'overflow');
+  assert.equal(prepareTiles({...page,missing:60},tiles).tiles,undefined);
+  assert.equal(painted.length,2);
+});

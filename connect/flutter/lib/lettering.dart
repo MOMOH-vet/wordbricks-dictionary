@@ -162,6 +162,9 @@ class LetteringPatch {
 
   final Int32List limits;
   final LetteringPlane? plane;
+
+  /// One projected plane per reviewed face, including unoccupied faces.
+  final List<LetteringTile> tiles;
   const LetteringPatch._(
     this.rgba,
     this.inkArgb,
@@ -169,6 +172,7 @@ class LetteringPatch {
     this.limits, [
     this.plane,
     this.lineHeight,
+    this.tiles = const [],
   ]);
 }
 

@@ -3,7 +3,103 @@ import 'dart:typed_data';
 
 import '../flutter/lib/wordbricks_connect.dart';
 
+void testTiles() {
+  String? groups(String word, int count) =>
+      splitTileText(word.split(''), count)?.join('|');
+  assert(groups('ELEPHANT', 4) == 'EL|EP|HA|NT');
+  assert(groups('ABCDE', 3) == 'AB|CD|E');
+  assert(groups('DO‘ST', 4) == 'D|O‘|S|T');
+  assert(groups('DOʻST', 4) == 'D|Oʻ|S|T');
+  assert(groups('風', 3) == '|風|');
+  assert(groups('光年', 3) == '|光|年');
+  assert(splitTileText(['A\u0301', 'B'], 2)!.first == 'A\u0301');
+  for (final word in ['', ' ', 'A B', 'MORE!', 'EXTRA', '🍀', "'A", "A''"]) {
+    assert(groups(word, 2) == null);
+  }
+  assert(groups('A', 1) == null);
+  assert(groups('K', 25) == null);
+  const box = [1000, 1000, 8000, 8000];
+  Map<String, Object> tile(int x) => {
+        'quad': [
+          [x, 2000],
+          [x + 3000, 2100],
+          [x + 3000, 7900],
+          [x, 8000]
+        ],
+        'polarity': 'dark',
+      };
+  final first = tile(1300), last = tile(5400);
+  for (final bad in [
+    null,
+    [],
+    [first],
+    [first, first],
+    [first, tile(3500)],
+    [first, tile(6100)],
+    [
+      first,
+      {
+        ...last,
+        'curve': [0, 1, 0]
+      }
+    ],
+    [
+      first,
+      {'quad': last['quad']}
+    ],
+    [
+      first,
+      {...last, 'polarity': 'auto'}
+    ],
+    [
+      first,
+      {...last, 'inkLimit': 256}
+    ],
+    [
+      first,
+      {...last, 'fringe': .21}
+    ],
+    [first, null],
+  ]) {
+    assert(LetteringTiles.fromMaps(bad, box) == null);
+  }
+  final tiles = LetteringTiles.fromMaps([first, last], box)!;
+  final region = LetteringRegion.fromBox(box, 100, 100)!;
+  final rgba = Uint8List(region.width * region.height * 4);
+  int index(int x, int y) => 4 * ((y - region.y) * region.width + x - region.x);
+  for (var y = region.y; y < region.y + region.height; y++) {
+    for (var x = region.x; x < region.x + region.width; x++) {
+      final k = index(x, y);
+      final v = x == 49 ||
+              (x >= 22 && x <= 28 || x >= 63 && x <= 69) && y > 31 && y < 67
+          ? 20
+          : 219;
+      rgba.setRange(k, k + 4, [v, v, v, 255]);
+    }
+  }
+  final before = rgba.toList();
+  final result = restoreTiles(tiles, region, rgba, 100, 100)!;
+  assert(result.tiles.length == 2 && result.plane == null);
+  assert(result.tiles.first.region.x == 13 && result.tiles.last.region.x == 54);
+  assert(result.tiles.every((p) => p.plane.width == 30 && p.region.y == 20));
+  for (final x in [25, 66]) {
+    assert(result.rgba[index(x, 47)] == 219);
+    assert(result.rgba[index(x, 47) + 3] == 255);
+  }
+  for (var i = 0; i < rgba.length; i++) assert(rgba[i] == before[i]);
+  for (var y = 20; y < 80; y++) {
+    for (var x = 43; x < 54; x++) assert(result.rgba[index(x, y) + 3] == 0);
+    for (var x = 54; x < 84; x++) {
+      final k = index(x, y);
+      rgba.setRange(k, k + 4, [219, 219, 219, 255]);
+    }
+  }
+  assert(restoreTiles(tiles, region, rgba, 100, 100) == null);
+  assert(restoreTiles(tiles, region, Uint8List(2), 100, 100) == null);
+}
+
 void main() {
+  testTiles();
   const quad = [
     [800, 1600],
     [9200, 800],

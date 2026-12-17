@@ -299,7 +299,7 @@ export function gameTerms(text,glossary=[]) {
     const alone=!/[\p{L}\p{N}]/u.test(text.replace(term,''));
     const display=term===term.toUpperCase()?word.toUpperCase():
       alone && /\p{Lu}/u.test(term[0])?word[0].toUpperCase()+word.slice(1):word;
-    out.push({term,allowed:[display]});
+    out.push({term,allowed:[display],ignoreCase:!alone});
     if(out.length>=Math.min(8,100-glossary.length)) break;
   }
   return out;
