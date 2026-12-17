@@ -420,6 +420,53 @@ export async function checkLatinTerms(line,latin,read) {
   return text===line.text ? line : {...line,rawText:line.text,text,matchedTerms,confidence:score,review:true};
 }
 
+// A logo can be read confidently in the wrong script. Use only the
+// remaining second-alphabet budget, after dialogue. Require the complete
+// name, its original case and every word. The author makes the final call.
+export async function checkLabelNames(canvas,scan,latin,names) {
+  const lines=[],candidates=[];
+  async function inspect(line) {
+    const original=line.text;
+    if(names.includes(original)) return {text:original};
+    if(latin.remaining<=0 || latin.unavailable || !canvas.ownerDocument ||
+       original.length>44 || !/[А-Яа-яЁё]/u.test(original) || /[?!….,:;«»]/u.test(original)) return;
+    const words=original.replace(/^\|\s*|\s*\|$/gu,'').split(' ');
+    if(!names.some(name=>{
+      const parts=name.split(' ');
+      return words.length===parts.length && words.every((word,i)=>Math.abs(word.length-parts[i].length)<=1);
+    })) return;
+    const [x,y,w,h]=line.box.map((v,i)=>Math.round(v*(i%2?canvas.height:canvas.width)/10000));
+    if(h<6 || w<1.25*h || w>28*h || x<0 || y<0 || x+w>canvas.width || y+h>canvas.height) return;
+    const crop=canvas.ownerDocument.createElement('canvas');
+    latin.remaining--;
+    try {
+      const scale=Math.min(3,40/h);
+      crop.width=Math.round(w*scale);
+      crop.height=Math.round(h*scale);
+      crop.getContext('2d').drawImage(canvas,x,y,w,h,0,0,crop.width,crop.height);
+      const read=await latin.read(crop,'7');
+      if(!Array.isArray(read) || read.length!==words.length ||
+         read.some(w=>typeof w?.text!=='string' || !Number.isFinite(w.confidence) || w.confidence<80)) return;
+      const text=read.map(w=>w.text).join(' ').replace(/^\||\|$/gu,'');
+      if(names.includes(text)) return {text,rawText:original,matchedTerms:[text],
+        confidence:Math.min(...read.map(w=>w.confidence))};
+    } catch {
+      latin.unavailable=true;
+      return {termCheck:'unavailable'};
+    } finally {crop.width=crop.height=0;}
+  }
+  // Spend the budget on automatic rows first. A browser may return
+  // identical geometry as a low-confidence hint, especially on small logos.
+  for(const [rows,keep] of [[scan.lines,lines],[scan.candidates,candidates]]) {
+    for(const line of rows) {
+      const match=await inspect(line);
+      if(match?.text) candidates.push({...line,...match,reason:'preserve',review:true});
+      else keep.push(match?{...line,...match,review:true}:line);
+    }
+  }
+  return {lines,candidates:candidates.sort(byPosition)};
+}
+
 export async function scanBalloons(worker,canvas,sparse,language,dialogue,latin) {
   if(!canvas.ownerDocument) return sparse;
   const regions=detectBalloons(canvas);

@@ -1776,3 +1776,47 @@ test('tight OCR boxes may use blank paper, never an adjacent stroke, a neighbour
   for(let y=28;y<77;y++) dot(50,y);
   assert.equal(suggestLetteringBox(page,original,'Test'),undefined);
 });
+
+test('a glossary can keep standalone artwork names out of a Russian automatic draft',async()=>{
+  const {preservedLabels}=await import('../web/engine.mjs');
+  const {checkLabelNames}=await import('../web/balloons.mjs');
+  const glossary=['Bright Lane','NewTown','Mix_08','new-four'].map(term=>({term,allowed:[term]}));
+  glossary.push({term:'Town',allowed:['Town','City']},{term:'One',allowed:['Два']},
+    {term:'Город',allowed:['Город']},{term:'AT',allowed:['AT']});
+  const names=preservedLabels('ru',glossary);
+  assert.deepEqual(names,['Bright Lane','NewTown','Mix_08','new-four']);
+  assert.deepEqual(preservedLabels('fr',glossary),[]);
+  const line={box:[1200,300,2700,350],text:'МехТопн',confidence:94};
+  const source=[line,{...line,text:'Брифт Лане'},{...line,text:'Мы придём?'},
+    {...line,text:'Mix_08'},{...line,text:'NewTown!'}];
+  const candidates=[{...line,text:'Мик_08',confidence:30,reason:'confidence'}];
+  const scan={lines:source,candidates},copy=structuredClone(scan);
+  const created=[],ownerDocument={createElement:()=>{
+    const part={getContext:()=>({drawImage(){}})};
+    created.push(part);return part;
+  }};
+  const canvas={width:1200,height:2000,ownerDocument};
+  const latin={...termCheck([]),read:async(part,mode)=>{
+    assert.equal(mode,'7');
+    assert.equal(part.height,40);
+    return (created.length===1?['NewTown']:created.length===2?['Bright','Lane']:['Mix_08']).map(text=>({text,confidence:94}));
+  }};
+  const result=await checkLabelNames(canvas,scan,latin,names);
+  assert.deepEqual(scan,copy);
+  assert.deepEqual(result.lines.map(row=>row.text),['Мы придём?','NewTown!']);
+  assert.deepEqual(result.candidates.filter(e=>e.reason==='preserve').map(e=>[e.text,e.rawText]),
+    [['NewTown','МехТопн'],['Bright Lane','Брифт Лане'],['Mix_08',undefined],['Mix_08','Мик_08']]);
+  assert.equal(latin.remaining,5);
+  assert.ok(created.every(r=>r.width===0 && r.height===0));
+  for(const [text,confidence] of [['NEWTOWN',96],['NewTown',71],['Town',95],['NewTown!',95]]) {
+    const weak={...termCheck([]),read:async()=>[{text,confidence}]};
+    const one={lines:[line],candidates:[]};
+    assert.deepEqual(await checkLabelNames(canvas,one,weak,names),one);
+  }
+  const limited={...termCheck([]),remaining:1,read:async()=>{throw Error('offline')}};
+  const restored=await checkLabelNames(canvas,{lines:[line,line],candidates:[]},limited,names);
+  assert.equal(restored.lines.length,2);
+  assert.equal(restored.lines[0].termCheck,'unavailable');
+  assert.equal(limited.remaining,0);
+  assert.equal(created.at(-1).height,0);
+});

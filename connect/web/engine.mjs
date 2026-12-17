@@ -59,14 +59,23 @@ export function latinTerms(language,glossary) {
     typeof term==='string' && /^[A-Za-z][A-Za-z0-9_-]{1,39}$/.test(term));
 }
 
+// Preserving a stand-alone name requires the author to supply the same
+// spelling in both columns. A translated name is not an instruction to skip.
+export function preservedLabels(language,glossary) {
+  if(language!=='ru' || !Array.isArray(glossary)) return [];
+  return glossary.slice(0,100).filter(g=>typeof g?.term==='string' && g.term.length>=4 &&
+    g.term.length<=40 && /^[A-Za-z][A-Za-z0-9_-]*(?: [A-Za-z][A-Za-z0-9_-]*)?$/u.test(g.term) &&
+    Array.isArray(g.allowed) && g.allowed.length===1 && g.allowed[0]===g.term).map(g=>g.term);
+}
+
 // Each lane is owned by one sequential caller for one source language.
 // Workers are created lazily, including when the whole document is cached.
 export function recognizer(language, create=createReader) {
   let worker, english, latinUnavailable=false, busy=false, closed=false;
-  async function latinWords(page) {
+  async function latinWords(page,mode='6') {
     try {
       english??=await create('en');
-      const {data}=await english.recognize(page,{tessedit_pageseg_mode:'6'},{blocks:true});
+      const {data}=await english.recognize(page,{tessedit_pageseg_mode:mode},{blocks:true});
       return (data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines.flatMap(l=>l.words)));
     } catch(error) {
       latinUnavailable=true;
@@ -74,19 +83,21 @@ export function recognizer(language, create=createReader) {
     }
   }
   return {
-    async read(canvas, {review=false,balloons=false,inscriptions=false,glossary}={}) {
+    async read(canvas, {review=false,balloons=false,inscriptions=false,glossary,preserveLabels=false}={}) {
       if (closed || busy) throw new Error('Inactive or busy recognizer');
       busy=true;
       try {
         worker ??= await create(language);
         const sparse=await scan(worker,canvas,language,review || balloons);
         if(!balloons && !(review && inscriptions)) return sparse;
-        let result=sparse;
+        let result=sparse,checkNames;
         if(balloons) {
-          const {scanBalloons,termCheck}=await import('./balloons.mjs');
+          const {scanBalloons,termCheck,checkLabelNames}=await import('./balloons.mjs');
           const terms=review?latinTerms(language,glossary):[];
-          const latin=terms.length?{...termCheck(terms),read:latinWords,unavailable:latinUnavailable}:null;
+          const names=review && preserveLabels?preservedLabels(language,glossary):[];
+          const latin=terms.length || names.length?{...termCheck(terms),read:latinWords,unavailable:latinUnavailable}:null;
           result=await scanBalloons(worker,canvas,sparse,language,likelyDialogue,latin);
+          if(names.length) checkNames=scan=>checkLabelNames(canvas,scan,latin,names);
         }
         if(review && inscriptions) {
           const {inscriptionHints}=await import('./inscriptions.mjs');
@@ -96,6 +107,7 @@ export function recognizer(language, create=createReader) {
             result.candidates.push(...groupCaptions(canvas,hints,result.lines.concat(result.candidates),{hints:true}));
           } else result.candidates.push(...hints);
         }
+        if(checkNames) result=await checkNames(result);
         return review?result:result.lines;
       } finally {busy=false;}
     },
@@ -387,7 +399,7 @@ export function reviewPanel(container, candidates, {accept, locate, dismiss}={})
       row.remove();
       count();
     });
-    button('Пропустить',()=>{
+    button(candidate.reason==='preserve'?'Оставить оригинал':'Пропустить',()=>{
       dismiss?.(candidate);
       row.remove();
       count();
