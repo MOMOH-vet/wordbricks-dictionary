@@ -1,4 +1,4 @@
-import {localTranslator} from './local.mjs';
+import {localTranslator,expression,dialogueSense} from './local.mjs';
 
 const file = name => new URL('./engine/'+name, import.meta.url).href;
 
@@ -115,10 +115,140 @@ export async function modelBytes(url, checksum, download) {
   return bytes;
 }
 
-export function translator(catalog={}) {
-  let model;
+// Bergamot can align a span with its translated inflection. Never parse
+// author text or model output as DOM. Accept a small, exact token grammar.
+function alignedTokens(result) {
+  const tokens=result.replace(/<span data-i="(\d+)">([^<>]{1,180})<\/span>/gu,(_,index,value)=>{
+    const span=value.trim().match(/^((?:(?:to|from|with|for|by|in|at|of|about|on|into|near|under|over)\s+)?)([\p{L}\p{M}'’ -]+)([.,!?:;…]*)$/iu);
+    if(!span || !/\p{L}/u.test(span[2]) || span[2].split(/\s+/u).length>6) return '<invalid>';
+    return span[1]+'[[WB'+index+']]'+span[3];
+  });
+  return /[<>&]/u.test(tokens)?undefined:tokens;
+}
+
+// Protect only unambiguous names requested by this author. Give each match
+// its own token, even when a character is addressed repeatedly.
+function protectNames(input,glossary,issues,aligned) {
+  if(input.length>4096 || glossary.length>100 || /[\[\]]|\bWB\d/iu.test(input)) return;
+  const terms=new Map();
+  for(const issue of issues) {
+    if(issue.reason!=='term') continue;
+    const {term,allowed}=glossary.find(e=>e.term===issue.term);
+    const key=term.trim().toLowerCase();
+    if(allowed.length!==1 || terms.has(key) || key.length>120) return;
+    terms.set(key,allowed[0].trim());
+  }
+  if(!terms.size) return;
+  const escaped=[...terms.keys()].sort((a,b)=>b.length-a.length)
+    .map(term=>term.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&'));
+  const part=/[\p{Script=Latin}\p{Script=Cyrillic}\p{M}\p{N}_]/u;
+  const names=[],originals=[];
+  const text=input.replace(new RegExp(escaped.join('|'),'giu'),(term,i)=>{
+    if(part.test(term) && (part.test(input[i-1]||'') || part.test(input[i+term.length]||''))) return term;
+    const name=terms.get(term.toLowerCase());
+    if(!name) return term;
+    originals.push(term);
+    return '[[WB'+(names.push(name)-1)+']]';
+  });
+  if(!names.length || names.length>8) return;
+  const marked=aligned ? text.replace(/\[\[WB(\d+)\]\]/g,(_,i)=>
+    '<span data-i="'+i+'">'+originals[i]+'</span>') : text;
+  return {text:marked,restore(result) {
+    if(aligned) result=alignedTokens(result);
+    if(!result) return;
+    const tokens=/\[\[WB(\d+)\]\]/g;
+    const rest=result.replace(tokens,'');
+    if(/[\[\]]|\bWB\s*\d/iu.test(rest) || names.some(name=>rest.includes(name)) ||
+       (/\p{L}/u.test(text.replace(tokens,'')) && !/\p{L}/u.test(rest))) return;
+    const remaining=new Set(names.map((_,i)=>String(i)));
+    let invalid=false;
+    const line=result.replace(tokens,(_,index)=>{
+      if(!remaining.delete(index)) invalid=true;
+      return names[index] || '';
+    });
+    if(!invalid && !remaining.size) return line;
+  }};
+}
+
+// This is an opt-in authoring operation. It never changes the source used
+// for revision hashing. The ordinary translate() method still runs once.
+async function localDraft(engine,align,original,from,to,{ocr=false,glossary=[],context='',adjacent}={}) {
+  const {modelInput,reviewText}=await import('./reader.mjs');
+  // A name on its own needs neither inference nor punctuation repair.
+  const literal=glossary.length && original.length<=256 &&
+    original.match(/^([\s«"“‘(—–-]*)(.*?)([?!.,:;…»"”’)\s]*)$/u);
+  if(literal && literal[2]) {
+    const terms=glossary.filter(e=>e.term.trim().toLowerCase()===literal[2].toLowerCase());
+    if(terms.length===1 && terms[0].allowed.length===1 && terms[0].allowed[0].trim())
+      return {text:literal[1]+terms[0].allowed[0].trim()+literal[3],adjustments:['glossary']};
+  }
+  const adjustments=[];
+  const pair=from==='ru' && to==='en';
+  let input=ocr?modelInput(original,from,glossary):original;
+  const shout=ocr && pair && /^[А-ЯЁ !?,.…-]+$/u.test(input) &&
+    /[А-ЯЁ]{6}/u.test(input) && /(?:^| )(?:Я|ТЫ|МНЕ|МЫ|ОН|ОНА|ВЫ|НЕ)(?:[ ,!?]|$)/u.test(input);
+  const named=shout && glossary.some(e=>input.includes(e.term.toUpperCase()));
+  if(shout) {
+    input=input.replace(/[А-ЯЁ]+/gu,word=>
+      glossary.find(e=>e.term.toUpperCase()===word)?.term ?? word.toLowerCase());
+    input=input.replace(/[А-ЯЁа-яё]/u,x=>x.toUpperCase());
+    adjustments.push('case');
+  }
+  if(ocr && pair) {
+    const joined=input.replace(/([а-яё])\.{3}(?=\s+[а-яё])/gu,'$1…');
+    if(joined!==input) adjustments.push('pause');
+    input=joined;
+  }
+  // Preserve the author's exact case in names, even inside a shout.
+  const display=line=>shout && !named?line.toUpperCase():line;
+  const first=await engine.infer(input,from,to,context,adjacent);
+  if(first.provider==='lookup') return {text:first.text,adjustments};
+  const text=display(first.text);
+  const base={text,adjustments};
+  const check=translation=>reviewText({original,translation,glossary,source:from,locale:to,automatic:true});
+  const issues=check(text);
+  const has=reason=>issues.some(i=>i.reason===reason);
+  const aligned=first.provider==='fallback' && pair && !/[<>&\r\n]/u.test(input);
+  const names=has('term') && protectNames(input,glossary,issues,aligned);
+  const possessive=has('possessive') && /[^\s.!?][.!?]$/u.test(input);
+  if(!names && !possessive) return base;
+  // One optional second inference on the same local provider. Keep the
+  // first result when the model fails or introduces another visible issue.
+  let candidate;
+  try {
+    if(names && aligned) candidate=await align(names.text,from,to);
+    else {
+      const next=names?names.text:input.slice(0,-1)+' '+input.slice(-1);
+      candidate=await first.retry(next);
+    }
+  } catch(error) {
+    if(error.name==='AbortError') throw error;
+    return base;
+  }
+  if(names) candidate=names.restore(candidate);
+  if(!candidate?.trim()) return base;
+  if(to==='en') candidate=candidate.replace(/\s+([!?,.])/gu,'$1');
+  candidate=display(candidate.trim());
+  const flags=check(candidate);
+  if(flags.some(i=>!has(i.reason) || ['numbers','term','possessive'].includes(i.reason))) return base;
+  if(names && /[!?]$/u.test(input) && !candidate.endsWith(input.slice(-1))) return base;
+  if(has('possessive')) {
+    const expected=/\byour\b/i.test(text)?/\bmy\b/i:/\byour\b/i;
+    if(!expected.test(candidate) || !candidate.endsWith(input.slice(-1))) return base;
+  }
+  adjustments.push(names?'glossary':'possessive');
+  return {text:candidate,adjustments};
+}
+
+// The host may share an existing local Bergamot instance. It retains
+// ownership and closes that instance when all of its editors are finished.
+export function translator(catalog={}, {platform,bergamot}={}) {
+  let model=bergamot;
+  const lookup=(text,from,to,context)=>from==='ru' && !context && Object.hasOwn(catalog[to] || {},text)
+    ? catalog[to][text] : undefined;
+  const align=async(text,from,to)=>(await model.translate({text,from,to,html:true})).target.text;
   const engine = localTranslator({
-    lookup:(text,from,to,context)=>from==='ru' && !context && Object.hasOwn(catalog[to] || {},text) ? catalog[to][text] : undefined,
+    lookup,platform,
     async fallback(text,from,to) {
       if (!model) {
         const {BatchTranslator,TranslatorBacking} = await import('./engine/translator.js');
@@ -134,7 +264,17 @@ export function translator(catalog={}) {
       return result.target.text;
     },
   });
-  return {translate:engine.translate,close(){engine.close();return model?.delete();}};
+  return {
+    translate:engine.translate,
+    async draftLine(text,from,to,options={}) {
+      if(from===to || !text.trim()) return {text,adjustments:[]};
+      const sense=options.context || dialogueSense(text,from,options.adjacent);
+      const exact=lookup(text,from,to,options.context) ?? expression(text,from,to,sense);
+      if(exact!=null) return {text:exact,adjustments:[]};
+      return localDraft(engine,align,text,from,to,options);
+    },
+    close(){engine.close();if(!bergamot) return model?.delete();}
+  };
 }
 
 // Optional author control. Use text/value only: OCR output is untrusted.

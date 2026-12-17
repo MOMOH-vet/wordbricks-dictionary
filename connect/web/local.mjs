@@ -44,22 +44,32 @@ export function localTranslator({lookup, fallback, platform = globalThis.Transla
       return platform.create(pair);
     return null;
   }
-  return {
-    async translate(text, from, to, context='', adjacent) {
-      if (from === to || !text.trim()) return text;
-      const sense = context || dialogueSense(text, from, adjacent);
-      const exact = lookup?.(text, from, to, context, adjacent) ?? expression(text,from,to,sense);
-      if (exact != null) return exact;
-      const key = from + ':' + to;
-      try {
-        if (!active.has(key)) active.set(key, open(from,to));
-        const engine = await active.get(key);
-        if (engine) return await engine.translate(text);
-      } catch (error) {
-        if (error.name === 'AbortError') throw error;
+  // Keep the provider local to this call. A different language pair may
+  // simultaneously be using a different model.
+  async function infer(text, from, to, context='', adjacent) {
+    if (from === to || !text.trim()) return {text,provider:'source'};
+    const sense = context || dialogueSense(text, from, adjacent);
+    const exact = lookup?.(text, from, to, context, adjacent) ?? expression(text,from,to,sense);
+    if (exact != null) return {text:await exact,provider:'lookup'};
+    const key = from + ':' + to;
+    try {
+      if (!active.has(key)) active.set(key, open(from,to));
+      const engine = await active.get(key);
+      if (engine) {
+        const retry=value=>engine.translate(value);
+        return {text:await retry(text),provider:'device',retry};
       }
-      if (!fallback) throw new Error('Local model unavailable');
-      return fallback(text, from, to, sense, adjacent);
+    } catch (error) {
+      if (error.name === 'AbortError') throw error;
+    }
+    if (!fallback) throw new Error('Local model unavailable');
+    const retry=value=>fallback(value,from,to,sense,adjacent);
+    return {text:await retry(text),provider:'fallback',retry};
+  }
+  return {
+    infer,
+    async translate(text, from, to, context='', adjacent) {
+      return (await infer(text,from,to,context,adjacent)).text;
     },
     close() {
       for (const task of active.values()) task.then(engine => engine?.destroy(), () => {});

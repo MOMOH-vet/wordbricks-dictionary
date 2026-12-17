@@ -684,3 +684,141 @@ test('match broad, soft ink while retaining hard edges and tiny lettering',()=>{
     else assert.equal(result.softness,0);
   }
 });
+
+import {translator} from '../web/engine.mjs';
+
+// Simulate the browser provider without fetching a model. Fail on any
+// unplanned extra inference, including retries after an ordinary error.
+async function withDraft(responses, check, catalog={}) {
+  const called=[];
+  const platform={availability:async()=>'available',create:async()=>({
+    translate:async text=>{
+      called.push(text);
+      const result=responses.shift();
+      if(result instanceof Error) throw result;
+      assert.equal(typeof result,'string');
+      return result;
+    },
+    destroy(){},
+  })};
+  const engine=translator(catalog,{platform});
+  try {
+    await check(engine,called);
+    assert.equal(responses.length,0);
+  } finally {
+    await engine.close();
+  }
+}
+
+test('draftLine preserves source, catalogue and intent while normalizing OCR before local inference',async()=>{
+  await withDraft(['I told you!','I waited for the boat.','Raw','Raw'],async(engine,calls)=>{
+    const draft=(text,ocr=true)=>engine.draftLine(text,'ru','en',{ocr});
+    const shout=await draft('Я ТЕБЕ СКАЗАЛА!');
+    assert.equal(shout.text,'I TOLD YOU!');
+    assert(shout.adjustments.includes('case'));
+    assert.equal((await draft('Я ждала... лодку.')).text,'I waited for the boat.');
+    await draft('ООН И ЕС!');
+    await draft('Я ТЕБЕ СКАЗАЛА!',false);
+    assert.equal((await draft('ВЕРНИТЕ МНЕ КЛЮЧИ!')).text,'My keys, please!');
+    assert.equal((await draft('ПРИВЕТ, МИР!')).text,'Hello, world!');
+    assert.deepEqual(calls,['Я тебе сказала!','Я ждала… лодку.','ООН И ЕС!','Я ТЕБЕ СКАЗАЛА!']);
+  },{en:{'ВЕРНИТЕ МНЕ КЛЮЧИ!':'My keys, please!'}});
+});
+
+test('a suspect possessive allows only one checked local alternative',async()=>{
+  const bad='give me back your keys!';
+  for(const [alternate,expected] of [
+    ['Return my keys !','Return my keys!'],['Return keys !',bad],['Return my 2 keys !',bad],
+    ['Return your keys !',bad],['My keys?',bad],['',bad],
+  ]) await withDraft([bad,alternate],async(engine,calls)=>{
+    const result=await engine.draftLine('Верните мне ключи!','ru','en',{ocr:true});
+    assert.equal(result.text,expected);
+    assert.deepEqual(result.adjustments,expected===bad?[]:['possessive']);
+    assert.deepEqual(calls,['Верните мне ключи!','Верните мне ключи !']);
+  });
+});
+
+test('only single-choice names are protected, and only intact placeholders may return',async()=>{
+  const glossary=[{term:'Руна',allowed:['Rune']},{term:'Маяк',allowed:['Beacon']}];
+  const original='Руна, Руна! Где Маяк?';
+  const base='Run, run! Where is the lighthouse?';
+  for(const [alternative,expected] of [
+    ['[[WB0]], [[WB1]]! Where is [[WB2]]?','Rune, Rune! Where is Beacon?'],
+    ['[[WB0]], [[WB0]]! Where is [[WB2]]?',base],
+    ['[[WB0]], [[WB1]]! Where is [[WB1]] [[WB2]]?',base],
+    ['[[WB0]], [[WB1]]! Where is [[WB2]] [[WB3]]?',base],
+    ['[[WB0]], [[WB1]]! Where is WB2?',base],
+    ['[[WB0]], [[WB1]]! Where is the lighthouse?',base],
+    ['[[WB0]], [[WB1]]! Where is 1 [[WB2]]?',base],
+  ]) await withDraft([base,alternative],async(engine,calls)=>{
+    const result=await engine.draftLine(original,'ru','en',{glossary});
+    assert.equal(result.text,expected);
+    assert.deepEqual(result.adjustments,expected===base?[]:['glossary']);
+    assert.deepEqual(calls,[original,'[[WB0]], [[WB1]]! Где [[WB2]]?']);
+  });
+  await withDraft(['Towers','Tower.','A marker.','Hi, Rune!'],async(engine,calls)=>{
+    await engine.draftLine('Маяки','ru','en',{glossary});
+    await engine.draftLine('Маяк.','ru','en',{glossary:[{term:'Маяк',allowed:['Beacon','Lighthouse']}]});
+    await engine.draftLine('Руна [[WB0]].','ru','en',{glossary});
+    await engine.draftLine('Привет, Руна!','ru','en',{glossary});
+    assert.equal(calls.length,4);
+  });
+});
+
+test('local alignment keeps prepositions and punctuation and rejects malformed spans without parsing markup',async()=>{
+  const glossary=[{term:'Луне',allowed:['Luna']},{term:'Руна',allowed:['Rune']}];
+  const source='Я отдал книгу Луне.';
+  const base='I gave the book to the moon.';
+  for(const [answer,expected] of [
+    ['I gave the book <span data-i="0">to the moon.</span>','I gave the book to Luna.'],
+    ['I gave the book <span data-i="0">to Luna</span> .','I gave the book to Luna.'],
+    ['I gave the book <span data-i="0">to Luna</span> <span data-i="0">again</span>.',base],
+    ['I gave the book <span data-i="1">to Luna</span>.',base],
+    ['I gave the book <span data-i="0"><img src=x></span>.',base],
+    ['I gave <i>the book</i> <span data-i="0">to Luna.</span>',base],
+    ['I gave the book to Luna.',base],
+    [null,base],
+  ]) {
+    const called=[];
+    const bergamot={translate:async request=>{
+      called.push(request);
+      if(request.html && answer===null) throw Error('local alignment unavailable');
+      return {target:{text:request.html?answer:base}};
+    }};
+    const t=translator({},{platform:null,bergamot});
+    const result=await t.draftLine(source,'ru','en',{glossary});
+    assert.equal(result.text,expected);
+    assert.deepEqual(called.map(r=>[r.html,r.text]),[
+      [false,source],[true,'Я отдал книгу <span data-i="0">Луне</span>.']]);
+    assert.equal((await t.draftLine('«Руна?!»','ru','en',{glossary})).text,'«Rune?!»');
+    assert.equal(called.length,2);
+    await t.close();
+  }
+});
+
+test('device abort, source language and lookup never trigger another provider',async()=>{
+  const abort=new Error('cancelled');abort.name='AbortError';
+  await withDraft([abort],async(engine,calls)=>{
+    await assert.rejects(engine.draftLine('Не говори ему!','ru','en'),{name:'AbortError'});
+    assert.equal((await engine.draftLine('Север!','ru','ru')).text,'Север!');
+    assert.equal((await engine.draftLine('Замок','ru','en',{context:'lock'})).text,'Lock');
+    assert.deepEqual(calls,['Не говори ему!']);
+  });
+});
+
+test('an optional device retry does not download a fallback model on failure',async()=>{
+  let fallback=false,attempts=0;
+  const platform={availability:async()=>'available', create:async()=>({
+    async translate(){
+      if(++attempts===1) return 'give me back your bag!';
+      throw Error('device busy');
+    },
+    destroy(){},
+  })};
+  const engine=translator({},{platform,bergamot:{translate(){fallback=true;}}});
+  const result=await engine.draftLine('Верни мне сумку!','ru','en');
+  assert.equal(result.text,'give me back your bag!');
+  assert.equal(attempts,2);
+  assert.equal(fallback,false);
+  await engine.close();
+});
