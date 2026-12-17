@@ -1,5 +1,7 @@
 import 'expressions.dart';
 
+export 'lettering.dart';
+
 typedef LocalTranslator = Future<String?> Function(
   String text,
   String from,
