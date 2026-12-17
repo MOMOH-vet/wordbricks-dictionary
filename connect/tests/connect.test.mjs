@@ -667,3 +667,20 @@ test('recover a whole sign from its interior when tilted rules cross the selecti
     assert.deepEqual(data,before);
   }
 });
+
+test('match broad, soft ink while retaining hard edges and tiny lettering',()=>{
+  for(const [height,soft] of [[44,false],[44,true],[11,true]]){
+    const width=160,quad=[[0,0],[width,0],[width,height],[0,height]];
+    const data=new Uint8ClampedArray(width*height*4);
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+      const dist=Math.min(x-10,149-x,y-2,height-y-3,3-Math.abs(x%18-8));
+      const coverage=soft ? Math.max(0,Math.min(1,(dist+1.5)/4)) : Number(dist>=0);
+      const v=195-coverage*134;
+      data.set([v,v,v,255],4*(y*width+x));
+    }
+    const result=restoreSurface({data,width,height},quad);
+    assert.equal(result.reason,undefined);
+    if(soft && height>12) assert.ok(result.softness>.5 && result.softness<=1.4);
+    else assert.equal(result.softness,0);
+  }
+});

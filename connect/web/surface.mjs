@@ -118,6 +118,26 @@ function fillShadow(data,mask,w,h,points,patch) {
   return covered;
 }
 
+// Estimate edge spread at the strongest side of each printed stroke. A
+// sharp edge or a tiny projected line needs no further filtering. Compensate
+// for antialiasing already present in the rasterised font and projection.
+function inkSoftness(points,delta,mask,w,peak,side) {
+  if(side<12) return 0;
+  const slopes=[];
+  for(const p of points) {
+    if(mask[p]!==2) continue;
+    let slope=0;
+    for(const q of [p-1,p+1,p-w,p+w]) {
+      if(mask[q]!==1 || Math.abs(q%w-p%w)>1) continue;
+      slope=Math.max(slope,delta[p]-delta[q]);
+    }
+    if(slope>0) slopes.push(slope/peak);
+  }
+  if(slopes.length<12) return 0;
+  const edge=.39/quantile(sort(slopes),.83);
+  return edge<.58?0:Math.min(1.4,Math.sqrt(edge*edge-.13),side*.047);
+}
+
 export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect) {
   if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
     !Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w<4 || h<4 ||
@@ -189,6 +209,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
   // Outlined letters can have a second, opposite-colour stroke and a drop
   // shadow. Grow only within the reviewed face, never into the next line.
   const shortSide=Math.min(width,height);
+  const softness=inkSoftness(points,delta,mask,w,peak,shortSide);
   const extra=clamp(Math.round(shortSide*fringe),1,16);
   for(let round=0;round<extra+clamp(Math.round(shortSide/9),1,4)-1;round++) {
     const prev=mask.slice();
@@ -234,7 +255,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
     for(const c of channels) patch[4*p+c]=data[4*left+c]*(1-alpha)+data[4*right+c]*alpha;
     patch[4*p+3]=255;covered++;
   }
-  return {width,height,patchWidth:w,patchHeight:h,patch,us,vs,points,coverage:covered/points.length,
+  return {width,height,patchWidth:w,patchHeight:h,patch,us,vs,points,softness,coverage:covered/points.length,
     letterHeight:height*.68,ink:inks.map(values=>quantile(sort(values),.5))};
 }
 
@@ -305,6 +326,32 @@ function stacked({width,height,ink},text,{font='Arial, sans-serif',weight=700,co
   return {reason:'overflow'};
 }
 
+// Filter the replacement ink only. Keeping this independent of Canvas
+// filter support gives the same result in WebKit and Chromium.
+function softenInk(pixels,w,h,ink,sigma) {
+  if(sigma<.4) return;
+  const radius=Math.ceil(2*sigma),kernel=[],tmp=new Float32Array(w*h);
+  let sum=0;
+  for(let d=-radius;d<=radius;d++) {
+    const weight=Math.exp(-.5*(d/sigma)**2);
+    kernel.push(weight);sum+=weight;
+  }
+  for(let p=0;p<w*h;p++) {
+    const x=p%w;
+    for(let d=-radius;d<=radius;d++) if(x+d>=0 && x+d<w)
+      tmp[p]+=kernel[radius+d]*pixels[4*(p+d)+3]/sum;
+  }
+  for(let p=0;p<w*h;p++) {
+    let alpha=0;
+    for(let d=-radius;d<=radius;d++) {
+      const q=p+w*d;
+      if(q>=0 && q<tmp.length) alpha+=kernel[radius+d]*tmp[q]/sum;
+    }
+    if(alpha>0) for(const c of channels) pixels[4*p+c]=ink[c];
+    pixels[4*p+3]=alpha;
+  }
+}
+
 export function typesetSurface(region,text,style={}) {
   if(region.reason) return region;
   const {width,height,patchWidth:w,patchHeight:h,ink,us,vs,points}=region;
@@ -315,6 +362,8 @@ export function typesetSurface(region,text,style={}) {
   if(copy.reason || (!column && copy.lines.length!==1)) return {reason:copy.reason||'overflow'};
   const ctx=copy.canvas.getContext('2d');
   const letters=ctx.getImageData(0,0,width,height).data;
+  if(region.softness && !style.stroke && !style.colour && style.matchInk!==false && copy.size>=12)
+    softenInk(letters,width,height,ink,Math.min(region.softness,copy.size*.048));
   const pixels=region.patch.slice();
   // Bilinear filtering in premultiplied alpha keeps the edge colour of
   // small letters even where the surrounding paper remains transparent.

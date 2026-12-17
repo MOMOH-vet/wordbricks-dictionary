@@ -102,6 +102,9 @@ class LetteringPlane {
   final Float64List transform;
   final bool stacked;
 
+  /// Estimated source softness in face pixels. Leave small glyphs sharp.
+  final double softness;
+
   /// Subtract this polygon in crop pixels before applying [transform].
   final List<(int, int)> protect;
   const LetteringPlane._(
@@ -109,6 +112,7 @@ class LetteringPlane {
     this.height,
     this.transform,
     this.stacked,
+    this.softness,
     this.protect,
   );
 }
@@ -277,6 +281,28 @@ LetteringPatch? restoreSign(
       edge > math.max(2, core * .02))
     return null;
   final short = math.min(width, height);
+  var softness = 0.0;
+  if (short >= 12) {
+    final slopes = <double>[];
+    for (final p in points) {
+      if (mask[p] != 2) continue;
+      var slope = 0.0;
+      for (final q in [p - 1, p + 1, p - w, p + w]) {
+        if (q < 0 || q >= n || mask[q] != 0 || (q % w - p % w).abs() > 1)
+          continue;
+        slope = math.max(slope, delta[p] - delta[q]);
+      }
+      if (slope > 0) slopes.add(slope / peak);
+    }
+    if (slopes.length >= 12) {
+      final edge = .39 / quantile(slopes..sort(), .83);
+      if (edge >= .58)
+        softness = math.min(
+          1.4,
+          math.min(math.sqrt(edge * edge - .13), short * .047),
+        );
+    }
+  }
   final extra = (short * surface.fringe).round().clamp(1, 16);
   final rounds = extra + (short / 9).round().clamp(1, 4) - 1;
   for (var round = 0; round < rounds; round++) {
@@ -319,7 +345,7 @@ LetteringPatch? restoreSign(
     ink,
     (height * .68).round(),
     Int32List(0),
-    LetteringPlane._(width, height, matrix, surface.stacked, protect),
+    LetteringPlane._(width, height, matrix, surface.stacked, softness, protect),
   );
 }
 

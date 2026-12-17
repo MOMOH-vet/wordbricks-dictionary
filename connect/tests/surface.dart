@@ -81,6 +81,7 @@ void main() {
     assert(patch.rgba[(100 * 5 + 28) * 4 + 3] == 0);
     final plane = patch.plane!, m = plane.transform;
     assert(plane.stacked && plane.protect.length == 4);
+    assert(plane.softness == 0);
     for (int i = 0; i < 4; i++) {
       final x = i == 1 || i == 2 ? plane.width : 0;
       final y = i >= 2 ? plane.height : 0;

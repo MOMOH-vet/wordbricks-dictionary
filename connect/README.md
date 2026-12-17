@@ -187,7 +187,10 @@ partly hidden behind an object, add a reviewed `surface.protect` polygon
 of 3–24 points in page units around the foreground object. Its pixels
 remain visible above the new text and cannot supply background samples.
 Keep the polygon simple, check at every published resolution, and include
-the full text in the transcript.
+the full text in the transcript. Broad printed edges can soften the new
+lettering. Set `matchInk: false` in the browser style to opt out. Explicit
+colour or stroke overrides retain their authored edges. Flutter hosts can
+apply `plane.softness` to the text paint and keep glyphs below 12 px sharp.
 
 For a single column of upright letters on a tall sign, use
 `surface.flow = 'stacked'`. Keep natural spaces in the text. The renderer
