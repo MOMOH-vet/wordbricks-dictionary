@@ -1093,3 +1093,45 @@ test('an opposite-colour compression halo is removed only around strong letterin
     assert.deepEqual(data,before);
   }
 });
+
+import {inscriptionPairs,splitInscription} from '../web/inscriptions.mjs';
+
+test('only isolated, tightly aligned lines on the same sign form a draft phrase',()=>{
+  const line=(original,y,w=400,x=2500-w/2)=>({page:2,original,surface:{
+    polarity:'light',quad:[[x,y],[x+w,y-12],[x+w+4,y+88],[x+4,y+100]]}});
+  const top=line('БЕЛЫЙ',1400),bottom=line('ПАРУС',1516,520);
+  const [pair]=inscriptionPairs([bottom,top]);
+  assert.deepEqual(pair.rows,[top,bottom]);
+  assert.equal(pair.original,'БЕЛЫЙ ПАРУС');
+  assert.deepEqual(splitInscription(pair,'WHITE SAIL'),['WHITE','SAIL']);
+  assert.deepEqual(splitInscription(pair,'A LONE WHITE SAIL'),['A LONE','WHITE SAIL']);
+  for(const phrase of ['','BOAT','西洋帆船','ONE /',null]) assert.equal(splitInscription(pair,phrase),null);
+  for(const other of [
+    {...bottom,page:3},line('ПАРУС',1650),line('ПАРУС',1510,500,2600),line('2018',1510),
+    line('ОТКРЫТО!',1510),line('ООО',1510),line('парус',1510),line('ПАРУС',1510,1200),
+    {...bottom,surface:{...bottom.surface,polarity:'dark'}},
+    {...bottom,surface:{...bottom.surface,flow:'stacked'}},
+    {...bottom,surface:{quad:[]}}, {...bottom,surface:undefined},
+  ]) assert.deepEqual(inscriptionPairs([top,other]),[]);
+  assert.deepEqual(inscriptionPairs([top,bottom,line('МОРЯ',1632)]),[]);
+  assert.deepEqual(inscriptionPairs([top,bottom,{...bottom}]),[]);
+  assert.equal(inscriptionPairs([top,bottom,line('ЦЕНА 45',1632)]).length,1);
+  assert.equal(inscriptionPairs([top,bottom].map(({original,...other})=>({...other,text:original}))).length,1);
+});
+
+test('draft inscriptions use a single inference with normal capitalization, respecting author choices',async()=>{
+  await withDraft(['White sail','FIRST: STORM'],async(engine,calls)=>{
+    const options={ocr:true,inscription:true};
+    const name='БЕЛЫЙ ПАРУС';
+    const draft=await engine.draftLine(name,'ru','en',options);
+    assert.equal(draft.text,'WHITE SAIL');
+    assert.deepEqual(draft.adjustments,['case']);
+    await engine.draftLine('ПЕРВЫЙ: ШТОРМ','ru','en',options);
+    assert.deepEqual(calls,['Белый парус','ПЕРВЫЙ: ШТОРМ']);
+    const glossary=[{term:'КРАСНЫЙ ПАРУС',allowed:['Red Sail']},{term:'Замок',allowed:['Fortress']}];
+    for(const [source,expected] of [['КРАСНЫЙ ПАРУС','Red Sail'],['Замок','Fortress']]) {
+      assert.deepEqual(await engine.draftLine(source,'ru','en',{...options,glossary}),
+        {text:expected,adjustments:['glossary']});
+    }
+  },{en:{'КРАСНЫЙ ПАРУС':'CRIMSON CANVAS','Замок':'Castle'}});
+});

@@ -247,3 +247,64 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
   }
   return hints.sort((a,b)=>a.box[1]-b.box[1] || a.box[0]-b.box[0]);
 }
+
+// A draft phrase changes the words alone. Keep both masks, placements and
+// source strings so translated word order need not match the source rows.
+function heading(row) {
+  const s=row?.surface;
+  const source=row?.original ?? row?.text;
+  if(typeof source!=='string' || source.length>40 || s?.flow || s?.protect || s?.align ||
+      !validSurface(s)) return;
+  const text=source.trim();
+  if(!/^(?:[A-ZÀ-ÖØ-Þ]{4,}|[А-ЯЁ]{4,})$/u.test(text)) return;
+  const [a,b,c,d]=s.quad;
+  const width=(b[0]+c[0]-a[0]-d[0])/2;
+  const height=(c[1]+d[1]-a[1]-b[1])/2;
+  if(width<2*height || height<10 || b[0]<=a[0] || c[0]<=d[0]) return;
+  const slope=(b[1]+c[1]-a[1]-d[1])/(2*width);
+  if(Math.abs(slope)>.35) return;
+  return {row,text,width,height,slope,ink:s.polarity||'dark',
+    x:(a[0]+b[0]+c[0]+d[0])/4,y:(a[1]+b[1]+c[1]+d[1])/4};
+}
+
+function follows(a,b) {
+  const height=(a.height+b.height)/2;
+  const gap=b.y-a.y-(a.slope+b.slope)*(b.x-a.x)/2-height;
+  return a.row.page===b.row.page && a.ink===b.ink &&
+    Math.abs(a.slope-b.slope)<.06 && Math.abs(a.height-b.height)<.23*height &&
+    Math.min(a.width,b.width)>.52*Math.max(a.width,b.width) &&
+    Math.abs(a.x-b.x)<.16*Math.min(a.width,b.width) &&
+    gap>-.12*height && gap<.4*height;
+}
+
+// Pass all rows of the page, including protected drafts. Filter pairs for
+// editing only after excluding ambiguous blocks of three or more rows.
+export function inscriptionPairs(rows) {
+  const headings=rows.map(heading).filter(Boolean).sort((a,b)=>a.y-b.y);
+  const edges=[],degree=new Map();
+  for(const [i,a] of headings.entries()) {
+    for(let j=i+1;j<headings.length;j++) {
+      const b=headings[j];
+      if(!follows(a,b)) continue;
+      edges.push([a,b]);
+      for(const r of [a,b]) degree.set(r,(degree.get(r)||0)+1);
+    }
+  }
+  return edges.filter(([a,b])=>degree.get(a)===1 && degree.get(b)===1)
+    .map(([a,b])=>({rows:[a.row,b.row],original:a.text+' '+b.text,widths:[a.width,b.width]}));
+}
+
+// Break only at word spaces. A one-word name or an unspaced script needs
+// manual typesetting. This estimate never replaces actual glyph fitting.
+export function splitInscription({widths:[left,right]},text) {
+  if(typeof text!=='string' || text.length>600 || !(left>0 && right>0)) return null;
+  const words=text.trim().split(/ +/u);
+  if(words.length<2 || words.length>16 || words.some(s=>!/[\p{L}\p{N}]/u.test(s) || /\s/u.test(s))) return null;
+  let best=null,cost=Infinity;
+  for(let i=1;i<words.length;i++) {
+    const a=words.slice(0,i).join(' '),b=words.slice(i).join(' ');
+    const score=Math.max([...a].length/left,[...b].length/right);
+    if(score<cost) {cost=score;best=[a,b];}
+  }
+  return best;
+}

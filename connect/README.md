@@ -77,6 +77,10 @@ The optional `inscriptions` pass runs only in review mode. It looks for rows of 
 
 Inspect candidates with `reason === 'inscription'`. They can include an estimated `surface` for the sign editor. Show the original and the proposed placement before saving it. If no surface is available, let the author set the four corners or dismiss the hint. Tiny lettering, steep angles, logos, foreign scripts and artwork that resembles text still need human review. The optional pass never adds its guesses to `lines`.
 
+For accepted signs, import `inscriptionPairs` and `splitInscription` from `@wordbricks/connect/inscriptions`. Pass every row on the page to `inscriptionPairs(rows)`, including previously edited rows. Each row has a `surface` and `original` (or the OCR `text`). The helper suggests isolated pairs of uppercase words placed close together on parallel lines. It skips longer stacks, columns and ambiguous neighbours.
+
+When **both** rows need an automatic draft, call `engine.draftLine(pair.original, from, to, {inscription:true, glossary})` once. A single spelling for the entire heading takes precedence over the catalogue. Call `splitInscription(pair, result.text)` to propose a word break for the two available widths. A null result needs independent layout or an author decision. Show the combined phrase for review. Keep each original, ID, revision and surface, and save the two changes together. Translated words can change order, so never reuse half a heading as a dictionary entry.
+
 Each box holds x, y, width and height in ten-thousandths of the canvas dimensions. Review actions are local. Adding an OCR fragment does not approve its translation.
 
 ### Neighbouring lines

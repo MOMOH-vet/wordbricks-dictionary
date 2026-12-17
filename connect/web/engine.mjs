@@ -177,10 +177,7 @@ function protectNames(input,glossary,issues,aligned) {
   }};
 }
 
-// This is an opt-in authoring operation. It never changes the source used
-// for revision hashing. The ordinary translate() method still runs once.
-async function localDraft(engine,align,original,from,to,{ocr=false,glossary=[],context='',adjacent}={}) {
-  const {modelInput,reviewText}=await import('./reader.mjs');
+function namedLine(original,glossary=[]) {
   // A name on its own needs neither inference nor punctuation repair.
   const literal=glossary.length && original.length<=256 &&
     original.match(/^([\s«"“‘(—–-]*)(.*?)([?!.,:;…»"”’)\s]*)$/u);
@@ -189,11 +186,18 @@ async function localDraft(engine,align,original,from,to,{ocr=false,glossary=[],c
     if(terms.length===1 && terms[0].allowed.length===1 && terms[0].allowed[0].trim())
       return {text:literal[1]+terms[0].allowed[0].trim()+literal[3],adjustments:['glossary']};
   }
+}
+
+// This is an opt-in authoring operation. It never changes the source used
+// for revision hashing. The ordinary translate() method still runs once.
+async function localDraft(engine,align,original,from,to,{ocr=false,inscription=false,glossary=[],context='',adjacent}={}) {
+  const {modelInput,reviewText}=await import('./reader.mjs');
   const adjustments=[];
   const pair=from==='ru' && to==='en';
   let input=ocr?modelInput(original,from,glossary):original;
-  const shout=ocr && pair && /^[А-ЯЁ !?,.…-]+$/u.test(input) &&
-    /[А-ЯЁ]{6}/u.test(input) && /(?:^| )(?:Я|ТЫ|МНЕ|МЫ|ОН|ОНА|ВЫ|НЕ)(?:[ ,!?]|$)/u.test(input);
+  const label=inscription && pair && /^[А-ЯЁ]{4,}(?: [А-ЯЁ]{4,})$/u.test(input);
+  const shout=label || (ocr && pair && /^[А-ЯЁ !?,.…-]+$/u.test(input) &&
+    /[А-ЯЁ]{6}/u.test(input) && /(?:^| )(?:Я|ТЫ|МНЕ|МЫ|ОН|ОНА|ВЫ|НЕ)(?:[ ,!?]|$)/u.test(input));
   const named=shout && glossary.some(e=>input.includes(e.term.toUpperCase()));
   if(shout) {
     input=input.replace(/[А-ЯЁ]+/gu,word=>
@@ -275,6 +279,8 @@ export function translator(catalog={}, {platform,bergamot}={}) {
     translate:engine.translate,
     async draftLine(text,from,to,options={}) {
       if(from===to || !text.trim()) return {text,adjustments:[]};
+      const name=namedLine(text,options.glossary);
+      if(name) return name;
       const sense=options.context || dialogueSense(text,from,options.adjacent);
       const exact=lookup(text,from,to,options.context) ?? expression(text,from,to,sense);
       if(exact!=null) return {text:exact,adjustments:[]};
