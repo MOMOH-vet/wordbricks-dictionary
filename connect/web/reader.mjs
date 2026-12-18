@@ -446,8 +446,12 @@ export function reviewText({original,translation,confidence,glossary=[],layout,a
     if(!clean(term) || !Array.isArray(allowed) || !allowed.length || !allowed.every(clean))
       throw new TypeError('Invalid glossary entry');
     const target=value=>ignoreCase===true?value.toLowerCase():value;
-    if(mentions(from.toLowerCase(),clean(term).toLowerCase()) && to &&
-       !allowed.some(name=>mentions(target(to),target(clean(name)))))
+    const key=clean(term).toLowerCase(),line=from.toLowerCase();
+    // A punctuated whole-line entry supplies the complete automatic
+    // wording. A prefix match would hide doubled punctuation in old drafts.
+    const exact=automatic && line===key && /[.!?…]$/u.test(key);
+    if(mentions(line,key) && to &&
+       !allowed.some(name=>exact ? target(to)===target(clean(name)) : mentions(target(to),target(clean(name)))))
       issues.push({reason:'term',term});
   }
   return issues;

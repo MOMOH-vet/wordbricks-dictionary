@@ -1475,6 +1475,22 @@ test('only single-choice names are protected, and only intact placeholders may r
   });
 });
 
+test('a complete glossary line keeps its own punctuation and ordinary names keep the original context',async()=>{
+  const glossary=[{term:'Спаси меня!',allowed:['Save me!']},{term:'Я не...',allowed:['I can’t…']},
+    {term:'Мира',allowed:['Mira']},{term:'Мира?',allowed:['Mira, is that you?']}];
+  const engine=translator({}, {platform:null,bergamot:{async translate(){assert.fail('local glossary needs no model');}}});
+  for(const [text,translation] of [['Спаси меня!','Save me!'],['Я не...','I can’t…'],['Мира?','Mira, is that you?'],
+    ['«Мира!»','«Mira!»'],['— Мира!','— Mira!'],[' Спаси меня! ',' Save me! ']]) {
+    const line=await engine.draftLine(text,'ru','en',{glossary,ocr:true});
+    assert.deepEqual(line,{text:translation,adjustments:['glossary']});
+  }
+  for(const [original,translation] of [['Спаси меня!','Save me!!'],['Я не...','I can’t…...']]) {
+    const issues=reviewText({original,translation,glossary,automatic:true});
+    assert(issues.some(i=>i.reason==='term' && i.term===original));
+    assert(!reviewText({original,translation,glossary}).some(i=>i.reason==='term'));
+  }
+});
+
 test('local alignment keeps prepositions and punctuation and rejects malformed spans without parsing markup',async()=>{
   const glossary=[{term:'Луне',allowed:['Luna']},{term:'Руна',allowed:['Rune']}];
   const source='Я отдал книгу Луне.';
@@ -2008,6 +2024,26 @@ test('only exact one-word duplication in an automatic local draft is collapsed, 
     const r=await engine.draftLine('Ворон','ru','en',{ocr:true});
     assert.deepEqual(r,{text:'Raven Raven',adjustments:[]});
   });
+});
+
+test('name forms are observed, unique, reversible suggestions and respect explicit variants',async()=>{
+  const {suggestNameForms}=await import('../web/engine.mjs');
+  const names=['Белый','Анна','Алексей','Илья','Никита','Марк','Юрий','Юлия','Ночь','Аркадий'];
+  const terms=names.map(term=>({term,allowed:[term+' EN']}));
+  const rows=['Я позвал Белого. Увидел Анну.','Отдал Белому и Алексею.','Ильёй и Никитой','Белому и Марку',
+    'Вместе с Юрием','Скажи Юлии', 'Помнишь АРКАДИЯ?','к белому, НеБелый, супер-Белому, Марка_2.'];
+  const saved=structuredClone(terms);
+  const suggestions=suggestNameForms('ru',terms,rows);
+  assert.deepEqual(suggestions.map(s=>s.form),['Белого','Анну','Белому','Алексею','Ильёй','Никитой','Марку','Юрием','Юлии','АРКАДИЯ']);
+  assert.deepEqual(suggestions[2],{term:'Белый',form:'Белому',translation:'Белый EN',index:1});
+  assert.deepEqual(terms,saved);
+  assert.deepEqual(suggestNameForms('en',terms,rows),[]);
+  assert.deepEqual(suggestNameForms('ru',terms,[rows.at(-1)]),[]);
+  assert.deepEqual(suggestNameForms('ru',[...terms,{term:'Белому',allowed:['White']}],['Белому']),[]);
+  assert.deepEqual(suggestNameForms('ru',[{term:'Анна',allowed:['Anne','Anna']}],['Анну']),[]);
+  assert.deepEqual(suggestNameForms('ru',[{term:'Анна',allowed:['Anna']},{term:'Анн',allowed:['Ann']}],['Анну']),[]);
+  assert.deepEqual(suggestNameForms('ru',[{term:'Билд',allowed:['Loadout']}],['Билду']),[]);
+  assert.deepEqual(suggestNameForms('ru',Array(100).fill(terms[0]),rows),[]);
 });
 
 test('game vocabulary covers exact borrowed nouns in context and respects an author spelling for the whole family',async()=>{

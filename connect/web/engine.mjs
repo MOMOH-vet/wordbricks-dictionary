@@ -273,6 +273,53 @@ for(const [stems,singular,plural] of [
   if(plural) add([/[гч]$/u.test(stem)?'и':'ы',soft?'ей':'ов','ам','ами','ах'],plural);
 }
 
+// Offer only observed Russian name forms to an author. The pattern can
+// also match ordinary words, so no inferred form joins the glossary until
+// a person approves the spelling in context.
+export function suggestNameForms(source,glossary,originals) {
+  if(source!=='ru' || !Array.isArray(originals) || !Array.isArray(glossary) ||
+      !glossary.length || glossary.length>=100) return [];
+  const known=new Set(glossary.filter(g=>typeof g?.term==='string').map(g=>g.term.toLowerCase()));
+  const matches=new Map();
+  for(const entry of glossary) {
+    if(typeof entry?.term!=='string') continue;
+    const {term,allowed}=entry;
+    if(!/^[А-ЯЁ][а-яё]{2,39}$/u.test(term) || gameForms.has(term.toLowerCase()) ||
+       !Array.isArray(allowed) || allowed.length!==1 || typeof allowed[0]!=='string' || !allowed[0].trim()) continue;
+    const add=(cut,suffixes)=>{
+      const stem=term.slice(0,term.length-cut).toLowerCase();
+      for(const suffix of suffixes.split(' ')) {
+        const key=stem+suffix;
+        if(known.has(key)) continue;
+        const previous=matches.get(key);
+        if(previous?.term===term) continue;
+        matches.set(key,matches.has(key)?null:{term,translation:allowed[0]});
+      }
+    };
+    if(/(?:ый|ой)$/u.test(term)) add(2,'ого ому ым ом');
+    else if(term.endsWith('ий')) {
+      add(2,'его ему им ем ого ому ом');
+      add(1,'я ю ем и');
+    } else if(term.endsWith('а')) add(1,'ы и е у ой ою');
+    else if(term.endsWith('я')) add(1,'и е ю ей ёй ею ёю');
+    else if(/[ьй]$/u.test(term)) add(1,'я ю ем ём е и');
+    else if(/[бвгджзклмнпрстфхцчшщ]$/u.test(term)) add(0,'а у ом е');
+  }
+  if(!matches.size) return [];
+  const forms=[];
+  for(const [index,text] of originals.entries()) {
+    if(typeof text!=='string' || text.length>4096) continue;
+    for(const word of text.matchAll(/[\p{L}\p{M}\p{N}_'’‐‑-]+/gu)) {
+      const form=word[0],key=form.toLowerCase(),name=matches.get(key);
+      if(!name || !/^[А-ЯЁ](?:[а-яё]+|[А-ЯЁ]+)$/u.test(form)) continue;
+      forms.push({...name,form,index});
+      matches.delete(key);
+      if(forms.length===100-glossary.length || !matches.size) return forms;
+    }
+  }
+  return forms;
+}
+
 // Correct one literal verb only when the source and the draft agree on
 // the action and its object. A different translation can be intentional.
 function literalSkill(text,translation,terms,glossary) {
@@ -328,13 +375,18 @@ export function gameTerms(text,glossary=[],translation='') {
 }
 
 function namedLine(original,glossary=[]) {
-  // A name on its own needs neither inference nor punctuation repair.
-  const literal=glossary.length && original.length<=256 &&
-    original.match(/^([\s«"“‘(—–-]*)(.*?)([?!.,:;…»"”’)\s]*)$/u);
-  if(literal && literal[2]) {
-    const terms=glossary.filter(e=>e.term.trim().toLowerCase()===literal[2].toLowerCase());
+  if(!glossary.length || original.length>256) return;
+  // A full author phrase owns its punctuation. Only fall back to
+  // surrounding a name with the source marks if no full entry exists.
+  for(const literal of [original.match(/^(\s*)(.*?)(\s*)$/u),
+      original.match(/^([\s«"“‘(—–-]*)(.*?)([?!.,:;…»"”’)\s]*)$/u)]) {
+    if(!literal?.[2]) continue;
+    const key=literal[2].toLowerCase();
+    const terms=glossary.filter(e=>e.term.trim().toLowerCase()===key);
+    if(!terms.length) continue;
     if(terms.length===1 && terms[0].allowed.length===1 && terms[0].allowed[0].trim())
       return {text:literal[1]+terms[0].allowed[0].trim()+literal[3],adjustments:['glossary']};
+    return;
   }
 }
 
