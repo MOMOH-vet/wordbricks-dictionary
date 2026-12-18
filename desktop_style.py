@@ -56,11 +56,89 @@ def compact_name(text, limit):
     return text[:limit-end-1] + "…" + text[-end:]
 
 
+class HomeViewport(tk.Canvas):
+    """Keep the header and exit controls reachable on short or high-DPI desktops."""
+    def __init__(self, root, ui, gap):
+        super().__init__(root, bg=PAPER, highlightthickness=0, bd=0, width=1, height=1)
+        self.ui = ui
+        self.pack(fill="both", expand=True)
+        self.body = tk.Frame(self, bg=PAPER, padx=ui.px(24), pady=ui.px(gap))
+        self.frame = self.create_window(0, 0, window=self.body, anchor="nw")
+        for direction in ("Vertical", "Horizontal"):
+            base = direction + ".Scrollbar."
+            name = "Body." + direction + ".TScrollbar"
+            ui.style.layout(name, [(base + "trough", {"sticky":"nswe", "children":[
+                (base + "thumb", {"expand":True, "sticky":"nswe"})]})])
+            ui.style.configure(name, troughcolor=PAPER, bordercolor=PAPER, lightcolor=BORDER,
+                               darkcolor=BORDER, background=BORDER, arrowsize=ui.px(10), gripcount=0)
+            ui.style.map(name, background=[("active", MUTED)])
+        self.scroll = ttk.Scrollbar(self, command=self.yview, style="Body.Vertical.TScrollbar")
+        self.across = ttk.Scrollbar(self, command=self.xview, orient="horizontal", style="Body.Horizontal.TScrollbar")
+        self.configure(yscrollcommand=self.scroll.set, xscrollcommand=self.across.set)
+        self.bind("<Configure>", self.layout)
+        root.bind("<FocusIn>", lambda event: self.reveal(event.widget), add="+")
+        root.bind("<MouseWheel>", self.wheel, add="+")
+        if root.tk.call("tk", "windowingsystem") == "x11":
+            root.bind("<Button-4>", self.wheel, add="+")
+            root.bind("<Button-5>", self.wheel, add="+")
+
+    def wheel(self, event):
+        if not self.scroll.winfo_ismapped() or isinstance(event.widget, ttk.Combobox):
+            return
+        steps = (-1 if event.num == 4 else 1) if event.num in (4, 5) else -event.delta
+        if sys.platform == "win32":
+            steps = round(steps / 120)
+        self.yview_scroll(max(-4, min(4, steps)), "units")
+
+    def reveal(self, widget):
+        if not str(widget).startswith(str(self.body) + "."):
+            return
+        margin = self.ui.px(8)
+
+        def offset(start, extent, space):
+            return min(0, start - margin) or max(0, start + extent + margin - space)
+
+        if self.scroll.winfo_ismapped():
+            y = offset(widget.winfo_rooty() - self.winfo_rooty(), widget.winfo_height(), self.winfo_height())
+            if y:
+                self.yview_moveto((self.canvasy(0) + y) / self.body.winfo_height())
+        if self.across.winfo_ismapped():
+            x = offset(widget.winfo_rootx() - self.winfo_rootx(), widget.winfo_width(), self.winfo_width())
+            if x:
+                self.xview_moveto((self.canvasx(0) + x) / self.body.winfo_width())
+
+    def layout(self, event=None):
+        width = max(self.body.winfo_reqwidth(), self.winfo_width())
+        height = self.body.winfo_reqheight()
+        self.itemconfigure(self.frame, width=width)
+        self.configure(scrollregion=(0, 0, width, height))
+        if height > self.winfo_height():
+            self.scroll.place(relx=1, x=-self.ui.px(4), anchor="ne", relheight=1, width=self.ui.px(11))
+        else:
+            self.scroll.place_forget()
+            self.yview_moveto(0)
+        if width > self.winfo_width():
+            self.across.place(rely=1, anchor="sw", relwidth=1, height=self.ui.px(9))
+        else:
+            self.across.place_forget()
+            self.xview_moveto(0)
+
+    def fit(self):
+        root, p = self.ui.root, self.ui.px
+        root.update_idletasks()
+        chrome = root.winfo_reqheight() - self.winfo_reqheight()
+        self.configure(width=min(self.body.winfo_reqwidth(), root.winfo_screenwidth() - p(32)),
+                       height=min(self.body.winfo_reqheight(), max(p(140), root.winfo_screenheight() - p(96) - chrome)))
+        self.layout()
+        root.update_idletasks()
+
+
 class Theme:
     def __init__(self, root):
         self.root = root
         self.scale = max(1, float(root.tk.call("tk", "scaling")) / 1.3333) if sys.platform == "win32" else 1
         self.compact = root.winfo_screenheight() < self.px(680)
+        self.compact_home = root.winfo_screenheight() < self.px(820)
         self.face = {"darwin": "Helvetica Neue", "win32": "Segoe UI"}.get(sys.platform, "DejaVu Sans")
         self.style = ttk.Style(root)
         self.style.theme_use("clam")
@@ -198,6 +276,36 @@ class Theme:
 
     def button(self, parent, text, command, kind="Light"):
         return ttk.Button(parent, text=text, command=command, style=kind+".TButton", cursor=self.select)
+
+    def module_styles(self):
+        """Whole-card checkboxes share native mouse, Space and tab behaviour."""
+        p, style = self.px, self.style
+        frame = "Module.surface"
+        radius = 12
+        style.element_create(frame, "image", self.tile(PAPER, radius, PAPER, BORDER),
+                             ("pressed", self.tile("#d4e4ff", radius, PAPER, PRIMARY)),
+                             ("selected", "focus", "active", self.tile("#dfebff", radius, PAPER, PRIMARY, 2)),
+                             ("focus", "active", self.tile("#f5f8ff", radius, PAPER, PRIMARY, 2)),
+                             ("selected", "focus", self.tile("#e8f0ff", radius, PAPER, PRIMARY, 2)),
+                             ("focus", self.tile(PAPER, radius, PAPER, PRIMARY, 2)),
+                             ("selected", "active", self.tile("#dfebff", radius, PAPER, PRIMARY)),
+                             ("selected", self.tile("#edf4ff", radius, PAPER, "#6488cf")),
+                             ("active", self.tile("#f5f8ff", radius, PAPER, "#88a6d8")),
+                             padding=0, **self.tile_options(radius))
+        indicator = "SDK.indicator" if tk.TkVersion >= 9 else "Checkbutton.indicator"
+        self.module_marks = {name: vector(self.root, name, p(42), p(42)) for name in ("interface", "content")}
+        style.layout("Option.SDK.TCheckbutton", [(frame, {"sticky":"nswe", "children":[
+            ("Checkbutton.padding", {"sticky":"nswe", "children":[
+                (indicator, {"side":"left", "sticky":""}),
+                ("Checkbutton.label", {"sticky":"w"})]})]})])
+        style.configure("Option.SDK.TCheckbutton", font=self.font(14, True), foreground=INK,
+                        padding=(p(12), p(11)), width=0, anchor="w")
+        style.layout("Card.TCheckbutton", [(frame, {"sticky":"nswe", "children":[
+            ("Checkbutton.padding", {"sticky":"nswe", "children":[
+                (indicator, {"side":"top", "sticky":"e"}),
+                ("Checkbutton.label", {"sticky":""})]})]})])
+        style.configure("Card.TCheckbutton", font=self.font(18, True), foreground=INK,
+                        padding=(p(14), p(13), p(10), p(24)), width=0, anchor="center")
 
     def dialogue(self, parent, title):
         p = self.px

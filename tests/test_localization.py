@@ -8,6 +8,37 @@ import unittest
 
 from examples.localize import create, resource
 import project as p
+import preview
+
+
+class ReadingExample(unittest.TestCase):
+    def test_panel_separates_labels_and_dialogue_without_a_project(self):
+        book = preview.ReaderSample()
+        self.assertEqual(book.languages, tuple(p.NAMES))
+        self.assertEqual(book.page(0, "ru", False, False), ("戻る", "進む", "雨が降ってきた。"))
+        self.assertEqual(book.page(0, "ru", True, False), ("Назад", "Вперёд", "雨が降ってきた。"))
+        self.assertEqual(book.page(0, "ru", False, True), ("戻る", "進む", "Начался дождь."))
+        self.assertEqual(book.page(1, "fr", True, True), ("Retour", "Avancer", "Attends !"))
+        for language in p.NAMES:
+            pages = [book.page(index, language, True, True) for index in range(3)]
+            self.assertEqual(len({page[2] for page in pages}), 3)
+            self.assertTrue(all(all(page) for page in pages))
+
+    def test_different_project_languages_fall_back_per_module(self):
+        interface = p.manifest("ru", ["en"])
+        content = {"source":"ja", "languages":["fr"]}
+        before = json.dumps([interface, content])
+        book = preview.ReaderSample(interface, content)
+        self.assertEqual(book.languages, ("en", "fr", "ru", "ja"))
+        self.assertEqual(book.page(1, "en", True, True), ("Back", "Forward", "待って！"))
+        self.assertEqual(book.page(1, "fr", True, True), ("Назад", "Вперёд", "Attends !"))
+        self.assertEqual(book.page(1, "fr", True, False), ("Назад", "Вперёд", "待って！"))
+        self.assertEqual(json.dumps([interface, content]), before)
+        # An unconfigured module can still be tried using the other module's languages.
+        book = preview.ReaderSample(None, content)
+        self.assertEqual(book.page(1, "fr", True, True), ("Retour", "Avancer", "Attends !"))
+        book = preview.ReaderSample(interface, None)
+        self.assertEqual(book.page(1, "en", False, True), ("Назад", "Вперёд", "Wait!"))
 
 
 class Localization(unittest.TestCase):

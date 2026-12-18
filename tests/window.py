@@ -173,6 +173,7 @@ def ready(app):
         wait_for(lambda: picker.instate(["!disabled"]), change)
 
     def auto_paused():
+        assert app.login_check.winfo_ismapped() and app.effort_picker.winfo_ismapped()
         assert "Автопауза" in app.badge.cget("text") and "·" not in app.status.cget("text")
         assert app.book is None and not app.results and not requests
         app.pause.invoke()
@@ -487,17 +488,85 @@ def ready(app):
         # geometry can be compared. Idle callbacks alone skip those events.
         root.update()
         assert widget.winfo_ismapped(), widget
+        app.viewport.reveal(widget)
+        root.update_idletasks()
+        if str(widget).startswith(str(app.viewport.body) + "."):
+            offset = widget.winfo_rooty() - app.viewport.winfo_rooty()
+            assert 0 <= offset <= app.viewport.winfo_height() - widget.winfo_height(), (widget, offset)
         assert widget.winfo_height() >= widget.winfo_reqheight(), (widget, widget.winfo_height(), widget.winfo_reqheight())
         while not isinstance(widget, (tk.Toplevel, tk.Tk)):
+            if widget is app.viewport.body:  # Scrollable content can extend past the viewport.
+                widget = app.viewport
             assert widget.winfo_y() + widget.winfo_height() <= widget.master.winfo_height(), (
                 widget, widget.winfo_geometry(), widget.master.winfo_geometry())
             widget = widget.master
 
     assert app.folder is None
+    visible(app.pace_button)
+    assert not app.effort_picker.winfo_ismapped() and not app.login_check.winfo_ismapped()
+    assert "тариф" in app.status.cget("text")
+    app.pace_button.invoke()
+    visible(app.effort_picker)
+    visible(app.ai_status)
+    assert "40" in app.ai_status.cget("text") and "тариф" in app.ai_status.cget("text")
+    # A short display with magnification must still have an accessible footer.
+    with patch.object(root, "winfo_screenheight", return_value=app.ui.px(600)):
+        app.resize()
+        root.update()
+        assert root.winfo_height() <= app.ui.px(520), root.geometry()
+        assert app.viewport.scroll.winfo_ismapped()
+        app.viewport.reveal(app.ai_check)
+        root.update_idletasks()
+        assert app.ai_check.winfo_rooty() + app.ai_check.winfo_height() <= app.close_button.winfo_rooty()
+        app.viewport.reveal(app.reader.picker)
+        root.update_idletasks()
+        assert app.reader.picker.winfo_rooty() >= app.viewport.winfo_rooty()
+        visible(app.close_button)
+    app.pace_button.invoke()
+    root.update_idletasks()
+    assert not app.ai_check.winfo_ismapped()
+    assert app.state == "off" and not app.review_worker and not registrations
     ui_choice, content_choice = button(root, "Интерфейс"), button(root, "Контент")
     assert ui_choice.instate(["selected"]) and content_choice.instate(["!selected"])
+    # A missing example must not prevent access to the dictionary and project settings.
+    panel = tk.Frame(root)
+    with patch.object(developer.preview, "ReaderSample", side_effect=FileNotFoundError):
+        fallback = developer.preview.ReaderPanel(panel, app.ui, app.ui_module, app.content_module)
+        fallback.configure(None, None, reset=True)
+        fallback.draw()
+        assert any("недоступен" in w.cget("text") for w in descendants(panel) if isinstance(w, tk.Label))
+    panel.destroy()
+    example = app.reader
+    initial_width = app.root.winfo_width()
+    assert example.picker.get() == "Русский"
+    assert example.next.cget("text") == "Вперёд" and example.line.cget("text") == "雨が降ってきた。"
+    assert example.back.instate(["disabled"])
+    origin = example.stage.coords("reader")
+    assert len(origin) == 2
+    example.next.invoke()
+    assert example.stage.coords("reader")[0] > origin[0]
+    assert example.line.cget("text") == "待って！"
+    content_choice.invoke()
+    assert example.line.cget("text") == "Подожди!"
+    for index, name in enumerate(developer.project.NAMES.values()):
+        example.picker.current(index)
+        example.picker.event_generate("<<ComboboxSelected>>")
+        for action in (example.next, example.back, example.back, example.next):
+            action.invoke()
+            visible(example.line)
+            assert example.line.winfo_reqwidth() <= example.line.winfo_width()
+        assert example.picker.get() == name
+    example.picker.current(0)
+    example.picker.event_generate("<<ComboboxSelected>>")
+    example.back.invoke()
+    example.back.invoke()
+    assert example.line.cget("text") == "Начался дождь."
+    assert example.stage.coords("reader") == origin
+    content_choice.invoke()
     ui_choice.invoke()
     assert app.change.instate(["disabled"])
+    assert example.next.cget("text") == "進む" and example.line.cget("text") == "雨が降ってきた。"
+    assert not developer.project.LINK.exists()
     content_choice.invoke()
     assert app.change.instate(["!disabled"])
     for choice in (ui_choice, content_choice):
@@ -528,6 +597,16 @@ def ready(app):
     assert not (book / "wordbricks.json").exists()
     assert developer.project.read_content(book)["source"] == "ja"
     assert not app.config and app.content and app.local.cget("text") == "Код для проекта"
+    root.update_idletasks()
+    assert initial_width == app.root.winfo_width(), (initial_width, app.root.winfo_width())
+    assert tuple(example.picker.cget("values")) == ("English", "日本語")
+    assert example.next.cget("text") == "進む" and example.line.cget("text") == "It started raining."
+    initial = (book / "wordbricks.connect.json").read_bytes()
+    ui_choice.invoke()
+    assert example.next.cget("text") == "Forward"
+    assert not (book / "wordbricks.json").exists()
+    assert (book / "wordbricks.connect.json").read_bytes() == initial
+    ui_choice.invoke()
     dialog().destroy()
     app.local.invoke()
     wizard = dialog()
@@ -546,12 +625,24 @@ def ready(app):
     developer.main(lambda _: duplicate.append(True))
     assert not duplicate and (developer.instance.home() / "show").is_file()
     actions = (app.change, app.add_words, app.local, app.search, app.toggle)
-    geometry = {(w.winfo_rootx(), w.winfo_width(), w.winfo_height()) for w in actions}
+    geometry = {(w.winfo_width(), w.winfo_height()) for w in actions}
     assert len(geometry) == 1 and all(w.winfo_width() >= w.winfo_reqwidth() for w in actions), geometry
+    assert app.search.winfo_rootx() == app.add_words.winfo_rootx() == app.toggle.winfo_rootx()
+    assert abs(ui_choice.winfo_width() - content_choice.winfo_width()) <= 1
+    assert ui_choice.winfo_y() == content_choice.winfo_y()
+    assert app.change.winfo_rootx() > app.local.winfo_rootx()
+    assert example.line.winfo_ismapped()
+    assert app.change.winfo_rooty() == app.local.winfo_rooty()
+    assert abs(app.change.winfo_rootx() - content_choice.winfo_rootx()) <= 1
+    assert abs(app.local.winfo_width() - ui_choice.winfo_width()) <= 1
     for note in (app.note, app.word_note, app.week_note):
-        heading = note.master.winfo_children()[0]
+        heading = note.master if note == app.word_note else note.master.winfo_children()[0]
         mark, title = heading.winfo_children()[:2]
-        assert mark.cget("image") and mark.winfo_rootx() == note.winfo_rootx()
+        aligned = app.quick_word.master.master if note == app.word_note else note
+        assert mark.cget("image") and mark.winfo_rootx() == aligned.winfo_rootx()
+        if note == app.word_note:
+            assert abs(note.winfo_rooty()*2 + note.winfo_height() -
+                       title.winfo_rooty()*2 - title.winfo_height()) <= 1
         assert abs(mark.winfo_y()*2 + mark.winfo_height() - title.winfo_y()*2 - title.winfo_height()) <= 1
     for state in ("active", "pressed", "focus", "disabled"):
         app.add_words.state([state])
@@ -562,6 +653,18 @@ def ready(app):
     catalog = dialog()
     assert "Играть" in next(w for w in descendants(catalog) if isinstance(w, tk.Text)).get("1.0", "end")
     catalog.destroy()
+    assert root.tk.splitlist(app.word_language.cget("values"))[-2:] == ("Deutsch (пилот)", "日本語 (пилот)")
+    app.quick_word.insert(0, " лодки ")
+    with patch.object(app, "search_window") as lookup:
+        app.search.invoke()
+        lookup.assert_called_once_with("лодки", language="ru")
+        app.word_language.current(1)
+        app.quick_word.delete(0, "end")
+        app.quick_word.insert(0, "boat")
+        app.search.invoke()
+        lookup.assert_called_with("boat", language="en")
+        app.word_language.current(0)
+    app.quick_word.delete(0, "end")
     app.search.invoke()
     search = dialog()
     assert not any(isinstance(w, ttk.Combobox) for w in descendants(search))
@@ -626,6 +729,11 @@ def ready(app):
     button(wizard, "Скопировать код")
     assert (folder/"wordbricks-connect/local.mjs").is_file()
     assert app.note.cget("text").count("→")==1, app.note.cget("text")
+    ui_choice.invoke()
+    assert app.local.cget("text") == "Код для проекта"
+    assert "Оба модуля" not in app.note.cget("text")
+    ui_choice.invoke()
+    assert app.local.cget("text") == "Переводы"
     stored_content=folder/"wordbricks.connect.json"
     backup=stored_content.read_bytes()
     stored_content.unlink()
@@ -792,6 +900,9 @@ def ready(app):
 def help_only(app):
     app.root.after(9000,app.quit)
     assert app.only_help and not app.projects and not app.word_folders
+    assert not hasattr(app, "reader") and not hasattr(app, "quick_word")
+    app.root.update_idletasks()
+    assert app.effort_picker.winfo_ismapped() and not app.pace_button.winfo_ismapped()
     assert app.state == "off" and app.ai_check.cget("state") == "disabled"
     app.ai_check.invoke()
     app.change_ai()

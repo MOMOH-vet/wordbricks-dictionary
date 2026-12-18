@@ -39,6 +39,165 @@ def selected(locale, fetch=download, cache=CACHE / "preview", *, source=Path("ex
     return labels, f"{info}   {locale}.json   {len(data)} Б"
 
 
+class ReaderSample:
+    """Three scripted panels from the offline example. Never open a project or download a pack."""
+    originals = ("雨が降ってきた。", "待って！", "一緒に行こう。")
+    locales = ("ru", "en", "fr", "uz", "de", "ja")  # Column order in Connect's expressions.json
+
+    def __init__(self, config=None, content=None):
+        import project
+        self.labels = {}
+        for locale in self.locales:
+            strings, _ = project.phrases(locale)
+            self.labels[locale] = (strings["30"], strings["31"])
+        path = Path(__file__).resolve().parent / "connect" / "expressions.json"
+        lines = {row[5]: dict(zip(self.locales, row)) for row in json.loads(path.read_bytes())
+                 if len(row) == len(self.locales) and row[5] in self.originals}
+        self.dialogue = [lines[text] for text in self.originals]
+        self.configure(config, content)
+
+    def configure(self, config, content):
+        if not config and not content:
+            self.languages = self.locales
+            self.interface = self.content = ("ja", self.languages)
+            return
+        buttons = (config["source"], [r["locale"] for r in config["languages"]]) if config else None
+        lines = (content["source"], content["languages"]) if content else None
+        self.interface, self.content = buttons or lines, lines or buttons
+        # Each module can have a different source and a different set of translations.
+        ui, ui_targets = self.interface
+        text, text_targets = self.content
+        self.languages = tuple(dict.fromkeys((*ui_targets, *text_targets, ui, text)))
+
+    def page(self, index, language, interface, content):
+        def locale(enabled, pair):
+            source, targets = pair
+            return language if enabled and language in targets else source
+        labels = self.labels[locale(interface, self.interface)]
+        return (*labels, self.dialogue[index][locale(content, self.content)])
+
+
+class ReaderPanel:
+    """An interactive reader using the same artwork and approved strings as WordBricks-Local."""
+    def __init__(self, parent, ui, interface, content):
+        import tkinter as tk
+        from tkinter import ttk
+        from desktop_style import BRAND, INK, MUTED, PAPER, language_flag
+        from project import NAMES
+        self.interface, self.content = interface, content
+        self.index = 0
+        self.p = p = ui.px
+        # Two layers of web/local.html. The umbrella advances by 50 of 600 source units per page.
+        def artwork(name, width, height):
+            folder = BRAND / "ui"
+            large = str(folder / (name + "-2x.png"))
+            if "nsimage" in parent.tk.call("image", "types"):
+                return tk.Image("nsimage", master=parent, **{
+                    "as":"file", "source":large, "width":width, "height":height})
+            from fractions import Fraction
+            scale = Fraction(round(ui.scale * 4), 4)
+            if scale == 1:
+                return tk.PhotoImage(master=parent, file=str(folder / (name + ".png")))
+            picture = tk.PhotoImage(master=parent, file=large)
+            ratio = scale / 2
+            if ratio.numerator != 1:
+                picture = picture.zoom(ratio.numerator)
+            return picture if ratio.denominator == 1 else picture.subsample(ratio.denominator)
+
+        try:
+            self.sample = ReaderSample()
+            self.scene = artwork("reader", 320, 172)
+            self.figure = artwork("umbrella", 124, 61)
+        except (OSError, ValueError, KeyError, TypeError, tk.TclError):
+            self.sample = None
+            ui.label(parent, "Пример недоступен. Проверьте файлы SDK.", 14, MUTED,
+                     wraplength=p(280)).pack(padx=p(12), pady=p(16))
+            return
+        self.flags = {code: language_flag(parent, code, p(21)) for code in NAMES}
+        top = tk.Frame(parent, bg=PAPER, height=p(38))
+        top.pack(fill="x")
+        top.pack_propagate(False)
+        ui.label(top, "Пример", 16, INK, True).pack(side="left")
+        self.picker = ttk.Combobox(top, width=11, state="readonly", font=ui.font(14), style="W.TCombobox")
+        self.picker.pack(side="right")
+        self.picker.bind("<<ComboboxSelected>>", self.draw)
+        self.flag = ui.label(top)
+        self.flag.pack(side="right", padx=p(8))
+
+        self.stage = tk.Canvas(parent, width=p(320), height=p(172), bg=PAPER, bd=0, highlightthickness=0)
+        self.stage.pack(pady=(p(7 if ui.compact_home else 12), p(8)))
+        self.backdrop = self.stage.create_image(p(160), p(86), image=self.scene)
+        self.stage.create_image(0, 0, image=self.figure, anchor="s", tags="reader")
+        self.line = ui.label(self.stage, size=15, color=INK, bold=True,
+                             wraplength=p(161), justify="left")
+        self.line.configure(bg=PAPER)
+        nav = tk.Frame(parent, bg=PAPER)
+        nav.pack(fill="x")
+        nav.columnconfigure((0, 2), uniform="arrows", minsize=p(99))
+        nav.columnconfigure(1, weight=1)
+        self.back = ui.button(nav, "", lambda: self.turn(-1))
+        self.next = ui.button(nav, "", lambda: self.turn(1))
+        self.counter = ui.label(nav, size=14, color=MUTED)
+        self.back.grid(row=0, column=0, sticky="ew")
+        self.counter.grid(row=0, column=1)
+        self.next.grid(row=0, column=2, sticky="ew")
+        self.configure(None, None, reset=True)
+        self.draw()
+
+    def configure(self, config, content, *, reset=False):
+        if self.sample is None:
+            return
+        from project import NAMES
+        current = self.picker.get()
+        self.sample.configure(config, content)
+        values = [NAMES[code] for code in self.sample.languages]
+        self.picker.configure(values=values)
+        if reset or current not in values:
+            self.picker.current(0)
+            self.index = 0
+        else:
+            self.picker.current(values.index(current))
+
+    def turn(self, step):
+        target = self.index + step
+        if 0 <= target < len(self.sample.dialogue):
+            self.index = target
+            self.draw()
+
+    def draw(self, event=None):
+        if self.sample is None:
+            return
+        from desktop_style import PAPER
+        language = self.sample.languages[self.picker.current()]
+        self.flag.configure(image=self.flags[language])
+        back, ahead, words = self.sample.page(self.index, language, self.interface.get(), self.content.get())
+        total = len(self.sample.dialogue)
+        self.back.configure(text=back, state="normal" if self.index else "disabled")
+        self.next.configure(text=ahead, state="normal" if self.index + 1 < total else "disabled")
+        self.counter.configure(text=f"{self.index + 1} / {total}")
+        if self.line.cget("text") == words:
+            return
+        p, canvas = self.p, self.stage
+        # A partial canvas repaint on macOS stretches the background into the
+        # damaged rectangle. Invalidate the entire scene when changing layers.
+        canvas.itemconfigure(self.backdrop, image=self.scene)
+        canvas.coords("reader", p(100 + self.index * 320/12), p(172))
+        self.line.configure(text=words)
+        canvas.delete("dialogue")
+        x, y, radius = p(21), p(16), p(12)
+        w, h = self.line.winfo_reqwidth() + p(26), self.line.winfo_reqheight() + p(19)
+        right, bottom = x + w, y + h
+        paint = dict(fill=PAPER, outline="", tags="dialogue")
+        canvas.create_polygon(x+radius, y, right-radius, y, right, y, right, y+radius,
+                              right, bottom-radius, right, bottom, right-radius, bottom,
+                              x+radius, bottom, x, bottom, x, bottom-radius,
+                              x, y+radius, x, y, smooth=True, **paint)
+        left = x + min(w // 2, p(74))
+        canvas.create_polygon(left, bottom-p(2), left+p(16), bottom-p(2),
+                              left+p(3), bottom+p(11), **paint)
+        canvas.create_window(x + w//2, y + h//2, window=self.line, tags="dialogue")
+
+
 def open_window(root, source, config, *, ui):
     from project import translated, coverage, NAMES
     base = config["source"]
