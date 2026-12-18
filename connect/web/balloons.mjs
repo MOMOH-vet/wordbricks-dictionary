@@ -260,7 +260,52 @@ function byPosition(a,b) {
 }
 const normalize=s=>s.trim().replace(/\s+/gu,' ');
 
-async function readRegion(worker,canvas,region) {
+// A single isolated consonant at the end of a Russian sentence, or a
+// word beginning with a hard/soft sign, can be a side effect of masking.
+// Spend the two unused retries on the unmasked source at different scales.
+// Require the complete reading to agree, except for the split itself.
+async function readJoinedWord(worker,canvas,region,first) {
+  const raw=first.text;
+  const gap=/[а-яё]{3} (?:[ъьы](?=[а-яё])|[гдлмнпрстфхцчшщ](?=[.!?…](?: |$)))/u.exec(raw);
+  if(!gap || raw.length>600) return;
+  const split=gap.index+3;
+  const [x,y,w,h]=region.box.map((v,i)=>Math.round(v*(i%2?canvas.height:canvas.width)/10000));
+  if(w<=0 || h<=0) return;
+  let text,confidence=first.confidence;
+  for(const em of [28,40]) {
+    const scale=em*region.width/(region.letterHeight*w);
+    const width=Math.round(w*scale),height=Math.round(h*scale);
+    if(width*height>900000 || Math.max(width,height)>4096 || Math.min(width,height)<8) return;
+    const crop=canvas.ownerDocument.createElement('canvas');
+    try {
+      crop.width=width+24;crop.height=height+24;
+      const ctx=crop.getContext('2d',{willReadFrequently:true});
+      ctx.fillStyle='white';ctx.fillRect(0,0,crop.width,crop.height);
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(canvas,x,y,w,h,12,12,width,height);
+      const pixels=ctx.getImageData(12,12,width,height);
+      for(let i=0;i<pixels.data.length;i+=4) {
+        const grey=(3*pixels.data[i]+6*pixels.data[i+1]+pixels.data[i+2])/10;
+        const ink=region.inverse?255-grey:grey;
+        pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=(ink-100)*2.5;
+      }
+      ctx.putImageData(pixels,12,12);
+      const {data}=await worker.recognize(crop,{tessedit_pageseg_mode:'6'},{text:true,blocks:true});
+      const value=normalize(data.text||'');
+      if(value.length!==raw.length-1 || value.slice(0,split)!==raw.slice(0,split) ||
+         !/[а-яё]/u.test(value[split]) || value.slice(split+1)!==raw.slice(split+2) ||
+         (text && value!==text) || !(data.confidence>=80)) return;
+      const words=(data.blocks||[]).flatMap(b=>(b.paragraphs||[]).flatMap(p=>(p.lines||[]).flatMap(l=>l.words||[])));
+      const index=raw.slice(0,split).split(' ').length-1,word=words[index];
+      if(word?.text!==value.split(' ')[index] || !(word?.confidence>=80)) return;
+      text=value;
+      confidence=Math.min(confidence,data.confidence,word.confidence);
+    } finally {crop.width=crop.height=0;}
+  }
+  return {text,confidence,conflict:true,splitReading:raw};
+}
+
+async function readRegion(worker,canvas,region,language) {
   const size=region.letterHeight;
   const first=size>72 ? 50 : Math.max(23,size);
   const samples=[];
@@ -271,6 +316,10 @@ async function readRegion(worker,canvas,region) {
       samples.push({text:normalize(data.text||''),confidence:data.confidence || 0});
     } finally {page.width=page.height=0;}
     if(samples[0].confidence>=78 || (samples.length===2 && samples[0].text===samples[1].text)) break;
+  }
+  if(language==='ru' && samples.length===1) {
+    const joined=await readJoinedWord(worker,canvas,region,samples[0]);
+    if(joined) return joined;
   }
   const votes=value=>samples.filter(v=>v.text===value.text && v.text).length;
   const best=samples.slice().sort((a,b)=>votes(b)-votes(a) || b.confidence-a.confidence)[0];
@@ -567,7 +616,7 @@ export async function scanBalloons(worker,canvas,sparse,language,dialogue,latin)
     if(confident.length && !evidence && !confident.some(p=>overlap(p.box,box)>=box[2]*box[3]*.45))
       continue;
     if(++scans>20) break;
-    const {text,confidence,conflict}=await readRegion(worker,canvas,region);
+    const {text,confidence,conflict,splitReading}=await readRegion(worker,canvas,region,language);
     const count=text.match(alphabet)?.length||0;
     const short=region.clean && count===1 && confidence>=72 &&
       /^\p{L}[.!?…]{1,3}$/u.test(text) && characters<=3;
@@ -587,6 +636,7 @@ export async function scanBalloons(worker,canvas,sparse,language,dialogue,latin)
     const score=preferSparse?Math.min(...confident.map(p=>p.confidence)):confidence;
     for(const item of parts) claimed.add(item);
     const line={text:best,confidence:score,box,balloon:true};
+    if(!preferSparse && splitReading) line.splitReading=splitReading;
     if(short || conflict || letterHeight>72 || /[а-яё][А-ЯЁ]|\d\)[.!?]|\p{L}[!|]\s+\p{Ll}/u.test(best)) line.review=true;
     const verify=async()=>{
       const height=letterHeight>72?50:Math.max(23,letterHeight);

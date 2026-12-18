@@ -263,6 +263,7 @@ for(const [stems,singular,plural] of [
   ['баг','bug','bugs'],['скин','skin','skins'],['стрим','stream','streams'],
   ['крафт','craft'],['крафтинг','crafting'],['лут','loot'],['хил','heal','heals'],
   ['кулдаун','cooldown','cooldowns'],['респаун','respawn','respawns'],
+  ['реверт','rollback','rollbacks'],
   ['ивент','event','events'],['энкаунтер','encounter','encounters'],['сейв','save','saves'],
 ]) for(const stem of stems.split(' ')) {
   const soft=stem.endsWith('ч');
@@ -270,7 +271,11 @@ for(const [stems,singular,plural] of [
     for(const ending of endings) gameForms.set(stem+ending,{family:singular,word});
   };
   add(['','а','у','е',soft?'ем':'ом'],singular);
-  if(plural) add([/[гч]$/u.test(stem)?'и':'ы',soft?'ей':'ов','ам','ами','ах'],plural);
+  if(plural) {
+    add([/[гч]$/u.test(stem)?'и':'ы',soft?'ей':'ов','ам','ами','ах'],plural);
+    // A genitive singular also follows counts ending in 2–4 (except 12–14).
+    gameForms.get(stem+'а').counted=plural;
+  }
 }
 
 // Offer only observed Russian name forms to an author. The pattern can
@@ -320,6 +325,34 @@ export function suggestNameForms(source,glossary,originals) {
   return forms;
 }
 
+// Use the ordinary Russian noun for a *missing* game term on the
+// existing retry. No source revisions, custom terms or identifiers change.
+function gameRetry(input,issues,terms,glossary) {
+  if(!terms.length || input.length>4096) return;
+  const aliases=new Map();
+  for(const {term,allowed} of terms) {
+    if(!issues.some(i=>i.reason==='term' && i.term===term)) continue;
+    const key=term.toLowerCase();
+    // Sentence-initial «Реверт» is often mistaken for a person's name.
+    // Elsewhere span alignment is safer («сделал реверт» vs «дал откат»).
+    if(key==='реверт' && /^реверт\s/iu.test(input)) aliases.set(key,'откат');
+    if(/^скилл?а$/u.test(key) && allowed[0].toLowerCase()==='skills') aliases.set(key,'навыка');
+  }
+  if(!aliases.size || issues.some(i=>i.reason==='term' && !aliases.has(i.term.toLowerCase()))) return;
+  let retry=input.replace(/[\p{L}\p{M}\p{N}_'’‐‑-]+/gu,word=>{
+    const alias=aliases.get(word.toLowerCase());
+    if(!alias) return word;
+    return word===word.toUpperCase()?alias.toUpperCase():
+      /\p{Lu}/u.test(word[0])?alias[0].toUpperCase()+alias.slice(1):alias;
+  });
+  // Only a complete affirmative predicate. Keep negation, qualifiers
+  // and an author's verb untouched, including «прошёл проверку».
+  if(aliases.has('реверт') && !glossary.some(g=>/прош[её]л/iu.test(g.term)))
+    retry=retry.replace(/^(откат\s+)(прош[её]л)(?=[!?]|\.(?!\.)|$)/iu,
+      (_,noun,verb)=>noun+(verb===verb.toUpperCase()?'ВЫПОЛНЕН':'выполнен'));
+  if(retry!==input) return retry;
+}
+
 // Correct one literal verb only when the source and the draft agree on
 // the action and its object. A different translation can be intentional.
 function literalSkill(text,translation,terms,glossary) {
@@ -347,10 +380,14 @@ export function gameTerms(text,glossary=[],translation='') {
   const hits=new Map();
   for(const match of text.matchAll(/[А-Яа-яЁё]+/gu)) {
     const term=match[0],key=term.toLowerCase(),form=gameForms.get(key);
-    if(!form || hits.has(key)) continue;
+    if(!form) continue;
     const part=/[\p{L}\p{M}\p{N}_'’‐‑-]/u;
     if(part.test(text[match.index-1]||'') || part.test(text[match.index+term.length]||'')) continue;
-    hits.set(key,{term,...form});
+    const count=form.counted && /(?:^|[^\p{L}\p{M}\p{N}_.,-])(?:два|три|четыре|(?:\d*[02-9])?[234])\s+$/iu.test(text.slice(0,match.index));
+    const word=count?form.counted:form.word;
+    // A line-level glossary cannot safely force two senses of one spelling.
+    if(!hits.has(key)) hits.set(key,{term,family:form.family,word});
+    else if(hits.get(key)?.word!==word) hits.set(key,null);
   }
   if(!hits.size) return [];
   const skip=new Set();
@@ -361,7 +398,9 @@ export function gameTerms(text,glossary=[],translation='') {
     }
   }
   const out=[],limit=Math.min(8,100-glossary.length);
-  for(const {term,family,word} of hits.values()) {
+  for(const hit of hits.values()) {
+    if(!hit) continue;
+    const {term,family,word}=hit;
     if(skip.has(family)) continue;
     const alone=!/[\p{L}\p{N}]/u.test(text.replace(term,''));
     const display=term===term.toUpperCase()?word.toUpperCase():
@@ -392,7 +431,7 @@ function namedLine(original,glossary=[]) {
 
 // This is an opt-in authoring operation. It never changes the source used
 // for revision hashing. The ordinary translate() method still runs once.
-async function localDraft(engine,align,original,from,to,{ocr=false,inscription=false,menuLabel=false,glossary=[],context='',adjacent}={}) {
+async function localDraft(engine,align,original,from,to,{ocr=false,inscription=false,menuLabel=false,glossary=[],context='',adjacent}={},terms=[]) {
   const {modelInput,reviewText}=await import('./reader.mjs');
   const adjustments=[];
   const pair=from==='ru' && to==='en';
@@ -447,14 +486,16 @@ async function localDraft(engine,align,original,from,to,{ocr=false,inscription=f
   const issues=check(text);
   const has=reason=>issues.some(i=>i.reason===reason);
   const aligned=first.provider==='fallback' && pair && !/[<>&\r\n]/u.test(input);
-  const names=has('term') && protectNames(input,glossary,issues,aligned);
+  const retry=has('term') && gameRetry(input,issues,terms,glossary);
+  const names=!retry && has('term') && protectNames(input,glossary,issues,aligned);
   const possessive=has('possessive') && /[^\s.!?][.!?]$/u.test(input);
-  if(!names && !possessive) return base;
+  if(!retry && !names && !possessive) return base;
   // One optional second inference on the same local provider. Keep the
   // first result when the model fails or introduces another visible issue.
   let candidate;
   try {
-    if(names && aligned) candidate=await align(names.text,from,to);
+    if(retry) candidate=await first.retry(retry);
+    else if(names && aligned) candidate=await align(names.text,from,to);
     else {
       const next=names?names.text:input.slice(0,-1)+' '+input.slice(-1);
       candidate=await first.retry(next);
@@ -469,12 +510,12 @@ async function localDraft(engine,align,original,from,to,{ocr=false,inscription=f
   candidate=display(candidate.trim());
   const flags=check(candidate);
   if(flags.some(i=>!has(i.reason) || ['numbers','term','possessive'].includes(i.reason))) return base;
-  if(names && /[!?]$/u.test(input) && !candidate.endsWith(input.slice(-1))) return base;
+  if((retry || names) && /[!?]$/u.test(input) && !candidate.endsWith(input.slice(-1))) return base;
   if(has('possessive')) {
     const expected=/\byour\b/i.test(text)?/\bmy\b/i:/\byour\b/i;
     if(!expected.test(candidate) || !candidate.endsWith(input.slice(-1))) return base;
   }
-  adjustments.push(names?'glossary':'possessive');
+  adjustments.push(retry?'game':names?'glossary':'possessive');
   return {text:candidate,adjustments};
 }
 
@@ -516,7 +557,7 @@ export function translator(catalog={}, {platform,bergamot}={}) {
         if(terms.length) {
           const direct=namedLine(text,terms);
           if(direct) return {text:direct.text,adjustments:['game']};
-          const answer=await localDraft(engine,align,text,from,to,{...options,glossary:[...custom,...terms]});
+          const answer=await localDraft(engine,align,text,from,to,{...options,glossary:[...custom,...terms]},terms);
           if(answer.adjustments.includes('glossary')) {
             const edits=custom.length?answer.adjustments:answer.adjustments.filter(tag=>tag!=='glossary');
             answer.adjustments=[...edits,'game'];

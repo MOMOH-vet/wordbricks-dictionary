@@ -838,6 +838,53 @@ test('single joined letters need flat paper and strong local contrast',()=>{
   assert.ok(found[0].box[0]<5000);
 });
 
+test('suspect Russian word splits need two clean source readings, including punctuation and word confidence',async()=>{
+  const width=240,height=170,data=new Uint8ClampedArray(4*width*height);
+  function rect(x,y,w,h,v) {
+    for(let j=y;j<y+h;j++) for(let i=x;i<x+w;i++) data.set([v,v,v,255],4*(j*width+i));
+  }
+  rect(0,0,width,height,124);rect(20,25,150,105,250);
+  for(const top of [48,84]) for(let x=44;x<149;x+=25) rect(x,top,10,22,5);
+  const blank=(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(4*w*h)});
+  const run=async(raw,a,b,{word=93,total=90,language='ru'}={})=>{
+    const crops=[],seen=[];
+    const canvas={width,height,ownerDocument:{createElement() {
+      const ctx={drawImage(){},putImageData(){},fillRect(){},createImageData:blank,
+        getImageData:(x,y,w,h)=>w===width && h===height?{width,height,data}:blank(w,h)};
+      const crop={getContext:()=>ctx};
+      crops.push(crop);
+      return crop;
+    }}};
+    const worker={async recognize(crop,params,output) {
+      const text=[raw,a,b][seen.length];
+      assert.ok(text);
+      if(seen.length) assert.equal(output.blocks,true);
+      seen.push(crop.width);
+      const words=text.split(' ').map(text=>({text,confidence:word}));
+      return {data:{text,confidence:seen.length===1?91:total,blocks:[{paragraphs:[{lines:[{words}]}]}]}};
+    }};
+    const result=await scanBalloons(worker,canvas,{lines:[],candidates:[]},language,()=>true);
+    assert.equal(result.lines.length,1);
+    assert.ok(crops.every(crop=>!crop.width && !crop.height));
+    if(seen.length===3) assert.notEqual(seen[1],seen[2]);
+    return [result.lines[0],seen.length];
+  };
+  for(const [raw,joined] of [['Уже работае г.','Уже работает.'],['Девят ъсот!','Девятьсот!']]) {
+    const [line,calls]=await run(raw,joined,joined);
+    assert.equal(calls,3);assert.equal(line.text,joined);assert.equal(line.confidence,90);
+    assert.equal(line.splitReading,raw);assert.equal(line.review,true);
+  }
+  const raw='ID_2 работае г.',joined='ID_2 работает.';
+  for(const [a,b,settings] of [[joined,'ID_2 работаем.'],['ID_3 работает.'],['ID_2 работает!'],
+      ['ID_2 проходит.'],[joined,joined,{word:79}],[joined,joined,{total:79}]]) {
+    const [line]=await run(raw,a,b,settings);
+    assert.equal(line.text,raw);assert.equal(line.splitReading,undefined);
+  }
+  for(const line of ['Только я.','Было б.','Вот и всё.','Пункт А.','Дай мне 2 г.'])
+    assert.equal((await run(line))[1],1);
+  assert.equal((await run(raw,null,null,{language:'en'}))[1],1);
+});
+
 test('optional balloon recognition preserves the sparse API on non-DOM canvases',async()=>{
   const reader=recognizer('ru',async()=>({recognize:async()=>({data:{blocks:[{paragraphs:[
     {text:'Текст',confidence:90,bbox:{x0:23,y0:15,x1:75,y1:57}},
@@ -2053,6 +2100,10 @@ test('game vocabulary covers exact borrowed nouns in context and respects an aut
   assert.deepEqual(terms('«Скилл!»'),[['Скилл','Skill']]);
   assert.deepEqual(terms('Между билдами, билдом и билдами.'),[['билдами','builds'],['билдом','build']]);
   assert.deepEqual(terms('Используй скил, скиллом и скилами'),[['скил','skill'],['скиллом','skill'],['скилами','skills']]);
+  assert.deepEqual(terms('Нет билда, дай два скила и 24 патча.'),[['билда','build'],['скила','skills'],['патча','patches']]);
+  assert.deepEqual(terms('Три скилла, четыре бафа, 102 билда.'),[['скилла','skills'],['бафа','buffs'],['билда','builds']]);
+  assert.deepEqual(terms('Нет билда. Выбери два билда.'),[]);
+  assert.deepEqual(terms('112 билда, ID3 скилла'),[['билда','build'],['скилла','skill']]);
   assert.deepEqual(terms('О патчах, патчем, апдейте и квесте.'),[['патчах','patches'],['патчем','patch'],['апдейте','update'],['квесте','quest']]);
   assert.deepEqual(terms('билеты, лук, хилый, билд2, билд_4, скилловый, дамба, старыйбилд, Билд-старший'),[]);
   assert.deepEqual(terms('билды и скилы',[{term:'Билд',allowed:['Bill']},{term:'Скилл',allowed:['Power','Ability']}]),[]);
@@ -2085,6 +2136,34 @@ test('a game draft fixes literal pumping only when both languages identify the s
   assert.deepEqual(gameTerms('Сейв, сейвы, сейф, краш').map(t=>t.allowed[0]),['save','saves']);
   assert.equal(gameTerms(mixed,[],literal).at(-1).allowed[0],'Level up');
   assert.equal(gameTerms(mixed,[],'Level up this skill!').length,1);
+});
+
+test('game retries use an ordinary noun only for a missing term and reject losses or changed numbers',async()=>{
+  const run=async(original,base,retry,options={})=>{
+    const calls=[];
+    const engine=translator({}, {platform:null,bergamot:{async translate({text,html}) {
+      calls.push([text,html]);
+      return {target:{text:calls.length===1?base:retry}};
+    }}});
+    const result=await engine.draftLine(original,'ru','en',{domain:'games',...options});
+    await engine.close();
+    assert.deepEqual(calls[0],[original,false]);assert.ok(calls.length<=2);
+    return [result,calls[1]];
+  };
+  const start='Реверт прошёл.',wrong='The Rev was gone.',right='The rollback is done.';
+  assert.deepEqual(await run(start,wrong,right),[{text:right,adjustments:['game']},['Откат выполнен.',false]]);
+  assert.deepEqual(await run(start,right,wrong),[{text:right,adjustments:[]},undefined]);
+  for(const tail of ['не прошёл.','прошёл проверку.','прошёл быстро.','прошёл…']) {
+    const [,second]=await run('Реверт '+tail,wrong,right);
+    assert.deepEqual(second,['Откат '+tail,false]);
+  }
+  const custom={glossary:[{term:'реверт',allowed:['Rev']}]};
+  assert.deepEqual(await run(start,wrong,right,custom),[{text:wrong,adjustments:[]},undefined]);
+  const count='Открой 3 скила!',fail='Open 3 squids!',ok='Open 3 skills!';
+  assert.deepEqual(await run(count,fail,ok),[{text:ok,adjustments:['game']},['Открой 3 навыка!',false]]);
+  for(const rejected of ['Open 4 skills!','Open 3 skills.','Open 3 squid!',''])
+    assert.deepEqual((await run(count,fail,rejected))[0],{text:fail,adjustments:[]});
+  assert.deepEqual(await run(count,fail,ok,{domain:undefined}),[{text:fail,adjustments:[]},undefined]);
 });
 
 test('the game lexicon is optional and keeps catalogue, author, other language and ordinary translation choices',async()=>{
