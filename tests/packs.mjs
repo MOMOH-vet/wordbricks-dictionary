@@ -60,5 +60,11 @@ for (const [lang, play] of Object.entries({ru:'Играть',en:'Play',fr:'Jouer
   assert.equal(japanese.text('プレイ'),play);
   assert.equal(japanese.text('未登録'), '未登録');
 }
+const noDownload=()=>{ throw Error('Requested an unpublished catalog'); };
+assert.ok(await japanese.select('kk',noDownload));
+assert.equal(japanese.text('プレイ'),'Ойнау');
+const changed=JSON.parse(await readFile('.work/game/ja/wordbricks.json'));
+changed.languages.find(row=>row.locale==='kk').bundled+=' ';
+assert.equal(await new WordBricks(changed).select('kk',noDownload),false);
 assert.ok(!await japanese.select('es',get));
 assert.equal(japanese.text('プレイ'),'プレイ');

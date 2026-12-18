@@ -16,8 +16,10 @@ CATALOG = Path(__file__).resolve().parent / "catalog" / "v1"
 PHRASES_ONLY = "153582b156525eedff3b3db7af40c1f8635ad7d5"
 COMMIT = "5b72a221de515258281af224fa6d2c8b523f459f"
 EXTENDED = "69bfaa795083f4e249a0d2f94092641d73fbc23b"
-PILOT = {"de": "Deutsch", "ja": "日本語"}
-NAMES = {"ru": "Русский", "en": "English", "fr": "Français", "uz": "Oʻzbekcha", **PILOT}
+LANGUAGES = json.loads((CATALOG.parent / "languages.json").read_bytes())["languages"]
+NAMES = {row["code"]: row["nativeName"] for row in LANGUAGES}
+PILOT = {row["code"]: row["nativeName"] for row in LANGUAGES if row["ui"] == "pilot"}
+BUNDLED = {row["code"] for row in LANGUAGES if row.get("bundled")}
 LINK = CACHE / "project.json"
 LINK_LIMIT = 1024 * 1024
 
@@ -90,7 +92,7 @@ def phrases(lang, *, words=True):
         pack["items"] = [item for item in pack["items"] if not item["id"].startswith(("w.", "t."))]
         data = (json.dumps(pack, ensure_ascii=False, indent=2) + "\n").encode()
     items = {item["id"]: item["value"] for item in pack["items"]}
-    # Japanese has no case and German nouns keep their capitals. A source label
+    # Editorial pilot catalogs do not invent case variants. A source label
     # has exactly one lookup ID, but the target covers both spellings in old packs.
     unique = source_labels(lang, items)
     if (pack["locale"] != lang or pack["revision"] != CATALOG.name or not items
@@ -129,7 +131,7 @@ def manifest(source, languages, *, words=True):
     packs = []
     for lang in languages:
         # Existing engines fetch whole files by immutable Git revision. For the
-        # six-language catalog the UI-only choice restricts the source index.
+        # extended catalog the UI-only choice restricts the source index.
         strings, digest = phrases(lang, words=words or extended)
         if extended and not words:
             strings = {k:v for k,v in strings.items() if not k.startswith(("w.", "t."))}
@@ -137,7 +139,12 @@ def manifest(source, languages, *, words=True):
             raise ValueError("Неполный каталог")
         for key, text in strings.items():
             validate_message(original[key], text)
-        packs.append({"locale": lang, "sha256": digest})
+        entry = {"locale": lang, "sha256": digest}
+        if lang in BUNDLED:
+            # This local pilot has no immutable public URL. Keep the exact
+            # bytes (including LF on Windows) under the same SHA-256 check.
+            entry["bundled"] = (CATALOG / (lang + ".json")).read_bytes().decode("utf-8")
+        packs.append(entry)
     config = {"format": "wordbricks.phrases.v1", "source": source,
               "catalog": EXTENDED if extended else COMMIT if words else PHRASES_ONLY, "revision": CATALOG.name,
               "dictionary": dictionary_config(),

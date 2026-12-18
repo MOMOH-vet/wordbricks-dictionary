@@ -376,10 +376,14 @@ class Theme:
 def language_flag(parent, code, width):
     """Small inline language markers, including on Tk builds without emoji fonts."""
     height = round(width*2/3)
-    if tk.TkVersion >= 9 and code in ("ru", "fr", "en", "de", "uz", "ja"):
+    if tk.TkVersion >= 9 and code in ("ru", "fr", "en", "de", "uz", "ja", "kk"):
         return vector(parent, code, width, height)
     image = tk.PhotoImage(master=parent, width=width, height=height)
     def pixel(x,y):
+        if code == "kk":
+            sun = ((x-.54)*1.5)**2 + (y-.4)**2 < .042
+            wings = abs(x-.54) < .29 and abs(y-.74+.56*abs(x-.54)) < .052
+            return "#ffdd34" if sun or wings or .06<x<.14 else "#00aeca"
         if code == "ja":
             if min(x,1-x) < 1/24 or min(y,1-y) < 1/16:
                 return "#bac9de"

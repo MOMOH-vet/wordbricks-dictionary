@@ -1,0 +1,1117 @@
+{
+  "locale": "kk",
+  "revision": "v1",
+  "items": [
+    {
+      "id": "1",
+      "value": "Аккаунт баптаулары"
+    },
+    {
+      "id": "2",
+      "value": "Хабарландырулар"
+    },
+    {
+      "id": "3",
+      "value": "Профильді ауыстыру"
+    },
+    {
+      "id": "4",
+      "value": "Аккаунтты жою"
+    },
+    {
+      "id": "5",
+      "value": "Құпиялық"
+    },
+    {
+      "id": "6",
+      "value": "Жарнама баптаулары"
+    },
+    {
+      "id": "7",
+      "value": "Жою саясаты"
+    },
+    {
+      "id": "8",
+      "value": "Рейтинг"
+    },
+    {
+      "id": "9",
+      "value": "Ойыншы {name}"
+    },
+    {
+      "id": "10",
+      "value": "Ойнау"
+    },
+    {
+      "id": "11",
+      "value": "Жаңа ойын"
+    },
+    {
+      "id": "12",
+      "value": "Жалғастыру"
+    },
+    {
+      "id": "13",
+      "value": "Бастау"
+    },
+    {
+      "id": "14",
+      "value": "Старт"
+    },
+    {
+      "id": "15",
+      "value": "Ойынды жүктеу"
+    },
+    {
+      "id": "16",
+      "value": "Ойынды сақтау"
+    },
+    {
+      "id": "17",
+      "value": "Баптаулар"
+    },
+    {
+      "id": "18",
+      "value": "Ойын параметрлері"
+    },
+    {
+      "id": "19",
+      "value": "Тіл"
+    },
+    {
+      "id": "20",
+      "value": "Ойын тілі"
+    },
+    {
+      "id": "21",
+      "value": "Тілді таңдаңыз"
+    },
+    {
+      "id": "22",
+      "value": "Дыбыс"
+    },
+    {
+      "id": "23",
+      "value": "Музыка"
+    },
+    {
+      "id": "24",
+      "value": "Дыбыс деңгейі"
+    },
+    {
+      "id": "25",
+      "value": "Дыбыс әсерлері"
+    },
+    {
+      "id": "26",
+      "value": "Діріл"
+    },
+    {
+      "id": "27",
+      "value": "Басқару"
+    },
+    {
+      "id": "28",
+      "value": "Графика"
+    },
+    {
+      "id": "29",
+      "value": "Толық экран"
+    },
+    {
+      "id": "30",
+      "value": "Артқа"
+    },
+    {
+      "id": "31",
+      "value": "Алға"
+    },
+    {
+      "id": "32",
+      "value": "Келесі"
+    },
+    {
+      "id": "33",
+      "value": "Басты мәзір"
+    },
+    {
+      "id": "34",
+      "value": "Мәзір"
+    },
+    {
+      "id": "35",
+      "value": "Мәзірге"
+    },
+    {
+      "id": "36",
+      "value": "Үзіліс"
+    },
+    {
+      "id": "37",
+      "value": "Ойынды жалғастыру"
+    },
+    {
+      "id": "38",
+      "value": "Қайта бастау"
+    },
+    {
+      "id": "39",
+      "value": "Қайталап көру"
+    },
+    {
+      "id": "40",
+      "value": "Тағы бір рет"
+    },
+    {
+      "id": "41",
+      "value": "Сақтау"
+    },
+    {
+      "id": "42",
+      "value": "Бас тарту"
+    },
+    {
+      "id": "43",
+      "value": "Қолдану"
+    },
+    {
+      "id": "44",
+      "value": "Растау"
+    },
+    {
+      "id": "45",
+      "value": "Қалпына келтіру"
+    },
+    {
+      "id": "46",
+      "value": "Жабу"
+    },
+    {
+      "id": "47",
+      "value": "Шығу"
+    },
+    {
+      "id": "48",
+      "value": "Шығу түймесі"
+    },
+    {
+      "id": "49",
+      "value": "Ойыннан шығасыз ба?"
+    },
+    {
+      "id": "50",
+      "value": "Иә"
+    },
+    {
+      "id": "51",
+      "value": "Жоқ"
+    },
+    {
+      "id": "52",
+      "value": "Дайын"
+    },
+    {
+      "id": "53",
+      "value": "Түсінікті"
+    },
+    {
+      "id": "54",
+      "value": "Өткізіп жіберу"
+    },
+    {
+      "id": "55",
+      "value": "Көмек"
+    },
+    {
+      "id": "56",
+      "value": "Ойын ережелері"
+    },
+    {
+      "id": "57",
+      "value": "Қалай ойнауға болады"
+    },
+    {
+      "id": "58",
+      "value": "Үйрету"
+    },
+    {
+      "id": "59",
+      "value": "Ойын туралы"
+    },
+    {
+      "id": "60",
+      "value": "Авторлар"
+    },
+    {
+      "id": "61",
+      "value": "Жетістіктер"
+    },
+    {
+      "id": "62",
+      "value": "Рекорд"
+    },
+    {
+      "id": "63",
+      "value": "Жаңа рекорд!"
+    },
+    {
+      "id": "64",
+      "value": "Ұпайлар"
+    },
+    {
+      "id": "65",
+      "value": "Есеп"
+    },
+    {
+      "id": "66",
+      "value": "Уақыт"
+    },
+    {
+      "id": "67",
+      "value": "Деңгей"
+    },
+    {
+      "id": "68",
+      "value": "{level}-деңгей"
+    },
+    {
+      "id": "69",
+      "value": "Ұпайлар: {score}"
+    },
+    {
+      "id": "70",
+      "value": "Уақыт: {time}"
+    },
+    {
+      "id": "71",
+      "value": "Келесі деңгей"
+    },
+    {
+      "id": "72",
+      "value": "Деңгей аяқталды!"
+    },
+    {
+      "id": "73",
+      "value": "Деңгейді таңдау"
+    },
+    {
+      "id": "74",
+      "value": "Қиындық"
+    },
+    {
+      "id": "75",
+      "value": "Жеңіс"
+    },
+    {
+      "id": "76",
+      "value": "Жеңіс!"
+    },
+    {
+      "id": "77",
+      "value": "Жеңіліс"
+    },
+    {
+      "id": "78",
+      "value": "Ойын аяқталды"
+    },
+    {
+      "id": "79",
+      "value": "Нәтижелер"
+    },
+    {
+      "id": "80",
+      "value": "Сыйлықтар"
+    },
+    {
+      "id": "81",
+      "value": "Күнделікті сыйлық"
+    },
+    {
+      "id": "82",
+      "value": "Алу"
+    },
+    {
+      "id": "83",
+      "value": "Сыйлықты алу"
+    },
+    {
+      "id": "84",
+      "value": "Дүкен"
+    },
+    {
+      "id": "85",
+      "value": "Сатып алу"
+    },
+    {
+      "id": "86",
+      "value": "Тегін"
+    },
+    {
+      "id": "87",
+      "value": "Сатып алуларды қалпына келтіру"
+    },
+    {
+      "id": "88",
+      "value": "Тиындар"
+    },
+    {
+      "id": "89",
+      "value": "Құрал-жабдық"
+    },
+    {
+      "id": "90",
+      "value": "Кейіпкерлер"
+    },
+    {
+      "id": "91",
+      "value": "Тапсырмалар"
+    },
+    {
+      "id": "92",
+      "value": "Карта"
+    },
+    {
+      "id": "93",
+      "value": "Денсаулық"
+    },
+    {
+      "id": "94",
+      "value": "Қуат"
+    },
+    {
+      "id": "95",
+      "value": "Шабуыл"
+    },
+    {
+      "id": "96",
+      "value": "Қорғаныс"
+    },
+    {
+      "id": "97",
+      "value": "Зақым"
+    },
+    {
+      "id": "98",
+      "value": "Жылдамдық"
+    },
+    {
+      "id": "99",
+      "value": "Жетілдіру"
+    },
+    {
+      "id": "100",
+      "value": "Таңдау"
+    },
+    {
+      "id": "101",
+      "value": "Профиль"
+    },
+    {
+      "id": "102",
+      "value": "Достар"
+    },
+    {
+      "id": "103",
+      "value": "Кіру"
+    },
+    {
+      "id": "104",
+      "value": "Аккаунттан шығу"
+    },
+    {
+      "id": "105",
+      "value": "Аккаунтқа кірмей ойнау"
+    },
+    {
+      "id": "106",
+      "value": "Бөлісу"
+    },
+    {
+      "id": "107",
+      "value": "Қолдау"
+    },
+    {
+      "id": "108",
+      "value": "Кері байланыс"
+    },
+    {
+      "id": "109",
+      "value": "Құпиялық саясаты"
+    },
+    {
+      "id": "110",
+      "value": "Пайдалану шарттары"
+    },
+    {
+      "id": "111",
+      "value": "Жүктелуде…"
+    },
+    {
+      "id": "112",
+      "value": "Қате"
+    },
+    {
+      "id": "113",
+      "value": "Интернетке қосылмаған"
+    },
+    {
+      "id": "114",
+      "value": "Сервер қолжетімсіз"
+    },
+    {
+      "id": "115",
+      "value": "Жаңарту"
+    },
+    {
+      "id": "116",
+      "value": "Нұсқа"
+    },
+    {
+      "id": "w.airplane",
+      "value": "Ұшақ"
+    },
+    {
+      "id": "t.airplane",
+      "value": "Ұшақ"
+    },
+    {
+      "id": "w.airport",
+      "value": "Әуежай"
+    },
+    {
+      "id": "t.airport",
+      "value": "Әуежай"
+    },
+    {
+      "id": "w.almond",
+      "value": "Бадам"
+    },
+    {
+      "id": "t.almond",
+      "value": "Бадам"
+    },
+    {
+      "id": "w.ant",
+      "value": "Құмырсқа"
+    },
+    {
+      "id": "t.ant",
+      "value": "Құмырсқа"
+    },
+    {
+      "id": "w.apple",
+      "value": "Алма"
+    },
+    {
+      "id": "t.apple",
+      "value": "Алма"
+    },
+    {
+      "id": "w.apricot",
+      "value": "Өрік"
+    },
+    {
+      "id": "t.apricot",
+      "value": "Өрік"
+    },
+    {
+      "id": "w.axe",
+      "value": "Балта"
+    },
+    {
+      "id": "t.axe",
+      "value": "Балта"
+    },
+    {
+      "id": "w.banana",
+      "value": "Банан"
+    },
+    {
+      "id": "t.banana",
+      "value": "Банан"
+    },
+    {
+      "id": "w.beach",
+      "value": "Жағажай"
+    },
+    {
+      "id": "t.beach",
+      "value": "Жағажай"
+    },
+    {
+      "id": "w.beard",
+      "value": "Сақал"
+    },
+    {
+      "id": "t.beard",
+      "value": "Сақал"
+    },
+    {
+      "id": "w.bed",
+      "value": "Төсек"
+    },
+    {
+      "id": "t.bed",
+      "value": "Төсек"
+    },
+    {
+      "id": "w.beet",
+      "value": "Қызылша"
+    },
+    {
+      "id": "t.beet",
+      "value": "Қызылша"
+    },
+    {
+      "id": "w.beetle",
+      "value": "Қоңыз"
+    },
+    {
+      "id": "t.beetle",
+      "value": "Қоңыз"
+    },
+    {
+      "id": "w.blanket",
+      "value": "Көрпе"
+    },
+    {
+      "id": "t.blanket",
+      "value": "Көрпе"
+    },
+    {
+      "id": "w.boat",
+      "value": "Қайық"
+    },
+    {
+      "id": "t.boat",
+      "value": "Қайық"
+    },
+    {
+      "id": "w.book",
+      "value": "Кітап"
+    },
+    {
+      "id": "t.book",
+      "value": "Кітап"
+    },
+    {
+      "id": "w.bowl",
+      "value": "Тостаған"
+    },
+    {
+      "id": "t.bowl",
+      "value": "Тостаған"
+    },
+    {
+      "id": "w.bracelet",
+      "value": "Білезік"
+    },
+    {
+      "id": "t.bracelet",
+      "value": "Білезік"
+    },
+    {
+      "id": "w.broom",
+      "value": "Сыпырғыш"
+    },
+    {
+      "id": "t.broom",
+      "value": "Сыпырғыш"
+    },
+    {
+      "id": "w.bucket",
+      "value": "Шелек"
+    },
+    {
+      "id": "t.bucket",
+      "value": "Шелек"
+    },
+    {
+      "id": "w.cabbage",
+      "value": "Қырыққабат"
+    },
+    {
+      "id": "t.cabbage",
+      "value": "Қырыққабат"
+    },
+    {
+      "id": "w.cake",
+      "value": "Торт"
+    },
+    {
+      "id": "t.cake",
+      "value": "Торт"
+    },
+    {
+      "id": "w.candle",
+      "value": "Майшам"
+    },
+    {
+      "id": "t.candle",
+      "value": "Майшам"
+    },
+    {
+      "id": "w.carrot",
+      "value": "Сәбіз"
+    },
+    {
+      "id": "t.carrot",
+      "value": "Сәбіз"
+    },
+    {
+      "id": "w.cave",
+      "value": "Үңгір"
+    },
+    {
+      "id": "t.cave",
+      "value": "Үңгір"
+    },
+    {
+      "id": "w.chair",
+      "value": "Орындық"
+    },
+    {
+      "id": "t.chair",
+      "value": "Орындық"
+    },
+    {
+      "id": "w.cheese",
+      "value": "Ірімшік"
+    },
+    {
+      "id": "t.cheese",
+      "value": "Ірімшік"
+    },
+    {
+      "id": "w.cherry",
+      "value": "Шие"
+    },
+    {
+      "id": "t.cherry",
+      "value": "Шие"
+    },
+    {
+      "id": "w.chocolate",
+      "value": "Шоколад"
+    },
+    {
+      "id": "t.chocolate",
+      "value": "Шоколад"
+    },
+    {
+      "id": "w.computer",
+      "value": "Компьютер"
+    },
+    {
+      "id": "t.computer",
+      "value": "Компьютер"
+    },
+    {
+      "id": "w.cow",
+      "value": "Сиыр"
+    },
+    {
+      "id": "t.cow",
+      "value": "Сиыр"
+    },
+    {
+      "id": "w.crab",
+      "value": "Теңіз шаяны"
+    },
+    {
+      "id": "t.crab",
+      "value": "Теңіз шаяны"
+    },
+    {
+      "id": "w.crocodile",
+      "value": "Қолтырауын"
+    },
+    {
+      "id": "t.crocodile",
+      "value": "Қолтырауын"
+    },
+    {
+      "id": "w.cucumber",
+      "value": "Қияр"
+    },
+    {
+      "id": "t.cucumber",
+      "value": "Қияр"
+    },
+    {
+      "id": "w.cup",
+      "value": "Кесе"
+    },
+    {
+      "id": "t.cup",
+      "value": "Кесе"
+    },
+    {
+      "id": "w.dolphin",
+      "value": "Дельфин"
+    },
+    {
+      "id": "t.dolphin",
+      "value": "Дельфин"
+    },
+    {
+      "id": "w.drum",
+      "value": "Дабыл"
+    },
+    {
+      "id": "t.drum",
+      "value": "Дабыл"
+    },
+    {
+      "id": "w.elephant",
+      "value": "Піл"
+    },
+    {
+      "id": "t.elephant",
+      "value": "Піл"
+    },
+    {
+      "id": "w.fish",
+      "value": "Балық"
+    },
+    {
+      "id": "t.fish",
+      "value": "Балық"
+    },
+    {
+      "id": "w.flower",
+      "value": "Гүл"
+    },
+    {
+      "id": "t.flower",
+      "value": "Гүл"
+    },
+    {
+      "id": "w.forest",
+      "value": "Орман"
+    },
+    {
+      "id": "t.forest",
+      "value": "Орман"
+    },
+    {
+      "id": "w.fox",
+      "value": "Түлкі"
+    },
+    {
+      "id": "t.fox",
+      "value": "Түлкі"
+    },
+    {
+      "id": "w.frog",
+      "value": "Бақа"
+    },
+    {
+      "id": "t.frog",
+      "value": "Бақа"
+    },
+    {
+      "id": "w.garlic",
+      "value": "Сарымсақ"
+    },
+    {
+      "id": "t.garlic",
+      "value": "Сарымсақ"
+    },
+    {
+      "id": "w.giraffe",
+      "value": "Керік"
+    },
+    {
+      "id": "t.giraffe",
+      "value": "Керік"
+    },
+    {
+      "id": "w.guitar",
+      "value": "Гитара"
+    },
+    {
+      "id": "t.guitar",
+      "value": "Гитара"
+    },
+    {
+      "id": "w.hammer",
+      "value": "Балға"
+    },
+    {
+      "id": "t.hammer",
+      "value": "Балға"
+    },
+    {
+      "id": "w.hedgehog",
+      "value": "Кірпі"
+    },
+    {
+      "id": "t.hedgehog",
+      "value": "Кірпі"
+    },
+    {
+      "id": "w.horse",
+      "value": "Жылқы"
+    },
+    {
+      "id": "t.horse",
+      "value": "Жылқы"
+    },
+    {
+      "id": "w.island",
+      "value": "Арал"
+    },
+    {
+      "id": "t.island",
+      "value": "Арал"
+    },
+    {
+      "id": "w.keyboard",
+      "value": "Пернетақта"
+    },
+    {
+      "id": "t.keyboard",
+      "value": "Пернетақта"
+    },
+    {
+      "id": "w.knife",
+      "value": "Пышақ"
+    },
+    {
+      "id": "t.knife",
+      "value": "Пышақ"
+    },
+    {
+      "id": "w.lake",
+      "value": "Көл"
+    },
+    {
+      "id": "t.lake",
+      "value": "Көл"
+    },
+    {
+      "id": "w.lamp",
+      "value": "Шам"
+    },
+    {
+      "id": "t.lamp",
+      "value": "Шам"
+    },
+    {
+      "id": "w.lemon",
+      "value": "Лимон"
+    },
+    {
+      "id": "t.lemon",
+      "value": "Лимон"
+    },
+    {
+      "id": "w.milk",
+      "value": "Сүт"
+    },
+    {
+      "id": "t.milk",
+      "value": "Сүт"
+    },
+    {
+      "id": "w.mirror",
+      "value": "Айна"
+    },
+    {
+      "id": "t.mirror",
+      "value": "Айна"
+    },
+    {
+      "id": "w.monkey",
+      "value": "Маймыл"
+    },
+    {
+      "id": "t.monkey",
+      "value": "Маймыл"
+    },
+    {
+      "id": "w.mountain",
+      "value": "Тау"
+    },
+    {
+      "id": "t.mountain",
+      "value": "Тау"
+    },
+    {
+      "id": "w.mushroom",
+      "value": "Саңырауқұлақ"
+    },
+    {
+      "id": "t.mushroom",
+      "value": "Саңырауқұлақ"
+    },
+    {
+      "id": "w.ocean",
+      "value": "Мұхит"
+    },
+    {
+      "id": "t.ocean",
+      "value": "Мұхит"
+    },
+    {
+      "id": "w.pear",
+      "value": "Алмұрт"
+    },
+    {
+      "id": "t.pear",
+      "value": "Алмұрт"
+    },
+    {
+      "id": "w.penguin",
+      "value": "Пингвин"
+    },
+    {
+      "id": "t.penguin",
+      "value": "Пингвин"
+    },
+    {
+      "id": "w.rabbit",
+      "value": "Үй қояны"
+    },
+    {
+      "id": "t.rabbit",
+      "value": "Үй қояны"
+    },
+    {
+      "id": "w.shark",
+      "value": "Акула"
+    },
+    {
+      "id": "t.shark",
+      "value": "Акула"
+    },
+    {
+      "id": "w.sheep",
+      "value": "Қой"
+    },
+    {
+      "id": "t.sheep",
+      "value": "Қой"
+    },
+    {
+      "id": "w.snow",
+      "value": "Қар"
+    },
+    {
+      "id": "t.snow",
+      "value": "Қар"
+    },
+    {
+      "id": "w.spider",
+      "value": "Өрмекші"
+    },
+    {
+      "id": "t.spider",
+      "value": "Өрмекші"
+    },
+    {
+      "id": "w.spoon",
+      "value": "Қасық"
+    },
+    {
+      "id": "t.spoon",
+      "value": "Қасық"
+    },
+    {
+      "id": "w.strawberry",
+      "value": "Құлпынай"
+    },
+    {
+      "id": "t.strawberry",
+      "value": "Құлпынай"
+    },
+    {
+      "id": "w.sun",
+      "value": "Күн"
+    },
+    {
+      "id": "t.sun",
+      "value": "Күн"
+    },
+    {
+      "id": "w.tiger",
+      "value": "Жолбарыс"
+    },
+    {
+      "id": "t.tiger",
+      "value": "Жолбарыс"
+    },
+    {
+      "id": "w.tomato",
+      "value": "Қызанақ"
+    },
+    {
+      "id": "t.tomato",
+      "value": "Қызанақ"
+    },
+    {
+      "id": "w.turtle",
+      "value": "Тасбақа"
+    },
+    {
+      "id": "t.turtle",
+      "value": "Тасбақа"
+    },
+    {
+      "id": "w.umbrella",
+      "value": "Қолшатыр"
+    },
+    {
+      "id": "t.umbrella",
+      "value": "Қолшатыр"
+    },
+    {
+      "id": "w.waterfall",
+      "value": "Сарқырама"
+    },
+    {
+      "id": "t.waterfall",
+      "value": "Сарқырама"
+    },
+    {
+      "id": "w.watermelon",
+      "value": "Қарбыз"
+    },
+    {
+      "id": "t.watermelon",
+      "value": "Қарбыз"
+    },
+    {
+      "id": "w.whale",
+      "value": "Кит"
+    },
+    {
+      "id": "t.whale",
+      "value": "Кит"
+    },
+    {
+      "id": "w.wolf",
+      "value": "Қасқыр"
+    },
+    {
+      "id": "t.wolf",
+      "value": "Қасқыр"
+    },
+    {
+      "id": "w.zebra",
+      "value": "Зебра"
+    },
+    {
+      "id": "t.zebra",
+      "value": "Зебра"
+    }
+  ],
+  "wordSource": {
+    "sha256": "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52",
+    "license": "CC-BY-SA-4.0",
+    "credit": "WordBricks editors and Wiktionary contributors via Wiktextract and Kaikki.org",
+    "changes": "Original localizations of selected object concepts by WordBricks (pilot). No case variants.",
+    "url": "https://wordbricks.vet-ka.uz/dictionary"
+  }
+}

@@ -6,21 +6,65 @@ Use local packages from a reviewed checkout. No API key, desktop process or cont
 - Flutter — add `wordbricks_connect` as a path dependency pointing to `connect/flutter`. Import `package:wordbricks_connect/wordbricks_connect.dart`.
 - Unity — select Add package from disk in Package Manager and choose `connect/unity/package.json`. Deserialize a Pack using JsonUtility. The namespace is WordBricksConnect.
 
-The optional browser engine supports printed text in six languages. Its default OCR files and the separate Bergamot translation fallback cover ru, en and fr. To install from a separate tooling directory, install the exact npm dependencies and copy the result to a public asset directory. Keep the worker paths and license files. Serve mjs as JavaScript and wasm as application/wasm. Use HTTPS or localhost.
+The optional browser engine supports printed text in seven languages as of v0.24.0. Its default OCR files and the separate Bergamot translation fallback cover ru, en and fr. To install from a separate tooling directory, install the exact npm dependencies and copy the result to a public asset directory. Keep the worker paths and license files. Serve mjs as JavaScript and wasm as application/wasm. Use HTTPS or localhost.
 
 ```sh
 npm install --ignore-scripts --save-exact @browsermt/bergamot-translator@0.4.9 tesseract.js@6.0.1 tesseract.js-core@6.1.2 @tesseract.js-data/rus@1.0.0 @tesseract.js-data/eng@1.0.0 @tesseract.js-data/fra@1.0.0
 node /path/to/connect/web/install-models.mjs /path/to/public/wordbricks
 ```
 
-To also recognize German, Uzbek and Japanese, add these packages in the same tooling directory and run the installer with the selected languages. Both Japanese models are included when selecting `ja`. The installer checks the expected SHA-256 of each compressed OCR model. Keep the license notices. A successful OCR installation does not add new neural translation directions.
+To also recognize German, Uzbek, Japanese and Kazakh, add these packages in the same tooling directory and run the installer with the selected languages. Both Japanese models are included when selecting `ja`. The installer checks the expected SHA-256 of each compressed OCR model. Keep the license notices. A successful OCR installation does not add new neural translation directions.
 
 ```sh
-npm install --ignore-scripts --save-exact @tesseract.js-data/deu@1.0.0 @tesseract.js-data/uzb@1.0.0 @tesseract.js-data/jpn@1.0.0 @tesseract.js-data/jpn_vert@1.0.0
-node /path/to/connect/web/install-models.mjs /path/to/public/wordbricks --ocr=ru,en,fr,uz,de,ja
+npm install --ignore-scripts --save-exact @tesseract.js-data/deu@1.0.0 @tesseract.js-data/uzb@1.0.0 @tesseract.js-data/jpn@1.0.0 @tesseract.js-data/jpn_vert@1.0.0 @tesseract.js-data/kaz@1.0.0
+node /path/to/connect/web/install-models.mjs /path/to/public/wordbricks --ocr=ru,en,fr,uz,de,ja,kk
 ```
 
 Import `translator(catalog)` and `recognize(canvas, language)` from the exported engine.mjs on user request. Call `await engine.close()` when finished. The language files download on demand. Browser support and first-use downloads vary. No content is sent to the model host. Use the browser workflow on mobile or supply local Device and Fallback callbacks in Dart and C#. Native clients do not bundle neural models.
+
+## Language registry and plain text
+
+Available since 0.24.0. The [generated JSON](web/languages.json), the Web package root and the Flutter package expose the same `wordbricks.languages.v1` registry. Its `version` identifies the schema and `revision` identifies the catalog data. Use the developer's enabled language set to filter the returned rows. Never enable more languages for a live project just because a new client is available.
+
+~~~js
+import {languageRegistry, languagesFor, languagePair, detectSource,
+        translateText, editText, approveText} from './wordbricks-connect/connect.mjs';
+
+const names = ['Алия'];
+const choices = languagesFor('ru', {feature:'text'}); // rows with code and nativeName
+const route = languagePair('ru', 'kk'); // lookup, no bundled general translation model
+const key = 'story-7/title';
+const draft = await translateText({text:'Привет, мир!', target:'kk', key, names});
+// On explicit editor actions, persist the returned object privately.
+const edited = editText(draft, 'Сәлем, дүние!');
+const approved = approveText(edited);
+const next = await translateText({text:'Доброе утро!', target:'kk', key, names, previous:approved});
+// next.status === 'review', next.approved === false. The edit survives.
+~~~
+
+~~~dart
+import 'package:wordbricks_connect/wordbricks_connect.dart';
+
+Future<void> checkLanguages() async {
+  final choices = languagesFor('ru', feature: 'text');
+  final pair = languagePair('ru', 'kk');
+  final source = detectSource('Сәлем, әлем!');
+  const client = WordBricksConnect();
+  final result = await client.translateText(
+    text: 'Привет, мир!', target: 'kk', key: 'story-7/title', names: ['Алия'],
+  );
+  assert(choices.any((row) => row['code'] == 'kk'));
+  assert(pair?['text'] == 'lookup' && source == 'kk');
+  assert(result['text'] == 'Сәлем, әлем!' && result['approved'] == false);
+}
+~~~
+
+For an installed Flutter source folder use `import 'wordbricks_connect/wordbricks_connect.dart';` from `lib/main.dart` and add `crypto: ^3.0.0` to the host dependencies. A local package dependency already declares it. Updating a client means updating the complete set of files. The desktop installer refuses to replace a different folder. Preserve any changes and compare the new client in a clean directory first.
+
+- The three features are `ui`, `text` and `ocr`. The UI field is `catalog` or `pilot`. The text field lists optional Web routes. `direct` means RU ↔ EN or EN ↔ FR, `via-en` means RU ↔ FR. `lookup` covers exact phrases only unless the application provides a translator. `ocr: optional` refers to the original language's Web recognition files. Flutter relies on its host for OCR and general translation. No entry asserts the model is installed on this device.
+- Pass `source` when the original language is known. Otherwise `detectSource` uses exact entries, script and keyword clues. It may return null for short, mixed or ambiguous input. Use the original on `unknown`, `source` and `unavailable`. An unavailable provider, a missing phrase or partial output never produces a partially translated field.
+- The built-in lookup runs offline. Optional local providers are `translate(text,from,to,context)` on Web and `WordBricksConnect(device: ...)` in Dart. Pass literal names in `names`. The helper splits around them, common emails, URLs, handles, phone numbers and template fields before calling the provider. This is a best-effort text rule. It cannot discover every name or secret. Do not connect it to a remote provider for private material.
+- Store `wordbricks.text.v1` results by stable field `key` and target. `revision` covers source language, input, target and key. Pass the result back as `previous`. A machine draft starts unapproved. Only a reviewed version of the current input should reach a reader. `editText` and `approveText` return new objects. The app owns author authentication and write permissions. A private approval record is not a digital signature.
 
 ## Content v1
 
@@ -57,7 +101,7 @@ For a website the publisher can prepare every supported language ahead of time. 
 Use `@wordbricks/connect/author` in the editor or import job. Here is a complete offline example after installing the Web client. The source is one page with one known box. The application supplies the ID, immutable image revision and boxes in ten-thousandths of the page.
 
 ~~~js
-import {prepareChapter, reviewChapter} from './wordbricks-connect/author.mjs';
+import {prepareChapter, reviewChapter, editTranslation, approveTranslation} from './wordbricks-connect/author.mjs';
 import {createPageReader} from './wordbricks-connect/reader.mjs';
 
 const settings = {format:'wordbricks.connect.v1', platform:'Web', source:'ru', languages:['en']};
@@ -66,16 +110,40 @@ const chapter = {documentId:'demo', source:'ru', revision:'page-set-1',
 const {work, review} = await prepareChapter(chapter, settings);
 console.log(review.summary.blockers); // {unapproved: 1}
 // In the app this is an explicit editor action after checking the original.
-const line = work.drafts.en.entries[0];
-line.text = 'Hi, world!';
-line.authored = true;
-line.approved = true;
+editTranslation(work, 'en', 'hello', 'Hi, world!');
+approveTranslation(work, 'en', 'hello');
 const {publication} = await reviewChapter(work);
 const {manifest, bundles} = publication;
 const reader = createPageReader({...manifest, load:locale => bundles[locale]});
 await reader.select('en-US'); // the site's current locale
 console.log(reader.lines(1)[0].text); // Hi, world!
 reader.close();
+~~~
+
+The example above uses a known box and the lightweight review. For publication of illustrated pages, set `strict:true` at the first import and call the following before each publication.
+
+~~~js
+const checked = await reviewChapter(work, {strict:true, scanPage, inspectPage});
+const {coverage, layout} = checked.review.checks;
+if (coverage && layout && checked.review.languages.en.ready) {
+  // Only checked.publication contains the reader's reviewed edition.
+}
+~~~
+
+An independent scan must return lines, candidates or a confirmed blank for each page. Use `loadPage` with OCR in place of `scanPage` if needed. The checks report execution, while `ready` also accounts for blockers. Strict mode remains enabled in saved work and reimports. A new review without the required checks cannot issue a bundle. After any edit, call the explicit approval action again. The chapter helpers change the supplied work object. Persist the complete private JSON, including each approval record. Legacy flags alone are insufficient. The public content.v1 format remains unchanged.
+
+**Export the model assets before running the next example.** The regular Web install creates `wordbricks-connect/`. Install the optional pinned npm dependencies at the top of this page. From that tooling directory run `node /path/to/site/wordbricks-connect/install-models.mjs /path/to/site/public/wordbricks --ocr=ru,en,fr`, adding the source OCR codes you installed. Serve the following layout over HTTPS or localhost.
+
+~~~text
+site/
+  wordbricks-connect/        installed source client and install-models.mjs
+  wordbricks.connect.json    project settings
+  public/
+    import.mjs               the example below
+    wordbricks/              exported browser client
+      author.mjs
+      engine.mjs
+      engine/                workers, OCR data and model registry
 ~~~
 
 For page images, connect the host's import event to the following function. Use the installed model assets described above. The host's `loadPage(number, signal)` returns `{canvas, assetRevision, release}` for one decoded page, numbered from 1. `release()` can recycle the canvas after OCR. Pass the parsed `wordbricks.connect.json` as `settings`. Keep the returned `work` in private storage, including previous manual corrections.
@@ -89,7 +157,7 @@ async function onChapterImport({id, revision, pageCount, settings, previous, loa
   try {
     return await prepareChapter(
       {documentId:id, source:settings.source, revision, pages:pageCount}, settings,
-      {previous, loadPage, engine, signal, ocr:{inscriptions:'multiscale'},
+      {previous, loadPage, engine, signal, strict:true, ocr:{inscriptions:'multiscale'},
        glossary:{en:[{term:'Журнал', allowed:['Log']}]}});
   } finally {
     await engine.close();
@@ -98,7 +166,7 @@ async function onChapterImport({id, revision, pageCount, settings, previous, loa
 ~~~
 
 1. With a custom OCR service or embedded text, pass `scanPage(number, signal)` returning `{lines, candidates}` instead of `loadPage`. Keep stable line IDs through edits. Without IDs the importer derives them from page and box. Mark an intentionally empty page `{lines:[], blank:true}` only after checking it. Supply `translate(text, from, to, context, adjacent, id)` instead of `engine` for your own provider. Omitting both uses only exact local matches. A failed scan or translation stays visible in review. Cancellation stops further work. An optional `onProgress` callback receives `phase`, `done` and `total`.
-2. To add a language, change **Контент** or run `python project.py /path/to/site ru en ja uz de --content-only Web` with the **complete** desired list. Run the same import hook with the new settings and `previous:work`. The same document, source, revision and page count reuse the private pages. Completed languages keep their edits. Removed languages remain private. A language choice alone supplies neither a model nor an approved edition. The UI has its own settings.
+2. To add a language, change **Контент** or run `python project.py /path/to/site ru en ja uz de kk --content-only Web` with the **complete** desired list. Run the same import hook with the new settings and `previous:work`. The same document, source, revision and page count reuse the private pages. Completed languages keep their edits. Removed languages remain private. A language choice alone supplies neither a model nor an approved edition. The UI has its own settings.
 3. To migrate earlier `content.v1` drafts, pass `packs:{en:pack}` on the first import in place of `previous`. Match IDs and source revisions. Review placement before the first publication. A changed source, image or box clears the affected approval. Inspect `work.unmatched` for removed edits. A returning ID restores its edit for review. For source corrections, pass the edited `work.book` and `previous:work` to `prepareChapter`.
 4. Inspect `review.pages`, `review.languages`, `review.issues` and `review.summary`. Counts of filled and approved lines cover known boxes only. An independent `reviewChapter(work, {scanPage})` or `{loadPage}` checks every page, even a previously blank one. It returns new readings in `review.pages[i].additional`. Compare them with the original. Correct the source or dismiss false positives in the editor. OCR can miss text in both passes.
 5. For visual checks supply `inspectPage(number, signal)` to `reviewChapter`. Return `{image, overlay, assetRevision, readerWidth, style, release}` using the same loaded fonts and style as the reader, the target width in CSS pixels and a disposable, separate overlay canvas. The inspector clears it after each page. `checked` lists the languages actually rendered. Without this callback only text and geometry are checked. Use the same checks on the final review before publishing.
@@ -110,7 +178,7 @@ The optional `domain:'games'` setting enables Russian to English gaming terms. `
 
 ### Dialogue
 
-Edit `connect/expressions.json` and run `python tools/build_expressions.py` from the source checkout. Each row contains Russian, English, French, Uzbek, German, Japanese and optionally an exact sense identifier, in that order. Keep each direction unambiguous. Punctuation matters. Whole lines match before device inference after project lookups. Pass `planet` or `ceasefire` for the two meanings of «мир». For Japanese, `はし` needs `bridge` or `chopsticks`. `光` can mean `light` or a name tagged `person`. An explicit sense takes priority. The Web draft helper may infer a single sense from the adjacent lines of the same scene. Supply stable scene IDs and reading order. With no unique match, `expression` returns undefined. The full translator may fall through to a device or a configured fallback. Keep unresolved lines as drafts. For exact local entries only, use `expression` directly. Author corrections belong to the host project's private drafts.
+The language definitions and column order are in `catalog/languages.json`. Web translation routes come from `connect/web/engine/models.json`. Edit `connect/expressions.json` and run `python tools/build_expressions.py` from the source checkout. Each row contains Russian, English, French, Uzbek, German, Japanese, Kazakh and optionally an exact sense identifier, in that order. Keep each direction unambiguous. Punctuation matters. Whole lines match before device inference after project lookups. Pass `planet` or `ceasefire` for the two meanings of «мир». For Japanese, `はし` needs `bridge` or `chopsticks`. `光` can mean `light` or a name tagged `person`. An explicit sense takes priority. The Web draft helper may infer a single sense from the adjacent lines of the same scene. Supply stable scene IDs and reading order. With no unique match, `expression` returns undefined. The full translator may fall through to a device or a configured fallback. Keep unresolved lines as drafts. For exact local entries only, use `expression` directly. Author corrections belong to the host project's private drafts.
 
 ### Offline smoke test
 
@@ -136,6 +204,8 @@ UnityEngine.Debug.Log(await wb.Translate("Привет, мир!", "ru", "en"));
 ~~~
 
 ### Japanese text
+
+A leading vowel mark before a kanji can be a misread 一. In review mode it stays in `candidates` with reason `glyph`. A known phrase may supply an `alternative` for the editor. Compare it with the image before accepting it.
 
 For printed Japanese, crop one balloon or region at a time. The host supplies panel order, including any right-to-left page ordering. Use `horizontal-tb` for ordinary horizontal text and `vertical-rl` for vertical columns. The latter selects [Tesseract](https://github.com/tesseract-ocr/tessdata_best) `jpn_vert` with page segmentation mode 5. A single recognizer can handle both orientations sequentially.
 

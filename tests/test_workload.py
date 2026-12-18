@@ -93,6 +93,7 @@ class LoadTests(unittest.TestCase):
             self.measure(5)
             self.measure(5)
             with patch("weekly.get_json", return_value=weekly.read(weekly.SCHEDULE)), \
+                    patch.object(weekly, "Dictionary", return_value=object()), \
                     patch.object(weekly, "collect") as collect, patch.object(weekly, "plan") as plan:
                 def assigned(*args, **kwargs):
                     self.gate.stop()

@@ -1,0 +1,361 @@
+{
+  "format": "wordbricks.languages.v1",
+  "version": 1,
+  "languages": [
+    {
+      "code": "ru",
+      "nativeName": "Русский",
+      "ui": "catalog",
+      "ocr": [
+        "rus"
+      ]
+    },
+    {
+      "code": "en",
+      "nativeName": "English",
+      "ui": "catalog",
+      "ocr": [
+        "eng"
+      ]
+    },
+    {
+      "code": "fr",
+      "nativeName": "Français",
+      "ui": "catalog",
+      "ocr": [
+        "fra"
+      ]
+    },
+    {
+      "code": "uz",
+      "nativeName": "Oʻzbekcha",
+      "ui": "catalog",
+      "ocr": [
+        "uzb"
+      ]
+    },
+    {
+      "code": "de",
+      "nativeName": "Deutsch",
+      "ui": "pilot",
+      "ocr": [
+        "deu"
+      ]
+    },
+    {
+      "code": "ja",
+      "nativeName": "日本語",
+      "ui": "pilot",
+      "ocr": [
+        "jpn",
+        "jpn_vert"
+      ]
+    },
+    {
+      "code": "kk",
+      "nativeName": "Қазақша",
+      "ui": "pilot",
+      "ocr": [
+        "kaz"
+      ],
+      "bundled": true
+    }
+  ],
+  "pairs": [
+    {
+      "from": "ru",
+      "to": "en",
+      "ui": "catalog",
+      "text": "direct",
+      "ocr": "optional"
+    },
+    {
+      "from": "ru",
+      "to": "fr",
+      "ui": "catalog",
+      "text": "via-en",
+      "ocr": "optional"
+    },
+    {
+      "from": "ru",
+      "to": "uz",
+      "ui": "catalog",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "ru",
+      "to": "de",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "ru",
+      "to": "ja",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "ru",
+      "to": "kk",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "en",
+      "to": "ru",
+      "ui": "catalog",
+      "text": "direct",
+      "ocr": "optional"
+    },
+    {
+      "from": "en",
+      "to": "fr",
+      "ui": "catalog",
+      "text": "direct",
+      "ocr": "optional"
+    },
+    {
+      "from": "en",
+      "to": "uz",
+      "ui": "catalog",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "en",
+      "to": "de",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "en",
+      "to": "ja",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "en",
+      "to": "kk",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "fr",
+      "to": "ru",
+      "ui": "catalog",
+      "text": "via-en",
+      "ocr": "optional"
+    },
+    {
+      "from": "fr",
+      "to": "en",
+      "ui": "catalog",
+      "text": "direct",
+      "ocr": "optional"
+    },
+    {
+      "from": "fr",
+      "to": "uz",
+      "ui": "catalog",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "fr",
+      "to": "de",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "fr",
+      "to": "ja",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "fr",
+      "to": "kk",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "uz",
+      "to": "ru",
+      "ui": "catalog",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "uz",
+      "to": "en",
+      "ui": "catalog",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "uz",
+      "to": "fr",
+      "ui": "catalog",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "uz",
+      "to": "de",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "uz",
+      "to": "ja",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "uz",
+      "to": "kk",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "de",
+      "to": "ru",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "de",
+      "to": "en",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "de",
+      "to": "fr",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "de",
+      "to": "uz",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "de",
+      "to": "ja",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "de",
+      "to": "kk",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "ja",
+      "to": "ru",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "ja",
+      "to": "en",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "ja",
+      "to": "fr",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "ja",
+      "to": "uz",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "ja",
+      "to": "de",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "ja",
+      "to": "kk",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "kk",
+      "to": "ru",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "kk",
+      "to": "en",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "kk",
+      "to": "fr",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "kk",
+      "to": "uz",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "kk",
+      "to": "de",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    },
+    {
+      "from": "kk",
+      "to": "ja",
+      "ui": "pilot",
+      "text": "lookup",
+      "ocr": "optional"
+    }
+  ],
+  "revision": "baa650cadbcb2e7e41fbde0b606084df716663dcb5ca48a7eb2c91fceb71c2d0"
+}

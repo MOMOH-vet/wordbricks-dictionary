@@ -1,14 +1,11 @@
 // WordBricks Connect. No network or persistent storage in the core.
+import {languageRegistry,revision} from './text.mjs';
+export * from './text.mjs';
 import {dialogueSegments} from './local.mjs';
 export {dialogueSegments};
 export const format = 'wordbricks.content.v1';
 export function phrase(catalog, locale, source, authored) {
   return authored ?? catalog[locale]?.[source] ?? source;
-}
-export async function revision(source, text, context = '') {
-  const bytes = new TextEncoder().encode(JSON.stringify([source, text, context]));
-  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
-    b => b.toString(16).padStart(2,'0')).join('');
 }
 export function read(pack, documentId, locale, segment) {
   if (pack?.format !== format || pack.documentId !== documentId || pack.locale !== locale)
@@ -47,7 +44,7 @@ export async function draftDialogue(document, locale, translate, previous) {
 
 // The host reads the developer's local sidecar. No page data or model download
 // is needed when a reader changes language.
-const supported = new Set(['ru','en','fr','uz','de','ja']);
+const supported = new Set(languageRegistry.languages.map(row=>row.code));
 export function contentSettings(value) {
   if(value?.format!=='wordbricks.connect.v1' || value.platform!=='Web' ||
      Object.keys(value).length!==4 || !supported.has(value.source) ||

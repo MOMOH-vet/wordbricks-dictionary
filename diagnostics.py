@@ -6,7 +6,7 @@ import urllib.error
 import urllib.parse
 from instance import data_folder
 
-SDK = "0.23.0"
+SDK = "0.24.0"
 REPO = "MOMOH-vet/wordbricks-dictionary"
 STAGES = ("startup", "check", "lookup", "build", "preview", "contribute", "review", "doctor", "verify")
 REVIEW_CODES = ("agent-changed", "review-guard", "cli-exit", "cli-timeout", "cli-reply", "cli-local")

@@ -11,6 +11,7 @@ class WordBricks {
   final String _catalog;
   final Map<String, String> _index;
   final Map<String, String> _hashes;
+  final Map<String, String> _bundled;
   List<String> get locales => [source, ..._hashes.keys];
   Map<String, String> _active = const {};
   final Map<String, Map<String, String>> _names;
@@ -25,6 +26,7 @@ class WordBricks {
     this._catalog,
     this._index,
     this._hashes,
+    this._bundled,
     this._names,
     this._edits,
   );
@@ -42,6 +44,10 @@ class WordBricks {
       catalog,
       {for (final item in config['originals']) item['value']: item['id']},
       {for (final lang in config['languages']) lang['locale']: lang['sha256']},
+      {
+        for (final lang in config['languages'])
+          if (lang['bundled'] != null) lang['locale']: lang['bundled'],
+      },
       {
         for (final lang in config['languages'])
           lang['locale']: {
@@ -122,10 +128,17 @@ class WordBricks {
         bytes.length <= _limit && sha256.convert(bytes).toString() == hash;
     try {
       List<int>? bytes;
-      try {
-        if (await file.length() <= _limit) bytes = await file.readAsBytes();
-      } on FileSystemException {
-        /* cache miss */
+      final bundled = _bundled[locale];
+      if (bundled != null) {
+        if (bundled.length > _limit) return false;
+        bytes = utf8.encode(bundled);
+        if (!verified(bytes)) return false;
+      } else {
+        try {
+          if (await file.length() <= _limit) bytes = await file.readAsBytes();
+        } on FileSystemException {
+          /* cache miss */
+        }
       }
       if (ticket != _selection) return false;
       if (bytes == null || !verified(bytes)) {

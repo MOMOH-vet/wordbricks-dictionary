@@ -58,9 +58,10 @@ def build(check):
     if DIGEST != REVIEWED:
         raise ValueError("Review the object senses for this dataset before rebuilding")
     # Published dictionary v1 contains four languages. Do not attribute the new
-    # editorial German and Japanese strings to that dataset, or synthesize case.
+    # editorial pilot strings to that dataset, or synthesize case.
     files = [CATALOG / (code + ".json") for code in ("en", "fr", "ru", "uz")]
-    for code in ("de", "ja"):
+    languages = json.loads((CATALOG.parent/"languages.json").read_bytes())["languages"]
+    for code in (row["code"] for row in languages if row["ui"] == "pilot"):
         new = json.loads((CATALOG / (code + ".json")).read_bytes())
         pairs = {row["id"]: row["value"] for row in new["items"]}
         if (new["locale"] != code or new["wordSource"]["sha256"] != REVIEWED

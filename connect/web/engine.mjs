@@ -1,10 +1,11 @@
+import {languageRegistry} from './expressions.mjs';
 import {localTranslator,expression,dialogueSense} from './local.mjs';
 
 const file = name => new URL('./engine/'+name, import.meta.url).href;
 
-const ocrLanguage = new Map([['ru','rus'],['en','eng'],['fr','fra'],['de','deu'],['uz','uzb'],['ja','jpn']]);
+const ocrLanguage = new Map(languageRegistry.languages.map(row=>[row.code,row.ocr[0]]));
 const alphabet = code=>code==='ja' ? /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu
-  : code==='ru' ? /[а-яё]/giu : /\p{Script=Latin}/gu;
+  : code==='kk' ? /[а-яёәғқңөұүһі]/giu : code==='ru' ? /[а-яё]/giu : /\p{Script=Latin}/gu;
 
 // Only collapse OCR-inserted spaces between Japanese units. Keep foreign
 // names and digits intact. Canonicalize OCR variants of Japanese ! and ?.
@@ -253,14 +254,22 @@ async function scan(worker,canvas,language,review,vertical=false) {
       const text=language==='ja'?japaneseText(raw):raw.trim().replace(/\s+/g,' ');
       const ruby=vertical && (possibleRuby(p,rows) || p.lines?.some(l=>possibleRuby(l,p.lines)));
       const split=vertical && p.lines?.length>1 && p.confidence<90;
-      const certain = !ruby && !split && likelyDialogue(text,p.confidence,language);
-      const reason = !certain && review && (ruby ? 'ruby' : split ? 'columns' : reviewReason(text,p.confidence,language));
+      // A printed 一 can be mistaken for the visually similar vowel mark ー.
+      // Never rewrite a name or the source, even when the OCR confidence is high.
+      const glyph=language==='ja' && /^ー\p{Script=Han}/u.test(text);
+      const certain = !ruby && !split && !glyph && likelyDialogue(text,p.confidence,language);
+      const reason = !certain && review && (ruby ? 'ruby' : split ? 'columns' :
+        glyph ? 'glyph' : reviewReason(text,p.confidence,language));
       if (!certain && !reason) continue;
       const {x0,y0,x1,y1} = p.bbox;
       const x = Math.max(0,x0-4), y = Math.max(0,y0-4);
       const a = Math.min(canvas.width,x1+4), b = Math.min(canvas.height,y1+4);
       if (![x,y,a,b].every(Number.isFinite) || a<=x || b<=y) continue;
       const line={text,confidence:p.confidence,box:[x,y,a-x,b-y].map((v,i)=>Math.floor(10000*v/(i%2?canvas.height:canvas.width)))};
+      if(reason==='glyph') {
+        const alternative='一'+text.slice(1);
+        if(expression(alternative,'ja','ru')) line.alternative=alternative;
+      }
       if (certain) lines.push(line);
       else candidates.push({...line,reason});
     }
@@ -270,7 +279,8 @@ async function scan(worker,canvas,language,review,vertical=false) {
 
 // Only public, checksum-pinned model weights belong here. No page or user data.
 export async function modelBytes(url, checksum, download) {
-  if (!/^[a-f0-9]{64}$/.test(checksum) || !globalThis.crypto?.subtle) return download();
+  if (typeof checksum!=='string' || !/^[a-f0-9]{64}$/.test(checksum) || !globalThis.crypto?.subtle)
+    throw new Error('Model verification unavailable');
   let cache;
   try {cache=await globalThis.caches?.open('wordbricks-models-v1');} catch { /* private mode */ }
   const valid=async bytes=>{

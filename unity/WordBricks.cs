@@ -18,6 +18,7 @@ namespace WordBricks {
         [DataContract] public class Language {
             [DataMember] public string locale;
             [DataMember] public string sha256;
+            [DataMember] public string bundled;
             [DataMember] public Entry[] names;
         }
         [DataContract] public class Manifest {
@@ -182,6 +183,14 @@ namespace WordBricks {
             var lang = Array.Find(manifest.languages, x => x.locale == locale);
             if (lang == null || !Regex.IsMatch(lang.sha256, @"\A[a-f0-9]{64}\z")
                 || !Regex.IsMatch(locale, @"\A[a-z]{2,3}(-[A-Za-z0-9]{2,8})*\z")) return false;
+            if (lang.bundled != null) {
+                if (lang.bundled.Length > 4194304) return false;
+                var local = Verify(System.Text.Encoding.UTF8.GetBytes(lang.bundled), lang);
+                if (local == null) return false;
+                active = local;
+                selected = lang;
+                return true;
+            }
             string path = Path.Combine(cache, lang.sha256 + ".json");
             try {
                 if (File.Exists(path) && new FileInfo(path).Length <= 4194304) {

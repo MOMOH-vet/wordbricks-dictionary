@@ -597,6 +597,8 @@ def ready(app):
     picker.event_generate("<<ComboboxSelected>>")
     flag = developer.vector(form,"ja",24,16,tile=True) if tk.TkVersion >= 9 else developer.language_flag(form,"ja",24)
     assert flag.get(0,0) != (255,255,255) and flag.get(12,8)[0] > flag.get(12,8)[1]
+    flag = developer.vector(form,"kk",24,16,tile=True) if tk.TkVersion >= 9 else developer.language_flag(form,"kk",24)
+    assert flag.get(0,0)[2] > 160 and flag.get(13,6)[0] > 210
     button(form,"English").invoke()
     assert any("Пилот" in str(w.cget("text")) for w in descendants(form) if isinstance(w,tk.Label))
     button(form,"Подключить").invoke()
@@ -659,7 +661,8 @@ def ready(app):
     catalog = dialog()
     assert "Играть" in next(w for w in descendants(catalog) if isinstance(w, tk.Text)).get("1.0", "end")
     catalog.destroy()
-    assert root.tk.splitlist(app.word_language.cget("values"))[-2:] == ("Deutsch (пилот)", "日本語 (пилот)")
+    assert root.tk.splitlist(app.word_language.cget("values"))[-3:] == (
+        "Deutsch (пилот)", "日本語 (пилот)", "Қазақша (пилот)")
     app.quick_word.insert(0, " лодки ")
     with patch.object(app, "search_window") as lookup:
         app.search.invoke()
@@ -685,6 +688,13 @@ def ready(app):
         button(search, "Найти").invoke()
         lookup.assert_called_once_with("en", "boat")
     assert "лодка" in result.get("1.0", "end")
+    button(search, "Қазақша (пилот)").invoke()
+    query.delete(0,"end")
+    query.insert(0,"Алма")
+    with patch.object(developer.WordCatalog, "lookup", side_effect=AssertionError("Pilot is local")), \
+            patch.object(developer, "background", lambda window, task, done: done(task(), None)):
+        button(search, "Найти").invoke()
+    assert "яблоко" in result.get("1.0","end") and "Алма" in result.get("1.0","end")
     search.destroy()
     first = app.guide("phrases")
     with patch.object(developer.filedialog, "askdirectory", return_value=""):

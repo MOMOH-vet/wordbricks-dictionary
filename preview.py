@@ -42,17 +42,18 @@ def selected(locale, fetch=download, cache=CACHE / "preview", *, source=Path("ex
 class ReaderSample:
     """Three scripted panels from the offline example. Never open a project or download a pack."""
     originals = ("雨が降ってきた。", "待って！", "一緒に行こう。")
-    locales = ("ru", "en", "fr", "uz", "de", "ja")  # Column order in Connect's expressions.json
 
     def __init__(self, config=None, content=None):
         import project
+        self.locales = tuple(project.NAMES)
         self.labels = {}
         for locale in self.locales:
             strings, _ = project.phrases(locale)
             self.labels[locale] = (strings["30"], strings["31"])
         path = Path(__file__).resolve().parent / "connect" / "expressions.json"
-        lines = {row[5]: dict(zip(self.locales, row)) for row in json.loads(path.read_bytes())
-                 if len(row) == len(self.locales) and row[5] in self.originals}
+        japanese = self.locales.index("ja")
+        lines = {row[japanese]: dict(zip(self.locales, row)) for row in json.loads(path.read_bytes())
+                 if len(row) == len(self.locales) and row[japanese] in self.originals}
         self.dialogue = [lines[text] for text in self.originals]
         self.configure(config, content)
 

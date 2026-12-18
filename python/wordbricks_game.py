@@ -29,6 +29,7 @@ class Languages:
                        for r in game.get("overrides", []) if r["source"] == self.source}
         self._index = {r["value"]: r["id"] for r in game["originals"]}
         self._digests = {r["locale"]: r["sha256"] for r in game["languages"]}
+        self._bundled = {r["locale"]: r["bundled"] for r in game["languages"] if "bundled" in r}
         self.locales = (self.source, *self._digests)
         self._names = {r["locale"]: {v["id"]:v["value"] for v in r.get("names", [])} for r in game["languages"]}
         self._selected = None
@@ -99,11 +100,19 @@ class Languages:
         def valid(data):
             return len(data) <= _LIMIT and hashlib.sha256(data).hexdigest() == digest
 
-        try:
-            with target.open("rb") as file:
-                raw = file.read(_LIMIT + 1)
-        except OSError:
-            raw = b""
+        if locale in self._bundled:
+            text = self._bundled[locale]
+            if not isinstance(text, str) or len(text) > _LIMIT:
+                return False
+            raw = text.encode("utf-8")
+            if not valid(raw):
+                return False
+        else:
+            try:
+                with target.open("rb") as file:
+                    raw = file.read(_LIMIT + 1)
+            except OSError:
+                raw = b""
         if not valid(raw):
             try:
                 raw = (fetch or self._download)(locale + ".json")

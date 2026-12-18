@@ -45,7 +45,7 @@ CONTENT = {
 const wb = localTranslator();
 console.log(await wb.translate('Привет, мир!', 'ru', 'en'));
 wb.close();'''),
-    "Connect для Flutter": ("Flutter", "В lib/main.dart добавьте импорт и функцию. Вызовите checkConnect() из main().",
+    "Connect для Flutter": ("Flutter", "Добавьте crypto ^3.0.0 в pubspec.yaml. В lib/main.dart добавьте импорт и функцию, вызовите checkConnect() из main().",
         '''import 'wordbricks_connect/wordbricks_connect.dart';
 
 Future<void> checkConnect() async {
@@ -90,7 +90,7 @@ def sample(config):
 
 
 def content_sample(settings=None):
-    locales = ("ru","en","fr","uz","de","ja")
+    locales = tuple(project.NAMES)
     row = json.loads((SDK_ROOT/"connect/expressions.json").read_text(encoding="utf-8"))[0]
     source = settings["source"] if settings else "ru"
     target = settings["languages"][0] if settings else "en"

@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      published_desktop_sha256:
+        description: Optional SHA-256 of the published WBU to test the previous desktop after release
+        type: string
+        required: false
 concurrency:
   group: sdk-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -132,3 +137,43 @@ jobs:
           print("Signed update from", diagnostics.SDK, "to", prepared[0], "passed")
           '@ | & .\runtime\python.exe -B -X utf8 -
           if ($LASTEXITCODE) { throw 'Signed update failed' }
+
+      - name: Check the published signed update from Windows 0.23.0 and preserve settings
+        if: runner.os == 'Windows' && inputs.published_desktop_sha256 != ''
+        shell: pwsh
+        env:
+          WB_EXPECTED: ${{ inputs.published_desktop_sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:WB_EXPECTED -cnotmatch '^[a-f0-9]{64}$') { throw 'Expected a SHA-256 digest' }
+          $env:WB_TARGET = python -B -c "from diagnostics import SDK; print(SDK)"
+          if ($LASTEXITCODE) { throw 'Cannot read the expected version' }
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WB-signed-upgrade'
+          $zip = Join-Path $env:RUNNER_TEMP 'prior-install.zip'
+          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.23.0/WordBricks-Windows-x64.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne 'b271eaed6559dd5d8f65198c82245489cdf6f6281914281a0ff4ef5f05bdc718') { throw 'Wrong prior ZIP' }
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/prior-install"
+          Set-Location "$env:RUNNER_TEMP/prior-install/WordBricks-0.23.0-Windows-x64"
+          $env:PATH = "$env:WINDIR\System32"
+          'yes' | & .\runtime\python.exe -B -X utf8 install.py
+          if ($LASTEXITCODE) { throw 'Prior installation failed' }
+          Set-Location "$env:LOCALAPPDATA/WordBricks/SDK"
+          @'
+          import desktop_update as update, diagnostics, instance, hashlib, os, subprocess
+          assert diagnostics.SDK == '0.23.0'
+          choice = instance.home() / 'desktop-auto-update'
+          choice.write_bytes(b'auto\n')
+          project = instance.data_folder() / 'project.json'
+          project.parent.mkdir(exist_ok=True)
+          project.write_bytes(b'[]')
+          prepared = update.prepare(diagnostics.SDK)
+          assert prepared and prepared[0] == os.environ['WB_TARGET'], 'Unexpected latest release'
+          assert hashlib.sha256(prepared[1]).hexdigest() == os.environ['WB_EXPECTED']
+          update.activate(prepared, diagnostics.SDK)
+          output = subprocess.check_output(update.command('doctor'), text=True, timeout=60)
+          assert 'SDK ' + prepared[0] + ' Python' in output and 'GUI ready' in output, output
+          assert choice.read_bytes() == b'auto\n' and project.read_bytes() == b'[]'
+          assert not (instance.home() / 'help.json').exists()
+          print('Verified signed update from', diagnostics.SDK, 'to', prepared[0], 'and preserved settings')
+          '@ | & .\runtime\python.exe -B -X utf8 -
+          if ($LASTEXITCODE) { throw 'Signed update from the previous release failed' }

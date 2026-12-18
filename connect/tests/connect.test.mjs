@@ -2401,6 +2401,11 @@ test('tile restoration samples only faces and fits all chunks before painting',a
   for(const pack of Object.values(work.drafts)) pack.entries[0].approved=true;
   const ok=await reviewChapter(work,{inspectPage});
   assert.deepEqual(ok.publication.manifest.locales,['en','ja']);
+  const strictWork=structuredClone(work);
+  const verified=await reviewChapter(strictWork,{strict:true,scanPage:()=>doc.pages[0],inspectPage});
+  assert.deepEqual(verified.review.checks,{strict:true,coverage:true,layout:true});
+  assert.deepEqual(verified.publication.manifest.locales,['en','ja']);
+  assert.deepEqual((await reviewChapter(strictWork)).publication.manifest.locales,[]);
   const failed=await reviewChapter(work,{inspectPage:()=>({...inspectPage(),image:{...page,missing:60}})});
   assert.deepEqual(failed.publication.manifest.locales,[]);
   assert(failed.review.issues.some(i=>i.blocking && i.id==='sign'));
@@ -2460,10 +2465,10 @@ test('tile hints count isolated glyphs in reading order, reject partial and ambi
   assert.equal(suggestTileFaces(tainted,box,2),undefined);
 });
 
-test('Japanese pilot works in all six languages and keeps ambiguous homophones for review', async()=>{
+test('Japanese pilot works in all seven languages and keeps ambiguous homophones for review', async()=>{
   const {dialogueSense}=await import('../web/local.mjs');
   const wb=localTranslator({platform:null,fallback:async()=> 'review'});
-  const line={ja:'危ない！',ru:'Осторожно!',en:'Watch out!',fr:'Attention !',de:'Vorsicht!',uz:'Ehtiyot bo‘ling!'};
+  const line={ja:'危ない！',ru:'Осторожно!',en:'Watch out!',fr:'Attention !',de:'Vorsicht!',uz:'Ehtiyot bo‘ling!',kk:'Абайла!'};
   for(const [src,input] of Object.entries(line))
     for(const [dst,result] of Object.entries(line)) assert.equal(await wb.translate(input,src,dst),result);
   assert.equal(await wb.translate('ただいま。','ja','ru'),'Я дома.');
@@ -2600,7 +2605,7 @@ test('chapter import scans once, adds a language, and publishes only the reviewe
   assert.equal(first.work.drafts.en.entries[0].text,'Hello, world!');
   assert.deepEqual(first.publication.manifest.locales,[]);
   assert.deepEqual(first.publication.bundles,{});
-  Object.assign(first.work.drafts.en.entries[0],{approved:true,authored:true,text:'Hi, world!',notes:'private edit'});
+  Object.assign(first.work.drafts.en.entries[0],{authored:true,text:'Hi, world!',approved:true,notes:'private edit'});
   const previous=JSON.parse(JSON.stringify(first.work));
   const second=await prepareChapter(sampleBook(2),webProject('en','ja'),{previous,scanPage,translate});
   assert.deepEqual(scans,[1,2]);
@@ -2984,4 +2989,239 @@ test('chapter proof highlights missing readings and locale-specific issues on a 
   assert.deepEqual(image,{width:1000,height:1400});
   assert.throws(()=>drawReview(work,review,{...args,assetRevision:'old'}));
   assert.equal(overlay.width,0);
+});
+
+test('approved snapshots cannot be mutated through the host cache or original manifest',async()=>{
+  const bundle=translation('en'),manifest=structuredClone(chapter);
+  const reader=createPageReader({...manifest,load:()=>bundle});
+  assert.equal((await reader.select('en')).status,'ready');
+  Object.assign(bundle.pack.entries[0],{approved:false,text:'private draft'});
+  assert.equal(reader.lines(1)[0].text,'ena');
+  manifest.regions[0].revision='changed';
+  manifest.locales.length=0;
+  assert.equal(reader.lines(1)[0].text,'ena');
+  await reader.select('ru');
+  assert.equal((await reader.select('en')).status,'invalid');
+  assert.deepEqual(reader.lines(1),[]);
+  reader.close();
+});
+
+test('chapter binds approval to exact wording, edition and placement through JSON and reimport',async()=>{
+  const {prepareChapter,reviewChapter,approveTranslation,editTranslation}=await import('../web/author.mjs');
+  const doc=sampleBook([{lines:[greeting]}]),settings=webProject('en');
+  const {work}=await prepareChapter(doc,settings);
+  const row=work.drafts.en.entries[0];
+  row.approved=true;
+  row.text='Private draft';
+  assert.deepEqual((await reviewChapter(work)).publication.manifest.locales,[]);
+  editTranslation(work,'en','hello','Author wording');
+  assert.equal(row.authored,true);
+  assert.equal(row.approved,false);
+  approveTranslation(work,'en','hello');
+  const previous=JSON.parse(JSON.stringify(work));
+  const accepted=await prepareChapter(doc,settings,{previous});
+  assert.equal(accepted.publication.bundles.en.pack.entries[0].text,'Author wording');
+  assert(!JSON.stringify(accepted.publication).includes('approval'));
+  previous.drafts.en.entries[0].text='New private edit';
+  assert.deepEqual((await reviewChapter(previous)).publication.manifest.locales,[]);
+  const result=await prepareChapter(doc,settings,{previous});
+  assert.equal(result.work.drafts.en.entries[0].text,'New private edit');
+  assert.equal(result.work.drafts.en.entries[0].approved,false);
+  assert.deepEqual(result.publication.manifest.locales,[]);
+  delete previous.drafts.en.entries[0].approval;
+  assert.deepEqual((await reviewChapter(previous)).publication.manifest.locales,[]);
+  approveTranslation(previous,'en','hello');
+  assert.equal((await reviewChapter(previous)).publication.bundles.en.pack.entries[0].text,'New private edit');
+  editTranslation(previous,'en','hello','');
+  assert.throws(()=>approveTranslation(previous,'en','hello'));
+  assert.throws(()=>editTranslation(work,'de','hello','Hi'));
+  assert.throws(()=>editTranslation(work,'en','missing','Hi'));
+  assert.throws(()=>editTranslation(work,'en','hello','x'.repeat(1201)));
+});
+
+test('strict review requires fresh coverage and layout checks on every publication attempt',async()=>{
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const doc=sampleBook([{lines:[greeting]}]),settings=webProject('en');
+  const {work}=await prepareChapter(doc,settings);
+  work.drafts.en.entries[0].approved=true;
+  const first=await reviewChapter(work,{strict:true});
+  assert.deepEqual(first.publication.manifest.locales,[]);
+  assert.equal(first.review.summary.blockers['coverage-required'],1);
+  assert.equal(first.review.summary.blockers['layout-required'],1);
+  const second=await reviewChapter(work,{scanPage:()=>({lines:[greeting]})});
+  assert.equal(second.review.checks.coverage,true);
+  assert.equal(second.review.checks.layout,false);
+  assert.deepEqual(second.publication.manifest.locales,[]);
+  const restored=await prepareChapter(doc,settings,{previous:JSON.parse(JSON.stringify(work))});
+  assert.deepEqual(restored.publication.manifest.locales,[]);
+  const failed=await reviewChapter(restored.work,{scanPage:()=>{throw Error('offline')}});
+  assert.equal(failed.review.checks.coverage,false);
+  assert.deepEqual(failed.publication.manifest.locales,[]);
+});
+
+test('format parameters preserve position, precision, padding and multiplicity, ignoring escaped percent',async()=>{
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const tokens=['%1$@','%.2f','%02d','%3$08.2f','%lld','{{name}}','%02d'];
+  const doc=sampleBook([{lines:[{...greeting,text:'Процент %%s '+tokens.join(' ')}]}]);
+  for(const missing of [0,1,2,3,4,5,-1]){
+    const {work}=await prepareChapter(doc,webProject('en'),{
+      translate:()=> 'Percent '+tokens.filter((_,i)=>i!==missing).reverse().join(' ')
+    });
+    work.drafts.en.entries[0].approved=true;
+    const result=await reviewChapter(work);
+    assert.equal(result.review.summary.blockers.placeholders??0,missing<0?0:1,tokens[missing]);
+    assert.equal(!!result.publication.bundles.en,missing<0);
+  }
+});
+
+test('Web registry is complete, immutable and distinguishes lookup, optional OCR and installed models',async()=>{
+  const {languageRegistry:reg,languagesFor,languagePair,contentSettings}=await import('../web/connect.mjs');
+  const {readFileSync}=await import('node:fs');
+  assert.equal(reg.format,'wordbricks.languages.v1');
+  assert.deepEqual(reg,JSON.parse(readFileSync(new URL('../web/languages.json',import.meta.url))));
+  assert.equal(reg.version,1);
+  assert.equal(reg.pairs.length,reg.languages.length*(reg.languages.length-1));
+  for(const {code,nativeName} of reg.languages) {
+    assert.ok(nativeName);
+    const targets=languagesFor(code,{feature:'text'}).map(l=>l.code);
+    assert.deepEqual(targets,reg.languages.filter(l=>l.code!==code).map(l=>l.code));
+    assert.deepEqual(contentSettings({...webProject(...targets),source:code}).languages,targets);
+    for(const to of targets) assert.equal(languagePair(code,to).to,to);
+  }
+  assert.throws(()=>reg.languages[0].code='bogus');
+  assert.equal(languagePair('ru-RU','EN').text,'direct');
+  assert.equal(languagePair('fr','ru').text,'via-en');
+  assert.equal(languagePair('kk','ru').text,'lookup');
+  assert.equal(languagePair('ja','kk').ui,'pilot');
+  assert.equal(languagePair('kk','en').ocr,'optional');
+  assert.equal(reg.languages.find(l=>l.code==='kk').nativeName,'Қазақша');
+  assert.equal(languagePair('ru','ru'),null);
+  assert.deepEqual(languagesFor('xx'),[]);
+  assert.deepEqual(languagesFor('ru',{feature:'invalid'}),[]);
+});
+
+test('plain text is conservative, versioned, masks protected spans and never approves automatically',async()=>{
+  const {translateText,detectSource,editText,approveText}=await import('../web/connect.mjs');
+  for(const [code,t] of Object.entries({ru:'Привет, мир!',en:'Hello, world!',kk:'Сәлем, әлем!',
+        uz:'Salom, dunyo!',de:'Guten Morgen!',fr:'Bonjour le monde !',ja:'こんにちは、世界！'}))
+    assert.equal(detectSource(t),code,t);
+  for(const t of ['123','Hiromi','@vetka','Привет, hello!', 'https://example.com/ru', '東京']) {
+    assert.equal(detectSource(t),null,t);
+    assert.equal((await translateText({text:t,target:'kk',translate:()=>assert.fail()})).status,'unknown');
+  }
+  assert.equal(detectSource('Сәлем, Alex!',{names:['Alex']}),'kk');
+  const line={text:'Привет, мир!',target:'kk'};
+  const first=await translateText(line);
+  assert.equal(first.format,'wordbricks.text.v1');
+  assert.equal(first.status,'draft');
+  assert.equal(first.text,'Сәлем, әлем!');
+  assert.equal(first.approved,false);
+  assert.equal(first.registryVersion,1);
+  assert.match(first.revision,/^[a-f0-9]{64}$/);
+  assert.equal((await translateText({text:'Настройки',target:'kk'})).text,'Баптаулар');
+  assert.equal((await translateText({text:first.text,target:'ru'})).text,line.text);
+  assert.equal((await translateText({...line,target:'ru'})).status,'source');
+  const names=['Алия','A+B'], calls=[];
+  const contacts='Алия, A+B, @handle, +7 (701) 123-45-67, a.b+tag@example.kz, https://example.kz/abc {name} %1$@ %.2f %02d';
+  const value=await translateText({text:'Позови '+contacts,source:'ru',target:'kk',names,
+    translate:async(...args)=>{calls.push(args);return 'Шақыр'}});
+  assert.equal(value.text,'Шақыр '+contacts);
+  assert.deepEqual(calls.map(args=>args.slice(0,3)),[['Позови','ru','kk']]);
+  assert(!JSON.stringify(calls).includes('Алия'));
+  const changed=editText(first,'Сәлем, дүние!');
+  const approved=approveText(changed);
+  const retained=await translateText({...line,previous:JSON.parse(JSON.stringify(approved))});
+  assert.equal(retained.approved,true);
+  assert.equal(retained.status,'authored');
+  const stale=await translateText({...line,text:'Доброе утро!',previous:approved});
+  assert.equal(stale.text,changed.text);
+  assert.equal(stale.status,'review');
+  assert.equal(stale.approved,false);
+  assert.equal((await translateText({...line,previous:{...approved,text:'Edited'}})).approved,false);
+  assert.equal((await translateText({...line,target:'en',previous:approved})).text,'Hello, world!');
+  const unavailable={text:'Нет перевода этой фразы',source:'ru',target:'kk'};
+  for(const translate of [undefined,()=>null,s=>s,()=>{throw Error('private')}]) {
+    const result=await translateText({...unavailable,translate});
+    assert.equal(result.text,unavailable.text);
+    assert.equal(result.status,'unavailable');
+  }
+});
+
+test('Kazakh source and target work with project settings, author corrections and OCR alphabet',async()=>{
+  const {likelyDialogue}=await import('../web/engine.mjs');
+  const {prepareChapter,editTranslation,approveTranslation}=await import('../web/author.mjs');
+  assert(likelyDialogue('ӘҒҚҢӨҰҮҺІ',90,'kk'));
+  const doc=sampleBook([{lines:[greeting]}]);
+  const {work}=await prepareChapter(doc,webProject('kk'));
+  assert.equal(work.drafts.kk.entries[0].text,'Сәлем, әлем!');
+  editTranslation(work,'kk','hello','Сәлем, дүние!');
+  approveTranslation(work,'kk','hello');
+  const next=await prepareChapter(doc,webProject('uz','kk'),{previous:work});
+  assert.equal(next.publication.bundles.kk.pack.entries[0].text,'Сәлем, дүние!');
+  assert.equal(next.work.drafts.uz.entries[0].text,'Salom, dunyo!');
+});
+
+test('Japanese OCR flags an initial vowel mark before kanji and offers a verified alternative',async()=>{
+  const {recognizer}=await import('../web/engine.mjs');
+  const lines=['ー緒に行こう。','ー人で行く。','コーヒー','一緒に行こう。'];
+  const reader=recognizer('ja',async()=>({
+    recognize:async()=>({data:{blocks:[{paragraphs:lines.map((text,i)=>({
+      text,confidence:98,bbox:{x0:5,y0:100*i+5,x1:420,y1:100*i+70}
+    }))}]}}),terminate:async()=>{}
+  }));
+  const page={width:500,height:400};
+  const {lines:accepted,candidates}=await reader.read(page,{review:true});
+  assert.deepEqual(accepted.map(r=>r.text),lines.slice(2));
+  assert.deepEqual(candidates.map(r=>[r.text,r.reason,r.alternative]),[
+    ['ー緒に行こう。','glyph','一緒に行こう。'],['ー人で行く。','glyph',undefined]]);
+  assert.deepEqual((await reader.read(page)).map(r=>r.text),lines.slice(2));
+  await reader.close();
+});
+
+test('strict review treats an empty unconfirmed rescan as incomplete coverage',async()=>{
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const {work}=await prepareChapter(sampleBook([{lines:[greeting]}]),webProject('en'),{strict:true});
+  const row=work.drafts.en.entries[0];
+  row.approved=true;
+  const result=await reviewChapter(work,{scanPage:()=>({lines:[]})});
+  assert.equal(result.review.checks.coverage,false);
+  assert.equal(result.review.summary.blockers['coverage-required'],1);
+  const original=row.text;
+  row.text='Other';
+  row.text=original;
+  assert.equal(row.approved,false);
+});
+
+test('optional Web models reject missing pins, corrupted weights and absent crypto before use',async()=>{
+  const {modelBytes}=await import('../web/engine.mjs');
+  const url='https://example.invalid/model',bytes=new TextEncoder().encode('test');
+  const digest='9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
+  let requests=0;
+  const download=async()=>{requests++;return bytes.buffer};
+  await assert.rejects(modelBytes(url,undefined,download));
+  assert.equal(requests,0);
+  const cryptoDescriptor=Object.getOwnPropertyDescriptor(globalThis,'crypto');
+  try {
+    Object.defineProperty(globalThis,'crypto',{value:undefined,configurable:true});
+    await assert.rejects(modelBytes(url,digest,download));
+    assert.equal(requests,0);
+  } finally { Object.defineProperty(globalThis,'crypto',cryptoDescriptor); }
+  await assert.rejects(modelBytes(url,'0'.repeat(64),download));
+  assert.equal(await modelBytes(url,digest,download),bytes.buffer);
+});
+
+test('plain text uses the Dart revision vector, avoids partial fallback and scopes edits by key',async()=>{
+  const {translateText,approveText,editText}=await import('../web/connect.mjs');
+  const line={text:'Привет, мир!',target:'kk'};
+  const base=await translateText(line);
+  assert.equal(base.revision,'79e720703f44e97927f24e498ba670259d245cc9518783bc83ba8ad13f0a5b5f');
+  const previous=approveText(editText(base,'Сәлем, оқырман!'));
+  const other=await translateText({...line,key:'book2',previous});
+  assert.equal(other.text,base.text);
+  assert(!other.approved);
+  const source='Позвони Алия завтра';
+  const result=await translateText({text:source,source:'ru',target:'kk',names:['Алия'],
+    translate:v=>v==='Позвони'?'Қоңырау шал':null});
+  assert.equal(result.status,'unavailable');
+  assert.equal(result.text,source);
 });

@@ -4,6 +4,7 @@ from http_body import checked_body, framing
 from contextlib import contextmanager
 import hashlib
 import io
+import os
 from pathlib import Path
 import re
 import ssl
@@ -136,6 +137,20 @@ def read(path):
 
 def command(*args):
     return [sys.executable, "-E", "-s", "-B", "-X", "utf8", str(ENTRY), *args]
+
+
+class Relaunch:
+    """Return to the installed entry point after releasing the lock and staged files."""
+    def __init__(self, *args):
+        self.args = args
+
+    def start(self):
+        cmd = command(*self.args)
+        if sys.platform == "darwin":
+            # launchd reaps the login item's process group when its leader exits.
+            os.execv(cmd[0], cmd)
+        else:
+            subprocess.Popen(cmd, cwd=ENTRY.parent)
 
 
 def probe():

@@ -55,6 +55,8 @@ class Packs {
                 Require(connected.Text("Новая игра") == "Nouvelle partie");
             }
             var jp = new Languages(File.ReadAllBytes(".work/game/ja/wordbricks.json"), folder);
+            Require(await jp.Select("kk", name => { throw new Exception("Offline"); }));
+            Require(jp.Text("プレイ")=="Ойнау");
             foreach (string pair in new[]{"ru Играть","en Play","fr Jouer","uz Oʻynash","de Spielen","ja プレイ"}) {
                 var values = pair.Split(' ');
                 Require(await jp.Select(values[0],name => Task.FromResult(File.ReadAllBytes("catalog/v1/"+name))));

@@ -5,6 +5,7 @@ export class WordBricks {
   #catalog;
   #keys;
   #hashes;
+  #bundled;
   #names;
   #edits = new Map();
   #selected;
@@ -19,6 +20,8 @@ export class WordBricks {
     this.#catalog = config.catalog;
     this.#keys = new Map(config.originals.map(row => [row.value, row.id]));
     this.#hashes = new Map(config.languages.map(row => [row.locale, row.sha256]));
+    this.#bundled = new Map(config.languages.filter(row => row.bundled != null)
+      .map(row => [row.locale, row.bundled]));
     this.#names = new Map(config.languages.map(row =>
       [row.locale, new Map((row.names ?? []).map(n => [n.id, n.value]))]));
     this.locales = [this.source, ...this.#hashes.keys()];
@@ -65,7 +68,12 @@ export class WordBricks {
     };
     try {
       let cache, data;
-      try {
+      if (this.#bundled.has(locale)) {
+        const raw = this.#bundled.get(locale);
+        if (typeof raw !== 'string' || raw.length > 4194304) return false;
+        data = await valid(new Response(raw));
+        if (!data) return false;
+      } else try {
         cache = await globalThis.caches?.open('wordbricks-phrases-v1');
         data = await valid(await cache?.match(url));
       } catch { /* private browsing */ }

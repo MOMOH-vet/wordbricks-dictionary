@@ -1,4 +1,9 @@
 import 'expressions.dart';
+import 'text.dart';
+
+export 'expressions.dart' show languageRegistry;
+export 'text.dart'
+    show languagesFor, languagePair, detectSource, editText, approveText;
 
 export 'lettering.dart';
 
@@ -15,7 +20,9 @@ class ContentSettings {
   final List<String> languages;
   const ContentSettings._(this.source, this.languages);
   factory ContentSettings.fromJson(Map data) {
-    const supported = {'ru', 'en', 'fr', 'uz', 'de', 'ja'};
+    final supported = (languageRegistry['languages'] as List)
+        .map((l) => l['code'])
+        .toSet();
     final source = data['source'], targets = data['languages'];
     if (data['format'] != 'wordbricks.connect.v1' ||
         data['platform'] != 'Flutter' ||
@@ -124,6 +131,24 @@ class WordBricksConnect {
         await fallback?.call(text, from, to, sense) ??
         text;
   }
+
+  /// Only caller-supplied local providers can run, and only on unprotected spans.
+  Future<Map<String, dynamic>> translateText({
+    required String text,
+    required String target,
+    String? source,
+    List<String> names = const [],
+    Map? previous,
+    String key = '',
+  }) => translatePlainText(
+    text: text,
+    target: target,
+    source: source,
+    names: names,
+    previous: previous,
+    key: key,
+    translate: (value, from, to) => translate(value, from, to),
+  );
 
   static Iterable<Map> approved(
     Map? pack,

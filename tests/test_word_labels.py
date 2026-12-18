@@ -126,6 +126,27 @@ class WordLabels(unittest.TestCase):
                 self.assertEqual(p.lookup(cfg,"ja")("object","Apfel")[0],"りんご" if words else "Apfel")
                 self.assertEqual(p.counts(cfg),(116,80 if words else 0))
 
+    def test_bundled_pilot_is_verified_and_usable_without_a_public_url(self):
+        import json
+        with TemporaryDirectory() as scratch:
+            root=Path(scratch)
+            for words in (False,True):
+                path=p.connect(root,"ru",["kk"],words=words)
+                config=p.read_config(root)
+                client=Languages(path,root/"cache")
+                self.assertTrue(client.select("kk",lambda f:self.fail("Unexpected download")))
+                self.assertEqual(client.text("Настройки"),"Баптаулар")
+                self.assertEqual(client.text("Яблоко"),"Алма" if words else "Яблоко")
+                self.assertEqual(client.text("Игрок {name}"),"Ойыншы {name}")
+                self.assertTrue(client.select("ru"))
+                self.assertEqual(client.text("Настройки"),"Настройки")
+                config["languages"][0]["bundled"]+=" "
+                corrupt=root/"corrupt.json"
+                corrupt.write_text(json.dumps(config),encoding="utf-8")
+                bad=Languages(corrupt,root/"empty")
+                self.assertFalse(bad.select("kk",lambda f:self.fail("Unexpected download")))
+                self.assertEqual(bad.text("Настройки"),"Настройки")
+
     def test_each_direction_and_both_spellings(self):
         for src in p.NAMES:
             dest = [x for x in p.NAMES if x != src]
@@ -133,7 +154,7 @@ class WordLabels(unittest.TestCase):
             for lang in dest:
                 translated = p.translated(None, config, lang)
                 for concept in OBJECTS:
-                    if src in ("ja", "de"):
+                    if src in p.PILOT:
                         self.assertIn("t." + concept, translated)
                         self.assertNotIn("w." + concept, translated)
                         continue

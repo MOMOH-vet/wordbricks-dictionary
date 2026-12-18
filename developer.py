@@ -983,7 +983,8 @@ class Desktop:
                              else "В SDK   путь к папке в .work/project.json")
             original = choices[picker.current()]
             if files and (original in project.PILOT or any(selected[code].get() for code in project.PILOT)):
-                lines.append("Пилот DE и JA. Проверяйте контекст и перевод.")
+                pilot = [code.upper() for code in project.PILOT if code == original or selected[code].get()]
+                lines.append("Пилот " + ", ".join(pilot) + ". Проверьте перевод и контекст.")
             destination.configure(text="\n".join(lines))
             ui.fit(win, 540)
 
@@ -1929,12 +1930,43 @@ def main(on_ready=None, *, root=None, only_help=False, at_login=False):
         return run(on_ready, root, signal_path, only_help=only_help, at_login=at_login)
 
 
+def _relaunch(only_help, background_restart):
+    args = ["--at-login", "--after-update"] if background_restart else []
+    if only_help:
+        args.append("--contribute-only")
+    if hasattr(desktop_update, "Relaunch"):
+        return desktop_update.Relaunch(*args)
+    if sys.platform != "darwin":
+        return True  # Older launchers use a boolean restart request.
+
+    # A signed update cannot replace an old bootstrap. Returning True here
+    # would start a child that launchd reaps when the login process exits.
+    # Wait until the launcher has released the lock and temporary directory.
+    import atexit
+    import os
+    cmd = desktop_update.command(*args)
+
+    def replace():
+        try:
+            os.execv(cmd[0], cmd)
+        except OSError as exc:
+            record("startup", exc)
+
+    atexit.register(replace)
+    return False
+
+
 def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
     app = Desktop(root if root is not None else tk.Tk(), only_help=only_help, at_login=at_login)
     if not app.restore_help(at_login=at_login) and at_login:
-        app.remove_tray()
-        app.root.destroy()
-        return
+        if sys.platform != "darwin" or "--after-update" not in sys.argv[1:]:
+            app.remove_tray()
+            app.root.destroy()
+            return
+        # An update can change the scope of consent. Keep the existing
+        # desktop reachable without resuming work or changing permissions.
+        app.stopped_notice = "После обновления помощь не возобновилась. Проверьте настройки."
+        app.render()
     if at_login and not app.tray:
         app.show()
     reopen_timer = None
@@ -1960,6 +1992,8 @@ def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
         previous = signal.signal(signal.SIGTERM, lambda *_: app.root.quit())
     try:
         app.root.mainloop()
+        background_restart = (app.restart and sys.platform == "darwin" and at_login and
+                              app.login_enabled and (not app.tray or app.root.state() == "withdrawn"))
     finally:
         if sys.platform == "darwin":
             signal.signal(signal.SIGTERM, previous)
@@ -1969,7 +2003,7 @@ def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
             app.root.after_cancel(app.pulse_timer)
         app.remove_tray()
         app.root.destroy()
-    return app.restart
+    return _relaunch(only_help, background_restart) if app.restart else False
 
 
 if __name__ == "__main__":

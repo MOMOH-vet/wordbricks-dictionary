@@ -23,7 +23,7 @@ namespace WordBricksConnect {
     [Serializable] public sealed class ContentSettings {
         public string format, platform, source;
         public string[] languages;
-        static readonly HashSet<string> Supported = new HashSet<string>{"ru","en","fr","uz","de","ja"};
+        static readonly HashSet<string> Supported = Expressions.Languages;
         public bool Supports(string locale) {
             if (format!="wordbricks.connect.v1" || platform!="Unity" || !Supported.Contains(source) ||
                 languages==null || languages.Length==0 || languages.Length>=Supported.Count) return false;

@@ -236,7 +236,7 @@ def runtime_fixture(folder):
     folder.mkdir(parents=True, exist_ok=True)
     japanese = folder / "ja"
     japanese.mkdir(exist_ok=True)
-    p.connect(japanese, "ja", ["ru", "en", "fr", "uz", "de"], cpp=True)
+    p.connect(japanese, "ja", [code for code in p.NAMES if code!="ja"], cpp=True)
     (folder / "wordbricks.names.json").write_bytes(Path("examples/wordbricks.names.json").read_bytes())
     p.connect(folder, "ru", ["en", "fr"], cpp=True)
     edits = [change("doorLock", "Lock"), change("mapCastle", "Castle"),

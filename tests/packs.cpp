@@ -8,6 +8,7 @@ int main() {
     Japanese::Languages jp;
     assert(jp.Select("ru") && jp.Text("プレイ") == "Играть" && jp.Text("未登録") == "未登録");
     assert(jp.Select("de") && jp.Text("レベル {level}") == "Level {level}");
+    assert(jp.Select("kk") && jp.Text("プレイ") == "Ойнау");
     assert(jp.Select("ja") && jp.Text("プレイ") == "プレイ");
     WordBricks::Languages ui;
     assert(ui.Locales[0] == "ru" && ui.Locales[1] == "en");

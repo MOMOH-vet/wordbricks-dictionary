@@ -109,7 +109,7 @@ class Pilot(unittest.TestCase):
                 manifest = project.manifest(original, choices)
                 for code in choices:
                     expected = project.phrases(code)[0]
-                    if original in ("ja","de"):
+                    if original in project.PILOT:
                         expected = {k:v for k,v in expected.items() if not k.startswith("w.")}
                     self.assertEqual(project.translated(None, manifest, code),expected)
             target.write_text("{}")

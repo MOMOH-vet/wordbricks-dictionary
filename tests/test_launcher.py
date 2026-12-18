@@ -29,7 +29,7 @@ class FirstRun(unittest.TestCase):
                                            env=env,input="no\n",capture_output=True,encoding="utf-8",timeout=10)
                 self.assertEqual(completed.returncode, 3, completed.stderr)
                 self.assertIn("Ветка",completed.stdout)
-                self.assertIn("0.23.0",completed.stdout)
+                self.assertIn(launch.SDK,completed.stdout)
                 self.assertIn("банковск",completed.stdout)
             self.assertFalse((root/".wordbricks").exists())
             self.assertFalse((root/"WordBricks").exists())
@@ -519,6 +519,132 @@ class HelpOnReopen(unittest.TestCase):
         self.assertEqual(self.open().state, "off")
 
 
+@unittest.skipUnless(sys.platform == "darwin", "macOS launchd process lifetime")
+class MacUpdate(unittest.TestCase):
+    def check_restart(self, scenario, flags=()):
+        # launchd kills children left in a login item's group when the leader
+        # exits. Observe the actual replacement interpreter, not a Popen mock.
+        script = """
+import os, sys, tempfile, subprocess
+from contextlib import contextmanager
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd()))
+import developer, launch, desktop_update as update
+folder, scenario = Path(sys.argv[1]), sys.argv[2]
+os.chdir(folder)
+update.ENTRY = folder / 'launch.py'
+sys.argv = [str(update.ENTRY), *sys.argv[3:]]
+print(os.getpid(), flush=True)
+
+@contextmanager
+def selected(*args):
+    with tempfile.TemporaryDirectory(dir=folder, prefix='wb-app-') as stage:
+        yield Path(stage)
+
+update.selected = selected
+update.rollback = lambda failed: scenario == 'rollback'
+if scenario == 'rollback':
+    launch.main = lambda **kwargs: 1
+else:
+    class Window(developer.Desktop):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.root.after(30, self.quit)
+            self.restart = scenario != 'quit'
+        def restore_help(self, **kwargs):
+            self.login_enabled = scenario != 'disabled'
+            return True
+    developer.Desktop = Window
+
+if scenario.startswith('legacy'):
+    # .wbu replaces developer.py but older bootstraps keep their boolean
+    # launch contract and do not have the deferred restart facility.
+    vars(update).pop('Relaunch', None)
+    if scenario == 'legacy-unavailable':
+        update.command = lambda *args: [str(folder/'missing-python')]
+    with selected():
+        if developer.main(at_login=True, only_help=True):
+            subprocess.Popen(update.command('--contribute-only'))
+else:
+    sys.exit(launch.desktop())
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / ".wordbricks").mkdir()
+            (root / "launch.py").write_text("""
+from pathlib import Path
+import fcntl, os, sys
+assert Path.cwd() == Path(__file__).parent
+assert not list(Path.cwd().glob('wb-app-*'))
+with open('.wordbricks/desktop.lock', 'a+b') as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+print('restarted', os.getpid(), *sys.argv[1:])
+""")
+            env = dict(os.environ, HOME=str(root), PYTHONPATH="")
+            run = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", script,
+                                  str(root), scenario, *flags], env=env,
+                                 capture_output=True, text=True, timeout=20)
+            self.assertEqual(run.returncode, 0, (run.stdout, run.stderr))
+            pid, *after = run.stdout.splitlines()
+            if scenario in ("quit", "legacy-unavailable"):
+                self.assertEqual(after, [])
+                if scenario == "legacy-unavailable":
+                    self.assertNotIn(str(root), run.stderr)
+                    report = root / ".work/last-error.json"
+                    self.assertTrue(report.is_file(), run.stderr)
+                    self.assertIn('"startup"', report.read_text())
+                    self.assertNotIn(str(root), report.read_text())
+                return
+            self.assertEqual(len(after), 1, run.stderr)
+            name, replacement, *args = after[0].split()
+            self.assertEqual((name, replacement), ("restarted", pid))
+            return args
+
+    def test_mac_update_retains_login_process_and_help_only(self):
+        self.assertEqual(self.check_restart("update", ["--at-login", "--contribute-only"]),
+                         ["--at-login", "--after-update", "--contribute-only"])
+
+    def test_mac_signed_app_can_restart_with_an_older_bootstrap(self):
+        self.assertEqual(self.check_restart("legacy"), ["--at-login", "--after-update", "--contribute-only"])
+
+    def test_missing_interpreter_records_a_local_error_without_a_retry(self):
+        self.check_restart("legacy-unavailable")
+
+    def test_mac_disabling_login_does_not_lose_the_updated_window(self):
+        self.assertEqual(self.check_restart("disabled", ["--at-login"]), [])
+
+    def test_mac_failed_launch_recovers_once_in_the_same_process(self):
+        self.assertEqual(self.check_restart("rollback", ["--at-login"]), ["--recovered", "--at-login"])
+
+    def test_mac_quit_stays_quit(self):
+        self.check_restart("quit")
+
+    def test_changed_help_scope_only_keeps_the_desktop_on_update(self):
+        # A release can change the dictionary digest. A stale help grant must
+        # never start jobs or a login session, or kill an existing desktop.
+        script = """
+import os, sys, json
+import developer
+from pathlib import Path
+os.chdir(Path.home())
+profile = developer.instance.home()
+profile.mkdir(exist_ok=True)
+grant = dict(mode='on', scope='old', login=True, onlyHelp=False, turbo=True, ai=None)
+(profile/'help.json').write_text(json.dumps(grant))
+def ready(app):
+    print(app.state, app.ai_help.get(), app.tray or app.root.state() == 'normal')
+    app.quit()
+developer.main(ready, at_login=True)
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            for args, expected in (([], ""), (["--after-update"], "off False True")):
+                with self.subTest(args=args):
+                    run = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", script, "--at-login", *args],
+                                         env=dict(os.environ, HOME=tmp), capture_output=True, text=True, timeout=15)
+                    self.assertEqual(run.returncode, 0, run.stderr)
+                    self.assertEqual(run.stdout.strip(), expected)
+
+
 class Launcher(unittest.TestCase):
     def test_standalone_contribution_entrypoints(self):
         import xml.etree.ElementTree as ET
@@ -562,6 +688,21 @@ class Launcher(unittest.TestCase):
                 self.assertEqual(launch.retry_local(installed, True), 2)
             self.assertTrue(seen and not any(path.exists() for path in seen))
             self.assertEqual(previous, dict(os.environ))
+
+    def test_missing_tk_explains_the_current_python_and_platform_without_a_home_path(self):
+        for platform,command in (("darwin","python3 -E -s -m tkinter"),
+                                 ("win32", "Windows.cmd doctor"), ("linux","python3-tk")):
+            with self.subTest(platform=platform), patch.dict(sys.modules, {"tkinter":None}), \
+                    patch.object(sys,"platform",platform), patch.object(launch,"record",return_value={}), \
+                    patch.object(launch,"draft",return_value=""), patch("sys.stdout",new_callable=io.StringIO) as out:
+                self.assertEqual(launch.main(doctor=True),2)
+                message=out.getvalue()
+                self.assertIn("Tkinter",message)
+                self.assertIn(command,message)
+                self.assertIn(sys.version.split()[0],message)
+                self.assertNotIn(str(Path.home()),message)
+                if platform=="darwin":
+                    self.assertNotIn("Windows",message)
 
     def test_retry_only_once_and_only_on_windows(self):
         class TclError(Exception):

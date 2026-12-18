@@ -50,7 +50,8 @@ class Delivery(unittest.TestCase):
             self.assertEqual(publisher.check_zip(self.zip,self.sdk)["kind"],"windows")
             verify.assert_called_once_with(self.data,b"x"*384)
             self.assertEqual(publisher.check_zip(self.source,self.sdk)["kind"],"source")
-            for version in ("0.22.0","0.24.0"):
+            major,minor,patch_version = map(int,self.sdk.split("."))
+            for version in (f"{major}.{minor-1}.{patch_version}",f"{major}.{minor+1}.{patch_version}"):
                 with self.assertRaises(ValueError):
                     publisher.check_zip(self.zip,version)
             self.zip.write_bytes(b"changed")
@@ -74,6 +75,22 @@ class Delivery(unittest.TestCase):
             self.assertNotIn("/releases/latest",content)
             self.assertNotIn("WordBricks-Setup-x64.exe",content)
         self.assertIn(key,Path("SECURITY.md").read_text(encoding="utf-8"))
+
+    def test_first_download_both_platforms_bind_the_same_publisher_tag_and_build(self):
+        security=Path("SECURITY.md").read_text(encoding="utf-8")
+        quick=security.split("### Быстрая проверка",1)[1].split("### Пошаговая проверка",1)[0]
+        for lang in ("sh","powershell"):
+            block=quick.split("```"+lang+"\n",1)[1].split("```",1)[0]
+            for required in (diagnostics.SDK, diagnostics.REPO, "WordBricks-release.sig","SHA256SUMS",
+                             "6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db",
+                             "release verify ", "release verify-asset ", "attestation verify ",
+                             "--source-digest", "--source-ref refs/heads/main", "--deny-self-hosted-runners",
+                             ".github/workflows/windows-setup.yml"):
+                self.assertIn(required,block)
+            self.assertGreater(block.index("VERIFIED "),block.index("attestation verify "))
+            self.assertIn("-eq 384" if lang=="sh" else "$sig.Length -ne 384",block)
+            for forbidden in ("Invoke-Expression", "Bypass", "Install.cmd", "launch.py", "Expand-Archive"):
+                self.assertNotIn(forbidden,block)
 
     def test_strict_metadata_and_partial_download(self):
         with patch.object(desktop_update,"verify"):

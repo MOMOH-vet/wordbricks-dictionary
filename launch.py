@@ -82,19 +82,30 @@ def main(doctor=False, local=False):
                 finally:
                     developer.CACHE, developer.project.LINK = previous
                     root.destroy()
-            print("GUI ready", "(temporary Tcl/Tk)" if local else "(installed Tcl/Tk)")
+            print("GUI ready", "(temporary Tcl/Tk)" if local else "(installed Tcl/Tk)", tk.TkVersion)
         else:
             import developer
             only_help = "--contribute-only" in sys.argv[1:]
-            if developer.main(root=root, only_help=only_help, at_login="--at-login" in sys.argv[1:]):
-                # The old window and its OS lock are gone. Keep the stable entry point.
-                import desktop_update
-                args = ["--contribute-only"] if only_help else []
-                subprocess.Popen(desktop_update.command(*args), cwd=desktop_update.ENTRY.parent)
+            return developer.main(root=root, only_help=only_help, at_login="--at-login" in sys.argv[1:]) or 0
     except Exception as exc:
         report = record("startup", exc)
-        print("Cannot open the window. Check python -m tkinter on a desktop.")
-        print("Windows: install Tcl/Tk via the Python installer or set WORDBRICKS_PYTHON.")
+        print("Не удалось открыть окно. Python", sys.version.split()[0])
+        if (isinstance(exc, ImportError) and getattr(exc, "name", "") in {"tkinter", "_tkinter"}
+                or type(exc).__name__ == "TclError"):
+            if isinstance(exc, ImportError):
+                print("В этой сборке Python недоступен Tkinter. Он нужен для окна SDK.")
+            else:
+                print("Tkinter не открыл окно. Проверьте графический сеанс и установку Tcl/Tk.")
+            if sys.platform == "win32":
+                print(r"В проверенной сборке Windows x64 запустите .\Windows.cmd doctor.")
+                print("Для своего Python выберите установку с Tcl/Tk через WORDBRICKS_PYTHON.")
+            else:
+                print("Проверка выбранного Python в терминале — python3 -E -s -m tkinter")
+                if sys.platform == "darwin":
+                    print("На Mac выберите Python 3.10+ с Tcl/Tk. Для меню SDK нужен Tk 9.")
+                else:
+                    print("Проверьте пакет Tk для этой версии Python, например python3-tk.")
+                print("Запустите проверку тем же интерпретатором — python3 -E -s launch.py doctor")
         print("Offline alternative: python wordbricks.py build examples/ru.arb examples/memory.json .work/packs")
         print("Local diagnosis:", report)
         print("Optional public draft (nothing sent):", draft(report))
@@ -123,9 +134,19 @@ def desktop():
             runpy.run_module("project", run_name="__main__")
             return 0
         result = main(doctor=doctor, local="--local-tk" in sys.argv[1:])
-        if result and release and not doctor and "--recovered" not in sys.argv and desktop_update.rollback(SDK):
-            subprocess.Popen(desktop_update.command("--recovered", *sys.argv[1:]), cwd=desktop_update.ENTRY.parent)
-        return result
+        if isinstance(result, desktop_update.Relaunch):
+            restart, result = result, 0
+        elif result and release and not doctor and "--recovered" not in sys.argv and desktop_update.rollback(SDK):
+            restart = desktop_update.Relaunch("--recovered", *sys.argv[1:])
+        else:
+            return result
+    # execv does not run context manager cleanup. Leave selected() first.
+    try:
+        restart.start()
+    except OSError as exc:
+        record("startup", exc)
+        return 1
+    return result
 
 
 if __name__ == "__main__":

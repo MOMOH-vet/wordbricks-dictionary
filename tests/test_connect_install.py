@@ -1,5 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import json
+import shutil
 import unittest
 import subprocess
 import sys
@@ -11,6 +13,25 @@ import setup_guide
 
 
 class Content(unittest.TestCase):
+    def test_generated_languages_and_exact_lookups_match_their_sources(self):
+        root=install.SOURCE.parent
+        with TemporaryDirectory() as d:
+            dest=Path(d)
+            for name in ("tools/build_expressions.py","catalog/languages.json",
+                         "connect/expressions.json","connect/context.json","connect/web/engine/models.json",
+                         *(f"catalog/v1/{lang}.json" for lang in project.NAMES)):
+                (dest/name).parent.mkdir(parents=True,exist_ok=True)
+                shutil.copyfile(root/name,dest/name)
+            for directory in ("connect/flutter/lib","connect/unity"):
+                (dest/directory).mkdir(parents=True)
+            subprocess.run([sys.executable,"-B",str(dest/"tools/build_expressions.py")],check=True,timeout=15)
+            for name in ("web/languages.json","web/expressions.mjs","flutter/lib/expressions.dart","unity/Expressions.cs"):
+                self.assertEqual((dest/"connect"/name).read_bytes(),(install.SOURCE/name).read_bytes(),name)
+        registry=json.loads((install.SOURCE/"web/languages.json").read_bytes())
+        self.assertEqual([row["code"] for row in registry["languages"]],list(project.NAMES))
+        self.assertEqual({(p["from"],p["to"]) for p in registry["pairs"]},
+                         {(a,b) for a in project.NAMES for b in project.NAMES if a!=b})
+
     def test_targets_and_opt_in(self):
         for platform,markers in [('Unity',['Assets','ProjectSettings']), ('Flutter',['pubspec.yaml']), ('Web',['index.html'])]:
             with self.subTest(platform=platform), TemporaryDirectory() as d:
@@ -26,7 +47,7 @@ class Content(unittest.TestCase):
                     project.connect(root,'ru',['en'],content=platform)
                     self.assertTrue((target/'LICENSE').exists())
                     if platform=='Web':
-                        for module in ('visual.mjs','surface.mjs','reader.mjs','edition.mjs','balloons.mjs','inscriptions.mjs','author.mjs'):
+                        for module in ('visual.mjs','surface.mjs','reader.mjs','edition.mjs','balloons.mjs','inscriptions.mjs','author.mjs','text.mjs','languages.json'):
                             self.assertEqual((target/module).read_bytes(),
                                              (install.SOURCE/'web'/module).read_bytes())
                     choices = setup_guide.installed_content(root)

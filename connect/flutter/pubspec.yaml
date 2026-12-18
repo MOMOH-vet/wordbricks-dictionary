@@ -3,3 +3,5 @@ version: 0.1.0
 description: Portable WordBricks Connect client for approved translations and local providers.
 environment:
   sdk: '>=3.3.0 <4.0.0'
+dependencies:
+  crypto: ^3.0.0

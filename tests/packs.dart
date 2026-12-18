@@ -58,6 +58,8 @@ Future<void> main() async {
       await File('.work/game/ja/wordbricks.json').readAsString(),
       cache,
     );
+    assert(await japanese.select('kk', fetch: (_) => throw StateError('Offline')));
+    assert(japanese.text('プレイ') == 'Ойнау');
     for (final pair in {
       'ru': 'Играть',
       'en': 'Play',

@@ -1,6 +1,5 @@
 const find = id => document.getElementById(id);
 const originals=['雨が降ってきた。','待って！','一緒に行こう。'];
-const languages=['ru','en','fr','uz','de'];
 let current=0;
 
 function render() {

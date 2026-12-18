@@ -1,6 +1,7 @@
 """Assemble the no-network Web subset from reviewed SDK translations and reader code."""
 import base64
 import hashlib
+from html import escape
 import json
 from pathlib import Path
 import sys
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from diagnostics import SDK
 
-LANGUAGES = ("ru","en","fr","uz","de","ja")
+LANGUAGES = json.loads((ROOT/"catalog/languages.json").read_bytes())["languages"]
 
 
 def code():
@@ -19,17 +20,12 @@ def code():
     # model layer, endpoints, queue client, or OS integrations.
     lines = (base/"expressions.mjs").read_text(encoding="utf8")
     local = (base/"local.mjs").read_text(encoding="utf8").split("// All providers run",1)[0]
+    text = (base/"text.mjs").read_text(encoding="utf8").split("export {languageRegistry};",1)[1]
     core = (base/"connect.mjs").read_text(encoding="utf8")
     local = local.replace("import {expressions, hints} from './expressions.mjs';","")
-    core = core.replace("import {dialogueSegments} from './local.mjs';","").replace("export {dialogueSegments};","")
-    strings = {}
-    for lang in LANGUAGES:
-        data = json.loads((ROOT/"catalog/v1"/(lang+".json")).read_bytes())
-        strings[lang] = {row["id"]:row["value"] for row in data["items"] if row["id"].isdigit()}
-    if not all(len(v)==116 and v.keys()==strings["ru"].keys() for v in strings.values()):
-        raise ValueError("Incomplete offline catalog")
-    source = "\n".join((lines,local,core,"const uiLabels="+json.dumps(strings,ensure_ascii=False)+";",
-                       'export function label(id,locale,original){return uiLabels[locale]?.[id] ?? original;}\n'))
+    core = core.split("export {dialogueSegments};",1)[1]
+    source = "\n".join((lines,local,text,core,
+                       'export function label(id,locale,original){return uiPhrases[locale]?.[id] ?? original;}\n'))
     for token in ("import ", "fetch(", "globalThis.Translator", "http://", "https://", "</script"):
         if token in source:
             raise ValueError("Unexpected dependency in offline example")
@@ -46,6 +42,9 @@ def generate(module):
     style = (web/"local.css").read_text(encoding="utf-8")
     icon = base64.b64encode((ROOT/"brand/sdk.png").read_bytes()).decode()
     body = (web/"local.html").read_text(encoding="utf-8").replace("@ICON@",icon).replace("@SDK@",SDK)
+    options = "\n".join(f'<option value="{escape(r["code"])}">{escape(r["nativeName"])}</option>'
+                        for r in LANGUAGES)
+    body = body.replace("@LANGUAGES@", options)
     rules = (f"default-src 'none'; connect-src 'none'; script-src {digest(script)}; style-src {digest(style)}; "
              "img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'")
     return (f'<!doctype html><html lang="ru"><head><meta charset="utf-8">'
@@ -75,9 +74,9 @@ label("10", "ja", "Играть"); // プレイ
 expression("待って！", "ja", "ru"); // Подожди!
 ```
 
-Шесть языков, 116 интерфейсных фраз и 64 записи для целых реплик и значений слов.
+Языков в примере — {len(LANGUAGES)}. Встроено 116 интерфейсных фраз и 64 записи для реплик и значений слов.
 Если точного совпадения нет, expression возвращает undefined. Сохраните оригинал.
-Для своего текста передайте одобренный перевод. ID и фразы находятся в uiLabels.
+Для своего текста передайте одобренный перевод. ID и фразы находятся в uiPhrases.
 Используйте textContent для показа текста. Условия кода и примеров в LICENSE.
 Логотип и название WordBricks принадлежат разработчику Ветка.
 

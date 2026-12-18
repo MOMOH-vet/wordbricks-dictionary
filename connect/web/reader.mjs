@@ -134,6 +134,9 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
      !Array.isArray(locales) || !locales.every(language) ||
      new Set([source,...locales].map(language)).size!==locales.length+1 || typeof load!=='function')
     throw new TypeError('Invalid page manifest');
+  // The host may reuse manifest and pack objects as editable caches.
+  locales=[...locales];
+  regions=structuredClone(regions);
   const byPage=new Map(), ids=new Set();
   for(const r of regions) {
     if(!r?.id || typeof r.id!=='string' || ids.has(r.id) || typeof r.revision!=='string' || !r.revision ||
@@ -178,7 +181,7 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     for(const row of pack.entries) {
       if(!ids.has(row?.id) || next.has(row.id) || (row.approved!==true && !(preview && row.approved===false)) ||
          typeof row.text!=='string' || !row.text.trim() || row.text.length>1200) return invalid;
-      next.set(row.id,row);
+      next.set(row.id,{text:row.text,revision:row.revision});
     }
     approved=next;
     selected=code;
@@ -250,7 +253,7 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
         const region=memo.patches.get(item.id)||(item.tiles?prepareTiles(image,item.tiles):item.surface?
           prepareSurface(image,item.surface):prepareLettering(image,item.box,{outline:item.outline}));
         if(!region.reason) memo.patches.set(item.id,region);
-        const options=typeof style==='function'?style(item,selected):style;
+        const options=typeof style==='function'?style(structuredClone(item),selected):style;
         const copy=item.tiles?typesetTiles(region,subtitles[i].text,options):
           item.surface?typesetSurface(region,subtitles[i].text,options):
           place(region,item,subtitles[i].text,options);

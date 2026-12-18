@@ -1,6 +1,6 @@
 // Author-side only. The application owns the original, storage and approval.
 // Only explicit import and review calls can start an optional OCR worker.
-import {contentSettings,dialogueSegments,draft,format,revision} from './connect.mjs';
+import {contentSettings,dialogueSegments,draft,format,parameterPattern,revision} from './connect.mjs';
 import {exactDraft,gameTerms,glossaryDraft,recognizer} from './engine.mjs';
 import {expressions} from './expressions.mjs';
 import {inscriptionPairs,splitInscription} from './inscriptions.mjs';
@@ -178,6 +178,68 @@ function signIndex(words,segments,{source,languages}) {
   };
 }
 
+// Private editorial state. This records which wording was accepted, not who
+// authorised it. The host still controls access to the private work object.
+function edition(pack,entry) {
+  return JSON.stringify([pack.documentId,pack.source,pack.locale,entry.id,entry.revision,
+    entry.placement,entry.text]);
+}
+
+function isApproved(pack,entry) {
+  return entry.approved===true && entry.approval===edition(pack,entry);
+}
+
+// Preserve the legacy in-memory setter. On JSON reload the corresponding
+// record must match too. A lone imported boolean never grants approval.
+function editable(pack,entry) {
+  if(!isApproved(pack,entry)) delete entry.approval;
+  let text=entry.text;
+  Object.defineProperty(entry,'text',{
+    enumerable:true,configurable:true,
+    get(){return text;},
+    set(value){
+      if(value!==text) delete entry.approval;
+      text=value;
+    }
+  });
+  Object.defineProperty(entry,'approved',{
+    enumerable:true,configurable:true,
+    get(){return entry.approval!==undefined && entry.approval===edition(pack,entry);},
+    set(value){
+      if(value===true && validText(entry.text)) entry.approval=edition(pack,entry);
+      else delete entry.approval;
+    }
+  });
+}
+
+function translationRow(work,locale,id) {
+  if(!work.settings.languages.includes(locale)) throw new TypeError('Inactive language');
+  const pack=work.drafts[locale];
+  const entry=entries(pack,work.book,locale).get(id);
+  if(!entry) throw new TypeError('Unknown translation');
+  return {pack,entry};
+}
+
+export function editTranslation(work,locale,id,text) {
+  if(typeof text!=='string' || text.length>1200) throw new TypeError('Invalid translation');
+  const {entry}=translationRow(work,locale,id);
+  delete entry.approval;
+  delete entry.unavailable;
+  entry.approved=false;
+  entry.text=text;
+  entry.authored=true;
+  return entry;
+}
+
+export function approveTranslation(work,locale,id) {
+  const {pack,entry}=translationRow(work,locale,id);
+  if(!validText(entry.text) || !nonempty(entry.revision) || !nonempty(entry.placement))
+    throw new TypeError('Cannot approve an empty or unplaced translation');
+  entry.approval=edition(pack,entry);
+  entry.approved=true;
+  return entry;
+}
+
 async function prepareLanguage(book,locale,previous,index,options) {
   const {source,documentId}=book;
   const {segments,placements,pairs}=index;
@@ -243,6 +305,7 @@ async function prepareLanguage(book,locale,previous,index,options) {
     const placement=placements.get(entry.id);
     if(entry.placement!==placement) entry.approved=false;
     entry.placement=placement;
+    editable(pack,entry);
     if(failed.has(entry.id)) entry.unavailable=true;
     if(changes.has(entry.id)) entry.adjustments=changes.get(entry.id);
   }
@@ -269,6 +332,7 @@ export async function prepareChapter(input,config,options={}) {
       for(const entry of entries(pack,input,locale).values()) {
         // Older pack approvals cover wording, not its placement on this asset.
         delete entry.placement;
+        delete entry.approval;
         entry.approved=false;
       }
     }
@@ -292,7 +356,8 @@ export async function prepareChapter(input,config,options={}) {
     drafts[locale]=await prepareLanguage(book,locale,drafts[locale],index,{...options,domain,glossary,lookupSign});
     onProgress?.({phase:'drafts',locale,done:i+1,total:settings.languages.length});
   }
-  const work={book,settings,drafts,glossary,domain,unmatched};
+  const strict=options.strict===true || prior?.strict===true;
+  const work={book,settings,drafts,glossary,domain,unmatched,strict};
   return {work,...await evaluate(work,index,options)};
 }
 
@@ -300,6 +365,9 @@ export async function prepareChapter(input,config,options={}) {
 // restore a stale or partial translation. An optional independent scan can
 // reveal gaps on any page. It never replaces the source or calls a translator.
 export async function reviewChapter(work,options={}) {
+  // Opt-in survives saving, reopening and accidentally omitted callbacks.
+  if(options.strict===true && !work.strict) work.strict=true;
+  work=structuredClone(work);
   const settings=contentSettings(work.settings);
   const book={...work.book,pages:work.book.pages.map((p,i)=>sourcePage(p,i+1))};
   const index=await indexBook(book,settings,options.signal);
@@ -331,8 +399,7 @@ function pageReview({lines,candidates,blank,scanFailed},page,issues,check) {
 }
 
 function placeholders(text) {
-  const matches=text.match(/\{\{?[\p{L}\p{N}_.-]+\}\}?|%(?:\d+\$)?[sdif]/gu);
-  return (matches||[]).sort().join(' ');
+  return (text.match(parameterPattern)??[]).filter(token=>token!=='%%').sort().join(' ');
 }
 
 function languageReview(work,index,locale,issues) {
@@ -368,7 +435,7 @@ function languageReview(work,index,locale,issues) {
     }
     if(tiles && !splitTileText(text,tiles.length)) issue('overflow');
     if(placeholders(original)!==placeholders(text)) issue('placeholders');
-    const accepted=entry.approved===true;
+    const accepted=isApproved(drafts[locale],entry);
     if(accepted) approved++;
     else issue('unapproved');
     pack.entries.push({id,revision:region.revision,text,approved:accepted,authored:entry.authored===true});
@@ -450,7 +517,13 @@ async function evaluate(work,index,options,checks) {
   }
   if(options.inspectPage) await inspect(manifest,candidates,pages,issues,options);
   abort(options.signal);
+  const coverage=!!checks && checks.length===pages.length && checks.every((p,i)=>
+    !p.scanFailed && (p.lines.length || p.candidates.length || (p.blank && pages[i].blank)));
+  if(work.strict && !coverage) issues.push({reason:'coverage-required',blocking:true});
   for(const locale of settings.languages) {
+    const layout=!!options.inspectPage && pages.every(p=>!p.regions || p.checked.includes(locale));
+    languages[locale].layout=layout;
+    if(work.strict && !layout) issues.push({locale,reason:'layout-required',blocking:true});
     const ready=languages[locale].total>0 && !issues.some(i=>i.blocking && (!i.locale || i.locale===locale));
     languages[locale].ready=ready;
     if(ready) {
@@ -464,7 +537,9 @@ async function evaluate(work,index,options,checks) {
     counts[reason]=(counts[reason]??0)+1;
   }
   // The host persists work privately and may deliver the publication alone.
-  return {review:{pages,languages,issues,summary},publication:{manifest,bundles}};
+  const layout=Object.values(languages).every(language=>language.layout);
+  return {review:{pages,languages,issues,summary,checks:{strict:work.strict===true,coverage,layout}},
+    publication:{manifest,bundles}};
 }
 
 // Outline the source positions only. The host can pass the returned marks
