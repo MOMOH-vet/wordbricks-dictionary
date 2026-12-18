@@ -26,7 +26,7 @@ class Content(unittest.TestCase):
                     project.connect(root,'ru',['en'],content=platform)
                     self.assertTrue((target/'LICENSE').exists())
                     if platform=='Web':
-                        for module in ('visual.mjs','surface.mjs','reader.mjs','edition.mjs','balloons.mjs','inscriptions.mjs'):
+                        for module in ('visual.mjs','surface.mjs','reader.mjs','edition.mjs','balloons.mjs','inscriptions.mjs','author.mjs'):
                             self.assertEqual((target/module).read_bytes(),
                                              (install.SOURCE/'web'/module).read_bytes())
                     choices = setup_guide.installed_content(root)

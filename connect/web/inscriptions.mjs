@@ -281,9 +281,12 @@ export function inscriptionRegions(patch,{detailed=false}={}) {
   return all;
 }
 
+function detectionScale({width,height}) {
+  return Math.min(1,4096/Math.max(width,height),Math.sqrt(MAX_PIXELS/(width*height)));
+}
+
 function detect(canvas,detailed) {
-  const ratio=Math.min(1,4096/Math.max(canvas.width,canvas.height),
-    Math.sqrt(MAX_PIXELS/(canvas.width*canvas.height)));
+  const ratio=detectionScale(canvas);
   if(!Number.isFinite(ratio) || !canvas.ownerDocument) return [];
   const scaled=ratio<1 ? canvas.ownerDocument.createElement('canvas') : canvas;
   try {
@@ -365,10 +368,32 @@ function covered(item,list) {
 
 // Keep all new inscriptions in the review panel. A host can inspect the
 // proposed surface and accept, adjust or dismiss each item independently.
-export async function inscriptionHints(worker,canvas,{lines,candidates},language,{detailed=false}={}) {
+export async function inscriptionHints(worker,canvas,page,language,{detailed=false,multiscale=false}={}) {
+  const first=await readSigns(worker,canvas,page,language,detailed || multiscale);
+  if(!multiscale || !canvas.ownerDocument) return first;
+  // Smaller strokes can separate from the surrounding drawing at a different
+  // scale. Read that same filtered image, then fit the face on the original.
+  const ratio=detectionScale(canvas)*.6;
+  if(!Number.isFinite(ratio) || Math.min(canvas.width,canvas.height)*ratio<512) return first;
+  const small=canvas.ownerDocument.createElement('canvas');
+  try {
+    small.width=Math.floor(canvas.width*ratio);
+    small.height=Math.floor(canvas.height*ratio);
+    const ctx=small.getContext('2d',{willReadFrequently:true});
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(canvas,0,0,small.width,small.height);
+    const known={lines:page.lines,candidates:page.candidates.concat(first)};
+    const extra=await readSigns(worker,small,known,language,true,canvas);
+    return first.concat(extra).sort((a,b)=>a.box[1]-b.box[1] || a.box[0]-b.box[0]);
+  } finally {small.width=small.height=0;}
+}
+
+async function readSigns(worker,canvas,{lines,candidates},language,detailed,original) {
+  const secondScale=!!original;
   const alphabet=language==='ru' ? /[а-яё]/giu : /\p{Script=Latin}/gu;
   const hints=[];
-  const budget=detailed ? DETAILED_READS : MAX_READS;
+  const budget=secondScale?24:detailed?DETAILED_READS:MAX_READS;
+  const retryLimit=secondScale?8:MAX_RETRIES;
   let scans=0,retries=0;
   const pending=[],joined=[];
   const words=language==='ru' ? /^[а-яё .!«»,?()…’'–—-]+$/iu : /^[\p{Script=Latin} .!«»,?()…’'–—-]+$/u;
@@ -389,10 +414,10 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
     return {text,confidence};
   }
   function add(row,result) {
-    const hint=suggestSurface(canvas,row.box,{quad:row.quad,polarity:row.sign>0?'light':'dark'});
+    const hint=suggestSurface(original??canvas,row.box,{quad:row.quad,polarity:row.sign>0?'light':'dark'});
     const placement=hint.reason ? {box:row.box} : hint;
     if(covered(placement,lines) || covered(placement,candidates) || covered(placement,hints)) return false;
-    hints.push({...result,...placement,reason:'inscription'});
+    hints.push({...result,...placement,reason:'inscription',...(secondScale?{review:true,secondScale:true}:{})});
     return true;
   }
   for(const row of detect(canvas,detailed)) {
@@ -411,7 +436,7 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
         row.right-row.left<=row.size*14 ? [] : undefined;
       let result=row.fine ? undefined : await read(strip,false,samples);
       let shear=0;
-      const retry=detailed && short && retries<MAX_RETRIES && row.score>=1.05 &&
+      const retry=detailed && short && retries<retryLimit && row.score>=1.05 &&
         (Math.abs(row.slope)>=.025 || row.score>=1.7);
       if(!result && (row.fine || retry)) {
         shear=stemShear(strip,row.slope);
@@ -435,11 +460,11 @@ export async function inscriptionHints(worker,canvas,{lines,candidates},language
   // A second reading can support a weak sample. Never let a speculative
   // hint displace a regular one, even on pages that exhaust the budget.
   for(const {row,shear,samples} of pending.sort((a,b)=>b.score-a.score)) {
-    if(retries>=MAX_RETRIES) break;
+    if(retries>=retryLimit) break;
     const seed={box:row.box,surface:{quad:row.quad}};
     if(covered(seed,hints)) continue;
     for(const factor of [.82,1.21]) {
-      if(retries>=MAX_RETRIES) break;
+      if(retries>=retryLimit) break;
       const strip=straight(canvas,row,shear,factor);
       const before=samples.length;
       retries++;

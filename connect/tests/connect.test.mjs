@@ -769,6 +769,54 @@ test('inscriptions are optional review candidates and never enter the automatic 
   await reader.close();
 });
 
+test('a second scale finds missed signs, suppresses overlaps and frees the extra canvas',async t=>{
+  const {canvas,strips}=signCapture(t);
+  const create=canvas.ownerDocument.createElement;
+  const full={width:1000,height:1000,data:new Uint8ClampedArray(4e6).fill(60)};
+  Object.assign(canvas,full,{getContext:()=>({getImageData:()=>full})});
+  const small={width:600,height:600,data:new Uint8ClampedArray(600*600*4).fill(60)};
+  const tilted=tiltedSigns();
+  for(let y=0;y<tilted.height;y++) small.data.set(
+    tilted.data.subarray(4*tilted.width*y,4*tilted.width*(y+1)),4*small.width*y);
+  let attempts=0;
+  canvas.ownerDocument.createElement=()=>{
+    const output=create(),ctx=output.getContext(),read=ctx.getImageData;
+    output.ownerDocument=canvas.ownerDocument;
+    ctx.getImageData=(x,y,w,h)=>{
+      if(w===600 && h===600) {
+        assert.equal(ctx.imageSmoothingQuality,'high');
+        attempts++;
+        return small;
+      }
+      return read(x,y,w,h);
+    };
+    return output;
+  };
+  let calls=0;
+  const worker={recognize:async image=>{
+    if(image===canvas) return {data:{blocks:[]}};
+    calls++;
+    return {data:{text:'МАГАЗИН',confidence:93}};
+  },terminate:async()=>{}};
+  const ocr=recognizer('ru',async()=>worker);
+  const initial=await ocr.read(canvas,{review:true,inscriptions:'detailed'});
+  assert.deepEqual(initial,{lines:[],candidates:[]});
+  assert.equal(attempts,0);
+  const result=await ocr.read(canvas,{review:true,inscriptions:'multiscale'});
+  assert.equal(attempts,1);
+  assert.equal(result.candidates.length,2);
+  assert(result.candidates.every(row=>row.review && row.secondScale && row.text==='МАГАЗИН'));
+  assert.deepEqual(result.lines,[]);
+  assert.equal(calls,2);
+  const duplicate=await inscriptionHints(worker,canvas,result,'ru',{multiscale:true});
+  assert.deepEqual(duplicate,[]);
+  assert.equal(calls,2);
+  await assert.rejects(inscriptionHints({recognize:async()=>{throw Error('stop')}},
+    canvas,initial,'ru',{multiscale:true}),/stop/);
+  assert(strips.every(strip=>!strip.width && !strip.height));
+  await ocr.close();
+});
+
 test('independent balloon geometry groups rows, keeps neighbours apart and ignores the panel border',()=>{
   const width=360,height=240,data=new Uint8ClampedArray(width*height*4);
   function rect(x,y,w,h,v) {
@@ -2334,6 +2382,36 @@ test('tile restoration samples only faces and fits all chunks before painting',a
   assert.equal(typesetTiles(region,'DOOR',{minSize:30}).reason,'overflow');
   assert.equal(prepareTiles({...page,missing:60},tiles).tiles,undefined);
   assert.equal(painted.length,2);
+
+  // Check the actual render, including the two-letter limit and the
+  // weakest occupied face at the reader's display scale.
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const doc=sampleBook([{lines:[{id:'sign',kind:'sign',box:[980,1900,7500,6500],
+    text:'ДОМ',transcriptOnly:true,tiles}]}]);
+  let loads=0,releases=0;
+  const inspectPage=()=>{loads++;return {image:page,overlay:document.createElement('canvas'),
+    assetRevision:'v1',readerWidth:20,release(){releases++}}};
+  const {work,review}=await prepareChapter(doc,webProject('en','ja'),{
+    inspectPage,translate:(s,from,to)=>to==='en'?'DOOR':'家'
+  });
+  assert.equal(loads,1);
+  assert.equal(releases,1);
+  assert.deepEqual(review.pages[0].checked,['en','ja']);
+  assert(review.issues.some(i=>i.reason==='small-type' && i.id==='sign' && i.locale==='en'));
+  for(const pack of Object.values(work.drafts)) pack.entries[0].approved=true;
+  const ok=await reviewChapter(work,{inspectPage});
+  assert.deepEqual(ok.publication.manifest.locales,['en','ja']);
+  const failed=await reviewChapter(work,{inspectPage:()=>({...inspectPage(),image:{...page,missing:60}})});
+  assert.deepEqual(failed.publication.manifest.locales,[]);
+  assert(failed.review.issues.some(i=>i.blocking && i.id==='sign'));
+  const stale=await reviewChapter(work,{inspectPage:()=>({...inspectPage(),assetRevision:'old'})});
+  assert.deepEqual(stale.publication.manifest.locales,[]);
+  assert(stale.review.issues.some(i=>i.reason==='stale-image'));
+  assert.equal(loads,releases);
+  work.drafts.en.entries[0].text='EXCESS';
+  const overflow=await reviewChapter(work);
+  assert.deepEqual(overflow.publication.manifest.locales,['ja']);
+  assert(overflow.review.issues.some(i=>i.reason==='overflow' && i.locale==='en'));
 });
 
 test('tile hints count isolated glyphs in reading order, reject partial and ambiguous rows',async t=>{
@@ -2503,4 +2581,407 @@ test('OCR does not hide disagreements or promote a dubious Japanese reading',asy
   assert.equal(result.candidates[0].text,'橋を渡るろう');
   assert.equal(result.candidates[0].alternative,'橋を渡ろう');
   await lane.close();
+});
+
+const webProject=(...languages)=>({format:'wordbricks.connect.v1',platform:'Web',source:'ru',languages});
+const sampleBook=pages=>({documentId:'private/book',source:'ru',revision:'v1',pages});
+const greeting={id:'hello',text:'Привет, мир!',box:[100,100,2500,350]};
+
+test('chapter import scans once, adds a language, and publishes only the reviewed edition',async()=>{
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const scans=[],calls=[];
+  const scanPage=async page=>{
+    scans.push(page);
+    return page===1 ? {lines:[{...greeting,notes:'private memo'}]} : {lines:[],blank:true};
+  };
+  const translate=(text,from,to)=>{calls.push(to);return expression(text,from,to)};
+  const first=await prepareChapter(sampleBook(2),webProject('en'),{scanPage,translate});
+  assert.deepEqual(scans,[1,2]);
+  assert.equal(first.work.drafts.en.entries[0].text,'Hello, world!');
+  assert.deepEqual(first.publication.manifest.locales,[]);
+  assert.deepEqual(first.publication.bundles,{});
+  Object.assign(first.work.drafts.en.entries[0],{approved:true,authored:true,text:'Hi, world!',notes:'private edit'});
+  const previous=JSON.parse(JSON.stringify(first.work));
+  const second=await prepareChapter(sampleBook(2),webProject('en','ja'),{previous,scanPage,translate});
+  assert.deepEqual(scans,[1,2]);
+  assert.deepEqual(calls,['en','ja']);
+  assert(!previous.drafts.ja);
+  assert.deepEqual(second.publication.manifest.locales,['en']);
+  assert.equal(second.work.drafts.ja.entries[0].approved,false);
+  assert.equal(second.review.languages.en.ready,true);
+  assert.equal(second.review.languages.ja.ready,false);
+  assert(!JSON.stringify(second.publication).includes('private memo'));
+  assert(!JSON.stringify(second.publication).includes('private edit'));
+  assert(!JSON.stringify(second.publication).includes('こんにちは'));
+  second.work.drafts.ja.entries[0].approved=true;
+  const {publication:{manifest,bundles}}=await reviewChapter(second.work);
+  const reader=createPageReader({...manifest,load:locale=>bundles[locale]});
+  assert.equal((await reader.select(['ja-JP'])).status,'ready');
+  assert.equal(reader.lines(1)[0].text,'こんにちは、世界！');
+  assert.deepEqual(reader.lines(2),[]);
+  await reader.select('en-US');
+  assert.equal(reader.lines(1)[0].text,'Hi, world!');
+  second.work.drafts.en.entries[0].text='later edit';
+  assert.equal(reader.lines(1)[0].text,'Hi, world!');
+  reader.close();
+});
+
+test('chapter coverage counts unboxed fragments separately from filled and approved rows',async()=>{
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const other={text:'Я те…',box:[300,2000,500,200],confidence:30,reason:'confidence'};
+  const pages=[{lines:[greeting],candidates:[{...greeting},other]},
+    {lines:[{...greeting,id:'sign',box:other.box}]},{lines:[]}];
+  const {work}=await prepareChapter(sampleBook(pages),webProject('en'));
+  for(const entry of work.drafts.en.entries) entry.approved=true;
+  const {review,publication}=await reviewChapter(work);
+  assert.equal(review.languages.en.approved,2);
+  assert.equal(review.languages.en.total,2);
+  assert.deepEqual(review.pages.map(p=>p.uncovered),[1,0,0]);
+  assert.deepEqual(review.issues.filter(i=>i.reason==='uncovered').map(i=>[i.page,i.box]),[[1,other.box]]);
+  assert(review.issues.some(i=>i.page===3 && i.reason==='empty-page'));
+  assert.deepEqual(publication.manifest.locales,[]);
+  work.book.pages[0].candidates=[];
+  work.book.pages[2].blank=true;
+  assert.deepEqual((await reviewChapter(work)).publication.manifest.locales,['en']);
+});
+
+test('a missing local model leaves drafts editable, retries only gaps and never runs on a reader',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const doc=sampleBook([{lines:[greeting,{id:'end',text:'Дверь 4',box:[0,5000,500,800]}]}]);
+  const settings=webProject('en','ja');
+  const first=await prepareChapter(doc,settings,{translate:(s,from,to)=>{
+    if(to==='en' && s==='Дверь 4') throw new Error('private details');
+    return to==='ja'?'ページ':'Hello!';
+  }});
+  assert.equal(first.review.languages.ja.translated,2);
+  assert.equal(first.review.languages.en.translated,1);
+  assert(first.review.issues.some(i=>i.reason==='unavailable' && i.id==='end' && i.locale==='en'));
+  assert(!JSON.stringify(first.review).includes('private details'));
+  const calls=[];
+  const next=await prepareChapter(doc,settings,{previous:first.work,translate:(s,from,to)=>{
+    calls.push([s,to]);return 'Door 5';
+  }});
+  assert.deepEqual(calls,[['Дверь 4','en']]);
+  assert(next.review.issues.some(i=>i.reason==='numbers' && i.locale==='en'));
+  assert(!next.review.issues.some(i=>i.reason==='unavailable'));
+  assert.deepEqual(next.publication.manifest.locales,[]);
+});
+
+test('chapter changes preserve author text for review and never silently reapprove it',async()=>{
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const settings=webProject('en'),doc=sampleBook([{lines:[greeting]}]);
+  const {work}=await prepareChapter(doc,settings);
+  Object.assign(work.drafts.en.entries[0],{text:'Author!',approved:true,authored:true});
+  for(const change of [{text:'Открой!'},{context:'door'},{box:[110,100,2400,350]}]){
+    const copy=sampleBook([{lines:[{...greeting,...change}]}]);
+    const next=await prepareChapter(copy,settings,{previous:work});
+    assert.equal(next.work.drafts.en.entries[0].text,'Author!');
+    assert.equal(next.work.drafts.en.entries[0].approved,false);
+    assert.equal(next.review.languages.en.ready,false);
+  }
+  const revision=await prepareChapter({...doc,revision:'v2'},settings,{previous:work});
+  assert.equal(revision.work.drafts.en.entries[0].approved,false);
+  const other=await prepareChapter({...doc,documentId:'other'},settings,{previous:work});
+  assert.equal(other.work.drafts.en.entries[0].text,'Hello, world!');
+  assert.equal(work.drafts.en.entries[0].approved,true);
+  work.book.pages[0].lines[0].text='Другая реплика';
+  assert.deepEqual((await reviewChapter(work)).publication.manifest.locales,[]);
+  assert.equal(greeting.text,'Привет, мир!');
+});
+
+test('chapter checks run before models, abort stops further work and review-only readings stay private',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  let calls=0;
+  const settings=webProject('en','ja'),translate=()=>{calls++;return 'oops'};
+  for(const lines of [[greeting,greeting],[{...greeting,box:[0,0,10001,2]}]]){
+    await assert.rejects(prepareChapter(sampleBook([{lines}]),settings,{translate}));
+  }
+  await assert.rejects(prepareChapter(sampleBook(2),{...settings,platform:'Flutter'},{scanPage:translate}));
+  const source=await prepareChapter(sampleBook(1),settings,{scanPage:()=>({
+    lines:[{...greeting,review:true}],candidates:[]}),translate});
+  assert.equal(calls,0);
+  assert.equal(source.review.pages[0].uncovered,1);
+  assert.equal(source.work.drafts.en.entries.length,0);
+  const controller=new AbortController();
+  await assert.rejects(prepareChapter(sampleBook([{lines:[greeting]}]),settings,{
+    signal:controller.signal,translate(){calls++;controller.abort();return 'cancelled'}
+  }),{name:'AbortError'});
+  assert.equal(calls,1);
+});
+
+test('chapter exact lookup respects project terms, gaming labels and dialogue context without a model',async()=>{
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const lines=['БИЛДЫ','МАЯК','Краш','Навык {hero}'].map((text,i)=>({
+    text,id:'w'+i,kind:'sign',box:[400,400+i*740,1800,390]
+  }));
+  const doc=sampleBook([{lines}]);
+  const glossary={en:[{term:'Маяк',allowed:['Beacon']}]};
+  const {work}=await prepareChapter(doc,webProject('en'),{glossary,domain:'games'});
+  assert.deepEqual(work.drafts.en.entries.map(e=>e.text),['BUILDS','Beacon','','']);
+  const next=await prepareChapter(doc,webProject('en','ja'),{previous:work});
+  assert.equal(next.work.domain,'games');
+  assert.deepEqual(next.work.glossary,glossary);
+  for(const [i,text] of ['BILLS','Lighthouse','Cranch','Skill'].entries())
+    Object.assign(next.work.drafts.en.entries[i],{text,approved:true});
+  const {review,publication}=await reviewChapter(next.work);
+  assert.deepEqual(review.issues.filter(i=>i.reason==='term').map(i=>i.id),['w0','w1','w2']);
+  assert(review.issues.some(i=>i.reason==='placeholders' && i.id==='w3'));
+  assert.deepEqual(publication.manifest.locales,[]);
+});
+
+test('chapter scan failure is visible and only failed pages need rescanning',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const settings=webProject('en'),scanned=[];
+  const scanPage=async n=>{
+    scanned.push(n);
+    if(n===2 && scanned.length===2) throw new Error('model not installed');
+    return {lines:[{text:'Привет, мир!',box:greeting.box}]};
+  };
+  const first=await prepareChapter(sampleBook(3),settings,{scanPage});
+  assert(first.review.issues.some(i=>i.page===2 && i.reason==='scan-failed'));
+  const second=await prepareChapter(sampleBook(3),settings,{scanPage,previous:first.work});
+  assert.deepEqual(scanned,[1,2,3,2]);
+  assert.equal(second.review.languages.en.translated,3);
+  assert.equal(new Set(second.work.drafts.en.entries.map(e=>e.id)).size,3);
+});
+
+test('a verified word list helps isolated labels only, never a competing sense or an authored line',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const row=(word,translation,conceptId=translation)=>({
+    sourceLanguage:'ru',targetLanguage:'en',word,translation,conceptId
+  });
+  const words=[row('слон','elephant'),row('лев','lion'),row('лев','lev'),
+    row('мир','peace'),row('дом','house'),row('игра','game'),row('руна','rune')];
+  const lines=['СЛОН','ЛЕВ','Мир','ДОМ','СЛОН','ИГРА','РУНА','слон'].map((text,i)=>({
+    text,kind:'sign',id:'s'+i,box:[500,200+i*680,1500,300]
+  }));
+  lines[4].kind='dialogue';
+  lines[5].group='two rows';
+  lines[6].context='person';
+  const doc=sampleBook([{lines}]),settings=webProject('en','ja');
+  const glossary={en:[{term:'дом',allowed:['HOME']}]};
+  const first=await prepareChapter(doc,settings,{glossary,signWords:words});
+  const entries=first.work.drafts.en.entries;
+  assert.deepEqual(entries.map(e=>e.text),['ELEPHANT','','','HOME','','','','elephant']);
+  assert.deepEqual(entries[0].adjustments,['dictionary']);
+  assert.equal(first.work.drafts.ja.entries[0].text,'');
+  assert(!JSON.stringify(first.work).includes('conceptId'));
+  assert(!JSON.stringify(first.publication).includes('ELEPHANT'));
+  assert.equal((await prepareChapter(doc,settings)).work.drafts.en.entries[0].text,'');
+  Object.assign(entries[0],{text:'TUSKER',authored:true,approved:true});
+  const again=await prepareChapter(doc,settings,{previous:first.work,signWords:words});
+  assert.equal(again.work.drafts.en.entries[0].text,'TUSKER');
+});
+
+test('the project catalogue and author terms take precedence over a sign suggestion',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const engine=translator({en:{'МАГАЗИН':'STORE'}},{platform:null,bergamot:{
+    translate(){throw new Error('No local inference expected')}
+  }});
+  const signWords=['слон','магазин'].map((word,i)=>({word,translation:['elephant','shop'][i],
+    sourceLanguage:'ru',targetLanguage:'en',conceptId:'concept'+i}));
+  const doc=sampleBook([{lines:signWords.map(({word},i)=>({
+    text:word.toUpperCase(),kind:'sign',box:[600,200+i*800,2400,600]
+  }))}]);
+  const {work}=await prepareChapter(doc,webProject('en'),{engine,signWords});
+  assert.deepEqual(work.drafts.en.entries.map(e=>e.text),['ELEPHANT','STORE']);
+  await engine.close();
+});
+
+test('a new project choice replaces only unresolved machine wording, never an approved or hand-edited spelling',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const signWords=[{sourceLanguage:'ru',targetLanguage:'en',word:'журнал',translation:'magazine',conceptId:'magazine'}];
+  const lines=['a','b','c'].map((id,i)=>({id,text:'Журнал',kind:'sign',box:[500,500+i*500,2000,400]}));
+  const doc=sampleBook([{lines}]),language=webProject('en');
+  const {work,review}=await prepareChapter(doc,language,{signWords});
+  assert.equal(review.summary.warnings.dictionary,3);
+  assert.equal(review.summary.blockers.unapproved,3);
+  const [,second,third]=work.drafts.en.entries;
+  Object.assign(second,{text:'Ledger',authored:true});
+  third.approved=true;
+  const glossary={en:[{term:'Журнал',allowed:['Log']}]};
+  const revised=await prepareChapter(doc,language,{previous:work,glossary});
+  assert.deepEqual(revised.work.drafts.en.entries.map(e=>e.text),['Log','Ledger','magazine']);
+  assert.equal(revised.review.summary.warnings.term,2);
+  assert.equal(work.drafts.en.entries[0].text,'magazine');
+});
+
+test('a previous content.v1 pack keeps edits but requires a first layout approval',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const prior=await draft({documentId:'private/book',source:'ru',segments:[greeting]},'en',()=> 'Original edit');
+  Object.assign(prior.entries[0],{authored:true,approved:true});
+  const book=sampleBook([{lines:[greeting]}]),settings=webProject('en');
+  const {work,publication}=await prepareChapter(book,settings,{packs:{en:prior}});
+  assert.equal(work.drafts.en.entries[0].text,'Original edit');
+  assert.equal(work.drafts.en.entries[0].approved,false);
+  assert.equal(prior.entries[0].approved,true);
+  assert.deepEqual(publication.manifest.locales,[]);
+  await assert.rejects(prepareChapter(book,settings,{packs:{en:{...prior,documentId:'other'}}}));
+  await assert.rejects(prepareChapter(book,settings,{previous:work,packs:{en:prior}}));
+});
+
+test('reviewed two-row signs use a full project phrase on distinct faces',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const lines=['АРХИВ','ПРОЕКТА'].map((text,i)=>{
+    const y=2000+i*325;
+    return {id:'s'+i,text,kind:'sign',group:'notice',box:[4980,y-20,1830,350],
+      surface:{quad:[[5000,y],[6800,y],[6800,y+300],[5000,y+300]]}};
+  });
+  const glossary={en:[{term:'Архив проекта',allowed:['PROJECT ARCHIVE']}]};
+  const book=sampleBook([{lines}]),settings=webProject('en');
+  const {work}=await prepareChapter(book,settings,{glossary});
+  assert.deepEqual(work.drafts.en.entries.map(e=>e.text),['PROJECT','ARCHIVE']);
+  assert.equal(work.drafts.en.entries[0].approved,false);
+  assert.deepEqual(work.book.pages[0].lines,lines);
+  Object.assign(work.drafts.en.entries[0],{authored:true,approved:true,text:'PRIVATE'});
+  const next=await prepareChapter(book,settings,{previous:work});
+  assert.equal(next.work.drafts.en.entries[0].text,'PRIVATE');
+  assert.equal(next.review.summary.warnings.term,1);
+  const changed=structuredClone(book);
+  changed.pages[0].lines[1].text='ДОКУМЕНТОВ';
+  const fresh=await prepareChapter(changed,settings,{previous:work});
+  assert.equal(fresh.work.drafts.en.entries[0].approved,false);
+  assert.equal(fresh.work.drafts.en.entries[0].text,'PRIVATE');
+  assert.notEqual(fresh.work.drafts.en.entries[1].text,'ARCHIVE');
+  const separate=structuredClone(book);
+  separate.pages[0].lines[1].group='other';
+  const apart=await prepareChapter(separate,settings,{glossary});
+  assert.notEqual(apart.work.drafts.en.entries[0].text,'PROJECT');
+});
+
+test('chapter review can independently scan already translated pages without disturbing their boxes',async()=>{
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const book=sampleBook([{lines:[greeting]},{lines:[],blank:true}]);
+  const {work}=await prepareChapter(book,webProject('en'));
+  work.drafts.en.entries[0].approved=true;
+  const before=structuredClone(work),seen=[];
+  const missed={text:'Вход',box:[1100,2400,1200,300]};
+  const {review,publication}=await reviewChapter(work,{scanPage:page=>{
+    seen.push(page);
+    return page===1?{lines:[greeting,missed]}:{lines:[],candidates:[missed]};
+  }});
+  assert.deepEqual(seen,[1,2]);
+  assert.equal(review.languages.en.approved,1);
+  assert.equal(review.summary.blockers.uncovered,2);
+  assert.deepEqual(review.pages.map(p=>p.additional.map(r=>r.text)),[['Вход'],['Вход']]);
+  assert(!publication.bundles.en);
+  assert.deepEqual(work,before);
+  const offline=await reviewChapter(work,{scanPage:()=>{throw new Error('private failure')}});
+  assert.equal(offline.review.summary.blockers['scan-failed'],2);
+  assert(!offline.publication.bundles.en);
+  assert(!JSON.stringify(offline).includes('private failure'));
+});
+
+test('chapter OCR refuses a different asset, releases its page and respects cancellation',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  let drops=0;
+  const loadPage=()=>({assetRevision:'out-of-date',canvas:{},release(){drops++;}});
+  const book=sampleBook(1),settings=webProject('en');
+  await assert.rejects(prepareChapter(book,settings,{scanPage:()=>({lines:[]}),loadPage}));
+  const result=await prepareChapter(book,settings,{loadPage});
+  assert.equal(result.review.summary.blockers['scan-failed'],1);
+  assert.equal(drops,1);
+  const controller=new AbortController();
+  await assert.rejects(prepareChapter(book,settings,{
+    loadPage:()=>{controller.abort();return loadPage()},signal:controller.signal
+  }),{name:'AbortError'});
+  assert.equal(drops,2);
+});
+
+test('chapter reimport retains orphaned edits privately until a failed or moved source is reconciled',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const settings=webProject('en');
+  const {work}=await prepareChapter(sampleBook([{lines:[greeting]}]),settings);
+  Object.assign(work.drafts.en.entries[0],{authored:true,approved:true,text:'A private correction'});
+  const book={...sampleBook(1),revision:'v2'};
+  const failed=await prepareChapter(book,settings,{previous:work,scanPage:()=>{throw Error('offline')}});
+  assert.equal(failed.work.unmatched.en[0].text,'A private correction');
+  assert.equal(failed.work.unmatched.en[0].approved,false);
+  assert.deepEqual(failed.work.drafts.en.entries,[]);
+  assert.equal(failed.review.summary.warnings.unmatched,1);
+  assert(!JSON.stringify(failed.publication).includes('private correction'));
+  const restored=await prepareChapter(book,settings,{previous:JSON.parse(JSON.stringify(failed.work)),
+    scanPage:()=>({lines:[greeting]})});
+  assert.equal(restored.work.drafts.en.entries[0].text,'A private correction');
+  assert.equal(restored.work.drafts.en.entries[0].approved,false);
+  assert.deepEqual(restored.work.unmatched.en,[]);
+  assert.deepEqual(restored.publication.manifest.locales,[]);
+});
+
+test('chapter falls back to project words after model failure and accepts Japanese one-character nouns',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  let calls=0;
+  const engine=translator({en:{'МАГАЗИН':'STORE'}},{platform:null,bergamot:{
+    translate(){calls++;throw Error('unavailable');}
+  }});
+  const signWords=[['en','магазин','shop'],['ja','слон','象'],['en','слон','x']].map(
+    ([targetLanguage,word,translation])=>({targetLanguage,word,translation,
+      sourceLanguage:'ru',conceptId:word}));
+  const lines=['Недоступная фраза','МАГАЗИН','СЛОН'].map((text,i)=>({
+    id:'w'+i,text,kind:'sign',box:[200,200+i*400,2000,300]
+  }));
+  const {work,review}=await prepareChapter(sampleBook([{lines}]),webProject('en','ja'),{engine,signWords});
+  assert.equal(calls,2);
+  assert.deepEqual(work.drafts.en.entries.map(e=>e.text),['','STORE','']);
+  assert.equal(work.drafts.ja.entries[2].text,'象');
+  assert.equal(review.summary.warnings.dictionary,1);
+  await engine.close();
+});
+
+test('chapter review counts blank and stale pages in progress and releases stale images',async()=>{
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const {work}=await prepareChapter(sampleBook([{lines:[greeting]},{lines:[],blank:true}]),webProject('en'));
+  const steps=[];
+  let released=0;
+  work.drafts.en.entries[0].approved=true;
+  const result=await reviewChapter(work,{
+    onProgress:event=>steps.push(event),
+    inspectPage:()=>({assetRevision:'v0',release(){released++;}})
+  });
+  assert.deepEqual(steps,[1,2].map(done=>({phase:'layout',done,total:2})));
+  assert.equal(released,1);
+  assert.equal(result.review.summary.blockers['stale-image'],1);
+  assert.deepEqual(result.publication.manifest.locales,[]);
+});
+
+test('chapter switches keep inactive translations private and restore approved work without inference',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const doc=sampleBook([{lines:[greeting]}]);
+  const start=await prepareChapter(doc,webProject('en','ja'));
+  const line=start.work.drafts.en.entries[0];
+  Object.assign(line,{text:'Private wording',authored:true,approved:true});
+  const reduced=await prepareChapter(doc,webProject('ja'),{previous:start.work});
+  assert(!JSON.stringify(reduced.publication).includes('Private wording'));
+  let calls=0;
+  const added=await prepareChapter(doc,webProject('ja','en'),{previous:reduced.work,translate:()=>{calls++;}});
+  assert.equal(calls,0);
+  assert.deepEqual(added.publication.manifest.locales,['en']);
+  assert.equal(added.publication.bundles.en.pack.entries[0].text,'Private wording');
+});
+
+test('chapter proof highlights missing readings and locale-specific issues on a separate tappable overlay',async()=>{
+  const {prepareChapter,reviewChapter,drawReview}=await import('../web/author.mjs');
+  const {nearestLettering}=await import('../web/reader.mjs');
+  const sign={id:'store',kind:'sign',text:'МАГАЗИН',box:[300,1000,1900,420],
+    surface:{quad:[[320,1020],[2050,1100],[2020,1390],[306,1320]]}};
+  const lost={box:[500,1800,2000,480],text:'ВХОД'};
+  const {work}=await prepareChapter(sampleBook([{lines:[greeting,sign],candidates:[lost]}]),
+    webProject('en','ja'),{translate:(text,from,to)=>to==='ja'?'こんにちは':text===sign.text?'STORE':'Hello, world!'});
+  work.drafts.en.entries[0].approved=true;
+  const {review}=await reviewChapter(work,{scanPage:()=>({lines:[lost,{text:'Ещё',box:[100,3000,1500,360]}]})});
+  const image={width:1000,height:1400},shapes=[],strokes=[];
+  const ctx={beginPath(){},closePath(){},rect(){shapes.push('box')},moveTo(){shapes.push('quad')},
+    lineTo(){},setLineDash(a){this.dash=a},stroke(){strokes.push(this.dash)}};
+  const overlay={getContext:()=>ctx},args={image,overlay,assetRevision:'v1',page:1,locale:'en'};
+  const marks=drawReview(work,review,args);
+  assert.deepEqual(marks.map(m=>m.state),['ready','draft','uncovered','uncovered']);
+  assert.deepEqual(shapes,['box','quad','box','box']);
+  assert(strokes.some(x=>x.length));
+  assert.equal(nearestLettering(marks,{width:1000,height:1400,x:75,y:285,radius:0}).candidate,0);
+  assert.equal(marks[3].additional,0);
+  assert.equal(drawReview(work,review,{...args,locale:'ja'})[0].state,'draft');
+  assert.throws(()=>drawReview(work,review,{...args,overlay:image}));
+  assert.deepEqual(image,{width:1000,height:1400});
+  assert.throws(()=>drawReview(work,review,{...args,assetRevision:'old'}));
+  assert.equal(overlay.width,0);
 });

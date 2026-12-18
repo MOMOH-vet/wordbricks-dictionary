@@ -52,6 +52,62 @@ The developer controls the options in `wordbricks.connect.json` at the project r
 
 For a website the publisher can prepare every supported language ahead of time. For an app that accepts a user's PDF, the host can trigger private draft preparation when rendering the document. Connect does not watch directories, open PDFs, approve changes or export a replacement PDF automatically.
 
+### Web chapter import and review
+
+Use `@wordbricks/connect/author` in the editor or import job. Here is a complete offline example after installing the Web client. The source is one page with one known box. The application supplies the ID, immutable image revision and boxes in ten-thousandths of the page.
+
+~~~js
+import {prepareChapter, reviewChapter} from './wordbricks-connect/author.mjs';
+import {createPageReader} from './wordbricks-connect/reader.mjs';
+
+const settings = {format:'wordbricks.connect.v1', platform:'Web', source:'ru', languages:['en']};
+const chapter = {documentId:'demo', source:'ru', revision:'page-set-1',
+  pages:[{lines:[{id:'hello', text:'Привет, мир!', box:[500,500,2000,500]}]}]};
+const {work, review} = await prepareChapter(chapter, settings);
+console.log(review.summary.blockers); // {unapproved: 1}
+// In the app this is an explicit editor action after checking the original.
+const line = work.drafts.en.entries[0];
+line.text = 'Hi, world!';
+line.authored = true;
+line.approved = true;
+const {publication} = await reviewChapter(work);
+const {manifest, bundles} = publication;
+const reader = createPageReader({...manifest, load:locale => bundles[locale]});
+await reader.select('en-US'); // the site's current locale
+console.log(reader.lines(1)[0].text); // Hi, world!
+reader.close();
+~~~
+
+For page images, connect the host's import event to the following function. Use the installed model assets described above. The host's `loadPage(number, signal)` returns `{canvas, assetRevision, release}` for one decoded page, numbered from 1. `release()` can recycle the canvas after OCR. Pass the parsed `wordbricks.connect.json` as `settings`. Keep the returned `work` in private storage, including previous manual corrections.
+
+~~~js
+import {prepareChapter} from './wordbricks/author.mjs';
+import {translator} from './wordbricks/engine.mjs';
+
+async function onChapterImport({id, revision, pageCount, settings, previous, loadPage, signal}) {
+  const engine = translator();
+  try {
+    return await prepareChapter(
+      {documentId:id, source:settings.source, revision, pages:pageCount}, settings,
+      {previous, loadPage, engine, signal, ocr:{inscriptions:'multiscale'},
+       glossary:{en:[{term:'Журнал', allowed:['Log']}]}});
+  } finally {
+    await engine.close();
+  }
+}
+~~~
+
+1. With a custom OCR service or embedded text, pass `scanPage(number, signal)` returning `{lines, candidates}` instead of `loadPage`. Keep stable line IDs through edits. Without IDs the importer derives them from page and box. Mark an intentionally empty page `{lines:[], blank:true}` only after checking it. Supply `translate(text, from, to, context, adjacent, id)` instead of `engine` for your own provider. Omitting both uses only exact local matches. A failed scan or translation stays visible in review. Cancellation stops further work. An optional `onProgress` callback receives `phase`, `done` and `total`.
+2. To add a language, change **Контент** or run `python project.py /path/to/site ru en ja uz de --content-only Web` with the **complete** desired list. Run the same import hook with the new settings and `previous:work`. The same document, source, revision and page count reuse the private pages. Completed languages keep their edits. Removed languages remain private. A language choice alone supplies neither a model nor an approved edition. The UI has its own settings.
+3. To migrate earlier `content.v1` drafts, pass `packs:{en:pack}` on the first import in place of `previous`. Match IDs and source revisions. Review placement before the first publication. A changed source, image or box clears the affected approval. Inspect `work.unmatched` for removed edits. A returning ID restores its edit for review. For source corrections, pass the edited `work.book` and `previous:work` to `prepareChapter`.
+4. Inspect `review.pages`, `review.languages`, `review.issues` and `review.summary`. Counts of filled and approved lines cover known boxes only. An independent `reviewChapter(work, {scanPage})` or `{loadPage}` checks every page, even a previously blank one. It returns new readings in `review.pages[i].additional`. Compare them with the original. Correct the source or dismiss false positives in the editor. OCR can miss text in both passes.
+5. For visual checks supply `inspectPage(number, signal)` to `reviewChapter`. Return `{image, overlay, assetRevision, readerWidth, style, release}` using the same loaded fonts and style as the reader, the target width in CSS pixels and a disposable, separate overlay canvas. The inspector clears it after each page. `checked` lists the languages actually rendered. Without this callback only text and geometry are checked. Use the same checks on the final review before publishing.
+6. Keep drafts, private source and review notes on the author side. Publish only the selected complete `publication.manifest` and `publication.bundles` from that final review. A missing approval, unresolved gap, invalid placeholder or failed layout blocks the affected edition. Warning counts are advisory. Keep the previous published edition until the replacement is ready. Readers select a ready locale or see the original and never start OCR.
+
+For a private proof, call `drawReview(work, review, {image, assetRevision, overlay, page, locale})` from the author module. Use a separate transparent canvas over the original. Pass the returned marks to `nearestLettering(marks, {x, y, width, height})` from the reader module in display coordinates. Each mark includes its state and issues. Green marks indicate checked wording, blue indicates a draft, amber a warning, red a blocker and dashed pink uncovered text. A hit identifies a line by `id`, a pending reading by `candidate`, or an independent reading by `additional`. The latter two indices are zero-based on this page. When accepting a suggestion, remove the `review` flag and move its checked text and box into `lines`. Keep declined suggestions out of `candidates`. Reprepare the chapter after editing its source.
+
+The optional `domain:'games'` setting enables Russian to English gaming terms. `signWords` accepts rows from a host-verified dictionary with `sourceLanguage`, `targetLanguage`, `word`, `translation` and `conceptId`. Only isolated `kind:'sign'` labels with an unambiguous matching row are eligible. A dictionary suggestion needs review. A project glossary can correct unresolved suggestions without replacing manual edits. For an isolated two-line sign, mark both surfaces as `kind:'sign'` with a shared `group`. A matching project phrase can change word order while retaining both faces. Check the result with the actual fonts.
+
 ### Dialogue
 
 Edit `connect/expressions.json` and run `python tools/build_expressions.py` from the source checkout. Each row contains Russian, English, French, Uzbek, German, Japanese and optionally an exact sense identifier, in that order. Keep each direction unambiguous. Punctuation matters. Whole lines match before device inference after project lookups. Pass `planet` or `ceasefire` for the two meanings of «мир». For Japanese, `はし` needs `bridge` or `chopsticks`. `光` can mean `light` or a name tagged `person`. An explicit sense takes priority. The Web draft helper may infer a single sense from the adjacent lines of the same scene. Supply stable scene IDs and reading order. With no unique match, `expression` returns undefined. The full translator may fall through to a device or a configured fallback. Keep unresolved lines as drafts. For exact local entries only, use `expression` directly. Author corrections belong to the host project's private drafts.
@@ -115,6 +171,8 @@ The optional `balloons` pass looks for enclosed lettering on light or dark paper
 The optional `inscriptions` pass runs only in review mode. It looks for rows of similar strokes on a sign, device or other open background. It measures local contrast, estimates the slope and reads a straightened strip with the same OCR worker. With `inscriptions:true` each page gets a scan of up to four million pixels and at most 40 extra reads. Omit this option when only dialogue matters.
 
 Use `inscriptions:'detailed'` for dense screens and perspective signs. This mode also checks fine strokes on crowded pages and can correct the tilt of individual letters after a failed read. It keeps the same pixel limit per pass, with at most two passes, 64 primary reads and 20 additional retries per page. After the first hints, any remaining retries can check a narrower or wider crop of small letters. The reader marks these additional suggestions with `review:true`. Show them individually with the source crop and exclude them from batch actions. Allow more time during authoring. Both modes keep uncertain lettering out of the automatic draft.
+
+For difficult artwork opt into `inscriptions:'multiscale'`. After the detailed pass, large pages get an additional search at 60% of the detection scale for uncovered lettering, up to 24 more reads and 8 retries. The extra step skips pages whose shorter scaled side would be under 512 pixels. It reads the filtered image and fits the face on the original. Extra hints have `secondScale:true` and `review:true`. They never replace existing boxes.
 
 In detailed mode, unused primary reads can check up to twelve small labels with touching letters, at up to two widths each. When the ink matches two independently read labels on this page, a suggestion can have `similar:true`, `confidence:0` and `review:true`. Tell authors that the wording comes from nearby examples. Show the original crop and require a separate decision for each occurrence. Only direct readings can provide examples.
 

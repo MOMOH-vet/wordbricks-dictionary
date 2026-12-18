@@ -1,6 +1,6 @@
 // Optional browser reader. The host owns media, release identity, access control
 // and URLs. Nothing here loads OCR, translation models or the developer's UI.
-import {prepareLettering,typeset} from './visual.mjs';
+import {prepareLettering,reviewLettering,typeset} from './visual.mjs';
 import {validSurface,prepareSurface,typesetSurface,letteringOverlap,validTiles,prepareTiles,typesetTiles} from './surface.mjs';
 
 function language(tag) {
@@ -20,7 +20,7 @@ export function chooseLocale(available,preferences,source) {
   return source;
 }
 
-function validBox(b) {
+export function validBox(b) {
   return Array.isArray(b) && b.length===4 && b.every(Number.isInteger) &&
     b[0]>=0 && b[1]>=0 && b[2]>0 && b[3]>0 && b[0]+b[2]<=10000 && b[1]+b[3]<=10000;
 }
@@ -214,7 +214,7 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
     }
     return {...transcript[winner],box:[...(frame||box)]};
   }
-  function* pageSteps({page,image,overlay,assetRevision,style={},signal}) {
+  function* pageSteps({page,image,overlay,assetRevision,style={},signal,review}) {
     if(overlay===image) throw new Error('Use a separate overlay canvas');
     const cancelled={locale:source,lines:[],status:'superseded'};
     if(signal?.aborted) return cancelled;
@@ -256,6 +256,10 @@ function pageReader({documentId,source,revision,regions,locales,load},preview) {
           place(region,item,subtitles[i].text,options);
         if(copy.reason) {subtitles[i].reason=copy.reason;result.status='review';continue;}
         prepared.push({region,copy});
+        if(preview && review) {
+          const warnings=reviewLettering(region,copy,review);
+          if(warnings.length) subtitles[i].warnings=warnings;
+        }
       }
       // Commit once. Only small crops are retained between slices. Never
       // expose half of a page or allocate a second page-sized canvas.

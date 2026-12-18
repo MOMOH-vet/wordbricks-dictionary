@@ -165,7 +165,8 @@ export function recognizer(language, create=createReader) {
         }
         if(review && inscriptions) {
           const {inscriptionHints}=await import('./inscriptions.mjs');
-          const hints=await inscriptionHints(worker,canvas,result,language,{detailed:inscriptions==='detailed'});
+          const hints=await inscriptionHints(worker,canvas,result,language,
+            {detailed:inscriptions==='detailed',multiscale:inscriptions==='multiscale'});
           if(balloons && hints.length>=2) {
             const {groupCaptions}=await import('./balloons.mjs');
             result.candidates.push(...groupCaptions(canvas,hints,result.lines.concat(result.candidates),{hints:true}));
@@ -569,7 +570,7 @@ export function gameTerms(text,glossary=[],translation='') {
   return out;
 }
 
-function namedLine(original,glossary=[]) {
+export function glossaryDraft(original,glossary=[]) {
   if(!glossary.length || original.length>256) return;
   // A full author phrase owns its punctuation. Only fall back to
   // surrounding a name with the source marks if no full entry exists.
@@ -677,6 +678,23 @@ async function localDraft(engine,align,original,from,to,{ocr=false,inscription=f
   return {text:candidate,adjustments};
 }
 
+// The author can prepare a first pass using exact local data alone.
+// Share precedence with the full translator, including the game's signs.
+export function exactDraft(text,from,to,options={},lookup) {
+  if(from===to || !text.trim()) return {text,adjustments:[]};
+  const name=glossaryDraft(text,options.glossary);
+  if(name) return name;
+  const sense=options.context || dialogueSense(text,from,options.adjacent);
+  const exact=lookup?.(text,from,to,options.context) ?? expression(text,from,to,sense);
+  if(exact!=null) return {text:exact,adjustments:[]};
+  if(options.domain==='games' && from==='ru' && to==='en' && !sense) {
+    const direct=glossaryDraft(text,gameTerms(text,options.glossary));
+    if(direct) return {text:direct.text,adjustments:['game']};
+  }
+  if(options.inscription && !sense && typeof options.signWord==='string' && options.signWord.trim())
+    return {text:options.signWord,adjustments:['dictionary']};
+}
+
 // The host may share an existing local Bergamot instance. It retains
 // ownership and closes that instance when all of its editors are finished.
 export function translator(catalog={}, {platform,bergamot}={}) {
@@ -701,20 +719,16 @@ export function translator(catalog={}, {platform,bergamot}={}) {
       return result.target.text;
     },
   });
+  const exactLine=(text,from,to,options={})=>exactDraft(text,from,to,options,lookup);
   return {
     translate:engine.translate,
+    exactLine,
     async draftLine(text,from,to,options={}) {
-      if(from===to || !text.trim()) return {text,adjustments:[]};
-      const name=namedLine(text,options.glossary);
-      if(name) return name;
-      const sense=options.context || dialogueSense(text,from,options.adjacent);
-      const exact=lookup(text,from,to,options.context) ?? expression(text,from,to,sense);
-      if(exact!=null) return {text:exact,adjustments:[]};
+      const exact=exactLine(text,from,to,options);
+      if(exact) return exact;
       if(options.domain==='games' && from==='ru' && to==='en' && !options.context && !options.inscription) {
         const custom=options.glossary||[],terms=gameTerms(text,custom);
         if(terms.length) {
-          const direct=namedLine(text,terms);
-          if(direct) return {text:direct.text,adjustments:['game']};
           const answer=await localDraft(engine,align,text,from,to,{...options,glossary:[...custom,...terms]},terms);
           if(answer.adjustments.includes('glossary')) {
             const edits=custom.length?answer.adjustments:answer.adjustments.filter(tag=>tag!=='glossary');
