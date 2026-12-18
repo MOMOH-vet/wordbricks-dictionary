@@ -44,3 +44,35 @@ export async function draftDialogue(document, locale, translate, previous) {
   const segments=dialogueSegments(document.segments,document.source);
   return draft({...document,segments},locale,translate,previous);
 }
+
+// The host reads the developer's local sidecar. No page data or model download
+// is needed when a reader changes language.
+const supported = new Set(['ru','en','fr','uz','de','ja']);
+export function contentSettings(value) {
+  if(value?.format!=='wordbricks.connect.v1' || value.platform!=='Web' ||
+     Object.keys(value).length!==4 || !supported.has(value.source) ||
+     !Array.isArray(value.languages) || !value.languages.length ||
+     value.languages.length>=supported.size ||
+     value.languages.some(lang=>!supported.has(lang)) ||
+     new Set([value.source,...value.languages]).size!==value.languages.length+1)
+    throw new TypeError('Invalid project content settings');
+  return Object.freeze({format:value.format, platform:'Web', source:value.source,
+    languages:Object.freeze([...value.languages])});
+}
+
+// Explicit authoring hook, e.g. once after selecting a document. Do not start
+// model work on page views. Publish only after review by the author.
+export async function draftLanguages(document, config, translate, previous={}) {
+  const {source,languages}=contentSettings(config);
+  if(document.source!==source) throw new TypeError('Unexpected source language');
+  const result={};
+  for(const locale of languages)
+    result[locale]=await draftDialogue(document,locale,translate,previous[locale]);
+  return result;
+}
+
+export function readLanguage(config, editions, documentId, locale, segment) {
+  const {source,languages}=contentSettings(config);
+  if(!languages.includes(locale) || editions?.[locale]?.source!==source) return segment.text;
+  return read(editions[locale],documentId,locale,segment);
+}

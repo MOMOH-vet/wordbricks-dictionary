@@ -1,55 +1,83 @@
-# WordBricks SDK
+# WordBricks SDK 0.23.0
 
-Используйте только личное устройство без доступа к закрытым рабочим системам. Утилита и установочный агент работают с правами пользователя. Не запускайте этот промпт на компьютере с банковскими данными или клиентскими базами.
+Выберите один текст для агента. Сначала он проверит файлы. Установку и первый запуск вы подтверждаете сами. [Ручная проверка](SECURITY.md). Для знакомства с программой достаточно проверенного файла `WordBricks-Local.html`.
 
-Use a personal device without access to restricted systems or confidential data. The installer and setup agent can run with your user permissions.
-
-Copy one block to an agent with computer access. The installer opens the utility with contribution disabled on a new installation. [Manual installation](README.md#first-run)
+Choose one prompt. Review the evidence and decide whether to install. For an offline preview, verify and open `WordBricks-Local.html`.
 
 ## Русский
 
 ```text
-Если это устройство с доступом к банковским системам или закрытым базам, остановись до установки. Не ищи такие данные на диске. Не запрашивай повышенных прав.
-Установи и открой WordBricks SDK на этом компьютере. Используй только последний стабильный выпуск официального репозитория
-https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest
-Определи ОС и архитектуру. Возьми из Assets файл с окончанием -Windows-x64.zip для Windows x64 или WordBricks-<версия>.zip для macOS и Linux. До распаковки сверь SHA-256 выбранного файла с digest в GitHub API или суммой в описании выпуска. Если нет подходящего файла, надёжной суммы или совпадения, остановись и сообщи причину.
-Распакуй в новую папку вне проектов и установленной утилиты. Следуй README этого выпуска. Заверши старую версию штатно через «Выйти» в трее, сохрани данные и проекты. На Windows проверь Windows.cmd doctor и запусти Install.cmd из распакованной папки. Он сам откроет программу. Системный Python не нужен. На macOS и Linux проверь Python с Tk и запусти python3 launch.py. Зависимости устанавливай из официальных источников в пределах моих разрешений.
-Проверь, что открыта одна копия нужной версии. При выключенной помощи выбери «Помощь словарю» → «?» → «Облачная очередь», если выбран старый режим. Не включай помощь и ИИ за меня. Проверь, какие из Codex CLI, Claude Code и Gemini CLI уже установлены. Не устанавливай их, не читай ключи и не запускай запросы. Для проверки слов нужен вход в выбранный CLI, для обычного сбора ИИ не нужен.
-Не запускай демо, не подключай проекты, не отправляй ответы. Покажи установленную версию, путь повторного запуска и где включить помощь или поставить галочку «Мой ИИ». Если доступа к рабочему столу нет, укажи, что осталось сделать вручную.
+Проверь официальный выпуск WordBricks SDK 0.23.0 от Ветки для моего компьютера. На устройстве с доступом к банковским системам или закрытым данным остановись. Не ищи такие данные на диске. Не запрашивай права администратора.
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.23.0
+Windows x64 — WordBricks-Windows-x64.zip
+macOS / Linux — WordBricks-0.23.0.zip
+Vetka RSA-3072 / SHA-256 (DER SPKI)
+6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
+До распаковки и запуска, включая doctor, сверь независимо полученный отпечаток ключа и следуй SECURITY.md этой версии. Проверь подпись WordBricks-release.sig для WordBricks-release.txt, хеш ZIP, закреплённый выпуск GitHub, подтверждение сборки и точный коммит. Если что-то недоступно или расходится, остановись. Не отключай защиту.
+Покажи результат и дождись моего решения об установке. После разрешения распакуй в новую папку отдельно от проектов и работающих копий. Следуй README этой версии. Первое согласие оставь мне. Не меняй проекты, авторизацию, автозапуск, помощь, ИИ и автообновление. Для уже включённой помощи сначала уточни, как поступить. Проверь версию в окне и покажи, как открыть его снова.
 ```
 
 ## English
 
 ```text
-Stop before installation on devices with access to banking systems or confidential databases. Do not search for such data or request elevated privileges.
-Install and open WordBricks SDK on this computer. Use only the latest stable release from the official repository
-https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest
-Detect the OS and architecture. Choose the asset ending in -Windows-x64.zip on Windows x64 or WordBricks-<version>.zip on macOS or Linux. Before extracting, verify its SHA-256 against the GitHub API digest or the release notes. Stop and explain if unsupported, missing or mismatched.
-Extract to a new folder outside my projects and any installed copy. Follow this release's README. Quit previous versions using the tray menu, preserving all data. On Windows run Windows.cmd doctor then Install.cmd from the extracted folder. It opens the app automatically with its bundled Python. On macOS or Linux check Python with Tk and run python3 launch.py. Only install dependencies from official sources within my permissions.
-Check one instance of the correct version is open. With help off, select «Помощь словарю» → «?» → «Облачная очередь» if the old mode is selected. Leave contributions and AI off. Identify any installed Codex CLI, Claude Code or Gemini CLI. Do not install them, read keys or send requests. Reviewing requires signing in to the chosen CLI. Basic help works without AI.
-Do not run a demo, connect projects or send results. Show the version, how to reopen the app and where to enable help or check «Мой ИИ». If you cannot use the desktop, report any manual steps left.
+Check Vetka’s official WordBricks SDK 0.23.0 release for this computer. Stop on a device with banking or other confidential access. Do not search for private data or request elevation.
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.23.0
+Windows x64 — WordBricks-Windows-x64.zip
+macOS / Linux — WordBricks-0.23.0.zip
+Vetka RSA-3072 / SHA-256 (DER SPKI)
+6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
+Before extracting or running anything, including doctor, independently confirm the key fingerprint. Follow this version’s SECURITY.md. Verify WordBricks-release.sig against WordBricks-release.txt, the ZIP hash, immutable GitHub release, build attestation and exact commit. Stop on missing or mismatched evidence. Keep OS protections enabled.
+Show the result and wait for my decision to install. After approval use a fresh folder outside projects and existing installations, follow this version’s README and leave the first-run decision to me. Do not change projects, login credentials, startup, contribution, AI or automatic updates. Ask before resuming previously enabled contribution. Confirm the version in the window and show me how to reopen it.
 ```
 
 ## Français
 
 ```text
-Sur un appareil ayant accès à des systèmes bancaires ou à des bases confidentielles, arrête avant toute installation. Ne recherche pas ces données et ne demande pas de droits élevés.
-Installe et ouvre WordBricks SDK sur cet ordinateur. Utilise uniquement la dernière version stable du dépôt officiel
-https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest
-Détecte le système et l’architecture. Choisis le fichier se terminant par -Windows-x64.zip sous Windows x64 ou WordBricks-<version>.zip sous macOS et Linux. Avant extraction, vérifie son SHA-256 avec le digest de l’API GitHub ou la somme publiée dans les notes de version. Si le fichier ou la somme manque ou ne correspond pas, arrête et explique pourquoi.
-Extrais le fichier dans un nouveau dossier hors de mes projets et de toute installation. Suis le README de la version. Quitte l’ancienne application depuis son icône en conservant mes données. Sous Windows lance Windows.cmd doctor puis Install.cmd dans ce dossier. L’application s’ouvre avec Python intégré. Sous macOS et Linux vérifie Python avec Tk puis lance python3 launch.py. Installe les dépendances depuis les sources officielles selon mes autorisations.
-Vérifie qu’une seule instance de la bonne version est ouverte. Si l’ancien mode est sélectionné et l’aide désactivée, choisis «Помощь словарю» → «?» → «Облачная очередь». Laisse l’aide et l’IA désactivées. Indique lesquels de ces outils sont installés parmi Codex CLI, Claude Code et Gemini CLI. Ne les installe pas, ne lis aucune clé et n’envoie pas de requête. La vérification exige une connexion à l’outil choisi. La collecte fonctionne sans IA.
-Ne lance pas de démo, ne lie aucun projet et n’envoie aucun résultat. Montre la version, le chemin de lancement et où activer l’aide ou cocher «Мой ИИ». Sans accès au bureau, indique les étapes manuelles restantes.
+Vérifie la version officielle de WordBricks SDK 0.23.0 publiée par Vetka pour cet ordinateur. Arrête si l’appareil donne accès à des systèmes bancaires ou à des données confidentielles. Ne recherche pas ces données et ne demande pas de droits administrateur.
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.23.0
+Windows x64 — WordBricks-Windows-x64.zip
+macOS / Linux — WordBricks-0.23.0.zip
+Vetka RSA-3072 / SHA-256 (DER SPKI)
+6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
+Avant toute extraction ou exécution, y compris doctor, confirme l’empreinte de la clé par un canal indépendant. Suis SECURITY.md de cette version. Vérifie la signature WordBricks-release.sig de WordBricks-release.txt, le hachage du ZIP, la publication immuable sur GitHub, l’attestation de compilation et le commit exact. Au moindre écart ou manque de preuve, arrête. Garde les protections actives.
+Présente le résultat et attends ma décision. Après accord, utilise un dossier neuf hors des projets et installations existantes. Suis le README de la version et laisse-moi répondre au premier lancement. Ne modifie ni projets, ni identifiants, ni démarrage automatique, ni participation, ni IA, ni mises à jour automatiques. Demande avant de reprendre une participation existante. Vérifie la version dans la fenêtre et explique comment la rouvrir.
 ```
 
 ## O‘zbek
 
 ```text
-Agar qurilma bank tizimlariga yoki maxfiy bazalarga kira olsa, oʻrnatishdan oldin toʻxta. Bunday maʼlumotlarni qidirma va yuqori huquqlar soʻrama.
-Bu kompyuterga WordBricks SDK ni oʻrnat va och. Faqat rasmiy repozitoriyning oxirgi barqaror relizidan foydalan
-https://github.com/MOMOH-vet/wordbricks-dictionary/releases/latest
-Tizim va arxitekturani aniqla. Windows x64 uchun -Windows-x64.zip bilan tugaydigan faylni, macOS va Linux uchun WordBricks-<versiya>.zip faylini tanla. Arxivni ochishdan oldin SHA-256 ni GitHub API digest yoki reliz tavsifidagi qiymat bilan solishtir. Mos fayl yoki qiymat boʻlmasa yoki ular farq qilsa, toʻxta va sababini ayt.
-Arxivni loyihalar va avvalgi dasturdan tashqaridagi yangi jildga och. Shu reliz README koʻrsatmalariga amal qil. Avvalgi versiyadan trey menyusi orqali chiq, maʼlumotlarimni saqla. Windows da shu jildda Windows.cmd doctor va keyin Install.cmd ni ishga tushir. Dastur ichki Python bilan oʻzi ochiladi. macOS va Linux da Tk bilan Python ni tekshir va python3 launch.py ni bajar. Bogʻliqliklarni ruxsatim doirasida faqat rasmiy manbalardan oʻrnat.
-Kerakli versiyaning bitta nusxasi ochilganini tekshir. Yordam oʻchiq va eski rejim tanlangan boʻlsa, «Помощь словарю» → «?» → «Облачная очередь» ni tanla. Yordamni ham, AI ni ham yoqma. Codex CLI, Claude Code va Gemini CLI dan qaysilari oʻrnatilganini tekshir. Ularni oʻrnatma, kalitlarni oʻqima va soʻrov yuborma. Tekshirish uchun tanlangan CLI hisobiga kirish kerak. Oddiy yordamga AI kerak emas.
-Demo ishga tushirma, loyihalarni ulama va natija yuborma. Versiyani, qayta ishga tushirish yoʻlini va yordamni yoki «Мой ИИ» ni qayerda yoqishni koʻrsat. Ish stoliga kirish imkoni boʻlmasa, qolgan amallarni ayt.
+Shu kompyuter uchun Vetka chiqargan WordBricks SDK 0.23.0 rasmiy versiyasini tekshir. Qurilmada bank tizimlari yoki maxfiy ma’lumotlarga kirish imkoni bo‘lsa, to‘xta. Bunday ma’lumotlarni qidirma va administrator huquqlarini so‘rama.
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.23.0
+Windows x64 — WordBricks-Windows-x64.zip
+macOS / Linux — WordBricks-0.23.0.zip
+Vetka RSA-3072 / SHA-256 (DER SPKI)
+6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
+Arxivni ochishdan yoki biror buyruqni, jumladan doctor ni ishga tushirishdan oldin kalit izini mustaqil manba orqali tasdiqla. Shu versiyadagi SECURITY.md bo‘yicha WordBricks-release.txt faylining WordBricks-release.sig imzosini, ZIP xeshini, GitHub relizining o‘zgarmasligini, yig‘ish tasdig‘ini va aniq commitni tekshir. Dalil yetishmasa yoki mos kelmasa, to‘xta. Himoyani o‘chirma.
+Natijani ko‘rsat va o‘rnatish haqidagi qarorimni kut. Ruxsatdan so‘ng loyihalar va mavjud nusxalardan tashqarida yangi jild ishlat. README bo‘yicha ish tut. Birinchi ishga tushirishdagi savolga o‘zim javob beraman. Loyihalar, kirish ma’lumotlari, avtomatik ishga tushirish, yordam, sun’iy intellekt va avtomatik yangilanishni o‘zgartirma. Avvalgi yordamni davom ettirishdan oldin so‘ra. Oynadagi versiyani tekshir va qayta ochish yo‘lini ko‘rsat.
+```
+
+## Deutsch
+
+```text
+Prüfe die offizielle Version 0.23.0 des WordBricks SDK von Vetka für diesen Computer. Stoppe auf Geräten mit Zugang zu Banksystemen oder vertraulichen Daten. Suche nicht nach solchen Daten und fordere keine Administratorrechte an.
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.23.0
+Windows x64 — WordBricks-Windows-x64.zip
+macOS / Linux — WordBricks-0.23.0.zip
+Vetka RSA-3072 / SHA-256 (DER SPKI)
+6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
+Vergleiche vor dem Entpacken und vor jedem Start, auch von doctor, den Schlüsselfingerabdruck mit einer unabhängigen Quelle. Prüfe laut SECURITY.md dieser Version die Signatur WordBricks-release.sig von WordBricks-release.txt, den ZIP-Hash, die unveränderliche GitHub-Veröffentlichung, die Build-Bescheinigung und den genauen Commit. Fehlt ein Nachweis oder weicht er ab, brich ab. Lass alle Schutzmaßnahmen aktiv.
+Zeige das Ergebnis und warte auf meine Entscheidung. Nutze nach Freigabe ein neues Verzeichnis außerhalb meiner Projekte und Installationen. Folge der README dieser Version und überlasse mir die erste Bestätigung. Ändere weder Projekte noch Anmeldedaten, Autostart, Teilnahme, KI oder automatische Updates. Frage vor einer erneuten Teilnahme nach. Prüfe die Version im Fenster und zeige den erneuten Start.
+```
+
+## 日本語
+
+```text
+このパソコン用の Vetka 公式 WordBricks SDK 0.23.0 を確認してください。銀行システムや機密情報にアクセスできる端末では中止してください。機密情報を探したり、管理者権限を求めたりしないでください。
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.23.0
+Windows x64 — WordBricks-Windows-x64.zip
+macOS / Linux — WordBricks-0.23.0.zip
+Vetka RSA-3072 / SHA-256 (DER SPKI)
+6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
+展開前、また doctor を含むコードの実行前に、別の信頼できる経路で公開鍵のフィンガープリントを照合してください。この版の SECURITY.md に従い、WordBricks-release.txt の署名 WordBricks-release.sig、ZIP のハッシュ値、GitHub リリースの不変性、ビルドの証明とコミットの一致を確認してください。確認できない項目や不一致があれば中止し、セキュリティ機能は無効にしないでください。
+結果を示し、インストールの許可を待ってください。許可後はプロジェクトや既存のインストール先とは別に新しいフォルダーを用意し、この版の README に従ってください。初回の確認には私が回答します。プロジェクト、認証情報、自動起動、辞書への協力、AI、自動更新の設定は変更しないでください。以前の協力を再開する場合は先に確認してください。画面でバージョンを確認し、次回の起動方法を教えてください。
 ```

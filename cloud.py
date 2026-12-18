@@ -1,5 +1,6 @@
 """WordBricks cloud participation. The transport never accepts a URL or a task from the network."""
 from datetime import timedelta
+from http_body import checked_body
 import http.client
 from pathlib import Path
 import re
@@ -100,7 +101,7 @@ def exchange(host, raw, context):
             raise ConnectionError("Transient queue outage")
         if response.status != 200 or response.getheader("Content-Encoding","identity") != "identity":
             raise ValueError("Cloud service unavailable")
-        reply = pool.decode(response.read(pool.MAX_BODY+1))
+        reply = pool.decode(checked_body(response, pool.MAX_BODY))
         if set(reply) != {"result"} or not isinstance(reply["result"],dict):
             raise ValueError("Invalid cloud response")
         result = reply["result"]

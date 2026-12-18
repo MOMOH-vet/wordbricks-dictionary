@@ -1,5 +1,12 @@
 """Game dictionary and bounded, opt-in contribution jobs. Python 3.10+, stdlib."""
+if __name__ == "__main__":
+    import sys
+    sys.dont_write_bytecode = True
+    from first_run import require
+    require()
+
 import argparse
+from http_body import checked_body
 from diagnostics import record, REPO
 from instance import data_folder
 import collections
@@ -52,7 +59,7 @@ def download(url, limit):
         context.load_verify_locations("/etc/ssl/cert.pem")
     opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=context))
     with opener.open(url, timeout=60) as response:
-        data = response.read(limit + 1)
+        data = checked_body(response, limit)
     if len(data) > limit:
         raise ValueError("Too large")
     return data

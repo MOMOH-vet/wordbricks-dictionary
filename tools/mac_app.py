@@ -28,7 +28,7 @@ def create():
         CFBundleExecutable=exe.name, CFBundleIconFile="WordBricks.icns", CFBundleVersion="1", NSHighResolutionCapable=True,
         LSUIElement=True)))
     exe.write_text("#!/bin/sh\nexec " + shlex.join([sys.executable, "-E", "-s",
-                                                     str(base / "launch.py")]) + "\n", encoding="utf-8")
+                                                     str(base / "launch.py"), "--finder"]) + "\n", encoding="utf-8")
     exe.chmod(0o755)
     print(app)
 

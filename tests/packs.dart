@@ -54,6 +54,22 @@ Future<void> main() async {
       assert(await ui.select('fr') && ui.text('Играть') == 'Jouer');
     }
     assert(await ui.select('ru') && ui.text('Играть') == 'Играть');
+    final japanese = WordBricks(
+      await File('.work/game/ja/wordbricks.json').readAsString(),
+      cache,
+    );
+    for (final pair in {
+      'ru': 'Играть',
+      'en': 'Play',
+      'fr': 'Jouer',
+      'uz': 'Oʻynash',
+      'de': 'Spielen',
+      'ja': 'プレイ',
+    }.entries) {
+      assert(await japanese.select(pair.key, fetch: fetch));
+      assert(japanese.text('プレイ') == pair.value);
+      assert(japanese.text('未登録') == '未登録');
+    }
     print('PASS Dart languages, cache, mismatch, stale selection, fallback');
   } finally {
     await cache.delete(recursive: true);

@@ -1,5 +1,6 @@
 """Trusted bootstrap for the desktop only. No project, dictionary or queue input."""
 import base64
+from http_body import checked_body, framing
 from contextlib import contextmanager
 import hashlib
 import io
@@ -105,6 +106,7 @@ class Redirects(urllib.request.HTTPRedirectHandler):
                    parsed.path.startswith("/github-production-release-asset/"))
         if parsed.scheme != "https" or not allowed:
             raise ValueError("Unexpected release host")
+        framing(headers, MAX)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -114,7 +116,7 @@ def download():
         context.load_verify_locations("/etc/ssl/cert.pem")
     opener = urllib.request.build_opener(Redirects(), urllib.request.HTTPSHandler(context=context))
     with opener.open(URL, timeout=25) as response:
-        return response.read(MAX+1)
+        return checked_body(response, MAX)
 
 
 def folder():

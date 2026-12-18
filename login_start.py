@@ -70,6 +70,11 @@ def _windows(args, enable):
                 raise OSError("Login registration failed")
         elif current is not None:
             winreg.DeleteValue(key,TITLE)
+            try:
+                winreg.QueryValueEx(key,TITLE)
+            except FileNotFoundError:
+                return
+            raise OSError("Login entry still registered")
 
 
 def configure(enable, only_help):
@@ -94,3 +99,8 @@ def configure(enable, only_help):
             raise OSError("Login registration failed")
     else:
         path.unlink(missing_ok=True)
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            return
+        raise OSError("Login entry still registered")

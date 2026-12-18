@@ -11,6 +11,45 @@ from unittest.mock import patch
 import launch
 
 
+class FirstRun(unittest.TestCase):
+    def test_refusal_does_not_load_application_or_create_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = dict(os.environ, HOME=tmp, LOCALAPPDATA=tmp, PYTHONUTF8="1", PYTHONPATH="")
+            for name in ("launch.py", "wordbricks.py", "install.py", "first_run.py"):
+                if Path(name).is_file():
+                    (root/name).write_bytes(Path(name).read_bytes())
+            for module in ("diagnostics","http_body","instance","developer","desktop_update"):
+                (root/(module+".py")).write_text('raise RuntimeError("unexpected import")')
+            for args in (["launch.py","doctor"],["install.py"],["wordbricks.py","doctor"],["launch.py"]):
+                # The embedded runtime pins its own import path. Use the temporary
+                # entrypoints and sentinel modules even in that configuration.
+                run = "import sys,runpy;sys.path.insert(0,'.');sys.argv.pop(0);runpy.run_path(sys.argv[0],run_name='__main__')"
+                completed = subprocess.run([sys.executable,"-B","-X","utf8","-c",run,*args],cwd=root,
+                                           env=env,input="no\n",capture_output=True,encoding="utf-8",timeout=10)
+                self.assertEqual(completed.returncode, 3, completed.stderr)
+                self.assertIn("Ветка",completed.stdout)
+                self.assertIn("0.23.0",completed.stdout)
+                self.assertIn("банковск",completed.stdout)
+            self.assertFalse((root/".wordbricks").exists())
+            self.assertFalse((root/"WordBricks").exists())
+
+    def test_consent_is_versioned_and_an_unattended_launch_cannot_grant_it(self):
+        import first_run, diagnostics
+        self.assertEqual(first_run.RELEASE,diagnostics.SDK)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"profile"/"notice"
+            with patch.object(first_run, "receipt", return_value=path), patch.object(first_run, "ask") as ask:
+                self.assertFalse(first_run.accepted(unattended=True))
+                ask.assert_not_called()
+                ask.return_value=True
+                self.assertTrue(first_run.accepted())
+                self.assertTrue(first_run.accepted(unattended=True))
+                ask.assert_called_once()
+                path.write_bytes(b"0.22.0")
+                self.assertFalse(first_run.accepted(unattended=True))
+
+
 class HelpOnReopen(unittest.TestCase):
     def setUp(self):
         import developer
@@ -155,43 +194,194 @@ class HelpOnReopen(unittest.TestCase):
         self.configure.assert_called_with(False,False)
         self.assertFalse(self.permission.exists())
 
-    def test_reopen_ai_turbo_and_changed_binary(self):
+    def test_local_pending_removal_retains_receipts_budget_and_unrelated_files(self):
+        d=self.developer
+        base=self.cache/"weekly"
+        device=d.cloud.device()
+        from wordbricks import sha
+        profile=sha(device.encode())[:16]
+        where=base/"cloud"/"b001"/profile
+        pending=[where/"collection.pending",where/"reviews"/("b"*32+".pending.json"),
+                 base/"expressions"/"x001"/profile/"reviews"/"group.pending",
+                 base/"outbox"/"2026-12-14"/("0"*64)/("c"*32+".pending.json")]
+        unrelated=[where/"receipts"/"p0.json",where/"notes.pending.json",
+                   base/"cloud"/"b001"/("f"*16)/"collection.pending",
+                   self.home/"review-budget.json",self.cache/"project.json"]
+        for path in pending+unrelated:
+            d.save_result(path,b"{}")
+        listing=d.participation.pending(base)
+        self.assertEqual(len(listing),4)
+        with self.assertRaises(ValueError):
+            d.participation.forget_device(base)
+        pending[0].write_bytes(b"new")
+        with self.assertRaises(ValueError):
+            d.participation.discard(base,listing)
+        self.assertTrue(all(path.exists() for path in pending))
+        d.participation.discard(base,d.participation.pending(base))
+        self.assertTrue(all(not path.exists() for path in pending))
+        d.participation.forget_device(base)
+        self.assertFalse((self.home/"contributor.json").exists())
+        self.assertEqual(d.participation.pending(base),())
+        self.assertFalse((self.home/"contributor.json").exists())
+        self.assertTrue(all(path.read_bytes()==b"{}" for path in unrelated))
+
+    def test_pending_discard_refuses_symlink(self):
+        d=self.developer
+        from wordbricks import sha
+        profile=sha(d.cloud.device().encode())[:16]
+        base=self.cache/"weekly"
+        page=base/"cloud"/"b001"
+        page.mkdir(parents=True)
+        item=self.home/"collection.pending"
+        item.write_bytes(b"{}")
+        try:
+            (page/profile).symlink_to(self.home,target_is_directory=True)
+        except OSError:
+            self.skipTest("Cannot make symlinks")
+        with self.assertRaises(ValueError):
+            d.participation.pending(base)
+        self.assertEqual(item.read_bytes(),b"{}")
+
+    def test_one_time_help_and_registration_revocation(self):
+        app=self.open()
+        app.watch_load=app.stop_load=app.cancel_timer=lambda:None
+        app.session=0
+        app.toggle_job()
+        self.assertEqual(app.state,"loading")
+        self.configure.assert_not_called()
+        self.assertFalse(self.permission.exists())
+        self.assertEqual(self.open().state,"off")
+        app.save_help(register=True)
+        self.assertTrue(self.open(login=True).login_enabled)
+        app.save_help(register=False)
+        self.assertEqual(app.state,"loading")
+        self.configure.assert_called_with(False,False)
+        self.assertFalse(self.permission.exists())
+        self.assertEqual(self.open().state,"off")
+        self.assertEqual(self.open(login=True).state,"off")
+
+    def test_registration_failure_never_grants_resume(self):
+        app=self.open()
+        app.help_scope=self.developer.weekly.resume_scope(self.cache/"weekly")
+        app.state="waiting"
+        self.configure.side_effect=OSError()
+        app.save_help(register=True)
+        self.assertFalse(app.login_enabled)
+        self.assertTrue(app.login_warning)
+        self.assertEqual(self.open().state,"off")
+
+    def test_reopen_never_resumes_ai_even_with_legacy_stamp(self):
         d=self.developer
         folder=self.cache/"weekly"
         d.weekly.write_once(folder/"slot.json",d.weekly.CLOUD)
         app=self.open()
         app.help_scope=d.weekly.resume_scope(folder)
         app.state="waiting"
-        app.effort = 100
+        app.effort=100
         app.turbo.set(True)
         agent=d.reviewer.Agent("Codex",self.home/"local-program")
-        agent.binary.write_bytes(b"old")
+        agent.binary.write_bytes(b"fixture")
         app.review_worker=d.reviewer.Reviewer(agent)
-        with patch.object(d.reviewer,"installed",return_value=agent), patch("subprocess.run") as call:
-            app.save_help(register=True)
+        app.save_help(register=True)
+        self.assertIsNone(d.weekly.read(self.permission)["ai"])
+        saved=d.weekly.read(self.permission)
+        from wordbricks import sha
+        old=sha(d.encode([agent.command(),[x.hex() for x in app.review_worker.identity],
+                            agent.name,app.help_scope,True]))
+        saved["ai"]=dict(name="Codex",stamp=old)
+        d.save_result(self.permission,d.encode(saved))
+        with patch.object(d.reviewer,"installed",side_effect=AssertionError("No CLI discovery before consent")):
+            self.assertEqual(self.open(login=True,only_help=True).state,"off")
             restored=self.open(login=True)
             self.assertEqual(restored.state,"loading")
-            self.assertTrue(restored.review_worker.turbo and restored.capacity.turbo)
-            self.assertTrue(restored.ai_help.get())
+            self.assertTrue(restored.capacity.turbo)
+            self.assertFalse(restored.ai_help.get())
             self.assertEqual(restored.effort,100)
-            self.assertEqual(self.open(login=True,only_help=True).state,"off")
-            restored.state="paused"
-            restored.save_help()
-            self.assertEqual(self.open(login=True).state,"paused")
-            agent.binary.write_bytes(b"changed")
-            stopped=self.open(login=True)
-            self.assertFalse(stopped.ai_help.get())
-            self.assertIsNone(stopped.review_worker)
-            self.assertTrue(stopped.turbo.get())
-            agent.binary.write_bytes(b"old")
+            self.assertIsNone(d.weekly.read(self.permission)["ai"])
+            self.assertIsNone(self.open().review_worker)
+            self.assertIn("заново",restored.ai_hint)
+
+    def test_review_recovery_preserves_consent_and_never_repeats_paid_work(self):
+        import cloud_stream
+        d = self.developer
+        folder = self.cache/"weekly"
+        d.weekly.write_once(folder/"slot.json", d.weekly.CLOUD)
+        agent = d.reviewer.Agent("Codex", self.home/"test-cli")
+        self.home.mkdir(exist_ok=True)
+        agent.binary.write_bytes(b"trusted")
+        q = cloud_stream.Page("b001")
+        timers = []
+        clock = SimpleNamespace(now=1000)
+        clock.time = lambda: clock.now
+
+        def open_app():
+            app = self.open(login=True)
+            app.state, app.week_busy, app.week_retry, app.timer = "waiting", False, None, None
+            app.root = SimpleNamespace(after=lambda ms, fn: timers.append((ms, fn)) or fn,
+                                       after_cancel=lambda fn: timers.pop())
+            app.watch_load = app.render_ai = lambda: None
+            app.capacity = SimpleNamespace(stopped=False, checkpoint=lambda: None)
+            return app
+
+        def background(root, task, done, **kwargs):
+            try:
+                message = task()
+            except Exception as error:
+                done(None, error)
+            else:
+                done(message, None)
+
+        def tick(*args, review, **kwargs):
+            try:
+                review.review_group(d.weekly.monday().isoformat(), q.plan, [q.packets[packet]["tasks"]])
+            except d.reviewer.RepeatReview:
+                return "skipped"
+            return "ok"
+
+        timeout = subprocess.TimeoutExpired(["fixture"], 180)
+        with (patch.object(d, "background", background), patch.object(d, "time", clock),
+              patch.object(d, "record") as report, patch.object(d.weekly, "tick", tick),
+              patch.object(d.reviewer, "installed", return_value=agent),
+              patch.object(d.reviewer, "translate", side_effect=[timeout, [None]*4, timeout, timeout]) as model,
+              patch("subprocess.run") as cli):
+            app = open_app()
+            app.help_scope = d.weekly.resume_scope(folder)
+            app.review_worker = d.reviewer.Reviewer(agent)
+            app.ai_help.set(True)
+            app.save_help(register=True)
+            packet = "p0"
+            app.run_week()
+            self.assertTrue(app.ai_help.get())
+            self.assertEqual(report.call_args.args[1].code, "cli-timeout")
+            self.assertEqual(app.review_worker.retry_at, 1120)
+            self.assertEqual(len(timers), 1)
+            app.pause_job()
+            self.assertFalse(timers)
+            self.assertEqual(self.open(login=True).state, "paused")
+            app.pause_job()
+            app.cancel_week()
+            self.assertIsNone(open_app().review_worker)
+            app.state = "waiting"
+            app.run_week()
+            self.assertEqual(model.call_count, 1)
+            clock.now = 1120
+            timers.pop()[1]()
+            self.assertEqual(model.call_count, 1)  # Same positions, no second charge.
+            self.assertEqual(app.review_worker.retry_at, 1120)
+            packet = "p1"
+            app.run_week()
+            self.assertEqual(model.call_count, 2)
+            self.assertEqual(app.review_worker.retry_at, 0)
+            packet = "p2"
+            app.run_week()
+            self.assertTrue(app.ai_help.get())
+            clock.now += 120
+            packet = "p3"
+            timers.pop()[1]()
+            self.assertFalse(app.ai_help.get())
             self.assertIsNone(self.open(login=True).review_worker)
-            self.assertIn("заново",stopped.ai_hint)
-            restored.ai_help.set(False)
-            restored.render_ai=lambda:None
-            restored.change_ai()
-            self.assertIsNone(self.open(login=True).review_worker)
-            self.assertNotIn(str(agent.binary).encode(),self.permission.read_bytes())
-            call.assert_not_called()
+            self.assertEqual(model.call_count, 4)
+            cli.assert_not_called()
 
     def test_review_refusal_and_pause_during_cli_failure(self):
         import cloud_stream
@@ -230,6 +420,9 @@ class HelpOnReopen(unittest.TestCase):
                 patch.object(d,"record"), patch("subprocess.run") as cli:
             app = self.open(login=True)
             self.assertEqual(app.effort,0)
+            self.assertIsNone(app.review_worker)
+            app.review_worker=d.reviewer.Reviewer(agent)
+            app.ai_help.set(True)
             app.root = SimpleNamespace(after=lambda *args: None)
             app.render_ai = app.watch_load = lambda: None
             app.state, app.week_busy, app.week_retry, app.timer = "waiting", False, None, None
@@ -246,16 +439,18 @@ class HelpOnReopen(unittest.TestCase):
             app.pause_job()
             paused = self.open(login=True)
             self.assertEqual(paused.state,"paused")
-            self.assertTrue(paused.review_worker.turbo)
+            self.assertTrue(paused.capacity.turbo)
+            self.assertIsNone(paused.review_worker)
             self.assertEqual(paused.effort,0)
             paused.pause_job()
-            self.assertTrue(self.open().ai_help.get())
+            self.assertFalse(self.open().ai_help.get())
 
             # A real failure during a pause must not restore a failed CLI on restart.
             app.state = "waiting"
             q = cloud_stream.Page("b002")
             offers[0] = dict(packet="p1",lease="2"*32,assignment=q.spec[1])
-            def fail(*args):
+            def fail(*args, profile):
+                self.assertEqual(profile, d.reviewer.execution_profile())
                 app.pause_job()
                 raise TimeoutError()
             translate.side_effect = fail
@@ -280,6 +475,10 @@ class HelpOnReopen(unittest.TestCase):
         active=self.open()
         self.assertEqual(active.state,"loading")
         self.configure.assert_not_called()
+        active.state = "off"
+        active.save_help()
+        self.assertFalse(self.permission.exists())
+        active.state = "loading"
         agent=d.reviewer.Agent("Codex",self.home/"local-program")
         agent.binary.write_bytes(b"fixture")
         active.review_worker=d.reviewer.Reviewer(agent)
@@ -289,7 +488,7 @@ class HelpOnReopen(unittest.TestCase):
         d.save_result(self.permission,d.encode(saved))
         with patch.object(d.reviewer,"installed",return_value=agent):
             old=self.open(login=True)
-            self.assertTrue(old.review_worker)
+            self.assertIsNone(old.review_worker)
             self.assertEqual(old.effort,1)
         for invalid in (False,True,-1,101,"2",2.0):
             d.save_result(self.permission,d.encode(dict(saved,effort=invalid)))
@@ -307,7 +506,7 @@ class HelpOnReopen(unittest.TestCase):
         slot.write_bytes(b'"1"')
         app.help_scope = self.developer.weekly.resume_scope(weekly)
         app.state = "running"
-        app.save_help()
+        app.save_help(register=True)
         self.assertEqual(self.open().state, "loading")
         with patch.object(self.developer, "CACHE", self.cache.parent / "elsewhere"):
             self.assertEqual(self.open().state, "off")
@@ -392,6 +591,11 @@ class Launcher(unittest.TestCase):
             self.assertIn(b"GUI ready", result.stdout)
 
         env = os.environ.copy()
+        isolated = tempfile.TemporaryDirectory()
+        self.addCleanup(isolated.cleanup)
+        env["LOCALAPPDATA"] = isolated.name
+        subprocess.run([sys.executable,"-B","-X","utf8","first_run.py"], env=env, input=b"yes\n",
+                       capture_output=True,check=True,timeout=10)
         env.pop("WORDBRICKS_PYTHON", None)
         if Path("runtime/python314._pth").exists():
             # A portable build must run even with a broken system Python and Tk.
@@ -415,6 +619,8 @@ class Launcher(unittest.TestCase):
                             str(target)], check=True, capture_output=True)
             try:
                 env["LOCALAPPDATA"] = folder
+                subprocess.run([sys.executable,"-B","-X","utf8","first_run.py"], env=env, input=b"yes\n",
+                               capture_output=True,check=True,timeout=10)
                 env["PATH"] = os.pathsep.join([str(alias),str(bin_dir),os.environ["SystemRoot"] + r"\System32"])
                 check(env)
             finally:
@@ -447,15 +653,20 @@ developer.login_start.configure = lambda *_: None
 developer.project.LINK = developer.CACHE / "project.json"
 started = []
 developer.background = lambda *args, **kwargs: started.append(True)
-if step == "enable":
+if step == "session":
     game = base / "Моя игра"
     developer.project.remember(game, developer.project.connect(game, "ru", ["en"]))
 def ready(app):
     assert app.folder == (base / "Моя игра").resolve()
-    if step == "enable":
+    if step in ("session", "enable"):
         assert app.state == "off" and not started
         app.toggle.invoke()
         assert app.state == "loading" and started == [True]
+        if step == "session":
+            assert not app.login_enabled
+            os._exit(30)
+        app.login_check.invoke()
+        assert app.login_enabled
         os._exit(31)
     elif step == "pause":
         assert app.state == "loading" and started == [True]
@@ -475,7 +686,7 @@ def ready(app):
 developer.main(ready)
 """
         with tempfile.TemporaryDirectory() as tmp:
-            for step, code in (("enable", 31), ("pause", 32), ("disable", 0), ("reopen", 0)):
+            for step, code in (("session", 30), ("enable", 31), ("pause", 32), ("disable", 0), ("reopen", 0)):
                 result = subprocess.run([sys.executable, "-c", script, tmp, step],
                                         capture_output=True, timeout=15)
                 self.assertEqual(result.returncode, code, (step, result.stderr))

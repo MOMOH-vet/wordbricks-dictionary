@@ -1,102 +1,115 @@
-name: Package and test Windows setup
+name: Build and verify SDK release files
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: Published SDK tag
+      commit:
+        description: Exact tested main commit
         type: string
         required: true
-      sha256:
-        description: Published Windows x64 ZIP SHA-256
-        type: string
-        required: true
+      publish_attestations:
+        description: Record public provenance for an authorized release
+        type: boolean
+        default: false
 permissions:
   contents: read
+env:
+  PYTHONUTF8: "1"
 jobs:
-  package:
-    runs-on: windows-latest
-    timeout-minutes: 8
+  build:
+    if: github.ref == 'refs/heads/main' && inputs.commit == github.sha && github.repository == 'MOMOH-vet/wordbricks-dictionary'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Build from verified release bytes
-        shell: pwsh
-        env:
-          TAG: ${{ inputs.tag }}
-          EXPECTED_SHA: ${{ inputs.sha256 }}
-        run: |
-          $ErrorActionPreference = "Stop"
-          if ($env:TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid release' }
-          New-Item -ItemType Directory -Force .work
-          Invoke-WebRequest "https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/$env:TAG/WordBricks-Windows-x64.zip" -OutFile .work/WordBricks-Windows-x64.zip
-          ./tools/windows_setup.ps1 -Sha256 $env:EXPECTED_SHA
-      - name: Fresh installation, launch from shortcut and reinstall
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WordBricks test'
-          $env:PATH = "$env:WINDIR\System32"
-          $sdk = Join-Path $env:LOCALAPPDATA 'WordBricks\SDK'
-          $shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) 'WordBricks SDK.lnk'
-          $launcher = Join-Path $sdk 'runtime\pythonw.exe'
-          function Confirm-Window {
-            for ($i=0; $i -lt 40; $i++) {
-              $apps = @(Get-Process -Name pythonw -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $launcher -and $_.MainWindowHandle -ne 0 })
-              if ($apps.Count -eq 1) {
-                Write-Output "WordBricks window opened"
-                $apps[0].Kill()
-                $apps[0].WaitForExit()
-                return
-              }
-              Start-Sleep 1
-            }
-            throw 'WordBricks window did not appear'
-          }
-          foreach ($pass in 1,2) {
-            $process = Start-Process .work/WordBricks-Setup-x64.exe -PassThru
-            if (!$process.WaitForExit(60000) -or $process.ExitCode -ne 0) { throw 'Setup failed' }
-            if (!(Test-Path "$sdk\.managed-wordbricks")) { throw 'Missing managed installation' }
-            Confirm-Window
-            $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
-            if ($link.TargetPath -ne $launcher -or $link.WorkingDirectory -ne $sdk -or $link.Arguments -ne '-B -X utf8 launch.py') { throw 'Incorrect shortcut' }
-            Start-Process -FilePath $link.TargetPath -WorkingDirectory $link.WorkingDirectory -ArgumentList $link.Arguments
-            Confirm-Window
-            & "$sdk\runtime\python.exe" -B -X utf8 "$sdk\launch.py" doctor
-            if ($LASTEXITCODE) { throw 'Doctor failed' }
-          }
-      - name: Verify the signed candidate on a managed Windows 0.19.0 installation
-        shell: pwsh
-        env:
-          TAG: ${{ inputs.tag }}
-        run: |
-          $ErrorActionPreference = "Stop"
-          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WordBricks candidate test'
-          $zip = Join-Path $env:RUNNER_TEMP 'previous.zip'
-          Invoke-WebRequest "https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.19.0/WordBricks-Windows-x64.zip" -OutFile $zip
-          if ((Get-FileHash $zip).Hash -ne '1bcdb7bc7e4edb36904ab5a4e6cd9b7b71e2c358070ce5f67eeb62c34f5e53a9') { throw 'Wrong baseline ZIP' }
-          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/previous"
-          Set-Location "$env:RUNNER_TEMP/previous/WordBricks-0.19.0-Windows-x64"
-          $env:PATH = "$env:WINDIR\System32"
-          & .\runtime\python.exe -B -X utf8 install.py
-          if ($LASTEXITCODE) { throw 'Baseline installation failed' }
-          Set-Location "$env:LOCALAPPDATA/WordBricks/SDK"
-          @'
-          import desktop_update as update, diagnostics, subprocess, os
-          tag = os.environ["TAG"]
-          assert diagnostics.SDK == "0.19.0"
-          update.URL = "https://github.com" + update.RELEASES + "download/" + tag + "/" + update.NAME
-          prepared = update.prepare(diagnostics.SDK)
-          assert prepared and "v" + prepared[0] == tag
-          update.activate(prepared, diagnostics.SDK)
-          output = subprocess.check_output(update.command("doctor"), text=True, timeout=60)
-          assert "SDK " + prepared[0] + " Python" in output and "GUI ready" in output, output
-          print("Signed update from", diagnostics.SDK, "to", prepared[0], "passed")
-          '@ | & .\runtime\python.exe -B -X utf8 -
-          if ($LASTEXITCODE) { throw 'Signed candidate failed' }
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
-          name: Windows-setup
-          path: .work/WordBricks-Setup-x64.exe
+          python-version: '3.12'
+      - name: Build from the checked commit and the checksum-pinned runtime
+        run: |
+          python tools/release_assets.py build .work/out
+          sha256sum .work/out/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-files
+          path: .work/out/
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
+          compression-level: 0
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release-files
+          path: files
+          digest-mismatch: error
+      - name: Check refusal, clean install, upgrade from 0.22.0 and loaded DLL without system Python
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $temp = $env:RUNNER_TEMP
+          $old = Join-Path $temp 'previous.zip'
+          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.22.0/WordBricks-Windows-x64.zip' -OutFile $old
+          if ((Get-FileHash $old).Hash -ne 'c0c852541962e02f09ec850b3c1e914af1e5b49be1e1f12510511c799f5c5149') { throw 'Wrong baseline ZIP' }
+          Expand-Archive $old -DestinationPath "$temp/previous"
+          Expand-Archive files/WordBricks-Windows-x64.zip -DestinationPath "$temp/candidate"
+          $new = (Get-ChildItem "$temp/candidate" -Directory).FullName
+          $expected = Get-Content "$new/wordbricks-package.json" -Raw | ConvertFrom-Json
+          $env:PATH = "$env:WINDIR\System32"
+          $env:WORDBRICKS_PYTHON = 'missing.exe'
+          $env:LOCALAPPDATA = Join-Path $temp 'WB-refusal'
+          'no' | & "$new/runtime/python.exe" -B -X utf8 "$new/install.py"
+          if ($LASTEXITCODE -ne 3 -or (Test-Path "$env:LOCALAPPDATA/WordBricks")) { throw 'Refusal failed' }
+          foreach ($mode in 'fresh','upgrade') {
+            $env:LOCALAPPDATA = Join-Path $temp "WB-$mode"
+            $state = "$env:LOCALAPPDATA/WordBricks"
+            $app = "$state/SDK"
+            if ($mode -eq 'upgrade') {
+              Push-Location "$temp/previous/WordBricks-0.22.0-Windows-x64"
+              & ./runtime/python.exe -B -X utf8 install.py
+              if ($LASTEXITCODE) { throw 'Baseline installation failed' }
+              Pop-Location
+              New-Item -ItemType Directory -Force "$state/.work" | Out-Null
+              Set-Content -LiteralPath "$state/.work/project.json" -Value '[]' -NoNewline -Encoding utf8
+              $before = (Get-FileHash "$state/.work/project.json").Hash
+            }
+            Push-Location $new
+            'yes' | & ./runtime/python.exe -B -X utf8 install.py
+            if ($LASTEXITCODE) { throw 'Managed installation failed' }
+            & ./runtime/python.exe -B -X utf8 install.py
+            if ($LASTEXITCODE) { throw 'Idempotent install failed' }
+            Pop-Location
+            Push-Location $app
+            & ./runtime/python.exe -B -X utf8 install.py --verify-runtime
+            if ($LASTEXITCODE) { throw 'Loaded runtime did not match' }
+            & ./runtime/python.exe -B -X utf8 -c "import importlib.util as u, zipfile, ssl, tkinter, developer, reviewer, cloud, desktop_update; assert not any(u.find_spec(name) for name in ('_sqlite3','sqlite3','_lzma','lzma'))"
+            if ($LASTEXITCODE) { throw 'Unexpected packaged runtime or missing desktop dependencies' }
+            $probe = (& ./Windows.cmd doctor) -join ' '
+            if ($LASTEXITCODE -or !$probe.Contains("SDK $($expected.sdk) Python $($expected.runtime.version) ") -or !$probe.Contains('GUI ready')) { throw 'Wrong running version' }
+            if ($mode -eq 'upgrade' -and (Get-FileHash "$state/.work/project.json").Hash -ne $before) { throw 'Project links changed' }
+            if ((Test-Path "$state/help.json") -or (Test-Path "$state/desktop-auto-update")) { throw 'Unexpected consent' }
+            Pop-Location
+          }
+  attest:
+    if: inputs.publish_attestations
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release-files
+          path: files
+          digest-mismatch: error
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: 'files/*'
+          create-storage-record: false

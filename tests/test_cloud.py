@@ -160,6 +160,25 @@ class Cloud(unittest.TestCase):
             self.assertEqual(data["message"],msg)
             self.assertIs(data["recover"],True)
 
+    def test_rejects_ambiguous_http_response_before_consuming_any_bytes(self):
+        from email.message import Message
+        for lengths, transfer in ((["1", "2"], None), (["3", "3"], None), (["12,12"], None),
+                                  (["24"], "chunked"), (["-1"], None), ([], "gzip")):
+            with self.subTest(lengths=lengths,transfer=transfer), patch("cloud.http.client.HTTPSConnection") as https:
+                reply = https.return_value.getresponse.return_value
+                reply.status = 200
+                reply.getheader.return_value = "identity"
+                reply.headers = Message()
+                for length in lengths:
+                    reply.headers["Content-Length"] = length
+                if transfer:
+                    reply.headers["Transfer-Encoding"] = transfer
+                reply.read.return_value = b'{"result":{"idle":true}}'
+                with self.assertRaises(ValueError):
+                    cloud.exchange(cloud.HOST, b"{}", None)
+                reply.read.assert_not_called()
+                https.return_value.close.assert_called_once()
+
     def test_wire_does_not_send_device_key(self):
         installation = cloud.device()
         q = cloud.queue(self.book, weekly.START)
@@ -182,6 +201,7 @@ class Cloud(unittest.TestCase):
             first.getresponse.return_value.status = status
             reply = second.getresponse.return_value
             reply.status = 200
+            reply.headers = {}
             reply.getheader.return_value = "identity"
             reply.read.return_value = b'{"result":{"idle":true}}'
             with patch("cloud.http.client.HTTPSConnection",side_effect=[first,second]) as connect:
@@ -286,7 +306,8 @@ class Cloud(unittest.TestCase):
                 self.assertEqual(weekly.read(pending),submissions[0])
                 worker = reviewer.Reviewer(worker.agent)
             tick()
-            model.assert_called_once_with(worker.agent,dict(week=worker.week,plan=q.plan,tasks=expected))
+            model.assert_called_once_with(worker.agent,dict(week=worker.week,plan=q.plan,tasks=expected),
+                                          profile=worker.profile)
             self.assertEqual(calls,["route","claim_group","send_group"]+(["send_group"] if disconnect else []))
             for msg in submissions:
                 self.assertEqual(msg,q.request("send_group",parts=[

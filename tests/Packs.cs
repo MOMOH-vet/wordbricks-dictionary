@@ -54,6 +54,12 @@ class Packs {
                 Require(await connected.Select("fr"));
                 Require(connected.Text("Новая игра") == "Nouvelle partie");
             }
+            var jp = new Languages(File.ReadAllBytes(".work/game/ja/wordbricks.json"), folder);
+            foreach (string pair in new[]{"ru Играть","en Play","fr Jouer","uz Oʻynash","de Spielen","ja プレイ"}) {
+                var values = pair.Split(' ');
+                Require(await jp.Select(values[0],name => Task.FromResult(File.ReadAllBytes("catalog/v1/"+name))));
+                Require(jp.Text("プレイ")==values[1] && jp.Text("未登録")=="未登録");
+            }
             Console.WriteLine("PASS connected game, selected pack, cache, tamper, missing key, locale race");
         } finally { if (Directory.Exists(folder)) Directory.Delete(folder,true); }
     }

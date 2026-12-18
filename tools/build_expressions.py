@@ -3,16 +3,16 @@ import json
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / 'connect'
-languages = ['ru', 'en', 'fr']
+languages = ['ru', 'en', 'fr', 'uz', 'de', 'ja']
 index = {}
 for row in json.loads((root/'expressions.json').read_text(encoding='utf8')):
-    if len(row) not in (3,4) or not all(isinstance(s,str) and s.strip() and '|' not in s for s in row):
+    if len(row) not in (len(languages),len(languages)+1) or not all(isinstance(s,str) and s.strip() and '|' not in s for s in row):
         raise ValueError(row)
     for i,src in enumerate(languages):
         for j,dst in enumerate(languages):
             if i == j:
                 continue
-            key = '|'.join([src,dst,row[3] if len(row)==4 else '', ' '.join(row[i].split()).lower()])
+            key = '|'.join([src,dst,row[-1] if len(row)>len(languages) else '', ' '.join(row[i].split()).lower()])
             if key in index:
                 raise ValueError(key)
             index[key] = row[j]
@@ -21,7 +21,11 @@ for row in json.loads((root/'expressions.json').read_text(encoding='utf8')):
 hints = {}
 for word, meanings in json.loads((root/'context.json').read_text(encoding='utf8')).items():
     for sense, cues in meanings.items():
-        if not all(f'ru|{lang}|{sense}|{word}' in index for lang in ['en','fr']):
+        sources = [lang for lang in languages if any(k.startswith(lang+"|") and k.endswith("|"+sense+"|"+word) for k in index)]
+        if len(sources) != 1:
+            raise ValueError(word)
+        source = sources[0]
+        if not all(f'{source}|{lang}|{sense}|{word}' in index for lang in languages if lang != source):
             raise ValueError(sense)
         for cue in cues:
             key = word+'|'+cue

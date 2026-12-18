@@ -6,15 +6,24 @@ import urllib.error
 import urllib.parse
 from instance import data_folder
 
-SDK = "0.22.0"
+SDK = "0.23.0"
 REPO = "MOMOH-vet/wordbricks-dictionary"
 STAGES = ("startup", "check", "lookup", "build", "preview", "contribute", "review", "doctor", "verify")
-CODES = ("tk", "network", "access", "file", "input", "unexpected")
+REVIEW_CODES = ("agent-changed", "review-guard", "cli-exit", "cli-timeout", "cli-reply", "cli-local")
+CODES = ("tk", "network", "access", "file", "input", "unexpected", *REVIEW_CODES)
+
+
+class ReviewError(ValueError):
+    """Only a fixed category may leave the reviewer, never a prompt or CLI output."""
+    def __init__(self, code):
+        self.code = code if code in REVIEW_CODES else "review-guard"
+        super().__init__(self.code)
 
 
 def record(stage, error, folder=None):
     folder = folder or data_folder()
-    code = ("tk" if stage == "startup" and type(error).__name__ in
+    code = (error.code if stage == "review" and isinstance(error, ReviewError) else
+            "tk" if stage == "startup" and type(error).__name__ in
             {"ImportError", "ModuleNotFoundError", "TclError"} else
             "network" if isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError)) else
             "access" if isinstance(error, PermissionError) else

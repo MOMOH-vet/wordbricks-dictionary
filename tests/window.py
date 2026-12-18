@@ -262,6 +262,8 @@ def ready(app):
     def checked_again():
         milestone("settings and consent")
         assert not app.results
+        assert not app.login_enabled and not registrations
+        app.login_check.invoke()
         assert app.login_enabled and registrations[-1]==(True,False)
         app.guide("audit")
         info = dialog()
@@ -338,6 +340,13 @@ def ready(app):
                 button(root,"Обновить").invoke()
                 popup=dialog()
                 assert any(expected in str(w.cget("text")) for w in descendants(popup) if "text" in w.keys())
+                labels = [str(w.cget("text")) for w in descendants(popup) if "text" in w.keys()]
+                assert any("Python " + sys.version.split()[0] in label for label in labels)
+                visible(button(popup,"Проверить ZIP"))
+                with patch.object(developer.filedialog,"askopenfilename",return_value="test.zip"), \
+                     patch.object(developer.publisher,"check_zip",side_effect=ValueError("example")):
+                    button(popup,"Проверить ZIP").invoke()
+                    assert any("Не запускайте" in str(w.cget("text")) for w in descendants(popup) if "text" in w.keys())
                 button(popup,"Закрыть").invoke()
                 assert not app.restart
         app.ai_info.invoke()
@@ -367,6 +376,12 @@ def ready(app):
             button(dialog(),"Claude Code").invoke()
             worker = app.review_worker
             assert app.ai_help.get() and worker.agent==agents[1]
+            worker.retry_at = int(time.time()) + 120
+            app.render_ai()
+            visible(app.ai_status)
+            assert "Повтор после" in app.ai_status.cget("text") and app.ai_help.get()
+            worker.retry_at = 0
+            app.render_ai()
             milestone("effort controls")
             for index,effort in enumerate((1,2,10,20,100,0,1)):
                 app.effort_picker.current(index%6)
@@ -377,14 +392,10 @@ def ready(app):
                 assert app.effort==effort
                 assert app.review_worker is worker and not app.turbo.get()
                 assert app.effort_picker.winfo_width() >= app.effort_picker.winfo_reqwidth()
-            with patch.object(app,"confirm_turbo",return_value=False):
-                app.turbo_check.invoke()
-                assert not app.turbo.get() and not worker.turbo
-            with patch.object(app,"confirm_turbo",return_value=True):
-                app.turbo_check.invoke()
-                assert app.capacity.turbo and worker.turbo
-                app.turbo_check.invoke()
-                assert not app.capacity.turbo and not worker.turbo
+            app.turbo_check.invoke()
+            assert app.capacity.turbo and "40" in app.ai_status.cget("text")
+            app.turbo_check.invoke()
+            assert not app.capacity.turbo
             worker.running = True
             app.render_ai()
             assert "Проверяет" in app.ai_status.cget("text")
@@ -483,6 +494,53 @@ def ready(app):
             widget = widget.master
 
     assert app.folder is None
+    ui_choice, content_choice = button(root, "Интерфейс"), button(root, "Контент")
+    assert ui_choice.instate(["selected"]) and content_choice.instate(["!selected"])
+    ui_choice.invoke()
+    assert app.change.instate(["disabled"])
+    content_choice.invoke()
+    assert app.change.instate(["!disabled"])
+    for choice in (ui_choice, content_choice):
+        visible(choice)
+    with patch("webbrowser.open") as browser:
+        button(root, "Разработчик Ветка").invoke()
+        browser.assert_called_once_with("https://project.vet-ka.uz/")
+    app.data_action.invoke()
+    data = dialog()
+    with patch("webbrowser.open") as browser:
+        button(data, "Связаться с поддержкой").invoke()
+        browser.assert_called_once_with("https://wordbricks.vet-ka.uz/support")
+    data.destroy()
+    book = folder / "Reader"
+    book.mkdir()
+    with patch.object(developer.filedialog, "askdirectory", return_value=str(book)):
+        app.change.invoke()
+    form = dialog()
+    assert not button(form, "Выбрать ARB").winfo_ismapped()
+    picker = next(w for w in descendants(form) if isinstance(w, ttk.Combobox))
+    picker.current(list(developer.project.NAMES).index("ja"))
+    picker.event_generate("<<ComboboxSelected>>")
+    flag = developer.vector(form,"ja",24,16,tile=True) if tk.TkVersion >= 9 else developer.language_flag(form,"ja",24)
+    assert flag.get(0,0) != (255,255,255) and flag.get(12,8)[0] > flag.get(12,8)[1]
+    button(form,"English").invoke()
+    assert any("Пилот" in str(w.cget("text")) for w in descendants(form) if isinstance(w,tk.Label))
+    button(form,"Подключить").invoke()
+    assert not (book / "wordbricks.json").exists()
+    assert developer.project.read_content(book)["source"] == "ja"
+    assert not app.config and app.content and app.local.cget("text") == "Код для проекта"
+    dialog().destroy()
+    app.local.invoke()
+    wizard = dialog()
+    picker = next(w for w in descendants(wizard) if isinstance(w, ttk.Combobox))
+    assert tuple(picker.cget("values")) == ("Connect для Web",)
+    snippet = next(w for w in descendants(wizard) if isinstance(w, tk.Text))
+    assert "こんにちは、世界！" in snippet.get("1.0","end")
+    wizard.destroy()
+    app.restore_project()
+    assert not app.ui_module.get() and app.content_module.get()
+    developer.project.forget(book.resolve())
+    app.restore_project()
+    assert not app.word_folders and app.ui_module.get() and not app.content_module.get()
     # Reopening another SDK folder must signal the first window, even in the tray.
     duplicate = []
     developer.main(lambda _: duplicate.append(True))
@@ -558,7 +616,7 @@ def ready(app):
     words.invoke()
     button(form, "English").invoke()
     button(form,"Français").invoke()
-    content = button(form, "WordBricks Connect")
+    content = button(form, "Контент")
     assert content.instate(["!selected"])
     content.invoke()
     button(form,"Подключить").invoke()
@@ -567,6 +625,14 @@ def ready(app):
     wizard = dialog()
     button(wizard, "Скопировать код")
     assert (folder/"wordbricks-connect/local.mjs").is_file()
+    assert app.note.cget("text").count("→")==1, app.note.cget("text")
+    stored_content=folder/"wordbricks.connect.json"
+    backup=stored_content.read_bytes()
+    stored_content.unlink()
+    app.restore_project()
+    assert "Проверьте контент" in app.note.cget("text")
+    stored_content.write_bytes(backup)
+    app.restore_project()
     assert any(isinstance(w,tk.Text) and "localTranslator" in w.get("1.0","end") for w in descendants(wizard))
     wizard.destroy()
     saved = (folder / "wordbricks.json").read_bytes()
@@ -602,6 +668,17 @@ def ready(app):
     button(form,"Сохранить").invoke()
     app.restore_project()
     assert app.source == source.resolve()
+    guide = app.guide("phrases")
+    button(guide, "Для поддержки").invoke()
+    report = root.grab_current()
+    preview = next(w for w in descendants(report) if isinstance(w, tk.Text)).get("1.0","end-1c")
+    assert json.loads(preview) == developer.project.support_report(folder,source)
+    assert str(folder) not in preview
+    with patch.object(root, "clipboard_clear"), patch.object(root, "clipboard_append") as write:
+        button(report, "Скопировать").invoke()
+        write.assert_called_once_with(preview)
+    report.destroy()
+    guide.destroy()
     before = app.note.cget("text")
     strings = json.loads(original)
     strings["questHint"] = "Неопубликованная подсказка"
@@ -724,7 +801,9 @@ def help_only(app):
         (folder/"weekly"/"slot.json").write_bytes(b'"cloud"')
         app.toggle.invoke()
         start.assert_called_once()
-        assert app.help_scope and registrations[-1]==(True,True)
+        assert app.help_scope and not app.login_enabled
+        app.login_check.invoke()
+        assert registrations[-1]==(True,True)
     finished.append(True)
     app.quit()
 

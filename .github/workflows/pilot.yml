@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
+      - name: Acknowledge the notice only in a disposable CI profile
+        run: echo yes | python -B first_run.py
       - run: python wordbricks.py check
       - run: python tools/word_labels.py --check
       - run: python -m unittest discover -s tests -v
@@ -47,11 +49,11 @@ jobs:
         shell: powershell
         run: |
           $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          & $compiler /r:System.Runtime.Serialization.dll /out:.work\Packs.exe unity\WordBricks.cs tests\Packs.cs
+          & $compiler /codepage:65001 /r:System.Runtime.Serialization.dll /out:.work\Packs.exe unity\WordBricks.cs tests\Packs.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & .\.work\Packs.exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $compiler /out:.work\Connect.exe connect\unity\Connect.cs connect\unity\Expressions.cs connect\tests\Unity.cs
+          & $compiler /codepage:65001 /out:.work\Connect.exe connect\unity\Connect.cs connect\unity\Expressions.cs connect\tests\Unity.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & .\.work\Connect.exe
       - name: Test Python discovery from a venv
@@ -77,6 +79,8 @@ jobs:
           & .\Windows.cmd doctor
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "WB-managed"
+          'yes' | & .\runtime\python.exe -B -X utf8 first_run.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & .\runtime\python.exe -B -X utf8 install.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$env:LOCALAPPDATA\WordBricks\SDK\Windows.cmd" doctor

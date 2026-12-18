@@ -57,6 +57,16 @@ class Review(unittest.TestCase):
                 reviewer.Reviewer()(self.batch,"other-lease")
             run.assert_called_once()
 
+    def test_permission_does_not_follow_a_different_execution_profile(self):
+        for variable in ("APPDATA","USERPROFILE","HOME","LOCALAPPDATA"):
+            worker=reviewer.Reviewer()
+            with patch.dict(os.environ,{variable:str(self.root/"different")}), \
+                    patch("reviewer.translate") as model, self.assertRaises(reviewer.ReviewError) as caught:
+                worker(self.batch,None)
+            self.assertEqual(caught.exception.code, "agent-changed")
+            self.assertEqual(worker.attempts,0)
+            model.assert_not_called()
+
     def test_daily_rollover_turbo_and_upgrade(self):
         old = dict(week=self.q.week,used=["%064x"%i for i in range(8)])
         weekly.write_once(self.root/"review-budget.json",old)
@@ -69,17 +79,41 @@ class Review(unittest.TestCase):
                 worker(dict(self.batch,slot=str(i)),None)
             self.assertFalse(reviewer.Reviewer().available(self.q.week))
             worker.turbo=True
-            self.assertTrue(worker.available(self.q.week))
-            worker(dict(self.batch,slot="extra"),None)
-            self.assertEqual(model.call_count,33)
+            self.assertFalse(worker.available(self.q.week))
+            with self.assertRaises(reviewer.ReviewDeferred):
+                worker(dict(self.batch,slot="extra"),None)
+            self.assertEqual(model.call_count,32)
             worker.turbo=False
             self.assertFalse(worker.available(self.q.week))
             day.return_value="2026-12-15"
             self.assertTrue(worker.available(self.q.week))
             self.assertEqual(worker.attempts,0)
             with self.assertRaises(ValueError):
-                worker(dict(self.batch,slot="extra"),None)
+                worker(dict(self.batch,slot="39"),None)
+            worker(dict(self.batch,slot="extra"),None)
             self.assertEqual(model.call_count,33)
+
+    def test_review_diagnostics_omit_cli_arguments_and_replies(self):
+        from diagnostics import record
+        cases = [(subprocess.TimeoutExpired(["private"], 180), "cli-timeout"),
+                 (subprocess.CalledProcessError(1, ["private"], stderr=b"private"), "cli-exit"),
+                 (ValueError("private"), "cli-reply"),
+                 (PermissionError("private"), "cli-local")]
+        for index, (error, code) in enumerate(cases):
+            with self.subTest(code=code), patch("reviewer.translate", side_effect=error):
+                worker = reviewer.Reviewer()
+                with self.assertRaises(reviewer.ReviewError) as caught:
+                    worker(dict(self.batch, slot=str(index)), "lease")
+                report = record("review", caught.exception, self.root)
+                self.assertEqual(report["code"], code)
+                self.assertNotIn(b"private", (self.root/"last-error.json").read_bytes())
+        with patch("reviewer.translate") as run, self.assertRaises(reviewer.ReviewError) as caught:
+            worker = reviewer.Reviewer()
+            self.agent.binary.write_bytes(b"changed")
+            worker(self.batch, "lease")
+        self.assertEqual(caught.exception.code, "agent-changed")
+        self.assertNotIn(caught.exception.code, reviewer.RETRYABLE)
+        run.assert_not_called()
 
     def test_limits_and_failed_model(self):
         worker = reviewer.Reviewer()
@@ -233,7 +267,7 @@ class Review(unittest.TestCase):
             run.assert_not_called()
             self.assertFalse(worker.path.exists())
             reviewer.Reviewer(other)(self.batch,"lease")
-            run.assert_called_once_with(other,self.batch)
+            run.assert_called_once_with(other,self.batch,profile=reviewer.execution_profile())
         with patch.object(reviewer,"LIMIT",1):
             self.assertFalse(reviewer.Reviewer().available(self.q.week))
 

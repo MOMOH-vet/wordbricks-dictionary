@@ -9,6 +9,41 @@ typedef LocalTranslator = Future<String?> Function(
   String context,
 );
 
+/// Pass the result of jsonDecode on the project's wordbricks.connect.json.
+class ContentSettings {
+  final String source;
+  final List<String> languages;
+  const ContentSettings._(this.source, this.languages);
+  factory ContentSettings.fromJson(Map data) {
+    const supported = {'ru', 'en', 'fr', 'uz', 'de', 'ja'};
+    final source = data['source'], targets = data['languages'];
+    if (data['format'] != 'wordbricks.connect.v1' ||
+        data['platform'] != 'Flutter' ||
+        data.length != 4 ||
+        source is! String ||
+        !supported.contains(source) ||
+        targets is! List ||
+        targets.isEmpty ||
+        targets.length >= supported.length ||
+        !targets.every(supported.contains) ||
+        {source, ...targets}.length != targets.length + 1) {
+      throw const FormatException('Invalid project content settings');
+    }
+    return ContentSettings._(source, List<String>.unmodifiable(targets));
+  }
+  bool supports(String locale) => languages.contains(locale);
+  String read(
+    Map? pack,
+    String documentId,
+    String locale,
+    String id,
+    String revision,
+    String original,
+  ) => supports(locale) && pack?['source'] == source
+      ? WordBricksConnect.read(pack, documentId, locale, id, revision, original)
+      : original;
+}
+
 class WordBricksConnect {
   static const format = 'wordbricks.content.v1';
   final Map<String, Map<String, String>> catalog;
@@ -29,8 +64,20 @@ class WordBricksConnect {
     String before = '',
     String after = '',
   }) {
-    if (from != 'ru') return '';
     final word = text.trim().toLowerCase();
+    if (from == 'ja') {
+      if (!RegExp(r'^[ぁ-ヿ一-鿿]+$').hasMatch(word)) return '';
+      final meanings = <String>{};
+      for (final row in hints.entries) {
+        final key = row.key.split('|');
+        if (key.first == word &&
+            (before.contains(key.last) || after.contains(key.last))) {
+          meanings.add(row.value);
+        }
+      }
+      return meanings.length == 1 ? meanings.single : '';
+    }
+    if (from != 'ru') return '';
     if (!RegExp(r'^[а-яё]+$').hasMatch(word)) return '';
     final matches = <String>{};
     for (final line in [before, after]) {

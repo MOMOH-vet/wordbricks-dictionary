@@ -5,7 +5,7 @@ import plistlib
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 import login_start as login
 
 
@@ -40,6 +40,18 @@ class Login(unittest.TestCase):
                         with self.assertRaises(ValueError):
                             login.configure(state,False)
                     self.assertEqual(path.read_bytes(),b"another application")
+
+    def test_failed_revocation_must_not_look_successful(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(Path,"home",return_value=Path(tmp)), \
+                patch.object(sys,"platform","darwin"):
+            login.configure(True,False)
+            with patch.object(Path,"unlink"), self.assertRaises(OSError):
+                login.configure(False,False)
+        registry = MagicMock(REG_SZ=1)
+        registry.QueryValueEx.return_value = ("python launch.py --at-login", 1)
+        with patch.dict(sys.modules,winreg=registry), self.assertRaises(OSError):
+            login._windows(["python","launch.py","--at-login"],False)
+        registry.DeleteValue.assert_called_once()
 
     def test_control_chars_and_field_codes(self):
         self.assertIn("%%",login._quote("50% project"))

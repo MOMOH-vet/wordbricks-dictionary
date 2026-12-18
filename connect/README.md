@@ -6,11 +6,18 @@ Use local packages from a reviewed checkout. No API key, desktop process or cont
 - Flutter — add `wordbricks_connect` as a path dependency pointing to `connect/flutter`. Import `package:wordbricks_connect/wordbricks_connect.dart`.
 - Unity — select Add package from disk in Package Manager and choose `connect/unity/package.json`. Deserialize a Pack using JsonUtility. The namespace is WordBricksConnect.
 
-The optional browser engine includes OCR and a fallback for ru, en and fr. To install from a separate tooling directory, install the exact npm dependencies and copy the result to a public asset directory. Keep the worker paths and license files. Serve mjs as JavaScript and wasm as application/wasm. Use HTTPS or localhost.
+The optional browser engine supports printed text in six languages. Its default OCR files and the separate Bergamot translation fallback cover ru, en and fr. To install from a separate tooling directory, install the exact npm dependencies and copy the result to a public asset directory. Keep the worker paths and license files. Serve mjs as JavaScript and wasm as application/wasm. Use HTTPS or localhost.
 
 ```sh
 npm install --ignore-scripts --save-exact @browsermt/bergamot-translator@0.4.9 tesseract.js@6.0.1 tesseract.js-core@6.1.2 @tesseract.js-data/rus@1.0.0 @tesseract.js-data/eng@1.0.0 @tesseract.js-data/fra@1.0.0
 node /path/to/connect/web/install-models.mjs /path/to/public/wordbricks
+```
+
+To also recognize German, Uzbek and Japanese, add these packages in the same tooling directory and run the installer with the selected languages. Both Japanese models are included when selecting `ja`. The installer checks the expected SHA-256 of each compressed OCR model. Keep the license notices. A successful OCR installation does not add new neural translation directions.
+
+```sh
+npm install --ignore-scripts --save-exact @tesseract.js-data/deu@1.0.0 @tesseract.js-data/uzb@1.0.0 @tesseract.js-data/jpn@1.0.0 @tesseract.js-data/jpn_vert@1.0.0
+node /path/to/connect/web/install-models.mjs /path/to/public/wordbricks --ocr=ru,en,fr,uz,de,ja
 ```
 
 Import `translator(catalog)` and `recognize(canvas, language)` from the exported engine.mjs on user request. Call `await engine.close()` when finished. The language files download on demand. Browser support and first-use downloads vary. No content is sent to the model host. Use the browser workflow on mobile or supply local Device and Fallback callbacks in Dart and C#. Native clients do not bundle neural models.
@@ -21,7 +28,7 @@ The authoring host supplies documentId, source language, and segments with uniqu
 
 ### Desktop installer
 
-Under **Локализация → Выбрать проект**, enable **WordBricks Connect** and check the detected platform. The desktop app copies a client and its license next to the project. It will not run project scripts, change package manifests or overwrite a diverging installation. Leave the option off to keep the current installation unchanged. For an upgrade, move the existing client aside first and review custom changes before merging them.
+Under **Локализация**, select **Контент** and optionally **Интерфейс**, choose a project, confirm the platform and choose the original and target languages. The desktop app copies a client and its license next to the project. It will not run project scripts, change package manifests or overwrite a diverging installation. Leave the option off to keep the current installation unchanged. For an upgrade, move the existing client aside first and review custom changes before merging them.
 
 | Target | Entry point after installation |
 | --- | --- |
@@ -31,9 +38,23 @@ Under **Локализация → Выбрать проект**, enable **WordB
 
 Applications provide their text or page elements and call the adapter. The optional Web OCR and Bergamot files still require the dependencies and asset export described above. Export into a separate public directory. With a custom runtime, keep the client and omit those assets. Browser model caching stores checksum-verified language files only.
 
+### Choosing content languages
+
+The developer controls the options in `wordbricks.connect.json` at the project root. A project can use different languages for its UI in `wordbricks.json`. For one shared setup choose both modules. To change the content languages independently edit just **Контент**. The app always owns the files, page rendering, selection and author review.
+
+```json
+{"format":"wordbricks.connect.v1","platform":"Web","source":"ja","languages":["en","fr"]}
+```
+
+- Web validates this object using `contentSettings`. Call `draftLanguages(document, settings, translate, previous)` once per import or revision in the authoring host. Keep previously approved packs separate from private drafts. Only publish after review. When a reader changes their language, call `readLanguage(settings, published, documentId, locale, segment)` with the segment revision calculated from the trusted original. This read performs no translation or network request. See the [working example](../CONNECT.md#пример-для-web).
+- Flutter uses `platform: "Flutter"`. Bundle the JSON with the app and pass its decoded map to `ContentSettings.fromJson`. Use `settings.languages` to prepare editions, `settings.supports(locale)` to check the locale and `settings.read(pack, documentId, locale, id, revision, original)` when drawing the page.
+- Unity uses `platform: "Unity"`. Include the settings as a TextAsset and parse with `JsonUtility.FromJson<WordBricksConnect.ContentSettings>(asset.text)`. Check `Supports(locale)`, then call `Read(pack, documentId, locale, id, revision, original)`. Validate the allowed fields at build time since JsonUtility can drop extra keys.
+
+For a website the publisher can prepare every supported language ahead of time. For an app that accepts a user's PDF, the host can trigger private draft preparation when rendering the document. Connect does not watch directories, open PDFs, approve changes or export a replacement PDF automatically.
+
 ### Dialogue
 
-Edit `connect/expressions.json` and run `python tools/build_expressions.py` from the source checkout. Rows contain Russian, English, French and optionally an exact sense identifier. Keep each direction unambiguous. Punctuation matters. Whole lines match before device inference after project lookups. Pass `planet` or `ceasefire` for the two meanings of «мир». Missing context falls through to the local provider. Author corrections belong to the host project's private drafts.
+Edit `connect/expressions.json` and run `python tools/build_expressions.py` from the source checkout. Each row contains Russian, English, French, Uzbek, German, Japanese and optionally an exact sense identifier, in that order. Keep each direction unambiguous. Punctuation matters. Whole lines match before device inference after project lookups. Pass `planet` or `ceasefire` for the two meanings of «мир». For Japanese, `はし` needs `bridge` or `chopsticks`. `光` can mean `light` or a name tagged `person`. An explicit sense takes priority. The Web draft helper may infer a single sense from the adjacent lines of the same scene. Supply stable scene IDs and reading order. With no unique match, `expression` returns undefined. The full translator may fall through to a device or a configured fallback. Keep unresolved lines as drafts. For exact local entries only, use `expression` directly. Author corrections belong to the host project's private drafts.
 
 ### Offline smoke test
 
@@ -57,6 +78,24 @@ Future<void> main() async {
 var wb = new WordBricksConnect.LocalTranslator();
 UnityEngine.Debug.Log(await wb.Translate("Привет, мир!", "ru", "en"));
 ~~~
+
+### Japanese text
+
+For printed Japanese, crop one balloon or region at a time. The host supplies panel order, including any right-to-left page ordering. Use `horizontal-tb` for ordinary horizontal text and `vertical-rl` for vertical columns. The latter selects [Tesseract](https://github.com/tesseract-ocr/tessdata_best) `jpn_vert` with page segmentation mode 5. A single recognizer can handle both orientations sequentially.
+
+~~~js
+import {recognizer} from './wordbricks-connect/engine.mjs';
+const ocr = recognizer('ja');
+try {
+  const result = await ocr.read(regionCanvas, {review:true, writingMode:'vertical-rl'});
+  // The host previews the original region alongside every line and candidate.
+  showForReview(result.lines, result.candidates);
+} finally {
+  await ocr.close();
+}
+~~~
+
+Vertical groups follow right-to-left columns within one OCR block. Small side readings (`ruby`), possible column splits (`columns`), weak recognition and alternate results require inspection. Review may try a single smaller image for weak or empty results. It never treats the retry alone as approval. Check kana, names, punctuation and the order against the original before typesetting. Keep furigana separate from the dialogue. Russian balloon and sign heuristics are not applied to Japanese regions. Whole-page order, sound effects, handwriting, vertical typography and production translation quality require separate editorial tests. See [Requirements for Japanese Text Layout](https://www.w3.org/TR/jlreq/).
 
 ### Author review
 

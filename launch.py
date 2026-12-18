@@ -1,4 +1,10 @@
 """Open the desktop app or test Tk, without changing installed runtimes."""
+if __name__ == "__main__":
+    import sys
+    sys.dont_write_bytecode = True
+    from first_run import require
+    require()
+
 import os
 from pathlib import Path
 import shutil

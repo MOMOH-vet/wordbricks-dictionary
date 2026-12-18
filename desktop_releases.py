@@ -1,5 +1,6 @@
 """Desktop release notifications. Only the trusted bootstrap installs code."""
 from dataclasses import dataclass
+from http_body import checked_body
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import json
@@ -67,7 +68,7 @@ def latest(current, started):
                                                       "User-Agent": "WordBricks-desktop"})
     elapsed = time.monotonic() - started
     with opener.open(request, timeout=12) as response:
-        data = response.read(LIMIT + 1)
+        data = checked_body(response, LIMIT)
         if len(data) > LIMIT:
             raise ValueError("Oversized release metadata")
         try:

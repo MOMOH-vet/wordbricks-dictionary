@@ -15,7 +15,7 @@ from diagnostics import SDK
 SIGNER = Path.home()/"Library/Application Support/WordBricks Release/sign-v1"
 
 
-def build(source):
+def archive_bytes(source):
     if source.stem != "WordBricks-"+SDK:
         raise ValueError("Expected source archive for current SDK")
     buf = io.BytesIO()
@@ -24,20 +24,27 @@ def build(source):
             name = key.removeprefix(source.stem+"/")
             if not name or key == name or key.endswith("/"):
                 continue
-            if ("/" not in name and name.endswith(".py") or name in ("CONNECT.md","LICENSE","connect/README.md","connect/context.json","connect/expressions.json")
+            if ("/" not in name and name.endswith(".py") or name in ("CONNECT.md","LICENSE","SECURITY.md","connect/README.md","connect/context.json","connect/expressions.json")
                     or name.startswith(("brand/","catalog/","web/wordbricks.mjs","dart/","python/","unity/","connect/web/","connect/unity/","connect/flutter/"))):
                 dst.writestr(ZipInfo(name),src.read(key),compress_type=ZIP_DEFLATED)
     archive = buf.getvalue()
     with tempfile.TemporaryDirectory() as tmp:
         update.unpack(SDK, archive, Path(tmp))
+    return archive
+
+
+def build(source):
+    archive = archive_bytes(source)
     timestamp = int(time.time())
     message = update.payload(SDK,timestamp,archive)
     signature = subprocess.check_output([SIGNER,"sign"], input=message).strip()
     update.verify(message,base64.b64decode(signature,validate=True))
     data = f"{SDK} {timestamp} ".encode()+signature+b"\n"+archive
-    assert update.package(data,fresh=True)==(SDK,archive)
+    if update.package(data,fresh=True)!=(SDK,archive):
+        raise ValueError("Desktop package failed readback")
     output=source.with_name(update.NAME)
-    output.write_bytes(data)
+    with output.open("xb") as f:
+        f.write(data)
     print(output.name,SDK,len(data))
 
 

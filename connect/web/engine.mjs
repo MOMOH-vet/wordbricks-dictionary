@@ -2,13 +2,53 @@ import {localTranslator,expression,dialogueSense} from './local.mjs';
 
 const file = name => new URL('./engine/'+name, import.meta.url).href;
 
+const ocrLanguage = new Map([['ru','rus'],['en','eng'],['fr','fra'],['de','deu'],['uz','uzb'],['ja','jpn']]);
+const alphabet = code=>code==='ja' ? /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu
+  : code==='ru' ? /[а-яё]/giu : /\p{Script=Latin}/gu;
+
+// Only collapse OCR-inserted spaces between Japanese units. Keep foreign
+// names and digits intact. Canonicalize OCR variants of Japanese ! and ?.
+function japaneseText(text) {
+  return text.normalize('NFC').trim().replace(/\s+/gu,' ')
+    .replace(/([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々]) ?([!?])/gu,
+      (_,last,mark)=>last+(mark==='!'?'！':'？'))
+    .replace(/([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々「」『』！？、。…]) (?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々「」『』！？、。…])/gu,'$1');
+}
+
+// The caller chooses the region/panel order. Order columns only within one
+// detected block. Split pieces at nearly the same x are read top to bottom.
+function columns(rows) {
+  const groups=[];
+  for(const row of [...rows].sort((a,b)=>b.bbox.x1-a.bbox.x1)) {
+    const {x0,x1}=row.bbox;
+    const last=groups.at(-1);
+    if(last && Math.min(x1,last.x1)-Math.max(x0,last.x0)>.6*Math.max(x1-x0,last.x1-last.x0))
+      last.rows.push(row);
+    else groups.push({x0,x1,rows:[row]});
+  }
+  return groups.flatMap(g=>g.rows.sort((a,b)=>a.bbox.y0-b.bbox.y0));
+}
+
+function possibleRuby(line, rows) {
+  if(!/^[ぁ-ゖァ-ヺー]+$/u.test(japaneseText(line.text))) return false;
+  const {x0,x1,y0,y1}=line.bbox;
+  return rows.some(other=>{
+    const b=other.bbox,w=b.x1-b.x0;
+    return other!==line && x1-x0<=.6*w && x0>=b.x1-.15*w && x0<=b.x1+.65*w &&
+      Math.min(y1,b.y1)-Math.max(y0,b.y0)>.6*(y1-y0) && /\p{Script=Han}/u.test(other.text);
+  });
+}
+
 // Sparse OCR often reads cross-hatching as isolated punctuation or letters.
 // Keep short interjections only with strong evidence. Drawn regions can always
 // be entered by hand, including lettering and sound effects in another script.
 export function likelyDialogue(text, confidence, language) {
-  const letters = text.match(language==='ru' ? /[а-яё]/giu : /\p{Script=Latin}/gu) || [];
+  const letters = text.match(alphabet(language)) || [];
   const symbols = text.replace(/\s/g,'').length;
-  if (!Number.isFinite(confidence) || letters.length<2 || letters.length*2<symbols) return false;
+  if (!Number.isFinite(confidence) || letters.length<2) return false;
+  if (language==='ja' && confidence<85) return false;
+  if (language==='ja' && confidence>=90 && /^[\p{L}\p{N}\sー、。！？]+$/u.test(text)) return true;
+  if (letters.length*2<symbols) return false;
   if (letters.length<=3) return confidence>=78;
   return confidence>=45;
 }
@@ -51,9 +91,11 @@ export function menuLabels(rows,{known}={}) {
   }));
 }
 
-async function createReader(language) {
+async function createReader(language, mode) {
+  const data = mode==='vertical-rl' ? 'jpn_vert' : ocrLanguage.get(language);
+  if(!data) throw new TypeError('Unsupported OCR language');
   const {default:Tesseract} = await import('./engine/tesseract.esm.min.js');
-  const worker = await Tesseract.createWorker({ru:'rus',en:'eng',fr:'fra'}[language], 1, {
+  const worker = await Tesseract.createWorker(data, 1, {
     workerPath:file('worker.min.js'), workerBlobURL:false,
     corePath:file('tesseract-core-lstm.wasm.js'), langPath:file('').slice(0,-1),
   });
@@ -86,7 +128,7 @@ export function preservedLabels(language,glossary) {
 // Each lane is owned by one sequential caller for one source language.
 // Workers are created lazily, including when the whole document is cached.
 export function recognizer(language, create=createReader) {
-  let worker, english, latinUnavailable=false, busy=false, closed=false;
+  let worker, vertical, english, latinUnavailable=false, busy=false, closed=false;
   async function latinWords(page,mode='6') {
     try {
       english??=await create('en');
@@ -98,11 +140,18 @@ export function recognizer(language, create=createReader) {
     }
   }
   return {
-    async read(canvas, {review=false,balloons=false,inscriptions=false,glossary,preserveLabels=false}={}) {
+    async read(canvas, {review=false,balloons=false,inscriptions=false,glossary,preserveLabels=false,
+                       writingMode='horizontal-tb'}={}) {
       if (closed || busy) throw new Error('Inactive or busy recognizer');
       busy=true;
       try {
-        worker ??= await create(language);
+        if(writingMode==='vertical-rl' && language==='ja') {
+          vertical ??= await create(language,writingMode);
+          return await japaneseScan(vertical,canvas,review,true);
+        }
+        if(writingMode!=='horizontal-tb') throw new TypeError('Unsupported OCR writing mode');
+        worker ??= await create(language,writingMode);
+        if(language==='ja') return await japaneseScan(worker,canvas,review,false);
         const sparse=await scan(worker,canvas,language,review || balloons);
         if(!balloons && !(review && inscriptions)) return sparse;
         let result=sparse,checkNames;
@@ -131,7 +180,10 @@ export function recognizer(language, create=createReader) {
       if (!closed) {
         closed=true;
         try {await worker?.terminate();}
-        finally {await english?.terminate();}
+        finally {
+          try {await vertical?.terminate();}
+          finally {await english?.terminate();}
+        }
       }
     },
   };
@@ -145,22 +197,63 @@ export async function recognize(canvas, language, options) {
 
 function reviewReason(text,confidence,language) {
   if (!Number.isFinite(confidence) || confidence < 20) return;
-  if (/^[?!….]{1,5}$/u.test(text)) return 'punctuation';
-  const alphabet=language==='ru' ? /[а-яё]/giu : /\p{Script=Latin}/gu;
-  const count=(text.match(alphabet)||[]).length;
+  if (/^[?!….！？。]{1,5}$/u.test(text)) return 'punctuation';
+  const count=(text.match(alphabet(language))||[]).length;
   if (!count || count*2<text.replace(/\s/g,'').length && count>1) return;
-  if (count===1) return /^[\p{L}][.!?…]{0,3}$/u.test(text) ? 'short' : undefined;
+  if (count===1) return /^[\p{L}][.!?…！？。]{0,3}$/u.test(text) ? 'short' : undefined;
   return 'confidence';
 }
 
-async function scan(worker,canvas,language,review) {
-  const {data} = await worker.recognize(canvas, {}, {blocks:true});
+// One bounded retry on a smaller copy. The source canvas is never modified.
+// A second reading may help an editor but cannot automatically clear an area.
+async function japaneseScan(worker,canvas,review,vertical) {
+  const result=await scan(worker,canvas,'ja',review,vertical);
+  if(!review || !canvas.ownerDocument || Math.min(canvas.width,canvas.height)<64 ||
+     canvas.width*canvas.height>4*1024*1024) return result;
+  const {lines,candidates}=result;
+  const empty=!lines.length && !candidates.length;
+  if(!empty && !candidates.some(c=>c.reason==='confidence')) return result;
+  const sample=canvas.ownerDocument.createElement('canvas');
+  sample.width=Math.round(canvas.width*.75);
+  sample.height=Math.round(canvas.height*.75);
+  try {
+    const ctx=sample.getContext('2d');
+    if(!ctx) return result;
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(canvas,0,0,sample.width,sample.height);
+    const retry=await scan(worker,sample,'ja',true,vertical);
+    if(empty) {
+      candidates.push(...retry.lines.map(row=>({...row,reason:'retry'})),...retry.candidates);
+    } else {
+      for(const row of candidates) {
+        if(row.reason!=='confidence') continue;
+        const [x,y,w,h]=row.box;
+        const matches=retry.lines.filter(({box:[a,b,c,d]})=>{
+          const overlap=Math.max(0,Math.min(a+c,x+w)-Math.max(a,x))*Math.max(0,Math.min(b+d,y+h)-Math.max(b,y));
+          return overlap>.75*Math.max(w*h,c*d);
+        });
+        if(matches.length===1 && matches[0].text!==row.text) row.alternative=matches[0].text;
+      }
+    }
+  } finally {
+    sample.width=sample.height=0;
+  }
+  return result;
+}
+
+async function scan(worker,canvas,language,review,vertical=false) {
+  const options=vertical ? {tessedit_pageseg_mode:'5'} : {};
+  const {data} = await worker.recognize(canvas, options, {blocks:true});
   const lines = [], candidates = [];
   for (const block of data.blocks || []) {
-    for (const p of block.paragraphs) {
-      const text = p.text.trim().replace(/\s+/g,' ');
-      const certain = likelyDialogue(text,p.confidence,language);
-      const reason = !certain && review && reviewReason(text,p.confidence,language);
+    const rows=vertical?columns(block.paragraphs):block.paragraphs;
+    for (const p of rows) {
+      const raw=vertical && p.lines?.length ? columns(p.lines).map(l=>l.text).join(' ') : p.text;
+      const text=language==='ja'?japaneseText(raw):raw.trim().replace(/\s+/g,' ');
+      const ruby=vertical && (possibleRuby(p,rows) || p.lines?.some(l=>possibleRuby(l,p.lines)));
+      const split=vertical && p.lines?.length>1 && p.confidence<90;
+      const certain = !ruby && !split && likelyDialogue(text,p.confidence,language);
+      const reason = !certain && review && (ruby ? 'ruby' : split ? 'columns' : reviewReason(text,p.confidence,language));
       if (!certain && !reason) continue;
       const {x0,y0,x1,y1} = p.bbox;
       const x = Math.max(0,x0-4), y = Math.max(0,y0-4);
@@ -654,6 +747,16 @@ export function reviewPanel(container, candidates, {accept, locate, dismiss}={})
     const row=doc.createElement('div');
     const input=doc.createElement('input');
     input.value=candidate.text;
+    const caution={
+      ruby:'Возможно, фуригана. Проверьте чтение и границы области.',
+      retry:'Текст найден только при повторном чтении. Сверьте его с оригиналом.',
+      columns:'Проверьте текст и порядок вертикальных колонок.'
+    }[candidate.reason];
+    if(caution || candidate.alternative) {
+      const note=doc.createElement('span');
+      note.textContent=caution || 'Другое чтение при смене масштаба — '+candidate.alternative;
+      row.append(note);
+    }
     if(candidate.similar) {
       const note=doc.createElement('span');
       note.textContent='Предложено по похожим надписям. Сверьте с оригиналом.';

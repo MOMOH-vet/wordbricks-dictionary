@@ -82,6 +82,50 @@ class WordLabels(unittest.TestCase):
             self.assertEqual(client.text("Лодка"), "Boat")
             self.assertEqual(reads, ["en.json", "fr.json"])
 
+    def test_pilot_dictionary_search_is_local_and_meaning_specific(self):
+        self.assertFalse(p.local_labels("ja","桜"))
+        self.assertFalse(p.local_labels("de","Schloss"))
+        self.assertEqual(p.local_labels("ja","りんご")[0]["terms"]["de"],"Apfel")
+        self.assertEqual(p.local_labels("de","apfel")[0]["terms"]["ja"],"りんご")
+        self.assertEqual(p.local_labels("ru","Лодка")[0]["terms"]["ja"],"ボート")
+
+    def test_six_locales_include_kanji_and_preserve_author_names(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            names=root/"wordbricks.names.json"
+            names.write_bytes(w.encode({"光":{"ru":"Хикару","de":"Hikaru"}}))
+            path=p.connect(root,"ja",["ru","en","fr","uz","de"],cpp=True)
+            config=p.read_config(root)
+            self.assertEqual(p.counts(config),(116,80))
+            self.assertEqual(len({r["value"] for r in config["originals"]}),196)
+            client=Languages(path,root/"cache")
+            fetch=lambda file:(p.CATALOG/file).read_bytes()
+            self.assertTrue(client.select("ru",fetch))
+            self.assertEqual(client.text("設定"),"Настройки")
+            self.assertEqual(client.text("りんご"),"Яблоко")
+            self.assertEqual(client.get("name_hero","光"),"Хикару")
+            self.assertEqual(client.text("ターンを終了"),"ターンを終了")
+            self.assertTrue(client.select("de",fetch))
+            self.assertEqual(client.text("セーブ"),"Spiel speichern")
+            self.assertEqual(client.text("プレイヤー {name}"),"Spieler {name}")
+            self.assertEqual(client.text("設定",""),"")
+            self.assertTrue(client.select("ja",fetch))
+            self.assertEqual(client.text("設定"),"設定")
+
+    def test_extended_ui_without_word_matching_loads_verified_packs(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for words in (False,True):
+                path=p.connect(root,"de",["en","ja"],words=words)
+                cfg=p.read_config(root)
+                client=Languages(path,root/"cache")
+                self.assertTrue(client.select("ja",lambda f:(p.CATALOG/f).read_bytes()))
+                self.assertEqual(client.text("Einstellungen"),"設定")
+                self.assertEqual(client.text("Apfel"),"りんご" if words else "Apfel")
+                self.assertEqual(p.lookup(cfg,"ja")("play","Spielen")[0],"プレイ")
+                self.assertEqual(p.lookup(cfg,"ja")("object","Apfel")[0],"りんご" if words else "Apfel")
+                self.assertEqual(p.counts(cfg),(116,80 if words else 0))
+
     def test_each_direction_and_both_spellings(self):
         for src in p.NAMES:
             dest = [x for x in p.NAMES if x != src]
@@ -89,6 +133,10 @@ class WordLabels(unittest.TestCase):
             for lang in dest:
                 translated = p.translated(None, config, lang)
                 for concept in OBJECTS:
+                    if src in ("ja", "de"):
+                        self.assertIn("t." + concept, translated)
+                        self.assertNotIn("w." + concept, translated)
+                        continue
                     lower = translated["w." + concept]
                     self.assertEqual(translated["t." + concept], lower[0].upper() + lower[1:])
                 self.assertNotIn("w.lock", translated)

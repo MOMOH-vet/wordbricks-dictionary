@@ -54,3 +54,11 @@ if (process.env.WB_LIVE_PACK) {
   assert.equal(ui.text('Играть'), 'Jouer');
 }
 console.log('PASS JavaScript, selected packs, tamper, race, fallback');
+const japanese = new WordBricks(JSON.parse(await readFile('.work/game/ja/wordbricks.json')));
+for (const [lang, play] of Object.entries({ru:'Играть',en:'Play',fr:'Jouer',uz:'Oʻynash',de:'Spielen',ja:'プレイ'})) {
+  assert.ok(await japanese.select(lang,get));
+  assert.equal(japanese.text('プレイ'),play);
+  assert.equal(japanese.text('未登録'), '未登録');
+}
+assert.ok(!await japanese.select('es',get));
+assert.equal(japanese.text('プレイ'),'プレイ');

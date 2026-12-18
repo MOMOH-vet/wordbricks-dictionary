@@ -1,4 +1,5 @@
 import copy
+import importlib.util
 import json
 import tempfile
 import unittest
@@ -107,7 +108,10 @@ class Pilot(unittest.TestCase):
                 choices = [x for x in project.NAMES if x != original]
                 manifest = project.manifest(original, choices)
                 for code in choices:
-                    self.assertEqual(project.translated(None, manifest, code),project.phrases(code)[0])
+                    expected = project.phrases(code)[0]
+                    if original in ("ja","de"):
+                        expected = {k:v for k,v in expected.items() if not k.startswith("w.")}
+                    self.assertEqual(project.translated(None, manifest, code),expected)
             target.write_text("{}")
             with self.assertRaises(ValueError):
                 project.connect(root, "ru", ["fr"])
@@ -233,6 +237,7 @@ class Pilot(unittest.TestCase):
             with self.assertRaises(ValueError):
                 w.build(source,memory,root)
 
+    @unittest.skipUnless(importlib.util.find_spec("_sqlite3"), "Operator tool requires a full Python with SQLite")
     def test_private_trial(self):
         from staging import trial
         base = {"id":"apple","kind":"dependency","parent":None,"payload":{"word":"яблоко"}}

@@ -1,5 +1,6 @@
 """Project isolation, agent protocol, contention, interruption and offline runtime."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -31,6 +32,22 @@ class Edits(unittest.TestCase):
                           changes=[change("doorLock", "Lock"), change("mapCastle", "Castle"),
                                    change("nickname", "Bryklia", "Брыкля")])
 
+    def test_support_export_excludes_paths_source_keys_and_revisions(self):
+        self.apply(change("doorLock", "Lock"))
+        result = subprocess.run([sys.executable, "project.py", str(self.folder), "--support",
+                                 "--arb", str(self.arb)], capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(set(report), {"sdk","source","summary"})
+        self.assertEqual(report["source"],"ru")
+        self.assertEqual(report["summary"]["en"]["kinds"]["key"],1)
+        for label in ("doorLock","Замок","ключом","revision","Lock",str(self.folder)):
+            self.assertNotIn(label,json.dumps(report, ensure_ascii=False))
+        result = subprocess.run([sys.executable, "project.py", str(self.folder), "--support",
+                                 "--since", str(self.arb)], capture_output=True, timeout=15)
+        self.assertNotEqual(result.returncode,0)
+        self.assertFalse(result.stdout)
+
     def test_stale_write_and_link(self):
         old = p.read_config(self.folder)
         p.connect(self.folder,"ru",["uz"])
@@ -60,8 +77,13 @@ class Edits(unittest.TestCase):
         args = json.loads(prompt.splitlines()[-1])
         # Windows pythonw uses the adjacent console executable in the actual prompt.
         self.assertIn("--apply", prompt)
+        profile = other / "test-profile"
+        env = dict(os.environ,HOME=str(profile),LOCALAPPDATA=str(profile))
+        first_run=Path("first_run.py").resolve()
+        subprocess.run([sys.executable,"-B","-X","utf8",str(first_run)],cwd=other,env=env,
+                       input=b"yes\n",capture_output=True,check=True,timeout=10)
         def run(*extra, ok=True):
-            result = subprocess.run([*args, *extra], cwd=other, capture_output=True, timeout=15)
+            result = subprocess.run([*args, *extra], cwd=other, env=env, capture_output=True, timeout=15)
             self.assertEqual(result.returncode == 0, ok, result.stderr)
             return result.stdout
         first = json.loads(run("--review"))
@@ -212,6 +234,9 @@ class Edits(unittest.TestCase):
 def runtime_fixture(folder):
     """Build shared input for the five language adapters, without network access."""
     folder.mkdir(parents=True, exist_ok=True)
+    japanese = folder / "ja"
+    japanese.mkdir(exist_ok=True)
+    p.connect(japanese, "ja", ["ru", "en", "fr", "uz", "de"], cpp=True)
     (folder / "wordbricks.names.json").write_bytes(Path("examples/wordbricks.names.json").read_bytes())
     p.connect(folder, "ru", ["en", "fr"], cpp=True)
     edits = [change("doorLock", "Lock"), change("mapCastle", "Castle"),

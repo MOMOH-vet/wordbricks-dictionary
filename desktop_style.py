@@ -99,6 +99,7 @@ class Theme:
                 ("Update", PRIMARY, PAPER, "#26488f", "#1f3674"),
                 ("Link", PAPER, PRIMARY, CLOUD, SOFT),
                 ("Quiet", "#223d6a", PAPER, "#304f84", "#365fae"),
+                ("Credit", PAGE, "#cbdbf4", "#304f84", "#365fae"),
                 ("Footer", CLOUD, INK, SOFT, BORDER)):
             self._button(name, background, color, hover, pressed)
         # Draw just the chevron over the shared surface. The native clam arrow
@@ -175,12 +176,12 @@ class Theme:
 
     def _button(self, name, bg, fg, hover, pressed):
         style = self.style
-        small = name in ("Quiet", "Link")
+        small = name in ("Quiet", "Link", "Credit")
         help_icon = name in ("Help", "Info")
         radius = 14 if help_icon else 8
-        surround = {"Quiet": PAGE, "Update": PAGE, "Footer": CLOUD, "Info": CLOUD}.get(name, PAPER)
+        surround = {"Quiet": PAGE, "Credit": PAGE, "Update": PAGE, "Footer": CLOUD, "Info": CLOUD}.get(name, PAPER)
         edge = {"Quiet": "#8aabdb", "Light": BORDER, "Footer": "#adbfdf"}.get(name)
-        focus = "#94eeff" if name in ("Quiet", "Update") else "#10285b" if name == "Action" else PRIMARY
+        focus = "#94eeff" if name in ("Quiet", "Update", "Credit") else "#10285b" if name == "Action" else PRIMARY
         style.element_create(name, "image", self.tile(bg, radius, surround, edge),
                              ("disabled", self.tile("#e7edf5", radius, surround)),
                              ("pressed", self.tile(pressed, radius, surround, edge)),
@@ -267,10 +268,14 @@ class Theme:
 def language_flag(parent, code, width):
     """Small inline language markers, including on Tk builds without emoji fonts."""
     height = round(width*2/3)
-    if tk.TkVersion >= 9 and code in ("ru", "fr", "en", "de", "uz"):
+    if tk.TkVersion >= 9 and code in ("ru", "fr", "en", "de", "uz", "ja"):
         return vector(parent, code, width, height)
     image = tk.PhotoImage(master=parent, width=width, height=height)
     def pixel(x,y):
+        if code == "ja":
+            if min(x,1-x) < 1/24 or min(y,1-y) < 1/16:
+                return "#bac9de"
+            return "#bc002d" if ((x-.5)*1.5)**2+(y-.5)**2 <= .09 else "#ffffff"
         if code == "ru":
             return ("#ffffff","#164bad","#dd3344")[int(y*3)]
         if code == "fr":

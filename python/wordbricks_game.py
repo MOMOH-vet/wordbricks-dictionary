@@ -69,7 +69,18 @@ class Languages:
         url = ("https://raw.githubusercontent.com/MOMOH-vet/wordbricks-dictionary/"
                + self._catalog + "/catalog/v1/" + name)
         with client.open(url, timeout=12) as response:
-            return response.read(_LIMIT + 1)
+            # This file is a standalone adapter. Reject ambiguous framing even
+            # on Python versions which still accept duplicate length headers.
+            sizes = response.headers.get_all("Content-Length", [])
+            transfer = response.headers.get_all("Transfer-Encoding", [])
+            if (transfer and (sizes or [v.lower() for v in transfer] != ["chunked"])
+                    or sizes and (len(sizes) != 1 or not sizes[0].isascii()
+                                   or not sizes[0].isdecimal() or len(sizes[0]) > 16 or int(sizes[0]) > _LIMIT)):
+                raise ValueError("Invalid HTTP framing")
+            raw = response.read(_LIMIT + 1)
+            if len(raw) > _LIMIT or sizes and len(raw) != int(sizes[0]):
+                raise ValueError("Invalid pack length")
+            return raw
 
     def select(self, locale, fetch=None):
         """Blocking. Run on a worker if the UI event loop must keep drawing."""

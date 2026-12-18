@@ -19,12 +19,40 @@ namespace WordBricksConnect {
             return original;
         }
     }
+    // Deserialize wordbricks.connect.json with Unity's JsonUtility.
+    [Serializable] public sealed class ContentSettings {
+        public string format, platform, source;
+        public string[] languages;
+        static readonly HashSet<string> Supported = new HashSet<string>{"ru","en","fr","uz","de","ja"};
+        public bool Supports(string locale) {
+            if (format!="wordbricks.connect.v1" || platform!="Unity" || !Supported.Contains(source) ||
+                languages==null || languages.Length==0 || languages.Length>=Supported.Count) return false;
+            var used = new HashSet<string>{source};
+            foreach (var code in languages) if (!Supported.Contains(code) || !used.Add(code)) return false;
+            return locale!=source && used.Contains(locale);
+        }
+        public string Read(Pack pack, string document, string language, string id, string revision, string original) {
+            return Supports(language) && pack!=null && pack.source==source
+                ? pack.Read(document,language,id,revision,original) : original;
+        }
+    }
     public delegate Task<string> Provider(string text, string from, string to, string context);
     public sealed class LocalTranslator {
         public Provider Lookup, Device, Fallback;
         public static string DialogueSense(string text, string from, string before = "", string after = "") {
-            if (from != "ru") return "";
             var word = text.Trim().ToLowerInvariant();
+            if (from == "ja") {
+                if (!Regex.IsMatch(word, "^[ぁ-ヿ一-鿿]+$")) return "";
+                var meanings = new HashSet<string>();
+                foreach (var row in Expressions.Hints) {
+                    var fields = row.Key.Split('|');
+                    if (word==fields[0] && ((before??"").Contains(fields[1]) || (after??"").Contains(fields[1])))
+                        meanings.Add(row.Value);
+                }
+                if (meanings.Count == 1) foreach (var meaning in meanings) return meaning;
+                return "";
+            }
+            if (from != "ru") return "";
             if (!Regex.IsMatch(word, "^[а-яё]+$")) return "";
             var matches = new HashSet<string>();
             foreach (var line in new[] {before, after}) {

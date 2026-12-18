@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import re
 import secrets
-import sqlite3
 import time
 
 from pool import Conflict, MAX_BODY, Queue, decode
@@ -68,6 +67,7 @@ class Budget:
     TOTAL, PER_MEMBER, BURST = 3200, 100, 20
 
     def __init__(self, path, week):
+        import sqlite3
         self.path, self.week = path, week
         if path.is_symlink():
             raise ValueError("Invalid budget path")
@@ -79,6 +79,7 @@ class Budget:
                 db.execute("DELETE FROM requests WHERE week < ?", (week,))
 
     def reserve(self, member, nonce, submitting):
+        import sqlite3
         with closing(sqlite3.connect(self.path, timeout=2)) as db:
             with db:
                 db.execute("BEGIN IMMEDIATE")

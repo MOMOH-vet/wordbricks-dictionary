@@ -1,6 +1,7 @@
 """Link a project to public phrase packs. No project strings leave the computer."""
 from pathlib import Path
 from collections import Counter
+from contextlib import contextmanager
 from contribute import unique_keys
 from instance import project_write
 import argparse
@@ -9,12 +10,14 @@ import json
 import re
 import stat
 
-from wordbricks import CACHE, DIGEST, SLOTS, dictionary_config, encode, save_result, sha, validate_message
+from wordbricks import CACHE, DIGEST, SLOTS, dictionary_config, encode, save_result, search_key, sha, validate_message
 
 CATALOG = Path(__file__).resolve().parent / "catalog" / "v1"
 PHRASES_ONLY = "153582b156525eedff3b3db7af40c1f8635ad7d5"
 COMMIT = "5b72a221de515258281af224fa6d2c8b523f459f"
-NAMES = {"ru": "Русский", "en": "English", "fr": "Français", "uz": "Oʻzbekcha"}
+EXTENDED = "69bfaa795083f4e249a0d2f94092641d73fbc23b"
+PILOT = {"de": "Deutsch", "ja": "日本語"}
+NAMES = {"ru": "Русский", "en": "English", "fr": "Français", "uz": "Oʻzbekcha", **PILOT}
 LINK = CACHE / "project.json"
 LINK_LIMIT = 1024 * 1024
 
@@ -87,33 +90,58 @@ def phrases(lang, *, words=True):
         pack["items"] = [item for item in pack["items"] if not item["id"].startswith(("w.", "t."))]
         data = (json.dumps(pack, ensure_ascii=False, indent=2) + "\n").encode()
     items = {item["id"]: item["value"] for item in pack["items"]}
+    # Japanese has no case and German nouns keep their capitals. A source label
+    # has exactly one lookup ID, but the target covers both spellings in old packs.
+    unique = source_labels(lang, items)
     if (pack["locale"] != lang or pack["revision"] != CATALOG.name or not items
-            or len(items) != len(pack["items"]) or len(set(items.values())) != len(items)):
+            or len(items) != len(pack["items"]) or len(set(unique.values())) != len(unique)):
         raise ValueError("Проверьте каталог")
     return items, sha(data)
 
 
+def source_labels(lang, items):
+    if lang not in PILOT:
+        return items
+    if any(text != items.get("t." + key[2:]) for key,text in items.items() if key.startswith("w.")):
+        raise ValueError("Проверьте регистр подписей")
+    return {key:text for key,text in items.items() if not key.startswith("w.")}
+
+
+def local_labels(lang, word):
+    if lang not in NAMES:
+        return []
+    query = search_key(word)
+    ids = [k for k,v in phrases(lang)[0].items() if k.startswith("w.") and search_key(v) == query]
+    return [dict(local=True, sense="Подпись предмета из локального набора",
+                 terms={code:phrases(code)[0][key] for code in NAMES}) for key in ids]
+
+
 def counts(config=None):
     ids = ([r["id"] for r in config["originals"]] if config else phrases("ru")[0])
-    return sum(not k.startswith(("w.", "t.")) for k in ids), sum(k.startswith("w.") for k in ids)
+    return sum(not k.startswith(("w.", "t.")) for k in ids), sum(k.startswith("t.") for k in ids)
 
 
 def manifest(source, languages, *, words=True):
     original, _ = phrases(source, words=words)
     if not languages or len({source, *languages}) != len(languages) + 1:
         raise ValueError("Выберите языки")
+    extended = any(code in PILOT for code in (source, *languages))
     packs = []
     for lang in languages:
-        strings, digest = phrases(lang, words=words)
+        # Existing engines fetch whole files by immutable Git revision. For the
+        # six-language catalog the UI-only choice restricts the source index.
+        strings, digest = phrases(lang, words=words or extended)
+        if extended and not words:
+            strings = {k:v for k,v in strings.items() if not k.startswith(("w.", "t."))}
         if strings.keys() != original.keys():
             raise ValueError("Неполный каталог")
         for key, text in strings.items():
             validate_message(original[key], text)
         packs.append({"locale": lang, "sha256": digest})
     config = {"format": "wordbricks.phrases.v1", "source": source,
-              "catalog": COMMIT if words else PHRASES_ONLY, "revision": CATALOG.name,
+              "catalog": EXTENDED if extended else COMMIT if words else PHRASES_ONLY, "revision": CATALOG.name,
               "dictionary": dictionary_config(),
-              "originals": [{"id": k, "value": v} for k, v in original.items()],
+              "originals": [{"id": k, "value": v} for k, v in source_labels(source, original).items()],
               "languages": packs}
     if words:
         config["wordSource"] = json.loads((CATALOG / (source + ".json")).read_bytes())["wordSource"]
@@ -150,7 +178,7 @@ def apply_names(config, names):
         config["names"] = names
         for lang in config["languages"]:
             code = lang["locale"]
-            latin = config["source"] == "ru" and code in ("en","fr","uz")
+            latin = config["source"] == "ru" and code in ("en","fr","uz","de")
             lang["names"] = [{"id":name, "value":values.get(code, latin_name(name) if latin else name)}
                              for name, values in sorted(names.items())]
 
@@ -187,9 +215,9 @@ def cpp_header(config, *, legacy=False):
     locales = [config["source"]] + [p["locale"] for p in config["languages"]]
     def literal(text):
         return '"' + "".join(f"\\x{b:02x}" for b in text.encode()) + '"'
-    columns = [phrases(code, words=config["catalog"] == COMMIT)[0] for code in locales]
+    columns = [phrases(code, words="wordSource" in config)[0] for code in locales]
     rows = ["        {" + ", ".join(literal(column[key]) for column in columns) + "},"
-            for key in columns[0]]
+            for key in source_labels(locales[0], columns[0])]
     name_columns = [{item["id"]:item["value"] for item in lang.get("names", [])} for lang in config["languages"]]
     aliases = ["        {" + ", ".join(literal(v) for v in [name, *(c[name] for c in name_columns)]) + "},"
                for name in sorted(config.get("names", {}))]
@@ -197,7 +225,7 @@ def cpp_header(config, *, legacy=False):
              for (code, key, text), value in overrides(config).items() if code in locales]
     credit = ("// Selected labels adapted from WordBricks editors and Wiktionary contributors "
               "via Wiktextract and Kaikki.org. CC BY-SA 4.0. https://wordbricks.vet-ka.uz/dictionary\n"
-              if config["catalog"] == COMMIT else "")
+              if "wordSource" in config else "")
     template = ("""// WordBricks generated game phrases v1
 """ + credit + """#pragma once
 #include <string_view>
@@ -280,7 +308,7 @@ def read_config(folder):
     try:
         if previous["format"] == "wordbricks.phrases.v1":
             expected = manifest(previous["source"], [row["locale"] for row in previous["languages"]],
-                                words=previous["catalog"] != PHRASES_ONLY)
+                                words="wordSource" in previous)
             apply_names(expected, previous.get("names", {}))
             if "overrides" in previous:
                 overrides(previous)
@@ -296,9 +324,69 @@ def read_config(folder):
     raise ValueError("Файл wordbricks.json уже занят")
 
 
-def connect(folder, source=None, languages=None, *, cpp=False, words=None, content=None):
+def content_path(folder):
+    return folder / "wordbricks.connect.json"
+
+
+def content_config(platform, source, languages):
     import connect_install
-    with project_write(folder), connect_install.install(folder.resolve(), content):
+    if (not isinstance(platform,str) or platform not in connect_install.PATHS
+            or not isinstance(source,str) or source not in NAMES or not isinstance(languages,list)
+            or not languages or any(not isinstance(k,str) or k not in NAMES for k in languages)
+            or len(set([source,*languages])) != len(languages)+1):
+        raise ValueError("Проверьте платформу и языки контента")
+    return dict(format="wordbricks.connect.v1",platform=platform,source=source,languages=languages)
+
+
+def read_content(folder):
+    path = content_path(folder)
+    if not path.exists() and not path.is_symlink():
+        return None
+    if regular(path,4096):
+        data = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+        if isinstance(data,dict) and data == content_config(
+                data.get("platform"),data.get("source"),data.get("languages")):
+            return data
+    raise ValueError("Файл wordbricks.connect.json уже занят")
+
+
+@contextmanager
+def _content_settings(root, platform, source, languages):
+    if not platform:
+        yield
+        return
+    settings = content_config(platform,source,languages)
+    path = content_path(root)
+    previous = read_content(root)
+    if previous and previous["platform"] != platform:
+        raise ValueError("У проекта уже есть платформа Connect. Сохраните настройки отдельно")
+    if previous == settings:
+        yield
+        return
+    before = path.read_bytes() if previous else None
+    data = encode(settings)
+    if read_content(root) != previous:
+        raise ValueError("Настройки контента изменились. Откройте проект заново")
+    save_result(path, data)
+    try:
+        yield
+    except Exception:
+        if path.exists() and regular(path,4096) and path.read_bytes() == data:
+            if before is None:
+                path.unlink()
+            else:
+                save_result(path,before)
+        raise
+
+
+def connect(folder, source=None, languages=None, *, cpp=False, words=None, content=None, interface=True):
+    import connect_install
+    if not interface and (not content or cpp or words):
+        raise ValueError("Выберите модуль локализации")
+    root = folder.resolve()
+    with project_write(folder), connect_install.install(root, content), _content_settings(root,content,source,languages):
+        if not interface:
+            return content_path(root)
         return _connect(folder, source, languages, cpp=cpp, words=words)
 
 
@@ -316,7 +404,7 @@ def proposed_config(root, previous, source, languages, words=None):
         config["dictionary"] = dictionary_config(True)
     else:
         if words is None:
-            words = not previous or previous.get("catalog") != PHRASES_ONLY
+            words = not previous or "source" not in previous or "wordSource" in previous
         config = manifest(source, languages, words=words)
         glossary = root / "wordbricks.names.json"
         if glossary.is_symlink():
@@ -391,20 +479,29 @@ def connections():
     return saved
 
 
-def remember(folder, target, source=None, *, words=False):
+def remember(folder, target, source=None, *, words=False, content_only=False):
     folder = folder.resolve()
     saved = connections()
     other = []
+    prior = {}
     for link in saved:
         if Path(link["folder"]) == folder:
-            if words:
+            prior = link
+            if words or content_only:
                 source = link.get("arb")
         else:
             other.append(link)
-    config = read_config(folder)
-    item = {"folder": str(folder), "target": str(target.resolve()), "localization": "source" in config,
-            "words": "detailed" in config["dictionary"],
-            "arb": str(Path(source).resolve()) if source else None}
+    if content_only or target == content_path(folder):
+        item = dict(prior, folder=str(folder), target=prior.get("target",str(target.resolve())),
+                    content=True, localization=bool(prior.get("localization")), words=bool(prior.get("words")),
+                    arb=prior.get("arb"))
+    else:
+        config = read_config(folder)
+        item = {"folder": str(folder), "target": str(target.resolve()), "localization": "source" in config,
+                "words": "detailed" in config["dictionary"],
+                "arb": str(Path(source).resolve()) if source else None}
+        if prior.get("content") or content_path(folder).is_file():
+            item["content"] = True
     data = encode([item, *other])
     if len(data) > LINK_LIMIT:
         raise ValueError("Список проектов заполнен")
@@ -429,7 +526,7 @@ def source_rows(source, config):
 
 
 def lookup(config, lang):
-    strings, digest = phrases(lang, words=config["catalog"] == COMMIT)
+    strings, digest = phrases(lang, words=config["catalog"] != PHRASES_ONLY)
     pack = next((p for p in config["languages"] if p["locale"] == lang and p["sha256"] == digest), None)
     if not pack:
         raise ValueError("Проверьте подключение проекта")
@@ -506,6 +603,13 @@ def review(folder, source=None, *, authored=()):
     """Show exact matches and candidates for human or agent review, never infer a sense."""
     config, labels, raw, host, revision = snapshot(folder, source, authored)
     return dict(revision=revision, **report(config, source, labels, raw, host))
+
+
+def support_report(folder, source=None, *, authored=()):
+    """Project counts only. No IDs, previous values, paths or identifiers from the host."""
+    from diagnostics import SDK
+    result = review(folder, source, authored=authored)
+    return dict(sdk=SDK, source=result["source"], summary=result["summary"])
 
 
 def plan(folder, language, languages, source, *, words=None, authored=()):
@@ -675,8 +779,12 @@ if __name__ == "__main__":
     parser.add_argument("--word-labels", action=argparse.BooleanOptionalAction, default=None,
                         help="Include reviewed individual words, on for new projects")
     parser.add_argument("--cpp", action="store_true", help="Also export the offline C++17 header")
+    from connect_install import PATHS
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--content-only", choices=tuple(PATHS), help="Install content with its own project languages")
+    mode.add_argument("--with-content", choices=tuple(PATHS), help="Configure interface and content together")
     mode.add_argument("--plan", action="store_true", help="Preview localization setup without writing")
+    mode.add_argument("--support", action="store_true", help="Preview anonymous totals without strings or paths")
     mode.add_argument("--review", action="store_true", help="Print a local translation review as JSON")
     mode.add_argument("--apply", type=Path, help="Apply checked project translations from a JSON batch")
     mode.add_argument("--export-arb", nargs=2, metavar=("LOCALE", "NEW_FILE"), help="Create a separate ARB")
@@ -692,7 +800,7 @@ if __name__ == "__main__":
         parser.error("Check the extension of --arb or --python")
     if args.since and not args.review:
         parser.error("--since requires --review")
-    if args.plan or args.review or args.apply or args.export_arb:
+    if args.plan or args.review or args.support or args.apply or args.export_arb:
         if args.cpp or args.words or (not args.plan and (args.source or args.languages or args.word_labels is not None)):
             parser.error("Separate project setup from review, export and edits")
         try:
@@ -702,6 +810,8 @@ if __name__ == "__main__":
                 result = plan(args.folder, args.source, args.languages, strings,
                               words=args.word_labels, authored=args.authored)
                 print(json.dumps(result, ensure_ascii=False))
+            elif args.support:
+                print(json.dumps(support_report(args.folder, strings, authored=args.authored)))
             elif args.review:
                 result = review(args.folder, strings, authored=args.authored)
                 if args.since:
@@ -719,9 +829,20 @@ if __name__ == "__main__":
                 batch = json.loads(args.apply.read_bytes(), object_pairs_hook=unique_keys)
                 print(apply_changes(args.folder, strings, batch, authored=args.authored))
         except (ValueError, OSError) as exc:
+            if args.support:
+                parser.error("Could not build support summary")
+            parser.error(str(exc))
+    elif args.content_only or args.with_content:
+        if (not args.source or not args.languages or args.source.endswith(".arb") or strings or args.authored
+                or args.cpp or args.words or (args.content_only and args.word_labels is not None)):
+            parser.error("Connect needs language codes and a platform. Keep dictionary and review actions separate")
+        try:
+            print(connect(args.folder, args.source, args.languages, content=args.content_only or args.with_content,
+                          interface=bool(args.with_content), words=args.word_labels))
+        except (ValueError, OSError) as exc:
             parser.error(str(exc))
     elif strings or args.authored:
-        parser.error("Specify --plan, --review, --apply or --export-arb")
+        parser.error("Specify --plan, --review, --support, --apply or --export-arb")
     elif args.words:
         if args.source or args.languages or args.cpp or args.word_labels is not None:
             parser.error("Use --words separately from localization")

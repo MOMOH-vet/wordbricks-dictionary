@@ -40,19 +40,19 @@ WORDS = {
 
 # Keep installed content adapters separate from the UI renderer examples.
 CONTENT = {
-    "Connect · Web": ("Web", "Вставьте в модуль рядом с папкой wordbricks-connect. Откройте консоль браузера.",
+    "Connect для Web": ("Web", "Вставьте в модуль рядом с папкой wordbricks-connect. Откройте консоль браузера.",
         '''import {localTranslator} from './wordbricks-connect/local.mjs';
 const wb = localTranslator();
 console.log(await wb.translate('Привет, мир!', 'ru', 'en'));
 wb.close();'''),
-    "Connect · Flutter": ("Flutter", "В lib/main.dart добавьте импорт и функцию. Вызовите checkConnect() из main().",
+    "Connect для Flutter": ("Flutter", "В lib/main.dart добавьте импорт и функцию. Вызовите checkConnect() из main().",
         '''import 'wordbricks_connect/wordbricks_connect.dart';
 
 Future<void> checkConnect() async {
   const wb = WordBricksConnect();
   print(await wb.translate('Привет, мир!', 'ru', 'en'));
 }'''),
-    "Connect · Unity": ("Unity", "Вставьте код в async-метод компонента. Откройте Console в Unity.",
+    "Connect для Unity": ("Unity", "Вставьте код в async-метод компонента. Откройте Console в Unity.",
         '''var wb = new WordBricksConnect.LocalTranslator();
 var text = await wb.Translate("Привет, мир!", "ru", "en");
 UnityEngine.Debug.Log(text);'''),
@@ -72,16 +72,40 @@ def block(section, syntax):
     return part.split("\n```", 1)[0].strip()
 
 
+def agent_prompt(words, interface, content):
+    if words:
+        return block("<!-- WORDS -->","text")
+    prompts = []
+    if interface or not content:
+        prompts.append(block("<!-- PHRASES -->","text"))
+    if content:
+        prompts.append(block("<!-- CONTENT -->","text"))
+    return "\n\n".join(prompts)
+
+
 def sample(config):
     source = config["source"] if config else "ru"
     target = config["languages"][0]["locale"] if config else "en"
     return source, target, project.phrases(source)[0][PLAY], project.phrases(target)[0][PLAY]
 
 
-def example(choice, config=None):
+def content_sample(settings=None):
+    locales = ("ru","en","fr","uz","de","ja")
+    row = json.loads((SDK_ROOT/"connect/expressions.json").read_text(encoding="utf-8"))[0]
+    source = settings["source"] if settings else "ru"
+    target = settings["languages"][0] if settings else "en"
+    return source, target, row[locales.index(source)], row[locales.index(target)]
+
+
+def example(choice, config=None, content=None):
     if choice in CONTENT:
         _, note, code = CONTENT[choice]
-        return note + " Проверочный перевод без сети — Hello, world!", code, None
+        source, target, original, result = content_sample(content)
+        quote = '"' if choice == "Connect для Unity" else "'"
+        def arguments(*values):
+            return ", ".join(quote + text + quote for text in values)
+        code = code.replace(arguments("Привет, мир!", "ru", "en"), arguments(original, source, target))
+        return note + f" Проверочный перевод без сети — {result}", code, None
     if choice in WORDS:
         section, note = WORDS[choice]
         return note, block("<!-- " + section + " -->", "python"), None
@@ -150,8 +174,7 @@ def open_guide(app, topic, initial=0):
         button.configure(text="Скопировано")
 
     def copy_prompt():
-        section = "WORDS" if words else "PHRASES"
-        copy(agent, block("<!-- " + section + " -->", "text"))
+        copy(agent, agent_prompt(words,app.ui_module.get(),app.content_module.get()))
 
     def listed_folder():
         if not words:
@@ -161,12 +184,17 @@ def open_guide(app, topic, initial=0):
 
     def folder():
         if not words:
-            return app.folder if app.config else None
+            return app.folder if app.config or app.content else None
         path = listed_folder()
         return None if path in app.missing_words else path
 
     def illustration():
-        src, dest, first, last = ("ru", "en", "лодка", "boat") if words else sample(app.config)
+        if words:
+            src, dest, first, last = "ru", "en", "лодка", "boat"
+        elif app.content and (not app.config or selected.get(folder()) in CONTENT):
+            src, dest, first, last = content_sample(app.content)
+        else:
+            src, dest, first, last = sample(app.config)
         row = ui.card(panel, gap=14, fill=CLOUD, radius=12, inset=(16, 16))
         row.columnconfigure((0, 2), weight=1, uniform="values")
         for i, code, value in ((0, src, first), (2, dest, last)):
@@ -208,11 +236,10 @@ def open_guide(app, topic, initial=0):
             line("В wordbricks.json появятся ссылки на словарь и контрольные суммы. "
                  "Для кроссворда можно взять только пары для уровня. Для поиска есть словоформы.")
         else:
-            line("Укажите исходный язык, отметьте нужные переводы и нажмите «Подключить». "
-                 "ARB нужен для проверки ваших строк по ключам.")
-            line("Для диалогов отметьте WordBricks Connect и проверьте платформу. "
-                 "Для отдельных подписей включите «Слова из словаря». Для Unity выберите папку "
-                 "с Assets, для Unreal с .uproject, для остальных корень проекта.")
+            line("Интерфейс переводит меню и кнопки. Подключите ARB для сверки своих строк "
+                 "или добавьте замены в «Переводах».")
+            line("Контент работает с репликами через Connect. Вы задаёте языки, приложение "
+                 "показывает одобренный текст. Для разных наборов настройте модули по очереди.")
         if current:
             line("Выбран проект   " + current.name[:44], color=PRIMARY, bold=True)
         elif listed:
@@ -223,6 +250,26 @@ def open_guide(app, topic, initial=0):
                   "Light" if current else "Action").pack(side="left")
         if current and not words:
             ui.button(row, "Языки", lambda: app.configure(completed=lambda: render(0))).pack(side="left", padx=p(8))
+        if current and not words and app.config:
+            def support():
+                try:
+                    counts = project.support_report(current, app.source)
+                except (OSError, ValueError):
+                    messagebox.showerror("WordBricks", "Проверьте настройки и исходный файл", parent=win)
+                    return
+                report, box = ui.dialogue(win, "Данные для поддержки")
+                report.grab_set()
+                ui.label(box, "Только версия, исходный язык и счётчики. Отправки нет.",
+                         14, MUTED).pack(anchor="w", pady=(0,p(9)))
+                payload = json.dumps(counts, indent=2, ensure_ascii=False)
+                text = tk.Text(box, width=56, height=12, bg=CLOUD, fg=INK, font=ui.font(14), bd=0,
+                               padx=p(8), pady=p(8), highlightthickness=0)
+                text.pack(fill="both", expand=True, pady=(0,p(10)))
+                text.insert("1.0", payload)
+                text.configure(state="disabled")
+                control = ui.form_actions(box, report, "Скопировать", lambda: copy(control, payload))
+                ui.fit(report)
+            ui.button(row, "Для поддержки", support, "Link").pack(side="left")
         if listed:
             def forget():
                 if not messagebox.askyesno("Убрать проект из списка?",
@@ -258,6 +305,8 @@ def open_guide(app, topic, initial=0):
         ui.label(tools, caption, 16, INK, True, wraplength=p(234), justify="left").pack(side="left")
         installed = [] if words else installed_content(current)
         options = list(WORDS if words else PLATFORMS) + installed
+        if not words and installed and not app.config:
+            options = installed
         picker = ttk.Combobox(tools, state="readonly", values=options, width=23,
                               style="W.TCombobox", font=ui.font(14))
         picker.pack(side="right")
@@ -313,7 +362,7 @@ def open_guide(app, topic, initial=0):
 
         def select(event=None):
             selected[current] = picker.get()
-            instructions, source, path = example(picker.get(), app.config)
+            instructions, source, path = example(picker.get(), app.config, app.content)
             is_python = words or picker.get() == "Python"
             launch.pack_forget()
             if is_python:
@@ -346,9 +395,10 @@ def open_guide(app, topic, initial=0):
         select()
 
     def verify():
-        if not words and selected.get(folder()) in CONTENT:
+        if not words and (selected.get(folder()) in CONTENT or app.content and not app.config):
             line("Проверьте Connect", size=17, color=INK, bold=True)
-            line("Запустите пример. В консоли должно появиться Hello, world! Даже без сети и ключей.")
+            expected = content_sample(app.content)[3]
+            line(f"Запустите пример без сети. В консоли ожидается «{expected}».")
             line("Замените фразу текстом проекта. Для новых реплик подключите локальный "
                  "переводчик. Распознавание изображений подключается отдельно в Web.")
             line("Перед публикацией проверьте перевод и сохраните правки автора. "
@@ -373,6 +423,8 @@ def open_guide(app, topic, initial=0):
         for i, tab in enumerate(tabs):
             tab.configure(style="Action.TButton" if page == i else "Light.TButton")
         (start, integrate, verify)[page]()
+        chosen = words or app.ui_module.get() or app.content_module.get()
+        agent.configure(state="normal" if chosen else "disabled")
         back.configure(state="normal" if page else "disabled", command=lambda: render(page-1))
         forward.configure(text="Готово" if page == 2 else "Далее",
                           command=win.destroy if page == 2 else lambda: render(page+1))

@@ -1,0 +1,79 @@
+<header><div><img src="data:image/png;base64,@ICON@" width="48" height="48" alt="">
+  <div><strong>WordBricks SDK</strong> <small>@SDK@</small><span>Разработчик Ветка</span></div>
+  <span class="offline"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="8" width="13" height="10" rx="2"/><path d="M6 8V6a4 4 0 1 1 8 0v2m-4 4v3"/></svg>Без сети</span>
+</div></header>
+<main>
+  <div class="intro">
+    <h1>Один проект, два перевода</h1>
+    <p>Переключите язык и выберите, что изменится в читалке.</p>
+  </div>
+  <div class="layout">
+    <aside>
+      <label for="locale">Язык читалки</label>
+      <select id="locale">
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="uz">Oʻzbekcha</option>
+        <option value="de">Deutsch</option>
+        <option value="ja">日本語</option>
+      </select>
+      <fieldset>
+        <legend>Локализация</legend>
+        <label class="feature"><input id="interface" type="checkbox" checked><span><b>Интерфейс</b>Кнопки навигации</span></label>
+        <label class="feature"><input id="content" type="checkbox" checked><span><b>Контент</b>Реплики на страницах</span></label>
+      </fieldset>
+      <div class="source"><span>Оригинал</span><strong id="original" lang="ja">雨が降ってきた。</strong></div>
+    </aside>
+    <section aria-label="Пример читалки">
+      <div id="stage">
+        <svg role="img" aria-label="Вечерний дождь на набережной" viewBox="0 0 600 375" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#283368"/><stop offset=".72" stop-color="#b497c9"/><stop offset="1" stop-color="#ffbe9a"/></linearGradient>
+            <linearGradient id="river" x2="0" y2="1"><stop stop-color="#846da9"/><stop offset="1" stop-color="#132b59"/></linearGradient>
+            <linearGradient id="light" x2="0" y2="1"><stop stop-color="#fff4bd"/><stop offset="1" stop-color="#ff9468"/></linearGradient>
+            <pattern id="rain" width="74" height="110" patternUnits="userSpaceOnUse" patternTransform="rotate(14)">
+              <path d="M16 10v28m40 13v12m-21 28v13M2 41v9" fill="none" stroke="#e1f1ff" stroke-width="1.2" opacity=".38"/>
+            </pattern>
+            <g id="house"><path fill="#203965" d="M0 21h80v75H0z"/><path d="M-9 26L25 2h31l33 24-8 4H0Z" fill="#172952"/>
+              <path stroke="#ffbf87" stroke-width="12" stroke-dasharray="8 4" d="M10 44h60M10 72h44"/><path fill="#0d2548" d="M-5 50h90l4 7H-9z"/></g>
+            <g id="lamp"><path stroke="#1c2546" stroke-width="2.6" d="M0-43V0M0 46v10"/>
+              <rect x="-8" y="-2" width="16" height="50" rx="3" fill="#241c3d"/>
+              <rect x="-16" y="2" width="32" height="42" rx="14" fill="url(#light)" stroke="#ff875b" stroke-width="2"/>
+              <path d="M-15 13q15 5 30 0m-31 10q16 5 32 0M-15 33q15 5 30 0" stroke="#f08460" fill="none" stroke-width="1.5"/>
+            </g>
+          </defs>
+          <rect width="600" height="300" fill="url(#sky)"/>
+          <circle cx="458" cy="87" r="72" fill="#fff0cb" opacity=".11"/><circle cx="458" cy="87" r="54" fill="#fff0cb"/>
+          <path fill="#8c87bf" d="M0 217l63-56 58 32 97-90 59 56 43-27 83 59 45-11 90-70 62 62v103H0z"/>
+          <path fill="#625f9b" d="M0 223l131-36 40 30 65-39 53 20 82-64 39 29 44-14 70 54 76-34v106H0z"/>
+          <path fill="#414981" d="M0 176l84 11 90 56 78-23 51 20 125-47 24 11 148-33v111H0z"/>
+          <path fill="#283869" d="M415 228v-24h-18q23-6 31-17v-9h-20q17-6 26-17v-6h-18q25-7 29-22l3-31 4 31q6 17 30 22h-18v6q8 11 26 17h-22v9q9 10 32 17h-18v24z"/>
+          <path d="M440 163h17m-21 23h24m-31 23h38" stroke="#fdb38e" stroke-width="3" stroke-dasharray="4 3"/>
+          <use href="#house" transform="translate(335 213) scale(.7)"/><use href="#house" transform="translate(390 226) scale(.54)"/>
+          <use href="#house" transform="translate(466 206) scale(.74)"/><use href="#house" transform="translate(525 193) scale(.88)"/>
+          <use href="#house" transform="translate(155 224) scale(.61)"/><use href="#house" transform="translate(77 196) scale(.88)"/>
+          <rect y="274" width="600" height="102" fill="url(#river)"/>
+          <path stroke="#fdb591" fill="none" stroke-linecap="round" stroke-width="4" d="M395 282h18m16 0h68m-80 10h44m-32 7h33m-22 10h32m-45 9h14m9 7h19m-47 9h16m-33 16h30"/>
+          <path stroke="#7d8bbe" fill="none" stroke-width="3" d="M161 286h82m-54 30h60m21-24h36m-15 38h92m-46 15h42m-197 4h51m286-48h68m-116 48h124M248 364h31m98-76h36"/>
+          <path d="M115 284Q257 190 398 284h-30q-110-61-224 0" fill="#142d59"/>
+          <path stroke="#2d2a52" stroke-width="6" fill="none" d="M108 258Q255 161 404 258M152 230v40m33-56v40m36-50v42m37-47v47m38-42v45m38-33v42m34-25v41"/>
+          <path d="M0 136L62 165v101l126 24-48 85H0z" fill="#112748"/>
+          <path d="M0 84h58l63 34-8 10-113-5zM41 102h13v231H41z" fill="#142348"/>
+          <use href="#lamp" transform="translate(87 159) scale(1.5)"/>
+          <path d="M600 115l-38 15v150l-48 11-15 84h101z" fill="#0e2448"/>
+          <path d="M600 56l-102 46 12 12 90-20z" fill="#15264c"/>
+          <use href="#lamp" x="543" y="139"/>
+          <g id="umbrella"><path stroke="#0b1c39" stroke-width="7" d="M188 242v121"/><path fill="#ed705c" d="M75 298q18-55 113-58 91 5 112 58-27-13-54 0-25-14-55 0-29-13-56 0-27-13-60 0"/>
+            <path d="M137 295q8-36 51-55 48 22 56 55m-56-55v56" fill="none" stroke="#bd404c" stroke-width="3"/>
+            <path fill="#0d2243" d="M124 375q7-47 42-50c-16-29 6-45 23-45s36 21 21 45q32 6 42 50z"/></g>
+          <rect width="600" height="375" fill="url(#rain)"/>
+        </svg>
+        <div id="line" aria-live="polite" lang="ru">Начался дождь.</div>
+      </div>
+      <nav id="turn" aria-label="Читать"><button id="back" type="button" disabled>Назад</button><span id="page">1 / 3</span><button id="next" type="button">Вперёд</button></nav>
+    </section>
+  </div>
+  <footer><span id="summary">Готовый перевод</span><span>Три реплики из локального набора. Установка и ИИ не нужны.</span></footer>
+  <noscript>Для смены языка откройте этот файл в браузере с JavaScript.</noscript>
+</main>

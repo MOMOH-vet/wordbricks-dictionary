@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 import dialogue_pool
+from diagnostics import ReviewError
 import instance
 import weekly
 from pool import CAP, MAX_BODY, Queue
@@ -19,6 +20,8 @@ from wordbricks import encode, save_result, sha
 
 LIMIT = 40
 TIMEOUT = 180
+RETRY_SECONDS = 120
+RETRYABLE = {"cli-timeout", "cli-exit", "cli-reply"}
 # Group transport allows 8192 bytes, including all eight leases and the wrapper.
 GROUP_REPLY_BYTES = 7 * 1024
 CODEX, CLAUDE, GEMINI = "Codex", "Claude Code", "Gemini CLI"
@@ -31,7 +34,7 @@ class ReviewDeferred(ValueError):
 
 class RepeatReview(ReviewDeferred):
     def __init__(self):
-        super().__init__("Повтор задания · ИИ не запускался")
+        super().__init__("Повтор задания. ИИ не запускался")
 
 
 @dataclass(frozen=True)
@@ -291,7 +294,14 @@ def _reply(agent, folder, output, limit=MAX_BODY):
         raise ValueError("Nested CLI reply") from exc
 
 
-def translate(agent, batch):
+def execution_profile():
+    # Only the profile selectors that the child actually inherits. Never inspect
+    # provider login stores, run account probes, or persist this environment.
+    return tuple((key,os.environ[key]) for key in ("HOME","USERPROFILE","LOCALAPPDATA","APPDATA","SYSTEMROOT")
+                 if key in os.environ)
+
+
+def translate(agent, batch, *, profile=None):
     # The coordinator cannot supply a prompt, source answer, file, or command.
     tasks = approved_tasks(batch)
     dialogue = batch.get("plan") == dialogue_pool.PLAN
@@ -306,8 +316,9 @@ def translate(agent, batch):
     schema = dict(type="object", required=["answers"], additionalProperties=False,
                   properties={"answers":dict(type="array", items={"type":["string", "null"]},
                                               minItems=len(tasks), maxItems=len(tasks))})
-    env = {k:os.environ[k] for k in ("HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA",
-                                     "SYSTEMROOT", "LANG") if k in os.environ}
+    env = dict(execution_profile() if profile is None else profile)
+    if "LANG" in os.environ:
+        env["LANG"] = os.environ["LANG"]
     # No inherited shell paths, provider keys, proxy variables or runtime hooks.
     system = Path(env["SYSTEMROOT"]) if os.name=="nt" else None
     env["PATH"] = os.pathsep.join([str(system/"System32"),str(system)] if system else ["/usr/bin","/bin"])
@@ -341,13 +352,14 @@ class Reviewer:
     def __init__(self, agent=None):
         self.agent = agent or installed()
         self.identity = fingerprint(self.agent)
+        self.profile = execution_profile()
         self.running = False
         self.failed = False
+        self.retry_at = 0
         self.agent_changed = False
         self.cancelled = False
         self.path = instance.home() / "review-budget.json"
         self.week = weekly.monday().isoformat()
-        self.turbo = False
         self._used(self.week)
 
     def _used(self, week):
@@ -380,7 +392,7 @@ class Reviewer:
         if self.cancelled or self.failed:
             return False
         self._used(week)
-        return self.turbo or self.attempts < LIMIT
+        return self.attempts < LIMIT
 
     def __call__(self, batch, lease):
         return self._review(batch,lease)[1]
@@ -423,7 +435,8 @@ class Reviewer:
                     raise ValueError("Review unavailable")
                 approved_tasks(batch)
                 try:
-                    trusted = self.agent == installed(self.agent.name) and fingerprint(self.agent) == self.identity
+                    trusted = (execution_profile() == self.profile and self.agent == installed(self.agent.name)
+                               and fingerprint(self.agent) == self.identity)
                 except (OSError,ValueError):
                     trusted = False
                 if not trusted:
@@ -438,7 +451,7 @@ class Reviewer:
                     selected,items,key = None,set(),sha(encode(batch))
                 if key in used:
                     raise RepeatReview()
-                if not self.turbo and self.attempts >= LIMIT:
+                if self.attempts >= LIMIT:
                     raise ReviewDeferred("Лимит ИИ на сегодня")
                 if self.cancelled:
                     raise ReviewDeferred("Проверка отменена")
@@ -448,11 +461,24 @@ class Reviewer:
                 self.attempts += 1
             self.running = True
             try:
-                return selected,translate(self.agent, batch)
+                answers = translate(self.agent, batch, profile=self.profile)
+                self.retry_at = 0
+                return selected, answers
+            except subprocess.TimeoutExpired:
+                raise ReviewError("cli-timeout") from None
+            except subprocess.CalledProcessError:
+                raise ReviewError("cli-exit") from None
+            except ValueError:
+                raise ReviewError("cli-reply") from None
+            except OSError:
+                raise ReviewError("cli-local") from None
             finally:
                 self.running = False
         except ReviewDeferred:
             raise
+        except ReviewError:
+            self.failed = True
+            raise
         except Exception:
             self.failed = True
-            raise ValueError("Agent review paused") from None
+            raise ReviewError("agent-changed" if self.agent_changed else "review-guard") from None

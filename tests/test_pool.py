@@ -1,4 +1,5 @@
 import copy
+import importlib.util
 from datetime import timedelta
 import http.client
 from pathlib import Path
@@ -217,6 +218,7 @@ class Tickets(unittest.TestCase):
         with self.assertRaises(Conflict):
             self.send(Queue(self.book,weekly.START+timedelta(days=7)).request("claim"))
 
+    @unittest.skipUnless(importlib.util.find_spec("_sqlite3"), "Operator tool requires a full Python with SQLite")
     def test_budget_survives_restart_and_competing_writers(self):
         from concurrent.futures import ThreadPoolExecutor
         first = Budget(self.budget, self.q.week)
@@ -242,6 +244,7 @@ class Tickets(unittest.TestCase):
             with patch.dict("os.environ", {"FIRESTORE_EMULATOR_HOST":bad}), self.assertRaises(ValueError):
                 FirestoreBoard(self.q)
 
+    @unittest.skipUnless(importlib.util.find_spec("_sqlite3"), "Operator tool requires a full Python with SQLite")
     def test_private_mode_and_automatic_inbox(self):
         key = secrets.token_hex(32)
         target = self.root / "incoming"
@@ -273,6 +276,7 @@ class Tickets(unittest.TestCase):
                 httpd.shutdown()
                 thread.join()
 
+    @unittest.skipUnless(importlib.util.find_spec("_sqlite3"), "Operator tool requires a full Python with SQLite")
     def test_paired_transport_and_input_budget(self):
         key = secrets.token_hex(32)
         calls = []

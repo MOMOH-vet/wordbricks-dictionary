@@ -10,8 +10,17 @@ export function expression(text, from, to, context='') {
 // Only adjacent lines in the same scene, in host-supplied reading order.
 // A tie is not a translation. Keep explicit author context authoritative.
 export function dialogueSense(text, from, {before='', after=''}={}) {
-  if (from !== 'ru') return '';
   const word = text.trim().toLowerCase();
+  if (from === 'ja') {
+    if (!/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+$/u.test(word)) return '';
+    const senses=new Set();
+    for(const [key,meaning] of Object.entries(hints)) {
+      const [term,cue]=key.split('|');
+      if(term===word && (before.includes(cue) || after.includes(cue))) senses.add(meaning);
+    }
+    return senses.size===1 ? senses.values().next().value : '';
+  }
+  if (from !== 'ru') return '';
   if (!/^[а-яё]+$/u.test(word)) return '';
   const matches = new Set();
   for (const line of [before, after]) {

@@ -1,5 +1,6 @@
 """Explicitly paired local pilot. No database credential or project data on the wire."""
 import hashlib
+from http_body import checked_body
 import hmac
 import http.client
 import re
@@ -43,7 +44,7 @@ def post(port, secret, msg):
             "Content-Type": "application/json", "X-Member": identity(secret),
             "X-Nonce": nonce, "X-Signature": signature(secret, nonce, raw)})
         response = conn.getresponse()
-        result = response.read(MAX_BODY + 1)
+        result = checked_body(response, MAX_BODY)
         proof = response.getheader("X-Receipt", "")
         if (len(result) > MAX_BODY or not re.fullmatch("[a-f0-9]{64}", proof)
                 or not hmac.compare_digest(proof, signature(secret, nonce, str(response.status).encode()+result))):

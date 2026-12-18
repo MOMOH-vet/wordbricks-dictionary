@@ -1,5 +1,6 @@
 """Small deterministic dictionary pilot. Only public, pinned words enter the network."""
 import argparse
+from http_body import checked_body
 from datetime import date, datetime, timedelta, timezone
 import json
 import os
@@ -172,7 +173,7 @@ def get_json(url, limit):
     with opener.open(request, timeout=20) as response:
         if response.getheader("Content-Encoding", "identity") != "identity":
             raise ValueError("Unexpected encoding")
-        raw = response.read(limit + 1)
+        raw = checked_body(response, limit)
     if len(raw) > limit:
         raise ValueError("Oversize reference")
     try:

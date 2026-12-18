@@ -61,6 +61,7 @@ def check(base):
         subprocess.run(args, cwd=sdk, env=env, check=True, timeout=150)
 
     python = sys.executable
+    subprocess.run([python, "-B", "first_run.py"], cwd=sdk, env=env, input=b"yes\n", check=True, timeout=10)
     run(python, "launch.py", "doctor")
     run(python, "wordbricks.py", "check")
     run(python, "tools/word_labels.py", "--check")
@@ -69,6 +70,8 @@ def check(base):
     run(python, "wordbricks.py", "contribute", "--all")
     run(python, "-c", "from pathlib import Path; import sys; sys.path.insert(0,'tests'); "
         "from test_edits import runtime_fixture; runtime_fixture(Path('.work/game'))")
+    env["WB_PYTHON"] = python
+    run("node", "tests/volunteer.mjs")
     run("node", "tests/packs.mjs")
     run("node", "--test", "connect/tests/connect.test.mjs")
     (sdk / "pubspec.yaml").write_text(

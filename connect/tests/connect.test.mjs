@@ -2381,3 +2381,126 @@ test('tile hints count isolated glyphs in reading order, reject partial and ambi
   const tainted={width:200,height:100,getContext:()=>({getImageData(){throw new DOMException('denied','SecurityError');}})};
   assert.equal(suggestTileFaces(tainted,box,2),undefined);
 });
+
+test('Japanese pilot works in all six languages and keeps ambiguous homophones for review', async()=>{
+  const {dialogueSense}=await import('../web/local.mjs');
+  const wb=localTranslator({platform:null,fallback:async()=> 'review'});
+  const line={ja:'危ない！',ru:'Осторожно!',en:'Watch out!',fr:'Attention !',de:'Vorsicht!',uz:'Ehtiyot bo‘ling!'};
+  for(const [src,input] of Object.entries(line))
+    for(const [dst,result] of Object.entries(line)) assert.equal(await wb.translate(input,src,dst),result);
+  assert.equal(await wb.translate('ただいま。','ja','ru'),'Я дома.');
+  assert.equal(await wb.translate('はし','ja','en'),'review');
+  assert.equal(await wb.translate('はし','ja','en','',{after:'川を渡ろう。'}),'Bridge');
+  assert.equal(await wb.translate('はし','ja','en','',{before:'ご飯を食べよう。'}),'Chopsticks');
+  assert.equal(await wb.translate('はし','ja','en','bridge',{after:'ご飯を食べよう。'}),'Bridge');
+  assert.equal(dialogueSense('はし','ja',{before:'川を渡ろう。',after:'ご飯を食べよう。'}),'');
+  assert.equal(dialogueSense('はしる','ja',{after:'ご飯を食べよう。'}),'');
+  assert.equal(dialogueSense('はし','ru',{after:'川を渡ろう。'}),'');
+  assert.equal(await wb.translate('箸','ja','ru'),'Палочки для еды');
+  assert.equal(await wb.translate('橋','ja','ru'),'Мост');
+  assert.equal(await wb.translate('光','ja','ru'),'review');
+  assert.equal(await wb.translate('光','ja','ru','person'),'Хикару');
+  assert.equal(await wb.translate('光','ja','ru','light'),'Свет');
+  assert.equal(expression('「危ない！」','ja','ru'),undefined);
+  wb.close();
+});
+
+test('a project sets its content languages, prepares local drafts once and never shows unapproved work',async()=>{
+  const {contentSettings, draftLanguages, readLanguage}=await import('../web/connect.mjs');
+  const options={format:'wordbricks.connect.v1',platform:'Web',source:'ja',languages:['en','fr']};
+  const doc={documentId:'a',source:'ja',segments:[{id:'a1',text:'危ない！',scene:'p1'}]};
+  const calls=[];
+  const translate=async(t,src,dst)=>{calls.push(dst);return expression(t,src,dst)};
+  const settings=contentSettings(options);
+  const editions=await draftLanguages(doc,settings,translate);
+  assert.deepEqual(calls,['en','fr']);
+  assert.deepEqual(Object.keys(editions),['en','fr']);
+  const segment={...doc.segments[0],revision:editions.en.entries[0].revision};
+  assert.equal(readLanguage(settings,editions,'a','en',segment),'危ない！');
+  Object.assign(editions.en.entries[0],{authored:true,approved:true,text:'Careful!'});
+  assert.equal(readLanguage(settings,editions,'a','en',segment),'Careful!');
+  assert.equal(readLanguage(settings,editions,'a','de',segment),'危ない！');
+  assert.equal(readLanguage(settings,editions,'b','en',segment),'危ない！');
+  const again=await draftLanguages(doc,settings,translate,editions);
+  assert.equal(again.en.entries[0].text,'Careful!');
+  assert.deepEqual(calls,['en','fr']);
+  for(const change of [{source:'xx'},{platform:'Unity'},{languages:['en','en']},{languages:['ja']},
+      {languages:['xx']},{languages:[]},{languages:['en'],model:'https://invalid.test'}])
+    assert.throws(()=>contentSettings({...options,...change}));
+  await assert.rejects(draftLanguages({...doc,source:'en'},settings,translate));
+  assert.deepEqual(calls,['en','fr']);
+});
+
+test('Japanese OCR routes vertical columns right to left inside each region; small kana require review',async()=>{
+  const seen=[],options=[],closed=[];
+  const item=(text,x,y,width=32,height=100)=>({text,confidence:96,bbox:{x0:x,y0:y,x1:x+width,y1:y+height}});
+  const reader=recognizer('ja',async (lang,mode)=>{
+    seen.push([lang,mode]);
+    return {terminate:async()=>closed.push(mode),recognize:async(_canvas,opts)=>{
+      options.push(opts);
+      return {data:{blocks:[
+        {paragraphs:[item('ま た 明 日 ！',66,20),item('あした',102,40,12,54),item('待 っ て ！',160,20)]},
+        {paragraphs:[item('え？',250,160),item('第 2 話 SDK API',52,170)]}
+      ]}};
+    }};
+  });
+  const page={width:340,height:320};
+  const scan=await reader.read(page,{review:true,writingMode:'vertical-rl'});
+  assert.deepEqual(scan.lines.map(l=>l.text),['待って！','また明日！','第 2 話 SDK API']);
+  assert.deepEqual(scan.candidates.map(l=>[l.text,l.reason]),[['あした','ruby'],['え？','short']]);
+  assert.ok(scan.lines[0].box[0]>scan.lines[1].box[0]);
+  assert.equal(options[0].tessedit_pageseg_mode,'5');
+  assert.deepEqual(await reader.read(page,{writingMode:'vertical-rl'}),scan.lines);
+  await reader.read(page);
+  await reader.close();
+  assert.deepEqual(seen,[['ja','vertical-rl'],['ja','horizontal-tb']]);
+  assert.equal(closed.length,2);
+  await assert.rejects(recognizer('en',async()=>{}).read(page,{writingMode:'vertical-rl'}),/writing mode/);
+  assert(!likelyDialogue('ABC',99,'ja'));
+  assert(likelyDialogue('本当？',93,'ja'));
+});
+
+test('vertical Japanese OCR combines a paragraph only and retains its bounding box',async()=>{
+  const part=(text,x0,y0)=>({text,bbox:{x0,y0,x1:x0+30,y1:y0+40}});
+  const para={text:'した。 昨日、 会いま',confidence:94,bbox:{x0:12,y0:10,x1:112,y1:130},
+    lines:[part('した。',12,10),part('会いま',82,80),part('昨日、',82,10)]};
+  const lane=recognizer('ja',async()=>({recognize:async()=>({data:{blocks:[{paragraphs:[para]}]}}),
+    terminate:async()=>{}}));
+  const [line]=await lane.read({width:200,height:200},{writingMode:'vertical-rl'});
+  assert.equal(line.text,'昨日、会いました。');
+  assert.deepEqual(line.box,[400,300,5400,6400]);
+  await lane.close();
+});
+
+test('Japanese review retries an empty region once and never approves the second reading',async()=>{
+  const page={width:500,height:360,ownerDocument:{createElement:()=>({getContext:()=>({drawImage(){}})})}};
+  const calls=[];
+  const lane=recognizer('ja',async()=>({recognize:async(source)=>{
+    calls.push(source.width);
+    const line={text:'危な い !',confidence:93,bbox:{x0:16,y0:16,x1:80,y1:90}};
+    return {data:{blocks:source===page?[]:[{paragraphs:[line]}]}};
+  },terminate:async()=>{}}));
+  assert.deepEqual(await lane.read(page),[]);
+  const {lines,candidates}=await lane.read(page,{review:true,writingMode:'vertical-rl'});
+  assert.deepEqual(calls,[500,500,375]);
+  assert.equal(lines.length,0);
+  assert.equal(candidates[0].reason,'retry');
+  assert.equal(candidates[0].text,'危ない！');
+  assert.equal(expression(candidates[0].text,'ja','en'),'Watch out!');
+  await lane.close();
+});
+
+test('OCR does not hide disagreements or promote a dubious Japanese reading',async()=>{
+  const page={width:320,height:200,ownerDocument:{createElement:()=>({getContext:()=>({drawImage(){}})})}};
+  const lane=recognizer('ja',async()=>({recognize:async(source)=>{
+    const original=page===source;
+    const line={text:original?'橋を渡るろう':'橋を渡ろう',confidence:original?76:94,
+      bbox:{x0:0,y0:0,x1:source.width,y1:source.height}};
+    return {data:{blocks:[{paragraphs:[line]}]}};
+  },terminate:async()=>{}}));
+  const result=await lane.read(page,{review:true});
+  assert.equal(result.lines.length,0);
+  assert.equal(result.candidates[0].text,'橋を渡るろう');
+  assert.equal(result.candidates[0].alternative,'橋を渡ろう');
+  await lane.close();
+});
