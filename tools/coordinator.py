@@ -80,7 +80,9 @@ class Budget:
 
     def reserve(self, member, nonce, submitting):
         import sqlite3
-        with closing(sqlite3.connect(self.path, timeout=2)) as db:
+        # Allow the same five-second busy wait as initialization. A burst of
+        # durable writes can occupy a slow Windows disk for more than two seconds.
+        with closing(sqlite3.connect(self.path, timeout=5)) as db:
             with db:
                 db.execute("BEGIN IMMEDIATE")
                 now = int(time.time())

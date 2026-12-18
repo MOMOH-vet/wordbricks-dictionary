@@ -239,6 +239,22 @@ class Tickets(unittest.TestCase):
         fresh = Budget(self.budget, "2026-12-21")
         self.assertTrue(fresh.reserve("member","same",False))
 
+    @unittest.skipUnless(importlib.util.find_spec("_sqlite3"), "Operator tool requires a full Python with SQLite")
+    def test_budget_waits_for_writer_then_rejects_replayed_nonce(self):
+        import sqlite3
+        from concurrent.futures import ThreadPoolExecutor, TimeoutError as Pending
+        from contextlib import closing
+        budget = Budget(self.budget, self.q.week)
+        with ThreadPoolExecutor(1) as worker, closing(sqlite3.connect(self.budget)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            attempt = worker.submit(budget.reserve, "member", "delayed", False)
+            # Hold a real second connection just beyond the old two-second cutoff.
+            with self.assertRaises(Pending):
+                attempt.result(timeout=2.4)
+            writer.commit()
+            self.assertTrue(attempt.result(timeout=5))
+        self.assertFalse(budget.reserve("member", "delayed", False))
+
     def test_demo_guard(self):
         for bad in ["", "example.com:8080", "127.0.0.1:8000/path"]:
             with patch.dict("os.environ", {"FIRESTORE_EMULATOR_HOST":bad}), self.assertRaises(ValueError):
