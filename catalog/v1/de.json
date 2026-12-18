@@ -1,0 +1,1117 @@
+{
+  "locale": "de",
+  "revision": "v1",
+  "items": [
+    {
+      "id": "1",
+      "value": "Kontoeinstellungen"
+    },
+    {
+      "id": "2",
+      "value": "Benachrichtigungen"
+    },
+    {
+      "id": "3",
+      "value": "Profil wechseln"
+    },
+    {
+      "id": "4",
+      "value": "Konto löschen"
+    },
+    {
+      "id": "5",
+      "value": "Datenschutz"
+    },
+    {
+      "id": "6",
+      "value": "Werbeeinstellungen"
+    },
+    {
+      "id": "7",
+      "value": "Löschrichtlinie"
+    },
+    {
+      "id": "8",
+      "value": "Bestenliste"
+    },
+    {
+      "id": "9",
+      "value": "Spieler {name}"
+    },
+    {
+      "id": "10",
+      "value": "Spielen"
+    },
+    {
+      "id": "11",
+      "value": "Neues Spiel"
+    },
+    {
+      "id": "12",
+      "value": "Fortfahren"
+    },
+    {
+      "id": "13",
+      "value": "Starten"
+    },
+    {
+      "id": "14",
+      "value": "Spiel starten"
+    },
+    {
+      "id": "15",
+      "value": "Spiel laden"
+    },
+    {
+      "id": "16",
+      "value": "Spiel speichern"
+    },
+    {
+      "id": "17",
+      "value": "Einstellungen"
+    },
+    {
+      "id": "18",
+      "value": "Spieleinstellungen"
+    },
+    {
+      "id": "19",
+      "value": "Sprache"
+    },
+    {
+      "id": "20",
+      "value": "Spielsprache"
+    },
+    {
+      "id": "21",
+      "value": "Sprache auswählen"
+    },
+    {
+      "id": "22",
+      "value": "Ton"
+    },
+    {
+      "id": "23",
+      "value": "Musik"
+    },
+    {
+      "id": "24",
+      "value": "Lautstärke"
+    },
+    {
+      "id": "25",
+      "value": "Soundeffekte"
+    },
+    {
+      "id": "26",
+      "value": "Vibration"
+    },
+    {
+      "id": "27",
+      "value": "Steuerung"
+    },
+    {
+      "id": "28",
+      "value": "Grafik"
+    },
+    {
+      "id": "29",
+      "value": "Vollbild"
+    },
+    {
+      "id": "30",
+      "value": "Zurück"
+    },
+    {
+      "id": "31",
+      "value": "Vorwärts"
+    },
+    {
+      "id": "32",
+      "value": "Weiter"
+    },
+    {
+      "id": "33",
+      "value": "Hauptmenü"
+    },
+    {
+      "id": "34",
+      "value": "Menü"
+    },
+    {
+      "id": "35",
+      "value": "Zurück zum Menü"
+    },
+    {
+      "id": "36",
+      "value": "Pause"
+    },
+    {
+      "id": "37",
+      "value": "Fortsetzen"
+    },
+    {
+      "id": "38",
+      "value": "Neu starten"
+    },
+    {
+      "id": "39",
+      "value": "Erneut versuchen"
+    },
+    {
+      "id": "40",
+      "value": "Noch einmal spielen"
+    },
+    {
+      "id": "41",
+      "value": "Speichern"
+    },
+    {
+      "id": "42",
+      "value": "Abbrechen"
+    },
+    {
+      "id": "43",
+      "value": "Anwenden"
+    },
+    {
+      "id": "44",
+      "value": "Bestätigen"
+    },
+    {
+      "id": "45",
+      "value": "Zurücksetzen"
+    },
+    {
+      "id": "46",
+      "value": "Schließen"
+    },
+    {
+      "id": "47",
+      "value": "Beenden"
+    },
+    {
+      "id": "48",
+      "value": "Verlassen"
+    },
+    {
+      "id": "49",
+      "value": "Spiel beenden?"
+    },
+    {
+      "id": "50",
+      "value": "Ja"
+    },
+    {
+      "id": "51",
+      "value": "Nein"
+    },
+    {
+      "id": "52",
+      "value": "Fertig"
+    },
+    {
+      "id": "53",
+      "value": "Verstanden"
+    },
+    {
+      "id": "54",
+      "value": "Überspringen"
+    },
+    {
+      "id": "55",
+      "value": "Hilfe"
+    },
+    {
+      "id": "56",
+      "value": "Spielregeln"
+    },
+    {
+      "id": "57",
+      "value": "Spielanleitung"
+    },
+    {
+      "id": "58",
+      "value": "Tutorial"
+    },
+    {
+      "id": "59",
+      "value": "Über das Spiel"
+    },
+    {
+      "id": "60",
+      "value": "Mitwirkende"
+    },
+    {
+      "id": "61",
+      "value": "Erfolge"
+    },
+    {
+      "id": "62",
+      "value": "Highscore"
+    },
+    {
+      "id": "63",
+      "value": "Neuer Highscore!"
+    },
+    {
+      "id": "64",
+      "value": "Punkte"
+    },
+    {
+      "id": "65",
+      "value": "Punktestand"
+    },
+    {
+      "id": "66",
+      "value": "Zeit"
+    },
+    {
+      "id": "67",
+      "value": "Level"
+    },
+    {
+      "id": "68",
+      "value": "Level {level}"
+    },
+    {
+      "id": "69",
+      "value": "Punkte: {score}"
+    },
+    {
+      "id": "70",
+      "value": "Zeit: {time}"
+    },
+    {
+      "id": "71",
+      "value": "Nächstes Level"
+    },
+    {
+      "id": "72",
+      "value": "Level geschafft!"
+    },
+    {
+      "id": "73",
+      "value": "Levelauswahl"
+    },
+    {
+      "id": "74",
+      "value": "Schwierigkeitsgrad"
+    },
+    {
+      "id": "75",
+      "value": "Sieg"
+    },
+    {
+      "id": "76",
+      "value": "Sieg!"
+    },
+    {
+      "id": "77",
+      "value": "Niederlage"
+    },
+    {
+      "id": "78",
+      "value": "Spiel vorbei"
+    },
+    {
+      "id": "79",
+      "value": "Ergebnisse"
+    },
+    {
+      "id": "80",
+      "value": "Belohnungen"
+    },
+    {
+      "id": "81",
+      "value": "Tägliche Belohnung"
+    },
+    {
+      "id": "82",
+      "value": "Abholen"
+    },
+    {
+      "id": "83",
+      "value": "Belohnung abholen"
+    },
+    {
+      "id": "84",
+      "value": "Shop"
+    },
+    {
+      "id": "85",
+      "value": "Kaufen"
+    },
+    {
+      "id": "86",
+      "value": "Kostenlos"
+    },
+    {
+      "id": "87",
+      "value": "Käufe wiederherstellen"
+    },
+    {
+      "id": "88",
+      "value": "Münzen"
+    },
+    {
+      "id": "89",
+      "value": "Inventar"
+    },
+    {
+      "id": "90",
+      "value": "Charaktere"
+    },
+    {
+      "id": "91",
+      "value": "Aufgaben"
+    },
+    {
+      "id": "92",
+      "value": "Karte"
+    },
+    {
+      "id": "93",
+      "value": "Lebenspunkte"
+    },
+    {
+      "id": "94",
+      "value": "Energie"
+    },
+    {
+      "id": "95",
+      "value": "Angriff"
+    },
+    {
+      "id": "96",
+      "value": "Verteidigung"
+    },
+    {
+      "id": "97",
+      "value": "Schaden"
+    },
+    {
+      "id": "98",
+      "value": "Geschwindigkeit"
+    },
+    {
+      "id": "99",
+      "value": "Verbessern"
+    },
+    {
+      "id": "100",
+      "value": "Auswählen"
+    },
+    {
+      "id": "101",
+      "value": "Profil"
+    },
+    {
+      "id": "102",
+      "value": "Freunde"
+    },
+    {
+      "id": "103",
+      "value": "Anmelden"
+    },
+    {
+      "id": "104",
+      "value": "Abmelden"
+    },
+    {
+      "id": "105",
+      "value": "Als Gast spielen"
+    },
+    {
+      "id": "106",
+      "value": "Teilen"
+    },
+    {
+      "id": "107",
+      "value": "Support"
+    },
+    {
+      "id": "108",
+      "value": "Feedback"
+    },
+    {
+      "id": "109",
+      "value": "Datenschutzerklärung"
+    },
+    {
+      "id": "110",
+      "value": "Nutzungsbedingungen"
+    },
+    {
+      "id": "111",
+      "value": "Wird geladen…"
+    },
+    {
+      "id": "112",
+      "value": "Fehler"
+    },
+    {
+      "id": "113",
+      "value": "Keine Internetverbindung"
+    },
+    {
+      "id": "114",
+      "value": "Server nicht erreichbar"
+    },
+    {
+      "id": "115",
+      "value": "Aktualisieren"
+    },
+    {
+      "id": "116",
+      "value": "Version"
+    },
+    {
+      "id": "w.airplane",
+      "value": "Flugzeug"
+    },
+    {
+      "id": "t.airplane",
+      "value": "Flugzeug"
+    },
+    {
+      "id": "w.airport",
+      "value": "Flughafen"
+    },
+    {
+      "id": "t.airport",
+      "value": "Flughafen"
+    },
+    {
+      "id": "w.almond",
+      "value": "Mandel"
+    },
+    {
+      "id": "t.almond",
+      "value": "Mandel"
+    },
+    {
+      "id": "w.ant",
+      "value": "Ameise"
+    },
+    {
+      "id": "t.ant",
+      "value": "Ameise"
+    },
+    {
+      "id": "w.apple",
+      "value": "Apfel"
+    },
+    {
+      "id": "t.apple",
+      "value": "Apfel"
+    },
+    {
+      "id": "w.apricot",
+      "value": "Aprikose"
+    },
+    {
+      "id": "t.apricot",
+      "value": "Aprikose"
+    },
+    {
+      "id": "w.axe",
+      "value": "Axt"
+    },
+    {
+      "id": "t.axe",
+      "value": "Axt"
+    },
+    {
+      "id": "w.banana",
+      "value": "Banane"
+    },
+    {
+      "id": "t.banana",
+      "value": "Banane"
+    },
+    {
+      "id": "w.beach",
+      "value": "Strand"
+    },
+    {
+      "id": "t.beach",
+      "value": "Strand"
+    },
+    {
+      "id": "w.beard",
+      "value": "Bart"
+    },
+    {
+      "id": "t.beard",
+      "value": "Bart"
+    },
+    {
+      "id": "w.bed",
+      "value": "Bett"
+    },
+    {
+      "id": "t.bed",
+      "value": "Bett"
+    },
+    {
+      "id": "w.beet",
+      "value": "Rote Bete"
+    },
+    {
+      "id": "t.beet",
+      "value": "Rote Bete"
+    },
+    {
+      "id": "w.beetle",
+      "value": "Käfer"
+    },
+    {
+      "id": "t.beetle",
+      "value": "Käfer"
+    },
+    {
+      "id": "w.blanket",
+      "value": "Decke"
+    },
+    {
+      "id": "t.blanket",
+      "value": "Decke"
+    },
+    {
+      "id": "w.boat",
+      "value": "Boot"
+    },
+    {
+      "id": "t.boat",
+      "value": "Boot"
+    },
+    {
+      "id": "w.book",
+      "value": "Buch"
+    },
+    {
+      "id": "t.book",
+      "value": "Buch"
+    },
+    {
+      "id": "w.bowl",
+      "value": "Schüssel"
+    },
+    {
+      "id": "t.bowl",
+      "value": "Schüssel"
+    },
+    {
+      "id": "w.bracelet",
+      "value": "Armband"
+    },
+    {
+      "id": "t.bracelet",
+      "value": "Armband"
+    },
+    {
+      "id": "w.broom",
+      "value": "Besen"
+    },
+    {
+      "id": "t.broom",
+      "value": "Besen"
+    },
+    {
+      "id": "w.bucket",
+      "value": "Eimer"
+    },
+    {
+      "id": "t.bucket",
+      "value": "Eimer"
+    },
+    {
+      "id": "w.cabbage",
+      "value": "Kohl"
+    },
+    {
+      "id": "t.cabbage",
+      "value": "Kohl"
+    },
+    {
+      "id": "w.cake",
+      "value": "Kuchen"
+    },
+    {
+      "id": "t.cake",
+      "value": "Kuchen"
+    },
+    {
+      "id": "w.candle",
+      "value": "Kerze"
+    },
+    {
+      "id": "t.candle",
+      "value": "Kerze"
+    },
+    {
+      "id": "w.carrot",
+      "value": "Karotte"
+    },
+    {
+      "id": "t.carrot",
+      "value": "Karotte"
+    },
+    {
+      "id": "w.cave",
+      "value": "Höhle"
+    },
+    {
+      "id": "t.cave",
+      "value": "Höhle"
+    },
+    {
+      "id": "w.chair",
+      "value": "Stuhl"
+    },
+    {
+      "id": "t.chair",
+      "value": "Stuhl"
+    },
+    {
+      "id": "w.cheese",
+      "value": "Käse"
+    },
+    {
+      "id": "t.cheese",
+      "value": "Käse"
+    },
+    {
+      "id": "w.cherry",
+      "value": "Kirsche"
+    },
+    {
+      "id": "t.cherry",
+      "value": "Kirsche"
+    },
+    {
+      "id": "w.chocolate",
+      "value": "Schokolade"
+    },
+    {
+      "id": "t.chocolate",
+      "value": "Schokolade"
+    },
+    {
+      "id": "w.computer",
+      "value": "Computer"
+    },
+    {
+      "id": "t.computer",
+      "value": "Computer"
+    },
+    {
+      "id": "w.cow",
+      "value": "Kuh"
+    },
+    {
+      "id": "t.cow",
+      "value": "Kuh"
+    },
+    {
+      "id": "w.crab",
+      "value": "Krabbe"
+    },
+    {
+      "id": "t.crab",
+      "value": "Krabbe"
+    },
+    {
+      "id": "w.crocodile",
+      "value": "Krokodil"
+    },
+    {
+      "id": "t.crocodile",
+      "value": "Krokodil"
+    },
+    {
+      "id": "w.cucumber",
+      "value": "Gurke"
+    },
+    {
+      "id": "t.cucumber",
+      "value": "Gurke"
+    },
+    {
+      "id": "w.cup",
+      "value": "Tasse"
+    },
+    {
+      "id": "t.cup",
+      "value": "Tasse"
+    },
+    {
+      "id": "w.dolphin",
+      "value": "Delfin"
+    },
+    {
+      "id": "t.dolphin",
+      "value": "Delfin"
+    },
+    {
+      "id": "w.drum",
+      "value": "Trommel"
+    },
+    {
+      "id": "t.drum",
+      "value": "Trommel"
+    },
+    {
+      "id": "w.elephant",
+      "value": "Elefant"
+    },
+    {
+      "id": "t.elephant",
+      "value": "Elefant"
+    },
+    {
+      "id": "w.fish",
+      "value": "Fisch"
+    },
+    {
+      "id": "t.fish",
+      "value": "Fisch"
+    },
+    {
+      "id": "w.flower",
+      "value": "Blume"
+    },
+    {
+      "id": "t.flower",
+      "value": "Blume"
+    },
+    {
+      "id": "w.forest",
+      "value": "Wald"
+    },
+    {
+      "id": "t.forest",
+      "value": "Wald"
+    },
+    {
+      "id": "w.fox",
+      "value": "Fuchs"
+    },
+    {
+      "id": "t.fox",
+      "value": "Fuchs"
+    },
+    {
+      "id": "w.frog",
+      "value": "Frosch"
+    },
+    {
+      "id": "t.frog",
+      "value": "Frosch"
+    },
+    {
+      "id": "w.garlic",
+      "value": "Knoblauch"
+    },
+    {
+      "id": "t.garlic",
+      "value": "Knoblauch"
+    },
+    {
+      "id": "w.giraffe",
+      "value": "Giraffe"
+    },
+    {
+      "id": "t.giraffe",
+      "value": "Giraffe"
+    },
+    {
+      "id": "w.guitar",
+      "value": "Gitarre"
+    },
+    {
+      "id": "t.guitar",
+      "value": "Gitarre"
+    },
+    {
+      "id": "w.hammer",
+      "value": "Hammer"
+    },
+    {
+      "id": "t.hammer",
+      "value": "Hammer"
+    },
+    {
+      "id": "w.hedgehog",
+      "value": "Igel"
+    },
+    {
+      "id": "t.hedgehog",
+      "value": "Igel"
+    },
+    {
+      "id": "w.horse",
+      "value": "Pferd"
+    },
+    {
+      "id": "t.horse",
+      "value": "Pferd"
+    },
+    {
+      "id": "w.island",
+      "value": "Insel"
+    },
+    {
+      "id": "t.island",
+      "value": "Insel"
+    },
+    {
+      "id": "w.keyboard",
+      "value": "Tastatur"
+    },
+    {
+      "id": "t.keyboard",
+      "value": "Tastatur"
+    },
+    {
+      "id": "w.knife",
+      "value": "Messer"
+    },
+    {
+      "id": "t.knife",
+      "value": "Messer"
+    },
+    {
+      "id": "w.lake",
+      "value": "See"
+    },
+    {
+      "id": "t.lake",
+      "value": "See"
+    },
+    {
+      "id": "w.lamp",
+      "value": "Lampe"
+    },
+    {
+      "id": "t.lamp",
+      "value": "Lampe"
+    },
+    {
+      "id": "w.lemon",
+      "value": "Zitrone"
+    },
+    {
+      "id": "t.lemon",
+      "value": "Zitrone"
+    },
+    {
+      "id": "w.milk",
+      "value": "Milch"
+    },
+    {
+      "id": "t.milk",
+      "value": "Milch"
+    },
+    {
+      "id": "w.mirror",
+      "value": "Spiegel"
+    },
+    {
+      "id": "t.mirror",
+      "value": "Spiegel"
+    },
+    {
+      "id": "w.monkey",
+      "value": "Affe"
+    },
+    {
+      "id": "t.monkey",
+      "value": "Affe"
+    },
+    {
+      "id": "w.mountain",
+      "value": "Berg"
+    },
+    {
+      "id": "t.mountain",
+      "value": "Berg"
+    },
+    {
+      "id": "w.mushroom",
+      "value": "Pilz"
+    },
+    {
+      "id": "t.mushroom",
+      "value": "Pilz"
+    },
+    {
+      "id": "w.ocean",
+      "value": "Ozean"
+    },
+    {
+      "id": "t.ocean",
+      "value": "Ozean"
+    },
+    {
+      "id": "w.pear",
+      "value": "Birne"
+    },
+    {
+      "id": "t.pear",
+      "value": "Birne"
+    },
+    {
+      "id": "w.penguin",
+      "value": "Pinguin"
+    },
+    {
+      "id": "t.penguin",
+      "value": "Pinguin"
+    },
+    {
+      "id": "w.rabbit",
+      "value": "Kaninchen"
+    },
+    {
+      "id": "t.rabbit",
+      "value": "Kaninchen"
+    },
+    {
+      "id": "w.shark",
+      "value": "Hai"
+    },
+    {
+      "id": "t.shark",
+      "value": "Hai"
+    },
+    {
+      "id": "w.sheep",
+      "value": "Schaf"
+    },
+    {
+      "id": "t.sheep",
+      "value": "Schaf"
+    },
+    {
+      "id": "w.snow",
+      "value": "Schnee"
+    },
+    {
+      "id": "t.snow",
+      "value": "Schnee"
+    },
+    {
+      "id": "w.spider",
+      "value": "Spinne"
+    },
+    {
+      "id": "t.spider",
+      "value": "Spinne"
+    },
+    {
+      "id": "w.spoon",
+      "value": "Löffel"
+    },
+    {
+      "id": "t.spoon",
+      "value": "Löffel"
+    },
+    {
+      "id": "w.strawberry",
+      "value": "Erdbeere"
+    },
+    {
+      "id": "t.strawberry",
+      "value": "Erdbeere"
+    },
+    {
+      "id": "w.sun",
+      "value": "Sonne"
+    },
+    {
+      "id": "t.sun",
+      "value": "Sonne"
+    },
+    {
+      "id": "w.tiger",
+      "value": "Tiger"
+    },
+    {
+      "id": "t.tiger",
+      "value": "Tiger"
+    },
+    {
+      "id": "w.tomato",
+      "value": "Tomate"
+    },
+    {
+      "id": "t.tomato",
+      "value": "Tomate"
+    },
+    {
+      "id": "w.turtle",
+      "value": "Schildkröte"
+    },
+    {
+      "id": "t.turtle",
+      "value": "Schildkröte"
+    },
+    {
+      "id": "w.umbrella",
+      "value": "Regenschirm"
+    },
+    {
+      "id": "t.umbrella",
+      "value": "Regenschirm"
+    },
+    {
+      "id": "w.waterfall",
+      "value": "Wasserfall"
+    },
+    {
+      "id": "t.waterfall",
+      "value": "Wasserfall"
+    },
+    {
+      "id": "w.watermelon",
+      "value": "Wassermelone"
+    },
+    {
+      "id": "t.watermelon",
+      "value": "Wassermelone"
+    },
+    {
+      "id": "w.whale",
+      "value": "Wal"
+    },
+    {
+      "id": "t.whale",
+      "value": "Wal"
+    },
+    {
+      "id": "w.wolf",
+      "value": "Wolf"
+    },
+    {
+      "id": "t.wolf",
+      "value": "Wolf"
+    },
+    {
+      "id": "w.zebra",
+      "value": "Zebra"
+    },
+    {
+      "id": "t.zebra",
+      "value": "Zebra"
+    }
+  ],
+  "wordSource": {
+    "sha256": "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52",
+    "license": "CC-BY-SA-4.0",
+    "credit": "WordBricks editors and Wiktionary contributors via Wiktextract and Kaikki.org",
+    "changes": "Original localizations of selected object concepts by WordBricks (pilot). No case variants.",
+    "url": "https://wordbricks.vet-ka.uz/dictionary"
+  }
+}

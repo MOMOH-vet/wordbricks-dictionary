@@ -57,7 +57,20 @@ def labels(rows, languages, reserved, approved):
 def build(check):
     if DIGEST != REVIEWED:
         raise ValueError("Review the object senses for this dataset before rebuilding")
-    files = sorted(CATALOG.glob("*.json"))
+    # Published dictionary v1 contains four languages. Do not attribute the new
+    # editorial German and Japanese strings to that dataset, or synthesize case.
+    files = [CATALOG / (code + ".json") for code in ("en", "fr", "ru", "uz")]
+    for code in ("de", "ja"):
+        new = json.loads((CATALOG / (code + ".json")).read_bytes())
+        pairs = {row["id"]: row["value"] for row in new["items"]}
+        if (new["locale"] != code or new["wordSource"]["sha256"] != REVIEWED
+                or len(pairs) != len(new["items"])
+                or set(pairs) != {r["id"] for r in json.loads(files[0].read_bytes())["items"]}
+                or any(pairs["w."+key] != pairs["t."+key] for key in OBJECTS)
+                or len(set(pairs.values())) != len(pairs) - len(OBJECTS)
+                or any(not text.strip() for text in pairs.values())):
+            raise ValueError("Check authored labels in " + code)
+        print(code + ".json", len(OBJECTS), "pilot concepts")
     packs = {path.stem: json.loads(path.read_bytes()) for path in files}
     reserved = {}
     for lang, pack in packs.items():

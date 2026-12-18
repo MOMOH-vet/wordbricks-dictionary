@@ -1,0 +1,1117 @@
+{
+  "locale": "ja",
+  "revision": "v1",
+  "items": [
+    {
+      "id": "1",
+      "value": "アカウント設定"
+    },
+    {
+      "id": "2",
+      "value": "通知"
+    },
+    {
+      "id": "3",
+      "value": "プロフィールを切り替える"
+    },
+    {
+      "id": "4",
+      "value": "アカウントを削除"
+    },
+    {
+      "id": "5",
+      "value": "プライバシー"
+    },
+    {
+      "id": "6",
+      "value": "広告設定"
+    },
+    {
+      "id": "7",
+      "value": "データ削除方針"
+    },
+    {
+      "id": "8",
+      "value": "ランキング"
+    },
+    {
+      "id": "9",
+      "value": "プレイヤー {name}"
+    },
+    {
+      "id": "10",
+      "value": "プレイ"
+    },
+    {
+      "id": "11",
+      "value": "はじめから"
+    },
+    {
+      "id": "12",
+      "value": "つづきから"
+    },
+    {
+      "id": "13",
+      "value": "開始"
+    },
+    {
+      "id": "14",
+      "value": "ゲーム開始"
+    },
+    {
+      "id": "15",
+      "value": "ロード"
+    },
+    {
+      "id": "16",
+      "value": "セーブ"
+    },
+    {
+      "id": "17",
+      "value": "設定"
+    },
+    {
+      "id": "18",
+      "value": "ゲーム設定"
+    },
+    {
+      "id": "19",
+      "value": "言語"
+    },
+    {
+      "id": "20",
+      "value": "ゲームの言語"
+    },
+    {
+      "id": "21",
+      "value": "言語を選択してください"
+    },
+    {
+      "id": "22",
+      "value": "サウンド"
+    },
+    {
+      "id": "23",
+      "value": "音楽"
+    },
+    {
+      "id": "24",
+      "value": "音量"
+    },
+    {
+      "id": "25",
+      "value": "効果音"
+    },
+    {
+      "id": "26",
+      "value": "振動"
+    },
+    {
+      "id": "27",
+      "value": "操作設定"
+    },
+    {
+      "id": "28",
+      "value": "グラフィック"
+    },
+    {
+      "id": "29",
+      "value": "フルスクリーン"
+    },
+    {
+      "id": "30",
+      "value": "戻る"
+    },
+    {
+      "id": "31",
+      "value": "進む"
+    },
+    {
+      "id": "32",
+      "value": "次へ"
+    },
+    {
+      "id": "33",
+      "value": "メインメニュー"
+    },
+    {
+      "id": "34",
+      "value": "メニュー"
+    },
+    {
+      "id": "35",
+      "value": "メニューに戻る"
+    },
+    {
+      "id": "36",
+      "value": "一時停止"
+    },
+    {
+      "id": "37",
+      "value": "再開"
+    },
+    {
+      "id": "38",
+      "value": "やり直す"
+    },
+    {
+      "id": "39",
+      "value": "もう一度試す"
+    },
+    {
+      "id": "40",
+      "value": "もう一度プレイ"
+    },
+    {
+      "id": "41",
+      "value": "保存"
+    },
+    {
+      "id": "42",
+      "value": "キャンセル"
+    },
+    {
+      "id": "43",
+      "value": "適用"
+    },
+    {
+      "id": "44",
+      "value": "確定"
+    },
+    {
+      "id": "45",
+      "value": "リセット"
+    },
+    {
+      "id": "46",
+      "value": "閉じる"
+    },
+    {
+      "id": "47",
+      "value": "終了する"
+    },
+    {
+      "id": "48",
+      "value": "終了"
+    },
+    {
+      "id": "49",
+      "value": "ゲームを終了しますか？"
+    },
+    {
+      "id": "50",
+      "value": "はい"
+    },
+    {
+      "id": "51",
+      "value": "いいえ"
+    },
+    {
+      "id": "52",
+      "value": "完了"
+    },
+    {
+      "id": "53",
+      "value": "わかりました"
+    },
+    {
+      "id": "54",
+      "value": "スキップ"
+    },
+    {
+      "id": "55",
+      "value": "ヘルプ"
+    },
+    {
+      "id": "56",
+      "value": "ゲームのルール"
+    },
+    {
+      "id": "57",
+      "value": "遊び方"
+    },
+    {
+      "id": "58",
+      "value": "チュートリアル"
+    },
+    {
+      "id": "59",
+      "value": "ゲームについて"
+    },
+    {
+      "id": "60",
+      "value": "クレジット"
+    },
+    {
+      "id": "61",
+      "value": "実績"
+    },
+    {
+      "id": "62",
+      "value": "ハイスコア"
+    },
+    {
+      "id": "63",
+      "value": "新記録！"
+    },
+    {
+      "id": "64",
+      "value": "ポイント"
+    },
+    {
+      "id": "65",
+      "value": "スコア"
+    },
+    {
+      "id": "66",
+      "value": "時間"
+    },
+    {
+      "id": "67",
+      "value": "レベル"
+    },
+    {
+      "id": "68",
+      "value": "レベル {level}"
+    },
+    {
+      "id": "69",
+      "value": "ポイント：{score}"
+    },
+    {
+      "id": "70",
+      "value": "時間：{time}"
+    },
+    {
+      "id": "71",
+      "value": "次のレベル"
+    },
+    {
+      "id": "72",
+      "value": "レベルクリア！"
+    },
+    {
+      "id": "73",
+      "value": "レベル選択"
+    },
+    {
+      "id": "74",
+      "value": "難易度"
+    },
+    {
+      "id": "75",
+      "value": "勝利"
+    },
+    {
+      "id": "76",
+      "value": "勝利！"
+    },
+    {
+      "id": "77",
+      "value": "敗北"
+    },
+    {
+      "id": "78",
+      "value": "ゲームオーバー"
+    },
+    {
+      "id": "79",
+      "value": "結果"
+    },
+    {
+      "id": "80",
+      "value": "報酬"
+    },
+    {
+      "id": "81",
+      "value": "デイリー報酬"
+    },
+    {
+      "id": "82",
+      "value": "受け取る"
+    },
+    {
+      "id": "83",
+      "value": "報酬を受け取る"
+    },
+    {
+      "id": "84",
+      "value": "ショップ"
+    },
+    {
+      "id": "85",
+      "value": "購入"
+    },
+    {
+      "id": "86",
+      "value": "無料"
+    },
+    {
+      "id": "87",
+      "value": "購入を復元"
+    },
+    {
+      "id": "88",
+      "value": "コイン"
+    },
+    {
+      "id": "89",
+      "value": "持ち物"
+    },
+    {
+      "id": "90",
+      "value": "キャラクター"
+    },
+    {
+      "id": "91",
+      "value": "クエスト"
+    },
+    {
+      "id": "92",
+      "value": "マップ"
+    },
+    {
+      "id": "93",
+      "value": "体力"
+    },
+    {
+      "id": "94",
+      "value": "エネルギー"
+    },
+    {
+      "id": "95",
+      "value": "攻撃力"
+    },
+    {
+      "id": "96",
+      "value": "防御力"
+    },
+    {
+      "id": "97",
+      "value": "ダメージ"
+    },
+    {
+      "id": "98",
+      "value": "速度"
+    },
+    {
+      "id": "99",
+      "value": "強化"
+    },
+    {
+      "id": "100",
+      "value": "選択"
+    },
+    {
+      "id": "101",
+      "value": "プロフィール"
+    },
+    {
+      "id": "102",
+      "value": "フレンド"
+    },
+    {
+      "id": "103",
+      "value": "ログイン"
+    },
+    {
+      "id": "104",
+      "value": "ログアウト"
+    },
+    {
+      "id": "105",
+      "value": "ゲストとしてプレイ"
+    },
+    {
+      "id": "106",
+      "value": "共有"
+    },
+    {
+      "id": "107",
+      "value": "サポート"
+    },
+    {
+      "id": "108",
+      "value": "フィードバック"
+    },
+    {
+      "id": "109",
+      "value": "プライバシーポリシー"
+    },
+    {
+      "id": "110",
+      "value": "利用規約"
+    },
+    {
+      "id": "111",
+      "value": "読み込み中…"
+    },
+    {
+      "id": "112",
+      "value": "エラー"
+    },
+    {
+      "id": "113",
+      "value": "インターネットに接続されていません"
+    },
+    {
+      "id": "114",
+      "value": "サーバーに接続できません"
+    },
+    {
+      "id": "115",
+      "value": "更新"
+    },
+    {
+      "id": "116",
+      "value": "バージョン"
+    },
+    {
+      "id": "w.airplane",
+      "value": "飛行機"
+    },
+    {
+      "id": "t.airplane",
+      "value": "飛行機"
+    },
+    {
+      "id": "w.airport",
+      "value": "空港"
+    },
+    {
+      "id": "t.airport",
+      "value": "空港"
+    },
+    {
+      "id": "w.almond",
+      "value": "アーモンド"
+    },
+    {
+      "id": "t.almond",
+      "value": "アーモンド"
+    },
+    {
+      "id": "w.ant",
+      "value": "アリ"
+    },
+    {
+      "id": "t.ant",
+      "value": "アリ"
+    },
+    {
+      "id": "w.apple",
+      "value": "りんご"
+    },
+    {
+      "id": "t.apple",
+      "value": "りんご"
+    },
+    {
+      "id": "w.apricot",
+      "value": "あんず"
+    },
+    {
+      "id": "t.apricot",
+      "value": "あんず"
+    },
+    {
+      "id": "w.axe",
+      "value": "斧"
+    },
+    {
+      "id": "t.axe",
+      "value": "斧"
+    },
+    {
+      "id": "w.banana",
+      "value": "バナナ"
+    },
+    {
+      "id": "t.banana",
+      "value": "バナナ"
+    },
+    {
+      "id": "w.beach",
+      "value": "砂浜"
+    },
+    {
+      "id": "t.beach",
+      "value": "砂浜"
+    },
+    {
+      "id": "w.beard",
+      "value": "ひげ"
+    },
+    {
+      "id": "t.beard",
+      "value": "ひげ"
+    },
+    {
+      "id": "w.bed",
+      "value": "ベッド"
+    },
+    {
+      "id": "t.bed",
+      "value": "ベッド"
+    },
+    {
+      "id": "w.beet",
+      "value": "ビーツ"
+    },
+    {
+      "id": "t.beet",
+      "value": "ビーツ"
+    },
+    {
+      "id": "w.beetle",
+      "value": "甲虫"
+    },
+    {
+      "id": "t.beetle",
+      "value": "甲虫"
+    },
+    {
+      "id": "w.blanket",
+      "value": "毛布"
+    },
+    {
+      "id": "t.blanket",
+      "value": "毛布"
+    },
+    {
+      "id": "w.boat",
+      "value": "ボート"
+    },
+    {
+      "id": "t.boat",
+      "value": "ボート"
+    },
+    {
+      "id": "w.book",
+      "value": "本"
+    },
+    {
+      "id": "t.book",
+      "value": "本"
+    },
+    {
+      "id": "w.bowl",
+      "value": "ボウル"
+    },
+    {
+      "id": "t.bowl",
+      "value": "ボウル"
+    },
+    {
+      "id": "w.bracelet",
+      "value": "ブレスレット"
+    },
+    {
+      "id": "t.bracelet",
+      "value": "ブレスレット"
+    },
+    {
+      "id": "w.broom",
+      "value": "ほうき"
+    },
+    {
+      "id": "t.broom",
+      "value": "ほうき"
+    },
+    {
+      "id": "w.bucket",
+      "value": "バケツ"
+    },
+    {
+      "id": "t.bucket",
+      "value": "バケツ"
+    },
+    {
+      "id": "w.cabbage",
+      "value": "キャベツ"
+    },
+    {
+      "id": "t.cabbage",
+      "value": "キャベツ"
+    },
+    {
+      "id": "w.cake",
+      "value": "ケーキ"
+    },
+    {
+      "id": "t.cake",
+      "value": "ケーキ"
+    },
+    {
+      "id": "w.candle",
+      "value": "ろうそく"
+    },
+    {
+      "id": "t.candle",
+      "value": "ろうそく"
+    },
+    {
+      "id": "w.carrot",
+      "value": "にんじん"
+    },
+    {
+      "id": "t.carrot",
+      "value": "にんじん"
+    },
+    {
+      "id": "w.cave",
+      "value": "洞窟"
+    },
+    {
+      "id": "t.cave",
+      "value": "洞窟"
+    },
+    {
+      "id": "w.chair",
+      "value": "椅子"
+    },
+    {
+      "id": "t.chair",
+      "value": "椅子"
+    },
+    {
+      "id": "w.cheese",
+      "value": "チーズ"
+    },
+    {
+      "id": "t.cheese",
+      "value": "チーズ"
+    },
+    {
+      "id": "w.cherry",
+      "value": "さくらんぼ"
+    },
+    {
+      "id": "t.cherry",
+      "value": "さくらんぼ"
+    },
+    {
+      "id": "w.chocolate",
+      "value": "チョコレート"
+    },
+    {
+      "id": "t.chocolate",
+      "value": "チョコレート"
+    },
+    {
+      "id": "w.computer",
+      "value": "コンピューター"
+    },
+    {
+      "id": "t.computer",
+      "value": "コンピューター"
+    },
+    {
+      "id": "w.cow",
+      "value": "牛"
+    },
+    {
+      "id": "t.cow",
+      "value": "牛"
+    },
+    {
+      "id": "w.crab",
+      "value": "カニ"
+    },
+    {
+      "id": "t.crab",
+      "value": "カニ"
+    },
+    {
+      "id": "w.crocodile",
+      "value": "ワニ"
+    },
+    {
+      "id": "t.crocodile",
+      "value": "ワニ"
+    },
+    {
+      "id": "w.cucumber",
+      "value": "きゅうり"
+    },
+    {
+      "id": "t.cucumber",
+      "value": "きゅうり"
+    },
+    {
+      "id": "w.cup",
+      "value": "カップ"
+    },
+    {
+      "id": "t.cup",
+      "value": "カップ"
+    },
+    {
+      "id": "w.dolphin",
+      "value": "イルカ"
+    },
+    {
+      "id": "t.dolphin",
+      "value": "イルカ"
+    },
+    {
+      "id": "w.drum",
+      "value": "太鼓"
+    },
+    {
+      "id": "t.drum",
+      "value": "太鼓"
+    },
+    {
+      "id": "w.elephant",
+      "value": "ゾウ"
+    },
+    {
+      "id": "t.elephant",
+      "value": "ゾウ"
+    },
+    {
+      "id": "w.fish",
+      "value": "魚"
+    },
+    {
+      "id": "t.fish",
+      "value": "魚"
+    },
+    {
+      "id": "w.flower",
+      "value": "花"
+    },
+    {
+      "id": "t.flower",
+      "value": "花"
+    },
+    {
+      "id": "w.forest",
+      "value": "森"
+    },
+    {
+      "id": "t.forest",
+      "value": "森"
+    },
+    {
+      "id": "w.fox",
+      "value": "キツネ"
+    },
+    {
+      "id": "t.fox",
+      "value": "キツネ"
+    },
+    {
+      "id": "w.frog",
+      "value": "カエル"
+    },
+    {
+      "id": "t.frog",
+      "value": "カエル"
+    },
+    {
+      "id": "w.garlic",
+      "value": "にんにく"
+    },
+    {
+      "id": "t.garlic",
+      "value": "にんにく"
+    },
+    {
+      "id": "w.giraffe",
+      "value": "キリン"
+    },
+    {
+      "id": "t.giraffe",
+      "value": "キリン"
+    },
+    {
+      "id": "w.guitar",
+      "value": "ギター"
+    },
+    {
+      "id": "t.guitar",
+      "value": "ギター"
+    },
+    {
+      "id": "w.hammer",
+      "value": "ハンマー"
+    },
+    {
+      "id": "t.hammer",
+      "value": "ハンマー"
+    },
+    {
+      "id": "w.hedgehog",
+      "value": "ハリネズミ"
+    },
+    {
+      "id": "t.hedgehog",
+      "value": "ハリネズミ"
+    },
+    {
+      "id": "w.horse",
+      "value": "馬"
+    },
+    {
+      "id": "t.horse",
+      "value": "馬"
+    },
+    {
+      "id": "w.island",
+      "value": "島"
+    },
+    {
+      "id": "t.island",
+      "value": "島"
+    },
+    {
+      "id": "w.keyboard",
+      "value": "キーボード"
+    },
+    {
+      "id": "t.keyboard",
+      "value": "キーボード"
+    },
+    {
+      "id": "w.knife",
+      "value": "ナイフ"
+    },
+    {
+      "id": "t.knife",
+      "value": "ナイフ"
+    },
+    {
+      "id": "w.lake",
+      "value": "湖"
+    },
+    {
+      "id": "t.lake",
+      "value": "湖"
+    },
+    {
+      "id": "w.lamp",
+      "value": "ランプ"
+    },
+    {
+      "id": "t.lamp",
+      "value": "ランプ"
+    },
+    {
+      "id": "w.lemon",
+      "value": "レモン"
+    },
+    {
+      "id": "t.lemon",
+      "value": "レモン"
+    },
+    {
+      "id": "w.milk",
+      "value": "牛乳"
+    },
+    {
+      "id": "t.milk",
+      "value": "牛乳"
+    },
+    {
+      "id": "w.mirror",
+      "value": "鏡"
+    },
+    {
+      "id": "t.mirror",
+      "value": "鏡"
+    },
+    {
+      "id": "w.monkey",
+      "value": "サル"
+    },
+    {
+      "id": "t.monkey",
+      "value": "サル"
+    },
+    {
+      "id": "w.mountain",
+      "value": "山"
+    },
+    {
+      "id": "t.mountain",
+      "value": "山"
+    },
+    {
+      "id": "w.mushroom",
+      "value": "キノコ"
+    },
+    {
+      "id": "t.mushroom",
+      "value": "キノコ"
+    },
+    {
+      "id": "w.ocean",
+      "value": "海洋"
+    },
+    {
+      "id": "t.ocean",
+      "value": "海洋"
+    },
+    {
+      "id": "w.pear",
+      "value": "洋梨"
+    },
+    {
+      "id": "t.pear",
+      "value": "洋梨"
+    },
+    {
+      "id": "w.penguin",
+      "value": "ペンギン"
+    },
+    {
+      "id": "t.penguin",
+      "value": "ペンギン"
+    },
+    {
+      "id": "w.rabbit",
+      "value": "ウサギ"
+    },
+    {
+      "id": "t.rabbit",
+      "value": "ウサギ"
+    },
+    {
+      "id": "w.shark",
+      "value": "サメ"
+    },
+    {
+      "id": "t.shark",
+      "value": "サメ"
+    },
+    {
+      "id": "w.sheep",
+      "value": "羊"
+    },
+    {
+      "id": "t.sheep",
+      "value": "羊"
+    },
+    {
+      "id": "w.snow",
+      "value": "雪"
+    },
+    {
+      "id": "t.snow",
+      "value": "雪"
+    },
+    {
+      "id": "w.spider",
+      "value": "クモ"
+    },
+    {
+      "id": "t.spider",
+      "value": "クモ"
+    },
+    {
+      "id": "w.spoon",
+      "value": "スプーン"
+    },
+    {
+      "id": "t.spoon",
+      "value": "スプーン"
+    },
+    {
+      "id": "w.strawberry",
+      "value": "いちご"
+    },
+    {
+      "id": "t.strawberry",
+      "value": "いちご"
+    },
+    {
+      "id": "w.sun",
+      "value": "太陽"
+    },
+    {
+      "id": "t.sun",
+      "value": "太陽"
+    },
+    {
+      "id": "w.tiger",
+      "value": "トラ"
+    },
+    {
+      "id": "t.tiger",
+      "value": "トラ"
+    },
+    {
+      "id": "w.tomato",
+      "value": "トマト"
+    },
+    {
+      "id": "t.tomato",
+      "value": "トマト"
+    },
+    {
+      "id": "w.turtle",
+      "value": "カメ"
+    },
+    {
+      "id": "t.turtle",
+      "value": "カメ"
+    },
+    {
+      "id": "w.umbrella",
+      "value": "傘"
+    },
+    {
+      "id": "t.umbrella",
+      "value": "傘"
+    },
+    {
+      "id": "w.waterfall",
+      "value": "滝"
+    },
+    {
+      "id": "t.waterfall",
+      "value": "滝"
+    },
+    {
+      "id": "w.watermelon",
+      "value": "スイカ"
+    },
+    {
+      "id": "t.watermelon",
+      "value": "スイカ"
+    },
+    {
+      "id": "w.whale",
+      "value": "クジラ"
+    },
+    {
+      "id": "t.whale",
+      "value": "クジラ"
+    },
+    {
+      "id": "w.wolf",
+      "value": "オオカミ"
+    },
+    {
+      "id": "t.wolf",
+      "value": "オオカミ"
+    },
+    {
+      "id": "w.zebra",
+      "value": "シマウマ"
+    },
+    {
+      "id": "t.zebra",
+      "value": "シマウマ"
+    }
+  ],
+  "wordSource": {
+    "sha256": "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52",
+    "license": "CC-BY-SA-4.0",
+    "credit": "WordBricks editors and Wiktionary contributors via Wiktextract and Kaikki.org",
+    "changes": "Original localizations of selected object concepts by WordBricks (pilot). No case variants.",
+    "url": "https://wordbricks.vet-ka.uz/dictionary"
+  }
+}
