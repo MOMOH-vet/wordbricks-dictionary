@@ -197,20 +197,66 @@ export async function modelBytes(url, checksum, download) {
   return bytes;
 }
 
+const gameCounts={два:'2',три:'3',четыре:'4',two:'2',three:'3',four:'4'};
+function gameCount(prefix) {
+  const key=prefix.match(/(?:^|[^\p{L}\p{M}\p{N}_.,-])(два|три|четыре|two|three|four|(?:\d*[02-9])?[234])\s+$/iu)?.[1]?.toLowerCase();
+  return gameCounts[key]||key;
+}
+
+// Restore the source's digit style only for an unambiguous number + noun
+// pair. A different number, identifier or unrelated word stays visible
+// to the usual number and terminology checks.
+function gameDigits(input,translation,terms) {
+  if(!terms.length || !/[234]/u.test(input) || translation.length>4096) return translation;
+  if(/\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\b/iu.test(translation))
+    return translation;
+  const counts=new Set();
+  for(const hit of input.matchAll(/(?:^|[^\p{L}\p{M}\p{N}_.,-])([234])\s+([а-яё]+)(?![\p{L}\p{M}\p{N}_'’‐‑-])/giu)) {
+    const term=terms.find(g=>g.term.toLowerCase()===hit[2].toLowerCase());
+    if(term) counts.add(hit[1]+' '+term.allowed[0].toLowerCase());
+  }
+  if(!counts.size) return translation;
+  const candidate=translation.replace(/(^|[^\p{L}\p{M}\p{N}_-])(two|three|four)(\s+[a-z]+)(?![\p{L}\p{M}\p{N}_-])/giu,(all,pre,number,rest)=>{
+    const digit=gameCounts[number.toLowerCase()];
+    return counts.has(digit+' '+rest.trim().toLowerCase())?pre+digit+rest:all;
+  });
+  const digits=s=>(s.match(/\p{N}+/gu)||[]).join(',');
+  return digits(input)===digits(candidate)?candidate:translation;
+}
+
 // Bergamot can align a span with its translated inflection. Never parse
 // author text or model output as DOM. Accept a small, exact token grammar.
-function alignedTokens(result) {
-  const tokens=result.replace(/<span data-i="(\d+)">([^<>]{1,180})<\/span>/gu,(_,index,value)=>{
+function alignedTokens(result,nouns) {
+  const tokens=result.replace(/<span data-i="(\d+)">([^<>]{1,180})<\/span>/gu,(_,index,value,offset)=>{
     const span=value.trim().match(/^((?:(?:to|from|with|for|by|in|at|of|about|on|into|near|under|over)\s+)?)([\p{L}\p{M}'’ -]+)([.,!?:;…]*)$/iu);
     if(!span || !/\p{L}/u.test(span[2]) || span[2].split(/\s+/u).length>6) return '<invalid>';
-    return span[1]+'[[WB'+index+']]'+span[3];
+    let prefix=span[1];
+    // One game noun can align to the entire English noun phrase, e.g.
+    // "the archer's bild". Keep its owner, article and adjectives. An
+    // unresolved connector at the end is not a safe noun boundary.
+    const noun=nouns[index];
+    if(noun) {
+      const words=span[2].trim().split(/\s+/u);
+      const head=words.pop();
+      if(!/\p{L}/u.test(head) || /(?:['’]s|s['’])$/iu.test(head)) return '<invalid>';
+      if(/^(?:and|or|to|from|with|for|by|in|at|of|on|the|a|an)$/iu.test(head)) {
+        // Only a bare inventory (count + noun) has no other words to
+        // preserve. Require the same count outside the translated span.
+        if(!noun.count || gameCount(result.slice(0,offset))!==noun.count ||
+           /['’]|\b(?:my|his|her|our|your|their)\b/iu.test(span[2])) return '<invalid>';
+        words.length=0;
+      }
+      if(/^(?:the|an?)$/iu.test(words.at(-1)) && /(?:['’]s|s['’])$/iu.test(words.at(-2))) words.pop();
+      if(words.length) prefix+=words.join(' ')+' ';
+    }
+    return prefix+'[[WB'+index+']]'+span[3];
   });
   return /[<>&]/u.test(tokens)?undefined:tokens;
 }
 
 // Protect only unambiguous names requested by this author. Give each match
 // its own token, even when a character is addressed repeatedly.
-function protectNames(input,glossary,issues,aligned) {
+function protectNames(input,glossary,issues,aligned,games) {
   if(input.length>4096 || glossary.length>100 || /[\[\]]|\bWB\d/iu.test(input)) return;
   const terms=new Map();
   for(const issue of issues) {
@@ -224,19 +270,25 @@ function protectNames(input,glossary,issues,aligned) {
   const escaped=[...terms.keys()].sort((a,b)=>b.length-a.length)
     .map(term=>term.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&'));
   const part=/[\p{Script=Latin}\p{Script=Cyrillic}\p{M}\p{N}_]/u;
-  const names=[],originals=[];
+  const inventory=games.length && input.replace(/[.!?…]$/u,'').split(/\s+(?:и|или)\s+|\s*,\s*/iu).every(item=>{
+    const parts=item.trim().split(/\s+/u);
+    return parts.length===2 && gameCount(parts[0]+' ') && games.some(g=>g.term.toLowerCase()===parts[1].toLowerCase());
+  });
+  const names=[],originals=[],nouns=[];
   const text=input.replace(new RegExp(escaped.join('|'),'giu'),(term,i)=>{
     if(part.test(term) && (part.test(input[i-1]||'') || part.test(input[i+term.length]||''))) return term;
     const name=terms.get(term.toLowerCase());
     if(!name) return term;
     originals.push(term);
+    const game=games.some(g=>g.term.toLowerCase()===term.toLowerCase());
+    nouns.push(game?{count:inventory && gameCount(input.slice(0,i))}:null);
     return '[[WB'+(names.push(name)-1)+']]';
   });
   if(!names.length || names.length>8) return;
   const marked=aligned ? text.replace(/\[\[WB(\d+)\]\]/g,(_,i)=>
     '<span data-i="'+i+'">'+originals[i]+'</span>') : text;
   return {text:marked,restore(result) {
-    if(aligned) result=alignedTokens(result);
+    if(aligned) result=alignedTokens(result,nouns);
     if(!result) return;
     const tokens=/\[\[WB(\d+)\]\]/g;
     const rest=result.replace(tokens,'');
@@ -373,6 +425,15 @@ function literalSkill(text,translation,terms,glossary) {
   return {term,word,text:translation.slice(0,index)+word+translation.slice(index+current.length)};
 }
 
+// A possible server crash or a romantic crush needs an author's
+// decision. Only flag an existing draft. Never force either meaning.
+// «крашу» and «краше» are also ordinary Russian words.
+function gameChoice(text,glossary) {
+  const match=/(?:^|[^\p{L}\p{M}\p{N}_'’‐‑-])(краш)(?![\p{L}\p{M}\p{N}_'’‐‑-])/iu.exec(text);
+  if(!match || glossary.some(e=>/краш/iu.test(e?.term))) return;
+  return {term:match[1],allowed:['crash','crush'],ignoreCase:true};
+}
+
 // Return ordinary glossary entries for just this line. Keep game and name
 // policy separate. An author's alternative for any inflection wins.
 export function gameTerms(text,glossary=[],translation='') {
@@ -383,13 +444,14 @@ export function gameTerms(text,glossary=[],translation='') {
     if(!form) continue;
     const part=/[\p{L}\p{M}\p{N}_'’‐‑-]/u;
     if(part.test(text[match.index-1]||'') || part.test(text[match.index+term.length]||'')) continue;
-    const count=form.counted && /(?:^|[^\p{L}\p{M}\p{N}_.,-])(?:два|три|четыре|(?:\d*[02-9])?[234])\s+$/iu.test(text.slice(0,match.index));
+    const count=form.counted && gameCount(text.slice(0,match.index));
     const word=count?form.counted:form.word;
     // A line-level glossary cannot safely force two senses of one spelling.
     if(!hits.has(key)) hits.set(key,{term,family:form.family,word});
     else if(hits.get(key)?.word!==word) hits.set(key,null);
   }
-  if(!hits.size) return [];
+  const choice=typeof translation==='string' && translation && gameChoice(text,glossary);
+  if(!hits.size && !choice) return [];
   const skip=new Set();
   for(const entry of glossary) if(typeof entry?.term==='string') {
     for(const word of entry.term.toLowerCase().match(/[а-яё]+/gu)||[]) {
@@ -397,7 +459,8 @@ export function gameTerms(text,glossary=[],translation='') {
       if(rule) skip.add(rule.family);
     }
   }
-  const out=[],limit=Math.min(8,100-glossary.length);
+  const out=choice?[choice]:[],limit=Math.min(8,100-glossary.length);
+  if(out.length===limit) return out;
   for(const hit of hits.values()) {
     if(!hit) continue;
     const {term,family,word}=hit;
@@ -455,7 +518,8 @@ async function localDraft(engine,align,original,from,to,{ocr=false,inscription=f
   const display=line=>shout && !named?line.toUpperCase():line;
   const first=await engine.infer(input,from,to,context,adjacent);
   if(first.provider==='lookup') return {text:first.text,adjustments};
-  const text=display(first.text);
+  const initial=display(first.text),text=gameDigits(input,initial,terms);
+  if(text!==initial) adjustments.push('game');
   let base={text,adjustments};
   // Some local models echo a short input. Do not rewrite emphasis,
   // alternate punctuation, names, dialogue context or provider overrides.
@@ -487,7 +551,7 @@ async function localDraft(engine,align,original,from,to,{ocr=false,inscription=f
   const has=reason=>issues.some(i=>i.reason===reason);
   const aligned=first.provider==='fallback' && pair && !/[<>&\r\n]/u.test(input);
   const retry=has('term') && gameRetry(input,issues,terms,glossary);
-  const names=!retry && has('term') && protectNames(input,glossary,issues,aligned);
+  const names=!retry && has('term') && protectNames(input,glossary,issues,aligned,terms);
   const possessive=has('possessive') && /[^\s.!?][.!?]$/u.test(input);
   if(!retry && !names && !possessive) return base;
   // One optional second inference on the same local provider. Keep the
@@ -507,7 +571,7 @@ async function localDraft(engine,align,original,from,to,{ocr=false,inscription=f
   if(names) candidate=names.restore(candidate);
   if(!candidate?.trim()) return base;
   if(to==='en') candidate=candidate.replace(/\s+([!?,.])/gu,'$1');
-  candidate=display(candidate.trim());
+  candidate=gameDigits(input,display(candidate.trim()),terms);
   const flags=check(candidate);
   if(flags.some(i=>!has(i.reason) || ['numbers','term','possessive'].includes(i.reason))) return base;
   if((retry || names) && /[!?]$/u.test(input) && !candidate.endsWith(input.slice(-1))) return base;
@@ -515,7 +579,8 @@ async function localDraft(engine,align,original,from,to,{ocr=false,inscription=f
     const expected=/\byour\b/i.test(text)?/\bmy\b/i:/\byour\b/i;
     if(!expected.test(candidate) || !candidate.endsWith(input.slice(-1))) return base;
   }
-  adjustments.push(retry?'game':names?'glossary':'possessive');
+  const adjustment=retry?'game':names?'glossary':'possessive';
+  if(!adjustments.includes(adjustment)) adjustments.push(adjustment);
   return {text:candidate,adjustments};
 }
 
@@ -560,7 +625,7 @@ export function translator(catalog={}, {platform,bergamot}={}) {
           const answer=await localDraft(engine,align,text,from,to,{...options,glossary:[...custom,...terms]},terms);
           if(answer.adjustments.includes('glossary')) {
             const edits=custom.length?answer.adjustments:answer.adjustments.filter(tag=>tag!=='glossary');
-            answer.adjustments=[...edits,'game'];
+            answer.adjustments=[...new Set([...edits,'game'])];
           }
           const fix=literalSkill(text,answer.text,terms,custom);
           if(fix) return {text:fix.text,adjustments:[...new Set([...answer.adjustments,'game'])]};

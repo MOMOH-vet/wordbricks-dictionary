@@ -2166,6 +2166,51 @@ test('game retries use an ordinary noun only for a missing term and reject losse
   assert.deepEqual(await run(count,fail,ok,{domain:undefined}),[{text:fail,adjustments:[]},undefined]);
 });
 
+test('a game noun keeps the article, owner and modifiers inside its aligned span',async()=>{
+  const run=async(original,html,base='Unknown.')=>{
+    const engine=translator({}, {platform:null,bergamot:{async translate(request) {
+      return {target:{text:request.html?html:base}};
+    }}});
+    const result=await engine.draftLine(original,'ru','en',{domain:'games'});
+    await engine.close();
+    return result.text;
+  };
+  assert.equal(await run('Сравни билд мага и билд лучника.',
+    'Compare the <span data-i="0">sorcerer’s bild</span> and the <span data-i="1">archer’s bil.</span>'),
+    'Compare the sorcerer’s build and the archer’s build.');
+  assert.equal(await run('Билд воина лучше.', '<span data-i="0">The warrior’s bild</span> is better.'),
+    'The warrior’s build is better.');
+  assert.equal(await run('Прочти сейв лучника.', 'Read <span data-i="0">the archer’s the vy.</span>'),
+    'Read the archer’s save.');
+  assert.equal(await run('Тестируем билд поддержки.', 'Testing the <span data-i="0">support bild</span>.'),
+    'Testing the support build.');
+  assert.equal(await run('Дай билд героя.', 'Give me <span data-i="0">the hero’s</span>.'),'Unknown.');
+  assert.equal(await run('Возьми два билда.', 'Take two <span data-i="0">archer’s bils</span>.'),
+    'Take two archer’s builds.');
+  assert.equal(await run('Покажи 4 скилла.',null,'Show me four skills.'),'Show me 4 skills.');
+  assert.equal(await run('Уже 2 бага и 4 квеста.',null,'Already two bugs and four quests.'),
+    'Already 2 bugs and 4 quests.');
+  assert.equal(await run('Три билда и два скила.',
+    'Three <span data-i="0">bils</span> and two <span data-i="1">sce cy for.</span>'),'Three builds and two skills.');
+  assert.equal(await run('Найди два билда.', 'Find two <span data-i="0">titles for</span>.'),'Unknown.');
+  for(const text of ['Show me three skills.','Show me twenty-four skills.','Show me four skills and four skills.','Show me four skills on bus 17.'])
+    assert.equal(await run('Покажи 4 скилла.',null,text),text);
+});
+
+test('an ambiguous game loanword only offers alternatives during review',async()=>{
+  const {gameTerms}=await import('../web/engine.mjs');
+  const original='Краш сервера.',translation='Cranch server.';
+  assert.deepEqual(gameTerms(original),[]);
+  const glossary=gameTerms(original,[],translation);
+  assert.deepEqual(glossary,[{term:'Краш',allowed:['crash','crush'],ignoreCase:true}]);
+  assert.deepEqual(reviewText({original,translation,glossary}),[{reason:'term',term:'Краш'}]);
+  assert.deepEqual(reviewText({original,translation:'Server crash.',glossary}),[]);
+  assert.deepEqual(reviewText({original:'Мой краш.',translation:'My crush.',glossary}),[]);
+  assert.deepEqual(gameTerms('Я крашу стену. Ты краше. Краш-2',[],translation),[]);
+  assert.deepEqual(gameTerms(original,[{term:'Краш',allowed:['Kraś']}],translation),[]);
+  assert.equal(gameTerms('Краш и билд',Array(99).fill({term:'Лис',allowed:['Fox']}),translation).length,1);
+});
+
 test('the game lexicon is optional and keeps catalogue, author, other language and ordinary translation choices',async()=>{
   const calls=[],engine=translator({en:{'ЛУТ':'Spoils'}},{platform:null,bergamot:{async translate({text,html}) {
     calls.push([text,html]);
@@ -2184,7 +2229,7 @@ test('the game lexicon is optional and keeps catalogue, author, other language a
   assert.equal(await engine.translate('СКИЛ','ru','en'),'RAW');
   assert.equal(calls.length,4);
   const result=await engine.draftLine('Попробуй билд.','ru','en',game);
-  assert.deepEqual(result,{text:'Try build.',adjustments:['game']});
+  assert.deepEqual(result,{text:'Try a build.',adjustments:['game']});
   assert.deepEqual(calls.at(-1),['Попробуй <span data-i="0">билд</span>.',true]);
 });
 
