@@ -308,9 +308,11 @@ class Desktop:
         self.load_timer = None
         self.saved = self.previous_audit()
         self.help_scope = None
-        tk.Frame(root, height=p(1), bg=BORDER).pack(fill="x")
+        # Reserve both fixed edges before the scrollable body. When the window
+        # manager delays a resize, only the viewport should give up space.
         footer = tk.Frame(root, bg=CLOUD, padx=p(24), pady=p(7 if ui.compact_home else 11))
-        footer.pack(fill="x")
+        footer.pack(side="bottom", fill="x", before=self.viewport)
+        tk.Frame(root, height=p(1), bg=BORDER).pack(side="bottom", fill="x", before=self.viewport)
         ui.label(footer, image=ui.small).pack(side="left", padx=(0, p(9)))
         self.close_note = ui.label(footer, size=13, color=MUTED)
         self.close_note.pack(side="left")

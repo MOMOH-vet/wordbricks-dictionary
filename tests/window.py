@@ -505,7 +505,13 @@ def ready(app):
     visible(app.pace_button)
     assert not app.effort_picker.winfo_ismapped() and not app.login_check.winfo_ismapped()
     assert "тариф" in app.status.cget("text")
-    app.pace_button.invoke()
+    # A native resize can lag behind a newly visible workload panel. The footer
+    # must remain on screen at the old height, including when an AI warning opens it.
+    with patch.object(root, "minsize"), patch.object(root, "geometry"):
+        app.pace_button.invoke()
+        visible(app.close_button)
+        assert app.viewport.scroll.winfo_ismapped()
+    app.resize()
     visible(app.effort_picker)
     visible(app.ai_status)
     assert "40" in app.ai_status.cget("text") and "тариф" in app.ai_status.cget("text")
