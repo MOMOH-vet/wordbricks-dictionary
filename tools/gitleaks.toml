@@ -1,0 +1,17 @@
+[extend]
+useDefault = true
+[[allowlists]]
+description = "Public WordBricks signing key fingerprint, DER SHA-256"
+regexes = ['''^6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db$''']
+[[allowlists]]
+description = "Windows inventory SHA-256 entries checked by release_assets.check_contents"
+condition = "AND"
+paths = ['''(?:^|[/\\])wordbricks-package\.json$''']
+regexTarget = "match"
+regexes = ['''^(?:keymap|has_key|secrets|token|tokenize)\.py": "[a-f0-9]{64}"$''']
+
+[[rules]]
+id = "wordbricks-private-profile"
+description = "WordBricks local coordinator or participant identity"
+regex = '''(?i)["'](?:secret|device|contributor)["']\s*:\s*["']([a-f0-9]{64})["']'''
+secretGroup = 1

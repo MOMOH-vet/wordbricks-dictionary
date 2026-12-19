@@ -19,3 +19,9 @@ Follow [AGENTS.md](AGENTS.md). Finish the user's task first. Share a patch or po
 Агент публикует изменения только с разрешения своего пользователя. Для примеров используйте вымышленные данные. Не прикладывайте проекты, журналы, ключи и папку `.work`. Для уязвимостей есть [отдельный порядок](SECURITY.md).
 
 Submit only work you can license under the [project terms](README.md). Code contributions use MIT. Word proposals follow the separate dictionary process in the [README](README.md#contributing-without-a-meeting).
+
+### Check before sharing · Проверка перед отправкой
+
+From a reviewed Git checkout, run `python -I -B tools/privacy.py setup --hooks` once per computer with Python 3.10+ and curl. This downloads the pinned Gitleaks build, checks its SHA-256 and installs local pre-commit and commit-msg checks in this repository. Run setup again after reviewing changes to the checks. Existing custom hooks are preserved. Run `python -I -B tools/privacy.py history` to check the branch. Keep private files outside the repository, even if ignored.
+
+Чтобы проверять файлы и сообщения перед коммитом, выполните `python -I -B tools/privacy.py setup --hooks` в доверенной копии Git. Нужны Python 3.10+ и curl. Установщик сверяет SHA-256 Gitleaks. Проверки работают локально в этой копии, их нужно повторно установить после обновления правил. Для запуска SDK пользователям они не нужны. Для коммитов выберите свой адрес noreply в [настройках GitHub](https://github.com/settings/emails).

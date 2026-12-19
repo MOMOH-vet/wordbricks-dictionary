@@ -15,7 +15,7 @@ import desktop_update
 import install
 import publisher
 from diagnostics import REPO, SDK
-from tools import desktop_release, local_demo, volunteer, windows_portable
+from tools import desktop_release, local_demo, privacy, volunteer, windows_portable
 
 WINDOWS = "WordBricks-Windows-x64.zip"
 SOURCE = f"WordBricks-{SDK}.zip"
@@ -64,6 +64,7 @@ def build(root, commit, runtime):
     require_files(root,unsigned())
     # Exercise the same size/path restrictions used by installed 0.22 clients.
     desktop_release.archive_bytes(root/SOURCE)
+    privacy.check_release(root)
     print(checksums(root,unsigned()).decode("ascii"),end="")
 
 
@@ -140,6 +141,7 @@ def sign(root,commit,runtime):
     runtime_hash=compare(root,commit,runtime)
     if checksums(root,unsigned())!=before:
         raise ValueError("Inputs changed after attestation")
+    privacy.check_release(root)
     desktop_release.build(root/SOURCE)
     sums=checksums(root,unsigned() | {desktop_update.NAME})
     statement=publisher.statement(SDK,commit,windows_portable.PYTHON,runtime_hash,
@@ -163,6 +165,8 @@ def main():
     commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     if subprocess.check_output(["git","status","--porcelain","--untracked-files=no"],cwd=ROOT):
         raise ValueError("Commit tracked changes before building a release")
+    if args.operation != "verify":
+        privacy.check_tree(staged=False)
     if args.operation=="verify":
         return verify(root,commit)
     runtime=args.runtime.read_bytes() if args.runtime else windows_portable.download()
