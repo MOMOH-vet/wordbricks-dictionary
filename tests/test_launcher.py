@@ -72,6 +72,8 @@ class HelpOnReopen(unittest.TestCase):
         app = self.developer.Desktop.__new__(self.developer.Desktop)
         app.help_scope = None
         app.state = "off"
+        app.session = 0
+        app.render_ai = lambda: None
         app.only_help = only_help
         app.review_worker = None
         app.capacity = SimpleNamespace(turbo=False)
@@ -300,6 +302,105 @@ class HelpOnReopen(unittest.TestCase):
             self.assertIsNone(d.weekly.read(self.permission)["ai"])
             self.assertIsNone(self.open().review_worker)
             self.assertIn("заново",restored.ai_hint)
+
+    def update_from(self, mode):
+        d = self.developer
+        env = patch.dict(os.environ, {d.AI_REMINDER: ""})
+        env.start()
+        self.addCleanup(env.stop)
+        folder = self.cache / "weekly"
+        d.weekly.write_once(folder / "slot.json", d.weekly.CLOUD)
+        app = self.open()
+        app.root = SimpleNamespace(state=lambda: mode)
+        app.state = "paused"
+        app.help_scope = d.weekly.resume_scope(folder)
+        agent = d.reviewer.Agent("Codex", self.home / "local-program")
+        agent.binary.write_bytes(b"fixture")
+        app.review_worker = d.reviewer.Reviewer(agent)
+        app.ai_help.set(True)
+        app.turbo.set(True)
+        app.save_help(register=True)
+        app.updates = SimpleNamespace(pending=(d.SDK, b"fixture"))
+        app.restart = True
+        return app, agent
+
+    def test_update_reminder_is_ephemeral_and_only_for_a_live_choice(self):
+        d = self.developer
+        app, agent = self.update_from("iconic")
+        for target, key, value in [(app, "restart", False), (app, "only_help", True),
+                                   (app.updates, "pending", None), (app.ai_help, "value", False),
+                                   (app.review_worker, "failed", True), (app.review_worker, "cancelled", True),
+                                   (app.review_worker, "agent_changed", True), (app, "review_worker", None)]:
+            with patch.object(target, key, value):
+                app.pass_reminder()
+                self.assertIsNone(d.take_reminder(False))
+        app.pass_reminder()
+        hint = os.environ[d.AI_REMINDER]
+        self.assertNotIn(str(agent.binary), hint)
+        self.assertEqual(d.take_reminder(False)[:2], ("hidden", agent.name))
+        self.assertNotIn(d.AI_REMINDER, os.environ)
+        self.assertIsNone(d.take_reminder(False))
+        app.pass_reminder()
+        self.assertIsNone(d.take_reminder(True))
+        app.pass_reminder()
+        with patch.object(sys, "argv", ["launch.py", "--recovered"]):
+            self.assertIsNone(d.take_reminder(False))
+        for raw in (hint.replace(d.SDK, "0.0.1"), hint.replace("Codex", "unexpected"),
+                    hint + "|extra", "x"*5000, hint[:-1]):
+            os.environ[d.AI_REMINDER] = raw
+            self.assertIsNone(d.take_reminder(False))
+
+    def test_update_asks_once_and_keeps_pause_quota_and_explicit_consent(self):
+        d = self.developer
+        app, agent = self.update_from("normal")
+        before = self.permission.read_bytes()
+        for accept in (False, True):
+            app.pass_reminder()
+            restored = self.open(login=True)
+            restored.root = app.root
+            restored.ai_reminder = d.take_reminder(False)
+            self.assertEqual(restored.ai_reminder[0], "open")
+            self.assertIsNone(restored.review_worker)
+            with patch.object(d.reviewer, "installed", return_value=agent), \
+                 patch.object(d.reviewer, "translate", side_effect=AssertionError("No paid call")), \
+                 patch.object(restored, "ask", return_value=accept) as ask:
+                restored.remind_ai()
+                restored.remind_ai()
+            ask.assert_called_once()
+            self.assertIn("Продолжить проверку с Codex", ask.call_args.args[2])
+            self.assertIn(d.SDK, ask.call_args.args[2])
+            self.assertEqual(ask.call_args.kwargs["default"], "cancel")
+            self.assertEqual(restored.ai_help.get(), accept)
+            self.assertEqual(bool(restored.review_worker), accept)
+            self.assertEqual(restored.state, "paused")
+            self.assertTrue(restored.turbo.get())
+            self.assertEqual(self.permission.read_bytes(), before)
+            self.assertFalse((self.home / "review-budget.json").exists())
+
+    def test_update_refuses_changed_agent_or_profile_even_during_prompt(self):
+        d = self.developer
+        app, agent = self.update_from("normal")
+        for scenario in ("missing", "changed", "scope", "during"):
+            agent.binary.write_bytes(b"fixture")
+            app.pass_reminder()
+            restored = self.open(login=True)
+            restored.root = app.root
+            restored.ai_reminder = d.take_reminder(False)
+            if scenario == "changed":
+                agent.binary.write_bytes(b"changed")
+            def approve(*args, **kwargs):
+                agent.binary.write_bytes(b"replaced")
+                return True
+            with patch.object(d.reviewer, "installed", return_value=agent,
+                              side_effect=ValueError if scenario == "missing" else None), \
+                 patch.object(d.weekly, "resume_scope",
+                              return_value="new" if scenario == "scope" else app.help_scope), \
+                 patch.object(restored, "ask", side_effect=approve) as ask:
+                restored.remind_ai()
+            self.assertEqual(ask.call_count, int(scenario == "during"))
+            self.assertFalse(restored.ai_help.get())
+            self.assertIsNone(restored.review_worker)
+            self.assertTrue(restored.ai_hint)
 
     def test_review_recovery_preserves_consent_and_never_repeats_paid_work(self):
         import cloud_stream
@@ -551,6 +652,12 @@ else:
             super().__init__(*args, **kwargs)
             self.root.after(30, self.quit)
             self.restart = scenario != 'quit'
+            if scenario == 'ai':
+                self.updates.pending = ('1.2.3', b'fixture')
+                self.help_scope = 'test-scope'
+                self.ai_help.set(True)
+                self.review_worker = developer.reviewer.Reviewer(
+                    developer.reviewer.Agent('Codex', update.ENTRY))
         def restore_help(self, **kwargs):
             self.login_enabled = scenario != 'disabled'
             return True
@@ -578,9 +685,12 @@ assert Path.cwd() == Path(__file__).parent
 assert not list(Path.cwd().glob('wb-app-*'))
 with open('.wordbricks/desktop.lock', 'a+b') as lock:
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+if os.environ.pop('WB_TEST_AI', ''):
+    value = os.environ.pop('WORDBRICKS_UPDATE_AI_REMINDER')
+    assert value.startswith('1.2.3|open|Codex|') and str(Path.cwd()) not in value
 print('restarted', os.getpid(), *sys.argv[1:])
 """)
-            env = dict(os.environ, HOME=str(root), PYTHONPATH="")
+            env = dict(os.environ, HOME=str(root), PYTHONPATH="", WB_TEST_AI="yes" if scenario=="ai" else "")
             run = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", script,
                                   str(root), scenario, *flags], env=env,
                                  capture_output=True, text=True, timeout=20)
@@ -599,6 +709,9 @@ print('restarted', os.getpid(), *sys.argv[1:])
             name, replacement, *args = after[0].split()
             self.assertEqual((name, replacement), ("restarted", pid))
             return args
+
+    def test_mac_update_passes_only_a_reminder_to_replacement(self):
+        self.assertEqual(self.check_restart("ai"), [])
 
     def test_mac_update_retains_login_process_and_help_only(self):
         self.assertEqual(self.check_restart("update", ["--at-login", "--contribute-only"]),

@@ -388,6 +388,13 @@ class Reviewer:
         self.day, self.attempts, self.week = day, count, week
         return used
 
+    def same_agent(self):
+        try:
+            return (execution_profile() == self.profile and self.agent == installed(self.agent.name)
+                    and fingerprint(self.agent) == self.identity)
+        except (OSError, ValueError):
+            return False
+
     def available(self, week):
         if self.cancelled or self.failed:
             return False
@@ -434,12 +441,7 @@ class Reviewer:
                 if self.failed or self.cancelled:
                     raise ValueError("Review unavailable")
                 approved_tasks(batch)
-                try:
-                    trusted = (execution_profile() == self.profile and self.agent == installed(self.agent.name)
-                               and fingerprint(self.agent) == self.identity)
-                except (OSError,ValueError):
-                    trusted = False
-                if not trusted:
+                if not self.same_agent():
                     self.agent_changed = True
                     raise ValueError("Confirm the updated CLI")
                 week = batch["week"]

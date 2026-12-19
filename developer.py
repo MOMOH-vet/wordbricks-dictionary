@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta
 import json
 import math
+import os
 from pathlib import Path
 import queue
 import signal
@@ -33,10 +34,32 @@ import participation
 import publisher
 from workload import Capacity
 from wordbricks import (BLOCKS, CACHE, PUBLICATION, WordCatalog, display_sense, next_audit,
-                        audit, audit_summary, valid_release, encode, save_result)
+                        audit, audit_summary, valid_release, encode, save_result, sha)
 
 SEARCH_LANGUAGES = {code: name + (" (пилот)" if code in project.PILOT else "")
                     for code, name in project.NAMES.items()}
+
+# Only the replacement process receives this hint. It never grants permission.
+AI_REMINDER = "WORDBRICKS_UPDATE_AI_REMINDER"
+
+
+def review_stamp(worker, scope):
+    return sha(encode([worker.agent.command(), [x.hex() for x in worker.identity],
+                       worker.profile, scope]))
+
+
+def take_reminder(only_help):
+    raw = os.environ.pop(AI_REMINDER, "")
+    if not raw or only_help or "--recovered" in sys.argv or len(raw) > 160:
+        return None
+    parts = raw.split("|")
+    if len(parts) != 4:
+        return None
+    version, mode, name, stamp = parts
+    if (version == SDK and mode in ("hidden", "open") and name in reviewer.NAMES
+            and len(stamp) == 64 and all(c in "0123456789abcdef" for c in stamp)):
+        return mode, name, stamp
+    return None
 
 
 def number(value):
@@ -85,6 +108,8 @@ class Desktop:
     queue_stage = "waiting"
     failures = 0
     update_window = None
+    ai_reminder = None
+    ai_notice = None
 
     def __init__(self, root, *, only_help=False, at_login=False):
         self.only_help = only_help
@@ -691,7 +716,7 @@ class Desktop:
         line("«Турбо» ускоряет сбор. Лимит ИИ тот же. Стоимость определяет провайдер.")
         line("После сбоя ИИ подождём две минуты и попробуем новое задание. "
              "Тот же запрос не отправим повторно. После двух сбоев подряд ИИ отключится.")
-        line("После выхода из SDK потребуется новое согласие. Перед сменой аккаунта выключите ИИ. "
+        line("Согласие действует до выхода. После обновления SDK напомнит об ИИ. Перед сменой аккаунта выключите ИИ. "
              "Снимите галочку, чтобы остановить новые запуски. Начатый запрос может завершиться.")
         ui.button(body, "Закрыть", win.destroy, "Soft").pack(anchor="e")
 
@@ -1378,6 +1403,7 @@ class Desktop:
             self.timer = None
 
     def stop_ai(self, hint=""):
+        self.dismiss_reminder()
         if self.review_worker:
             self.review_worker.cancelled = True
         self.review_worker = None
@@ -1478,29 +1504,85 @@ class Desktop:
         if fit and changed:
             self.resize()
 
-    def confirm_agent(self, agent):
+    def pass_reminder(self):
+        worker = self.review_worker
+        if (not self.restart or self.only_help or not self.updates.pending or not self.help_scope
+                or not self.ai_help.get() or not worker or worker.failed or worker.cancelled
+                or worker.agent_changed):
+            return
+        mode = "hidden" if self.root.state() in ("withdrawn", "iconic") else "open"
+        os.environ[AI_REMINDER] = "|".join((self.updates.pending[0], mode, worker.agent.name,
+                                           review_stamp(worker, self.help_scope)))
+
+    def hide_ai_notice(self):
+        if self.ai_notice is not None:
+            self.ai_notice.destroy()
+            self.ai_notice = None
+
+    def dismiss_reminder(self):
+        self.ai_reminder = None
+        self.hide_ai_notice()
+
+    def remind_ai(self):
+        if not self.ai_reminder or self.ai_notice is not None:
+            return
+        _, name, stamp = self.ai_reminder
+        if self.only_help or self.review_worker:
+            self.dismiss_reminder()
+            return
+        if self.root.state() in ("withdrawn", "iconic"):
+            # A transient dialog attached to a hidden parent is also hidden.
+            self.ai_notice = self.ui.update_notice(SDK, name, self.show, self.dismiss_reminder)
+            self.root.after(20_000, self.hide_ai_notice)
+            return
+        self.dismiss_reminder()
+        if self.ai_check.cget("state") == "disabled":
+            self.stop_ai("Проверка ИИ недоступна в этом режиме")
+            return
+        try:
+            agent = reviewer.installed(name)
+        except (OSError, ValueError):
+            self.stop_ai(f"{name} недоступен. Проверьте «Мой ИИ»")
+            return
+        self.start_ai(agent, reminder=stamp)
+
+    def confirm_agent(self, agent, *, after_update=False):
         from tkinter import messagebox
         entry = "\n".join(agent.command())
+        intro = (f"Продолжить проверку с {agent.name} в WordBricks SDK {SDK}?\n"
+                 "После обновления ИИ выключен до подтверждения.\n\n" if after_update else "")
         return self.ask(messagebox.askokcancel, "Разрешить проверку с ИИ?",
-            f"{agent.name} получит открытые слова или реплики, контекст и язык перевода. "
+            intro + f"{agent.name} получит открытые слова или реплики, контекст и язык перевода. "
             "Запросы могут уходить провайдеру и расходуют ваш тариф. "
-            "Агент работает под вашей учётной записью. Разрешайте только знакомую программу."
+            "Проверьте программу и аккаунт. SDK не видит, кто оплачивает запросы."
             f"\n\n{entry}\n\nДо {reviewer.LIMIT} запусков в сутки, включая «Турбо». Это не лимит стоимости. "
-            "SDK не видит, какой аккаунт оплачивает запросы. Перед сменой аккаунта выключите ИИ."
-            "\n\nВы проверили текущий аккаунт и разрешаете расходовать его тариф до выхода из SDK?"
+            "Перед сменой аккаунта выключите ИИ."
+            "\n\nРазрешаете использовать тариф текущего аккаунта до выхода из SDK?"
             + (" Вместе с ИИ включится разовая помощь словарю." if self.state == "off" else ""),
             parent=self.root, default="cancel")
 
-    def start_ai(self, agent):
+    def start_ai(self, agent, *, reminder=None):
         if self.only_help or self.ai_check.cget("state") == "disabled" or self.review_worker:
             return
+        session = self.session
         try:
             if agent != reviewer.installed(agent.name):
                 self.stop_ai("Агент изменился. Выберите снова")
                 return
             candidate = reviewer.Reviewer(agent)
-            if not self.confirm_agent(agent):
+            if reminder is not None:
+                if review_stamp(candidate, weekly.resume_scope(CACHE / "weekly")) != reminder:
+                    self.stop_ai("Изменились агент или профиль. Включите «Мой ИИ» заново")
+                    return
+                approved = self.confirm_agent(agent, after_update=True)
+            else:
+                approved = self.confirm_agent(agent)
+            if not approved or session != self.session or self.ai_check.cget("state") == "disabled":
                 self.stop_ai()
+                return
+            if reminder is not None and (not candidate.same_agent() or
+                    review_stamp(candidate, weekly.resume_scope(CACHE / "weekly")) != reminder):
+                self.stop_ai("Изменились агент или профиль. Включите «Мой ИИ» заново")
                 return
             self.review_worker = candidate
         except (OSError, ValueError):
@@ -1517,6 +1599,7 @@ class Desktop:
                 self.check_now()
 
     def change_ai(self):
+        self.dismiss_reminder()
         if self.only_help or not self.ai_help.get():
             self.stop_ai()
             if self.state != "off":
@@ -1964,12 +2047,15 @@ class Desktop:
             menu.grab_release()
 
     def show(self):
+        self.hide_ai_notice()
         if self.deferred_projects:
             self.deferred_projects = False
             self.restore_project()
         self.root.deiconify()
         self.root.lift()
         self.root.focus_force()
+        if self.ai_reminder:
+            self.root.after_idle(self.remind_ai)
 
     def close(self):
         if not self.tray:
@@ -2019,7 +2105,6 @@ def _relaunch(only_help, background_restart):
     # would start a child that launchd reaps when the login process exits.
     # Wait until the launcher has released the lock and temporary directory.
     import atexit
-    import os
     cmd = desktop_update.command(*args)
 
     def replace():
@@ -2033,7 +2118,9 @@ def _relaunch(only_help, background_restart):
 
 
 def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
-    app = Desktop(root if root is not None else tk.Tk(), only_help=only_help, at_login=at_login)
+    reminder = take_reminder(only_help)
+    hidden = at_login or bool(reminder and reminder[0] == "hidden")
+    app = Desktop(root if root is not None else tk.Tk(), only_help=only_help, at_login=hidden)
     if not app.restore_help(at_login=at_login) and at_login:
         if sys.platform != "darwin" or "--after-update" not in sys.argv[1:]:
             app.remove_tray()
@@ -2043,8 +2130,11 @@ def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
         # desktop reachable without resuming work or changing permissions.
         app.stopped_notice = "После обновления помощь не возобновилась. Проверьте настройки."
         app.render()
-    if at_login and not app.tray:
+    if hidden and not app.tray:
         app.show()
+    if reminder:
+        app.ai_reminder = reminder
+        app.root.after(250, app.remind_ai)
     reopen_timer = None
     def reopen():
         nonlocal reopen_timer
@@ -2068,6 +2158,7 @@ def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
         previous = signal.signal(signal.SIGTERM, lambda *_: app.root.quit())
     try:
         app.root.mainloop()
+        app.pass_reminder()
         background_restart = (app.restart and sys.platform == "darwin" and at_login and
                               app.login_enabled and (not app.tray or app.root.state() == "withdrawn"))
     finally:

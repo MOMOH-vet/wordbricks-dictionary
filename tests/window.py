@@ -368,6 +368,35 @@ def ready(app):
             ai.invoke()
             confirm.assert_called_once_with(agents[0])
             assert not app.ai_help.get() and app.review_worker is None and app.state=="off"
+            milestone("AI update notice")
+            stamp = developer.review_stamp(developer.reviewer.Reviewer(agents[0]),
+                                            developer.weekly.resume_scope(folder/"weekly"))
+            for action in ("Не сейчас", "Открыть", "timeout"):
+                confirm.reset_mock()
+                root.withdraw()
+                app.ai_reminder = ("hidden", agents[0].name, stamp)
+                app.remind_ai()
+                root.update()
+                notice = dialog()
+                assert root.state() == "withdrawn" and notice.winfo_ismapped()
+                assert button(notice, "Открыть").winfo_ismapped() and not notice.grab_current()
+                assert not app.ai_help.get() and app.review_worker is None
+                confirm.assert_not_called()
+                if action == "timeout":
+                    app.hide_ai_notice()
+                    assert not notice.winfo_exists() and app.ai_reminder
+                    app.show()
+                else:
+                    button(notice, action).invoke()
+                root.update()
+                assert not notice.winfo_exists() and app.ai_reminder is None
+                app.show()
+                root.update()
+                if action == "Не сейчас":
+                    confirm.assert_not_called()
+                else:
+                    confirm.assert_called_once_with(agents[0], after_update=True)
+                assert not app.ai_help.get() and app.review_worker is None and app.state=="off"
             confirm.return_value = True
             find.return_value = agents
             ai.invoke()

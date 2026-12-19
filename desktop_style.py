@@ -326,6 +326,35 @@ class Theme:
         win.bind("<Escape>", lambda _: win.destroy())
         return win, body
 
+    def update_notice(self, version, name, show, dismiss):
+        p = self.px
+        win = tk.Toplevel(self.root, bg=BORDER)
+        win.withdraw()
+        win.title("WordBricks SDK")
+        win.overrideredirect(True)
+        body = tk.Frame(win, bg=PAPER, padx=p(16), pady=p(14))
+        body.pack(padx=p(1), pady=p(1))
+        header = tk.Frame(body, bg=PAPER)
+        header.pack(fill="x")
+        self.label(header, image=self.small).pack(side="left", padx=(0, p(7)))
+        self.label(header, f"WordBricks SDK обновлён до {version}", 13, MUTED).pack(side="left")
+        self.label(body, f"Продолжить проверку с {name}?", 15, INK, True).pack(
+            anchor="w", pady=(p(10), p(4)))
+        self.label(body, "До подтверждения ИИ выключен.", 13, MUTED).pack(anchor="w")
+        row = tk.Frame(body, bg=PAPER)
+        row.pack(fill="x", pady=(p(12), 0))
+        self.button(row, "Открыть", show, "Action").pack(side="right")
+        self.button(row, "Не сейчас", dismiss, "Soft").pack(side="right", padx=p(8))
+        win.protocol("WM_DELETE_WINDOW", dismiss)
+        win.bind("<Escape>", lambda _: dismiss())
+        win.update_idletasks()
+        x = max(0, win.winfo_screenwidth() - win.winfo_reqwidth() - p(18))
+        y = p(48) if sys.platform == "darwin" else max(0, win.winfo_screenheight() - win.winfo_reqheight() - p(72))
+        win.geometry(f"+{x}+{y}")
+        win.attributes("-topmost", True)
+        win.deiconify()
+        return win
+
     def fit(self, win, width=0):
         win.update_idletasks()
         win.minsize(max(self.px(width), win.winfo_reqwidth()), win.winfo_reqheight())
