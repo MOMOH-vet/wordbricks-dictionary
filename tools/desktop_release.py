@@ -24,7 +24,7 @@ def archive_bytes(source):
             name = key.removeprefix(source.stem+"/")
             if not name or key == name or key.endswith("/"):
                 continue
-            if ("/" not in name and name.endswith(".py") or name in ("CONNECT.md","LICENSE","SECURITY.md","connect/README.md","connect/context.json","connect/expressions.json")
+            if ("/" not in name and name.endswith(".py") or name in ("CONNECT.md","LICENSE","SECURITY.md","connect/README.md","connect/context.json","connect/expressions.json","connect/games.json")
                     or name.startswith(("brand/","catalog/","web/wordbricks.mjs","dart/","python/","unity/","connect/web/","connect/unity/","connect/flutter/"))):
                 dst.writestr(ZipInfo(name),src.read(key),compress_type=ZIP_DEFLATED)
     archive = buf.getvalue()

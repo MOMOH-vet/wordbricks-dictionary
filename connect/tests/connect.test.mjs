@@ -3225,3 +3225,244 @@ test('plain text uses the Dart revision vector, avoids partial fallback and scop
   assert.equal(result.status,'unavailable');
   assert.equal(result.text,source);
 });
+
+test('project draft handles game objectives, protected names, and reviewed reader switch with no model',async()=>{
+  const {prepareText,readText,editText,approveText,translateText,languagePair}=await import('../web/connect.mjs');
+  const settings=webProject('de','ja','kk','uz');
+  let calls=0;
+  const input={text:'Собери три ключа, Алиса!',key:'hero/🔑',names:['Алиса'],translate:()=>{calls++;}};
+  const score=await prepareText(settings,{...input,text:'У вас {count} монет'});
+  assert.equal(score.de.text,'Münzen: {count}');
+  assert.equal((await prepareText(settings,{...input,text:'У вас {Count} монет'})).de.text,'Münzen: {Count}');
+  assert.equal((await translateText({text:'Уровень {Level}',source:'ru',target:'en'})).text,'Level {Level}');
+  assert.equal((await translateText({text:'Ваш ход',source:'ru',target:'de',names:['Ход']})).text,'Ваш ход');
+  const rows=await prepareText(settings,input);
+  assert.deepEqual(Object.keys(rows),settings.languages);
+  assert.equal(calls,0);
+  assert.equal(rows.de.text,'Sammle 3 Schlüssel, Алиса!');
+  assert.equal(rows.de.revision,'faed55c2b435cfcf9de78e8e61391b6a3be964c7f678cee84e6dc87d60d3138e');
+  assert.equal(rows.kk.text,'3 кілт жина, Алиса!');
+  assert.equal(rows.uz.text,'3 ta kalit to‘pla, Алиса!');
+  assert.equal(rows.ja.text,'鍵を3個集める、 Алиса!');
+  const query={...input,source:'ru',target:'de'};
+  assert.equal(await readText(rows.de,query),input.text);
+  rows.de=approveText(editText(rows.de,'Sammle drei Schlüssel, Алиса!'));
+  const next=await prepareText(webProject('de','fr'),{...input,previous:structuredClone(rows)});
+  assert.equal(await readText(next.de,query),rows.de.text);
+  for(const bad of [{text:'Neue Aufgabe'}, {key:'other'}, {source:'en'}, {target:'fr'}]) {
+    const changed={...query,...bad};
+    assert.equal(await readText(next.de,changed),changed.text);
+  }
+  assert.equal(await readText({...next.de,text:'changed'},query),query.text);
+  for(const [n,word] of [[0,'монет'],[1,'монета'],[2,'монеты'],[4,'монеты'],[11,'монет'],[14,'монет'],
+      [21,'монета'],[112,'монет'],[131,'монета'],[12345,'монет']]) {
+    const value=await translateText({source:'en',target:'ru',text:'You have '+n+(n===1?' coin':' coins')});
+    assert.equal(value.text,'У вас '+n+' '+word);
+  }
+  assert.equal((await translateText({text:'鍵を24個集める。',source:'ja',target:'ru'})).text,'Собери 24 ключа.');
+  assert.equal((await translateText({text:'A guard said collect 3 keys',source:'en',target:'kk'})).status,'unavailable');
+  assert.equal((await translateText({text:'Collect 22 keys #',source:'en',target:'kk'})).status,'unavailable');
+  assert.equal(languagePair('ru','de').text,'via-en');
+  assert.equal(languagePair('ja','en').text,'direct');
+  assert.equal(languagePair('ru','uz').modelBytes,0);
+  assert(languagePair('de','ja').modelBytes>0);
+});
+
+test('model download limits, HTTP failure, cancellation, and post-inflate SHA',async t=>{
+  const {downloadModel}=await import('../web/engine.mjs');
+  const {createHash}=await import('node:crypto');
+  const {gzipSync}=await import('node:zlib');
+  const bytes=new TextEncoder().encode('test model');
+  const pin=createHash('sha256').update(bytes).digest('hex');
+  const url='https://example.invalid/models%2Ftest.gz?alt=media';
+  let response;
+  const calls=t.mock.method(globalThis,'fetch',async(address,options)=>{
+    assert.equal(address,url);
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.referrerPolicy,'no-referrer');
+    assert.equal(options.redirect,'error');
+    return response;
+  });
+  const get=options=>downloadModel(url,bytes.length,pin,options);
+  await assert.rejects(get({signal:AbortSignal.abort()}));
+  assert.equal(calls.mock.callCount(),0);
+  response=new Response(bytes,{status:403});
+  await assert.rejects(get(),/Missing/);
+  response=new Response(new Uint8Array(70000));
+  await assert.rejects(get(),/Oversized/);
+  response=new Response(new Uint8Array(bytes.length));
+  await assert.rejects(get(),/checksum/);
+  response=new Response(gzipSync(bytes));
+  assert.deepEqual(new Uint8Array(await get()),bytes);
+});
+
+test('Japanese weights are bounded after unpacking and an unsuccessful pair releases the worker',async()=>{
+  const {modelSession,unpackModel}=await import('../web/engine.mjs');
+  const {gzipSync}=await import('node:zlib');
+  const data=new TextEncoder().encode('unit test'), gzip=Uint8Array.from(gzipSync(data));
+  assert.deepEqual(new Uint8Array(await unpackModel(gzip.buffer,data.length)),data);
+  assert.equal(await unpackModel(data.buffer,data.length),data.buffer);
+  for(const size of [0,1,data.length+1,2**30]) await assert.rejects(unpackModel(gzip.buffer,size));
+  const events=[];
+  let active=0, broken=true;
+  const model=modelSession(async(from,to)=>{
+    assert.equal(++active,1);
+    events.push('open '+to);
+    return {
+      async translate(request) {
+        await new Promise(resolve=>setTimeout(resolve,3));
+        if(to==='ja' && broken) {broken=false;throw Error('interrupted');}
+        return request.text;
+      },
+      async delete() {events.push('close '+to);active--;}
+    };
+  });
+  const send=(to,text)=>model.translate({from:'ru',to,text});
+  assert.deepEqual(await Promise.all([send('de','A'),send('de','B')]),['A','B']);
+  await assert.rejects(send('ja','C'));
+  assert.equal(await send('ja','D'),'D');
+  await model.delete();
+  await assert.rejects(send('de','E'));
+  assert.equal(active,0);
+  assert.deepEqual(events,['open de','close de','open ja','close ja','open ja','close ja']);
+});
+
+test('chapter coverage distinguishes new drafts from original text, missing and re-used edits',async()=>{
+  const {prepareChapter,editTranslation}=await import('../web/author.mjs');
+  const {exactDraft}=await import('../web/engine.mjs');
+  const settings=webProject('de');
+  const book=sampleBook([{lines:['Собери 3 ключа','Незнакомая фраза','Без изменений','Нет ответа','Ручная правка'].map(
+    (text,i)=>({id:'line'+i,text,box:[100,100+i*1400,3900,1150]}))}]);
+  const engine={isLocalModel:true,exactLine:exactDraft,draftLine(text){
+    if(text==='Без изменений')return text;
+    if(text==='Нет ответа')return '';
+    return {text:'Eine neue Zeile'};
+  }};
+  const first=await prepareChapter(book,settings,{engine});
+  assert.deepEqual(first.coverage.de,{total:5,attempted:5,authored:0,reused:0,library:1,glossary:0,model:2,provider:0,
+    original:1,missing:1,fraction:3/5});
+  editTranslation(first.work,'de','line4','Vom Autor');
+  const second=await prepareChapter(book,settings,{engine,previous:structuredClone(first.work)});
+  assert.deepEqual(second.coverage.de,{total:5,attempted:1,authored:1,reused:3,library:0,glossary:0,model:0,provider:0,
+    original:0,missing:1,fraction:0});
+  assert(!Object.hasOwn(second.work,'coverage'));
+  assert.deepEqual(second.publication.manifest.locales,[]);
+});
+
+test('a saved chapter gains FR, KK and DE without rescanning or editing EN, UZ and JA',async()=>{
+  const {prepareChapter,editTranslation,approveTranslation}=await import('../web/author.mjs');
+  const {exactDraft}=await import('../web/engine.mjs');
+  const doc=sampleBook(2), prior=['en','uz','ja'];
+  let scans=0;
+  const scanPage=p=>{
+    scans++;
+    return {lines:[{id:'page'+p,text:p===1?'Открыть сундук':'Фонарь оказался за башней.',
+      transcriptOnly:true,box:[100,1400,8500,750]}]};
+  };
+  const {work}=await prepareChapter(doc,webProject(...prior),{scanPage});
+  for(const lang of prior) for(const id of ['page1','page2']) {
+    editTranslation(work,lang,id,'Reviewed '+lang+' '+id);
+    approveTranslation(work,lang,id);
+  }
+  const calls=[];
+  const engine={isLocalModel:true,exactLine:exactDraft,draftLine(text,from,to){
+    calls.push([text,to]);
+    if(to==='kk')throw new Error('no weights');
+    return {text:to==='fr'?'La lanterne était derrière la tour.':'Die Laterne war hinter dem Turm.'};
+  }};
+  const saved=JSON.parse(JSON.stringify(work));
+  const next=await prepareChapter(doc,webProject(...prior,'fr','kk','de'),{previous:saved,scanPage,engine});
+  assert.equal(scans,2);
+  assert.deepEqual(calls.map(([,to])=>to),['fr','kk','de']);
+  assert.deepEqual(next.publication.manifest.locales,prior);
+  for(const lang of prior) {
+    assert.equal(next.coverage[lang].authored,2);
+    assert.equal(next.coverage[lang].attempted,0);
+    assert.equal(next.coverage[lang].fraction,null);
+    assert.deepEqual(next.work.drafts[lang].entries,saved.drafts[lang].entries);
+  }
+  assert.equal(next.coverage.kk.library,1);
+  assert.equal(next.coverage.kk.missing,1);
+  assert.equal(next.coverage.kk.fraction,0.5);
+  assert.equal(next.coverage.de.model,1);
+  assert.equal(next.coverage.fr.model,1);
+  assert.equal(next.coverage.de.fraction,1);
+  assert.equal(next.coverage.fr.fraction,1);
+});
+
+test('temporary language removal keeps private edits without exposing them to the reader',async()=>{
+  const {prepareTexts,saveTexts,openTexts,exportTexts,approveText,editText}=await import('../web/connect.mjs');
+  const fields={game:'Собери 3 ключа'}, a=webProject('de','fr'), b=webProject('ja');
+  const approved=await prepareTexts(a,fields);
+  approved.rows.game.de=approveText(approved.rows.game.de);
+  approved.rows.game.fr=editText(approved.rows.game.fr,'Trouve les trois clés');
+  const previous=openTexts(saveTexts(approved.rows));
+  const hidden=await prepareTexts(b,fields,{previous});
+  assert.deepEqual(Object.keys(hidden.rows.game),['ja']);
+  assert.deepEqual((await exportTexts(b,fields,hidden.rows)).entries,[]);
+  const archive=saveTexts(hidden.rows,{previous});
+  previous.game.fr.text='changed after saving';
+  const saved=openTexts(JSON.parse(JSON.stringify(archive)));
+  const restored=await prepareTexts(a,fields,{previous:saved});
+  assert.equal(restored.rows.game.fr.text,'Trouve les trois clés');
+  assert.equal(restored.rows.game.fr.approved,false);
+  assert.equal(restored.rows.game.de.approved,true);
+  assert.equal(restored.coverage.de.attempted,0);
+  const changed=await prepareTexts(a,{game:'Собери 4 ключа'},{previous:saved});
+  assert.equal(changed.rows.game.de.status,'review');
+  assert.equal(changed.rows.game.de.approved,false);
+  assert.equal((await exportTexts(a,fields,changed.rows)).entries.length,0);
+  assert.throws(()=>saveTexts({other:hidden.rows.game}));
+});
+
+test('bulk preparation is grouped by language, validates formatted text and retries only gaps',async()=>{
+  const {prepareTexts,readProjectText,editText,approveText,exportTexts,openTexts}=await import('../web/connect.mjs');
+  const text='<color=#00ff88>Собери 3 ключа</color> {0:N0}';
+  const fields={game:text,new:'Новый уровень',same:'Тот же',missing:'Без ответа'};
+  const calls=[];
+  const translate=(input,from,to)=>{
+    calls.push(to);
+    return input==='Новый уровень'?{text:'Neues Level',method:'model'}:input==='Тот же'?input:null;
+  };
+  const settings=webProject('de','ja');
+  const {rows,coverage}=await prepareTexts(settings,fields,{translate});
+  assert.deepEqual(calls,['de','de','de','ja','ja','ja']);
+  assert.deepEqual(coverage.de,{total:4,attempted:4,authored:0,reused:0,library:1,model:1,
+    provider:0,original:1,missing:1,fraction:.5});
+  const objective=rows.game.de;
+  assert.equal(objective.text,'<color=#00ff88>Sammle 3 Schlüssel</color> {0:N0}');
+  assert.equal(objective.revision,'693af739e918f6da63aad200946f2d5c577fe5789ff9dff797acaaaa5d9caf51');
+  const show=(row,config=settings)=>readProjectText(config,{de:approveText(row)},{text,key:'game',target:'de'});
+  assert.equal(await show(objective),objective.text);
+  assert.equal(await show(objective,webProject('ja')),text);
+  assert.equal(await show(editText(objective,'Sammle')),text);
+  assert.equal(await show(editText(objective,'</color>Hinter<color=#00ff88> {0:N0}')),text);
+  rows.game.de=approveText(objective);
+  rows.game.de.notes='private';
+  const archive=await exportTexts(settings,fields,rows);
+  assert.equal(archive.entries.length,1);
+  assert.ok(!JSON.stringify(archive).includes('private'));
+  const saved=openTexts(JSON.parse(JSON.stringify(archive)));
+  const query={text,target:'de',key:'game'};
+  const showing=readProjectText(settings,saved.game,query);
+  saved.game.de.text='tampered';
+  assert.equal(await showing,objective.text);
+  assert.equal(await readProjectText(settings,saved.game,query),text);
+  assert.equal((await exportTexts(webProject('ja'),fields,rows)).entries.length,0);
+  assert.equal((await exportTexts(settings,{game:'changed'},rows)).entries.length,0);
+  assert.throws(()=>openTexts({entries:archive.entries.concat(archive.entries)}));
+  assert.throws(()=>openTexts({entries:[null]}));
+  const again=await prepareTexts(webProject('de'),fields,{translate,previous:structuredClone(rows)});
+  assert.equal(calls.length,8);
+  assert.equal(again.coverage.de.reused,1);
+  assert.equal(again.coverage.de.authored,1);
+  rows.new.de.text='Changed';
+  const repaired=await prepareTexts(webProject('de'),fields,{translate,previous:rows});
+  assert.equal(calls.length,11);
+  assert.equal(repaired.rows.new.de.text,'Neues Level');
+  const renamed=await prepareTexts(webProject('de'),{new:fields.new},{names:['Новый уровень'],previous:repaired.rows});
+  assert.equal(renamed.rows.new.de.text,fields.new);
+  assert.equal(renamed.coverage.de.original,1);
+  await assert.rejects(prepareTexts(settings,{' ':text}));
+  await assert.rejects(prepareTexts(settings,fields,{signal:AbortSignal.abort()}),{name:'AbortError'});
+});

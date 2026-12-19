@@ -86,7 +86,8 @@ def check(base):
     run("mcs", "-r:System.Runtime.Serialization", "-out:.work/Packs.exe", "unity/WordBricks.cs", "tests/Packs.cs")
     run("mono", ".work/Packs.exe")
     run("mcs", "-out:.work/Connect.exe", "connect/unity/Connect.cs",
-        "connect/unity/Expressions.cs", "connect/tests/Unity.cs")
+        "connect/unity/Expressions.cs", "connect/unity/Text.cs", "connect/unity/DesktopTranslator.cs",
+        "connect/tests/Unity.cs")
     run("mono", ".work/Connect.exe")
     print("PASS macOS desktop and adapter checks", fingerprint)
 

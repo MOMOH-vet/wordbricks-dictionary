@@ -273,24 +273,39 @@ async function prepareLanguage(book,locale,previous,index,options) {
   }
   const byContext=new Map(segments.map(s=>[s.adjacent,s]));
   const failed=new Set(),changes=new Map();
+  // This pass only, never persisted in a book or a reader's publication.
+  const methods=new Map();
   let unavailable=false;
   async function infer(text,from,to,context,adjacent) {
     abort(signal);
     const line=byContext.get(adjacent);
+    methods.set(line.id,'missing');
     const hints={context,adjacent,domain,glossary:terms,ocr:true,
       signWord:options.lookupSign?.(line,locale,terms),
       inscription:line.kind==='sign'};
     try {
-      let result=preferred.get(line.id);
+      let result=preferred.get(line.id), method=result?'glossary':'library';
       if(!result && unavailable) {
         if(!translate) result=(engine?.exactLine??exactDraft)(text,from,to,hints);
         if(!result) {failed.add(line.id);return '';}
-      } else if(!result && translate) result=await translate(text,from,to,context,adjacent,line.id);
-      else if(!result && engine) result=await engine.draftLine(text,from,to,hints);
-      else if(!result) result=exactDraft(text,from,to,hints);
+      } else if(!result && translate) {
+        method='provider';
+        result=await translate(text,from,to,context,adjacent,line.id);
+      } else if(!result && engine) {
+        result=engine.exactLine?.(text,from,to,hints);
+        if(!result) {
+          method=engine.isLocalModel===true?'model':'provider';
+          result=await engine.draftLine(text,from,to,hints);
+        }
+      } else if(!result) result=exactDraft(text,from,to,hints);
       abort(signal);
       if(Array.isArray(result?.adjustments)) changes.set(line.id,[...result.adjustments]);
-      return typeof result==='string'?result:typeof result?.text==='string'?result.text:'';
+      const value=typeof result==='string'?result:typeof result?.text==='string'?result.text:'';
+      if(validText(value)) {
+        const clean=s=>s.trim().replace(/\s+/gu,' ').toLowerCase();
+        methods.set(line.id,clean(value)===clean(text)?'original':method);
+      }
+      return value;
     } catch(error) {
       abort(signal,error);
       // Stop this provider for this language. The next explicit import can
@@ -301,7 +316,11 @@ async function prepareLanguage(book,locale,previous,index,options) {
     }
   }
   const pack=await draft({documentId,source,segments},locale,infer,previous);
+  const coverage={total:pack.entries.length,attempted:methods.size,authored:0,reused:0,
+    library:0,glossary:0,model:0,provider:0,original:0,missing:0};
   for(const entry of pack.entries) {
+    const method=methods.get(entry.id)??(entry.authored || entry.approved?'authored':'reused');
+    coverage[method]++;
     const placement=placements.get(entry.id);
     if(entry.placement!==placement) entry.approved=false;
     entry.placement=placement;
@@ -309,7 +328,9 @@ async function prepareLanguage(book,locale,previous,index,options) {
     if(failed.has(entry.id)) entry.unavailable=true;
     if(changes.has(entry.id)) entry.adjustments=changes.get(entry.id);
   }
-  return pack;
+  const translated=coverage.attempted-coverage.original-coverage.missing;
+  coverage.fraction=coverage.attempted?translated/coverage.attempted:null;
+  return {pack,coverage};
 }
 
 // Invoke on the author's import or when the developer changes the project
@@ -342,6 +363,7 @@ export async function prepareChapter(input,config,options={}) {
   const glossary=structuredClone(options.glossary??prior?.glossary??{});
   const domain=options.domain??prior?.domain;
   const lookupSign=signIndex(options.signWords,index.segments,settings);
+  const coverage={};
   for(const [i,locale] of settings.languages.entries()) {
     abort(signal);
     // Keep removed or temporarily unreadable edits outside active packs.
@@ -353,12 +375,14 @@ export async function prepareChapter(input,config,options={}) {
       unmatched[locale]=lost.concat(retained).filter(e=>!index.placements.has(e.id))
         .map(e=>({...e,approved:false}));
     }
-    drafts[locale]=await prepareLanguage(book,locale,drafts[locale],index,{...options,domain,glossary,lookupSign});
+    const prepared=await prepareLanguage(book,locale,drafts[locale],index,{...options,domain,glossary,lookupSign});
+    drafts[locale]=prepared.pack;
+    coverage[locale]=prepared.coverage;
     onProgress?.({phase:'drafts',locale,done:i+1,total:settings.languages.length});
   }
   const strict=options.strict===true || prior?.strict===true;
   const work={book,settings,drafts,glossary,domain,unmatched,strict};
-  return {work,...await evaluate(work,index,options)};
+  return {work,coverage,...await evaluate(work,index,options)};
 }
 
 // Recompute source revisions from the original. An approval alone cannot

@@ -2,6 +2,7 @@
 from pathlib import Path
 from collections import Counter
 from contextlib import contextmanager
+from functools import lru_cache
 from contribute import unique_keys
 from instance import project_write
 import argparse
@@ -10,7 +11,7 @@ import json
 import re
 import stat
 
-from wordbricks import CACHE, DIGEST, SLOTS, dictionary_config, encode, save_result, search_key, sha, validate_message
+from wordbricks import CACHE, DIGEST, SLOTS, dictionary_config, encode, save_result, search_key, sha, staged_result, validate_message
 
 CATALOG = Path(__file__).resolve().parent / "catalog" / "v1"
 PHRASES_ONLY = "153582b156525eedff3b3db7af40c1f8635ad7d5"
@@ -51,7 +52,11 @@ def read_arb(path):
 
 
 def read_strings(path):
-    """A small literal Python resource module, never imported or executed by the SDK."""
+    """Read a flat JSON, ARB or literal UI_TEXT module. Never execute project code."""
+    if path.suffix.lower() == ".json":
+        if not regular(path, 4 * 1024 * 1024):
+            raise ValueError("Нужен JSON до 4 МБ")
+        return _labels(path, json.loads(path.read_bytes(), object_pairs_hook=unique_keys))
     if path.suffix.lower() != ".py":
         return read_arb(path)
     if not regular(path, 256 * 1024):
@@ -75,10 +80,10 @@ def read_strings(path):
 
 
 def read_source(path):
-    return read_arb(path)[:2]
+    return (read_strings(path) if path.suffix.lower()==".json" else read_arb(path))[:2]
 
 
-def phrases(lang, *, words=True):
+def _phrase_data(lang, words):
     if lang not in NAMES:
         raise ValueError("Неизвестный язык")
     data = (CATALOG / (lang + ".json")).read_bytes()
@@ -91,6 +96,11 @@ def phrases(lang, *, words=True):
         del pack["wordSource"]
         pack["items"] = [item for item in pack["items"] if not item["id"].startswith(("w.", "t."))]
         data = (json.dumps(pack, ensure_ascii=False, indent=2) + "\n").encode()
+    return pack, data
+
+
+def phrases(lang, *, words=True):
+    pack, data = _phrase_data(lang, words)
     items = {item["id"]: item["value"] for item in pack["items"]}
     # Editorial pilot catalogs do not invent case variants. A source label
     # has exactly one lookup ID, but the target covers both spellings in old packs.
@@ -532,7 +542,59 @@ def source_rows(source, config):
     return {item["id"]: item["value"] for item in config["originals"]}, {}
 
 
-def lookup(config, lang):
+@lru_cache(maxsize=len(NAMES))
+def game_labels(source):
+    games = json.loads((CATALOG.parents[1] / "connect/games.json").read_bytes())
+    result, patterns = {}, {}
+    for words in games["ui"]:
+        if len(words) != len(NAMES):
+            raise ValueError("Неполный набор игровых подписей")
+        row = dict(zip(NAMES, words))
+        if row[source] in result:
+            raise ValueError("Повтор игровой подписи")
+        result[row[source]] = row
+    for translations in games["patterns"].values():
+        for form in translations[source].split("|"):
+            patterns[form.lower()] = translations
+    return result, patterns, games["words"]
+
+
+def game_value(data, source, lang, text):
+    """Match a whole game label or objective from the same templates as Connect."""
+    labels, patterns, words = data
+    slot = re.search(r"\{count\}", text, re.IGNORECASE)
+    key = text.replace(slot[0], "{count}") if slot else text
+    if key in labels:
+        value = labels[key][lang]
+        return value.replace("{count}", slot[0]) if slot else value
+    if not text or "#" in text or "|" in text or len(text) > 1000:
+        return None
+    suffix = text[-1] if text[-1] in ".!?,。！？、" else ""
+    term = text.removesuffix(suffix).lower()
+    match = re.search("[0-9]+", term)
+    if not match and source == "ru":
+        match = next((m for m in re.finditer("[а-яё]+", term) if m[0] in words), None)
+    if not match:
+        return None
+    digits = words.get(match[0], match[0])
+    row = patterns.get(term[:match.start()] + "#" + term[match.end():])
+    if not row or not re.fullmatch("0|[1-9][0-9]{0,8}", digits):
+        return None
+    forms = row[lang].split("|")
+    n = int(digits)
+    if lang == "ru":
+        if 11 <= n % 100 <= 14:
+            index = 2
+        else:
+            index = 0 if n % 10 == 1 else 1 if 2 <= n % 10 <= 4 else 2
+    else:
+        index = 0 if len(forms) == 1 or n == 1 or (lang == "fr" and n == 0) else 1
+    latin, japanese = ".!?,", "。！？、"
+    convert = str.maketrans(latin, japanese) if lang == "ja" else str.maketrans(japanese, latin)
+    return forms[index].replace("#", digits) + suffix.translate(convert)
+
+
+def lookup(config, lang, *, for_export=False):
     strings, digest = phrases(lang, words=config["catalog"] != PHRASES_ONLY)
     pack = next((p for p in config["languages"] if p["locale"] == lang and p["sha256"] == digest), None)
     if not pack:
@@ -540,6 +602,7 @@ def lookup(config, lang):
     index = {x["value"]: strings[x["id"]] for x in config["originals"]}
     aliases = {row["id"]: row["value"] for row in pack.get("names", [])}
     edits = overrides(config)
+    games = game_labels(config["source"]) if for_export else None
 
     def resolve(key, text):
         if key and (lang, key, text) in edits:
@@ -548,13 +611,19 @@ def lookup(config, lang):
             return edits[lang, "", text], "project"
         if key.startswith("name_"):
             return (aliases[text], "name") if text in aliases else (text, "original")
-        return (index[text], "catalog") if text in index else (text, "original")
+        if text in index:
+            return index[text], "catalog"
+        if games:
+            value = game_value(games, config["source"], lang, text)
+            if value is not None:
+                return value, "game"
+        return text, "original"
     return resolve
 
 
 def coverage(source, config):
     labels, _ = source_rows(source, config)
-    targets = [lookup(config, row["locale"]) for row in config["languages"]]
+    targets = [lookup(config, row["locale"], for_export=bool(source)) for row in config["languages"]]
     return sum(all(get(k, v)[1] != "original" for get in targets)
                for k, v in labels.items()), len(labels)
 
@@ -563,7 +632,7 @@ def translated(source, config, lang):
     labels, _ = source_rows(source, config)
     if lang == config["source"]:
         return labels
-    get = lookup(config, lang)
+    get = lookup(config, lang, for_export=bool(source))
     return {key: get(key if source else "", value)[0] for key, value in labels.items()}
 
 
@@ -612,6 +681,60 @@ def review(folder, source=None, *, authored=()):
     return dict(revision=revision, **report(config, source, labels, raw, host))
 
 
+def build_ui(folder, source, *, authored=(), destination=None, expected_revision=None):
+    """Compile only the product's current keys. Never write a partial set or edit the project."""
+    if not source:
+        raise ValueError("Укажите исходные строки проекта")
+    config, labels, _, host, revision = snapshot(folder, source, authored)
+    if expected_revision is not None and revision != expected_revision:
+        raise ValueError("Проект изменился. Обновите переводы перед экспортом")
+    src = config["source"]
+    if any(not k.strip() or k != k.strip() or len(k)>256 or not k.isprintable() for k in labels):
+        raise ValueError("Проверьте ключи строк проекта")
+    result = dict(source=src, total=len(labels), languages={}, ready=True)
+    # Do not ship stale edits, source descriptions or an author's private name list.
+    output = {k:v for k,v in config.items() if k not in ("names", "languages", "overrides")}
+    output["languages"], output["overrides"] = [], []
+    for pack in config["languages"]:
+        lang = pack["locale"]
+        get = lookup(config, lang, for_export=True)
+        _, data = _phrase_data(lang, config["catalog"] != PHRASES_ONLY)
+        if sha(data) != pack["sha256"]:
+            raise ValueError("Изменился базовый набор языка")
+        output["languages"].append(dict(locale=lang, sha256=pack["sha256"], bundled=data.decode("utf-8")))
+        counts, missing, invalid = Counter(), [], []
+        for key, original in labels.items():
+            value, kind = get(key, original)
+            if key in host.get(lang, {}):
+                value, kind = host[lang][key], "authored"
+            if kind=="original":
+                missing.append(key)
+                continue
+            try:
+                validate_message(original, value)
+            except ValueError:
+                invalid.append(key)
+                continue
+            counts[kind] += 1
+            if kind != "catalog":
+                output["overrides"].append(dict(source=src, locale=lang, id=key, original=original, value=value))
+        result["languages"][lang] = dict(kinds=dict(counts), missing=missing, invalid=invalid)
+        if missing or invalid:
+            result["ready"] = False
+    if result["ready"] and destination is not None:
+        overrides(output)
+        payload = encode(output)
+        if len(payload) > 4*1024*1024:
+            raise ValueError("Слишком большой каталог интерфейса")
+        if destination.suffix.lower() != ".json" or destination.is_symlink() or destination.exists():
+            raise ValueError("Выберите новый файл JSON")
+        with staged_result(destination, payload) as temp:
+            if snapshot(folder, source, authored)[-1] != revision:
+                raise ValueError("Строки изменились во время подготовки")
+            destination.hardlink_to(temp)
+    return result
+
+
 def support_report(folder, source=None, *, authored=()):
     """Project counts only. No IDs, previous values, paths or identifiers from the host."""
     from diagnostics import SDK
@@ -634,7 +757,7 @@ def report(config, source, labels, raw, host):
     rows, summary = [], {}
     for lang in locales:
         kinds, flags = Counter(), Counter()
-        get = lookup(config, lang)
+        get = lookup(config, lang, for_export=bool(source))
         for label, text in labels.items():
             key = label if source else ""
             value, kind = get(key, text)
@@ -699,7 +822,7 @@ def export_arb(folder, source, lang, destination, *, authored=()):
     if not source or source.suffix.lower() != ".arb" or destination.suffix.lower() != ".arb":
         raise ValueError("Укажите исходный и новый ARB")
     config, labels, raw, host, _ = snapshot(folder, source, authored)
-    get = lookup(config, lang)
+    get = lookup(config, lang, for_export=True)
     result = {**raw, "@@locale": lang}
     author = host.get(lang, {})
     for key, text in labels.items():
@@ -793,21 +916,25 @@ if __name__ == "__main__":
     mode.add_argument("--plan", action="store_true", help="Preview localization setup without writing")
     mode.add_argument("--support", action="store_true", help="Preview anonymous totals without strings or paths")
     mode.add_argument("--review", action="store_true", help="Print a local translation review as JSON")
+    mode.add_argument("--check-ui", action="store_true", help="Check all product keys in every configured UI language")
+    mode.add_argument("--export-ui", type=Path, help="Build a complete standalone offline UI manifest in a new JSON file")
     mode.add_argument("--apply", type=Path, help="Apply checked project translations from a JSON batch")
     mode.add_argument("--export-arb", nargs=2, metavar=("LOCALE", "NEW_FILE"), help="Create a separate ARB")
     inputs = parser.add_mutually_exclusive_group()
     inputs.add_argument("--arb", type=Path, help="Original ARB")
+    inputs.add_argument("--json", type=Path, help="Flat source strings, e.g. game_ru.json")
     inputs.add_argument("--python", type=Path, help="Literal UI_TEXT resource module, e.g. game_ru.py")
-    parser.add_argument("--authored", type=Path, action="append", default=[], help="Existing target ARB or UI_TEXT module")
+    parser.add_argument("--authored", type=Path, action="append", default=[], help="Existing target ARB, JSON or UI_TEXT module")
     parser.add_argument("--since", type=Path, help="Compare with a saved --review report")
     args = parser.parse_args()
-    strings = args.arb or args.python
-    if ((args.python and args.python.suffix.lower() != ".py") or
+    strings = args.arb or args.python or args.json
+    if ((args.json and args.json.suffix.lower() != ".json") or
+            (args.python and args.python.suffix.lower() != ".py") or
             (args.arb and args.arb.suffix.lower() != ".arb")):
-        parser.error("Check the extension of --arb or --python")
+        parser.error("Check the extension of --arb, --json or --python")
     if args.since and not args.review:
         parser.error("--since requires --review")
-    if args.plan or args.review or args.support or args.apply or args.export_arb:
+    if args.plan or args.review or args.support or args.apply or args.export_arb or args.check_ui or args.export_ui:
         if args.cpp or args.words or (not args.plan and (args.source or args.languages or args.word_labels is not None)):
             parser.error("Separate project setup from review, export and edits")
         try:
@@ -819,6 +946,11 @@ if __name__ == "__main__":
                 print(json.dumps(result, ensure_ascii=False))
             elif args.support:
                 print(json.dumps(support_report(args.folder, strings, authored=args.authored)))
+            elif args.check_ui or args.export_ui:
+                result = build_ui(args.folder, strings, authored=args.authored, destination=args.export_ui)
+                print(json.dumps(result, ensure_ascii=False))
+                if not result["ready"]:
+                    raise SystemExit(1)
             elif args.review:
                 result = review(args.folder, strings, authored=args.authored)
                 if args.since:
@@ -849,7 +981,7 @@ if __name__ == "__main__":
         except (ValueError, OSError) as exc:
             parser.error(str(exc))
     elif strings or args.authored:
-        parser.error("Specify --plan, --review, --support, --apply or --export-arb")
+        parser.error("Specify --plan, --review, --check-ui, --export-ui, --support, --apply or --export-arb")
     elif args.words:
         if args.source or args.languages or args.cpp or args.word_labels is not None:
             parser.error("Use --words separately from localization")

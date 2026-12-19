@@ -1,0 +1,22 @@
+name: wordbricks_offline
+description: Local translation models selected for one WordBricks Connect project.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+  flutter: '>=3.32.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  crypto: ^3.0.0
+  webview_flutter: ^4.13.1
+flutter:
+  assets:
+    - mobile.json
+    - bridge.html
+    - engine/weights/
+    - engine/worker/mobile-worker.js
+    - engine/worker/bergamot-translator-worker.js
+    - engine/worker/bergamot-translator-worker.wasm
+    - engine/NOTICE.txt
+    - engine/MPL-2.0.txt

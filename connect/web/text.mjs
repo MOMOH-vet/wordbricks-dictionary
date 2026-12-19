@@ -1,8 +1,9 @@
-import {expressions,languageCues,languageRegistry,uiPhrases} from './expressions.mjs';
+import {parameterSource,contactSource,expressions,languageCues,languageRegistry,uiPhrases} from './expressions.mjs';
+import {quantity,templateValue} from './local.mjs';
 export {languageRegistry};
 
 // Match %% first so that %%s does not turn into a substitution.
-export const parameterPattern=/\{\{[\p{L}\p{N}_.-]+\}\}|\{[\p{L}\p{N}_.-]+\}|%%|%(?:\d+\$)?[-+#0']*(?:\d+|\*(?:\d+\$)?)?(?:\.(?:\d+|\*(?:\d+\$)?)?)?(?:hh|ll|[hljztL])?[diuoxXfFeEgGaAcCsSp@]/gu;
+export const parameterPattern=new RegExp(parameterSource,'gu');
 export async function revision(source, text, context = '') {
   const bytes = new TextEncoder().encode(JSON.stringify([source, text, context]));
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
@@ -38,7 +39,7 @@ export function languagesFor(source,{feature='text'}={}) {
 
 const normalize=s=>s.trim().replace(/\s+/gu,' ').toLowerCase();
 const word=/[\p{L}\p{M}]+/gu;
-const contacts=/(?:https?:\/\/|www\.|mailto:|tel:)[^\s<>"']+|[\p{L}\p{N}_.%+-]{1,128}@[\p{L}\p{N}.-]+|@[\p{L}\p{N}_.-]+|(?:\+?\d|\(\d)[\d\s().-]{4,}\d|(?:[\p{L}\p{N}-]{1,63}\.)+[\p{L}]{2,24}(?:\/[^\s<>"']*)?/iu;
+const contacts=new RegExp(contactSource,'iu');
 function parts(text,names) {
   if(typeof text!=='string' || !Array.isArray(names) || names.length>512 ||
       names.some(v=>typeof v!=='string' || !v.trim() || v.length>128))
@@ -56,8 +57,8 @@ const uiIds=new Map([...codes].map(code=>[code,
 function exact(text,from,to) {
   const term=normalize(text);
   const id=uiIds.get(from)?.get(term);
-  if(id) return uiPhrases[to][id];
-  if(!term.includes('|')) return expressions[[from,to,'',term].join('|')];
+  if(id) return templateValue(text,uiPhrases[to][id]);
+  if(!term.includes('|')) return templateValue(text,expressions[[from,to,'',term].join('|')])??quantity(term,from,to);
 }
 
 // Unknown and mixed inputs stay original. Script alone cannot distinguish
@@ -90,18 +91,40 @@ function textEdition(row) {
   return JSON.stringify([row.format,row.source,row.target,row.key,row.revision,row.text]);
 }
 
+// Named slots may move. The order of markup and positional arguments matters.
+function formatting(text) {
+  const fixed=[],movable=[];
+  for(const slot of text.match(parameterPattern)??[])
+    (slot.startsWith('{') || /^%[0-9]+\$/.test(slot)?movable:fixed).push(slot);
+  return JSON.stringify([fixed,movable.sort()]);
+}
+
 export function editText(row,text) {
   if(row?.format!==textFormat || typeof text!=='string' || !row.source || row.source===row.target)
     throw new TypeError('Expected a translation');
   const result={...row,text,authored:true,approved:false,status:'authored'};
   delete result.approval;
+  delete result.unchanged;
+  delete result.draftRevision;
   return result;
 }
 export function approveText(row) {
   if(row?.format!==textFormat || !row.source || row.source===row.target ||
       !['authored','draft','review'].includes(row.status) || !row.text?.trim())
     throw new TypeError('Expected translated text');
-  return {...row,authored:true,status:'authored',approved:true,approval:textEdition(row)};
+  return {...editText(row,row.text),approved:true,approval:textEdition(row)};
+}
+
+// Reading an edition never starts a translator. Bind the result to the original,
+// project languages and stable key, even after a JSON round trip.
+export async function readText(row,{text,source,target,key=''}) {
+  if(row) row={...row};
+  if(!row || row.format!==textFormat || !languagePair(source,target) ||
+     row.source!==source || row.target!==target || row.key!==key ||
+     row.approved!==true || typeof row.text!=='string' || !row.text.trim() ||
+     row.approval!==textEdition(row) || formatting(row.text)!==formatting(text)) return text;
+  return row.revision===await revision(source,text,JSON.stringify([textFormat,target,key]))
+    ? row.text : text;
 }
 
 export async function translateText({text,target,source,names=[],key='',previous,translate}) {
@@ -119,7 +142,8 @@ export async function translateText({text,target,source,names=[],key='',previous
      previous.key===key && typeof previous.text==='string' &&
      (previous.authored===true || previous.approved===true)) {
     const current=previous.revision===rev;
-    const approved=current && previous.approved===true && previous.approval===textEdition(previous);
+    const approved=current && previous.approved===true && previous.approval===textEdition(previous) &&
+      formatting(previous.text)===formatting(text);
     const review=!current || previous.status==='review' || (previous.approved===true && !approved);
     return {...result,text:previous.text,status:review?'review':'authored',authored:true,approved,
       ...(approved?{approval:previous.approval}:{})};
@@ -128,7 +152,8 @@ export async function translateText({text,target,source,names=[],key='',previous
   const translated=[];
   // An exact local template can reorder parameters without exposing values.
   const whole=exact(text,from,to);
-  if(whole && !names.length && !contacts.test(text)) {
+  if(whole && !contacts.test(text) &&
+     !names.some(name=>text.toLowerCase().includes(name.toLowerCase()))) {
     return {...result,text:text.replace(text.trim(),()=>whole),status:'draft'};
   }
   for(const [i,span] of spans.entries()) {
@@ -139,11 +164,12 @@ export async function translateText({text,target,source,names=[],key='',previous
       try {value=await translate?.(input,from,to,'');}
       catch(error) {if(error?.name==='AbortError') throw error;return missing;}
       if(typeof value==='object') value=value?.text;
-      if(typeof value!=='string' || !value.trim() || normalize(value)===normalize(input) ||
+      if(typeof value==='string' && normalize(value)===normalize(input)) return {...missing,unchanged:true};
+      if(typeof value!=='string' || !value.trim() ||
           contacts.test(value) || value.match(parameterPattern)) return missing;
     }
     translated.push(span.replace(input,()=>value.trim()));
   }
   const output=translated.join('');
-  return output===text?missing:{...result,text:output,status:'draft'};
+  return output===text?{...missing,unchanged:true}:{...result,text:output,status:'draft'};
 }

@@ -6,6 +6,26 @@ import '../dart/wordbricks.dart';
 Future<void> main() async {
   final cache = await Directory.systemTemp.createTemp('wb-');
   try {
+    final complete = WordBricks(
+      await File('.work/game/ui.json').readAsString(),
+      cache,
+    );
+    for (final lang in ['en', 'de', 'fr', 'ja', 'kk', 'uz']) {
+      assert(
+        await complete.select(
+          lang,
+          fetch: (_) => throw StateError('Unexpected download'),
+        ),
+      );
+      assert(complete.get('level', 'Выбрать уровень') != 'Выбрать уровень');
+      assert(complete.get('play', 'Играть') != 'Играть');
+      assert(
+        complete.get('balance', 'У вас {count} монет').contains('{count}'),
+      );
+      if (lang == 'en') {
+        assert(complete.get('open', 'Открыть сундук') == 'Unlock chest');
+      }
+    }
     final ui = WordBricks(
       await File('.work/game/wordbricks.json').readAsString(),
       cache,

@@ -1,0 +1,76 @@
+{
+  "ui": [
+    ["Выбрать уровень", "Select level", "Choisir un niveau", "Bosqichni tanlash", "Level auswählen", "ステージ選択", "Деңгейді таңдау"],
+    ["Открыть сундук", "Open chest", "Ouvrir le coffre", "Sandiqni ochish", "Truhe öffnen", "宝箱を開ける", "Сандықты ашу"],
+    ["Сохранить прогресс", "Save progress", "Enregistrer la progression", "Natijani saqlash", "Fortschritt speichern", "進行状況を保存", "Ойын барысын сақтау"],
+    ["Загрузить сохранение", "Load saved game", "Charger une sauvegarde", "Saqlangan o‘yinni yuklash", "Spielstand laden", "セーブデータを読み込む", "Сақталған ойынды жүктеу"],
+    ["Вернуться в игру", "Return to game", "Reprendre la partie", "O‘yinga qaytish", "Zurück zum Spiel", "ゲームに戻る", "Ойынға оралу"],
+    ["Выбрать героя", "Select hero", "Choisir un héros", "Qahramonni tanlash", "Helden auswählen", "ヒーローを選択", "Кейіпкерді таңдау"],
+    ["Пропустить ход", "Skip turn", "Passer son tour", "Yurishni o‘tkazib yuborish", "Zug aussetzen", "ターンをスキップ", "Жүрісті өткізіп жіберу"],
+    ["Завершить ход", "End turn", "Terminer le tour", "Yurishni yakunlash", "Zug beenden", "ターンを終了", "Жүрісті аяқтау"],
+    ["Ваш ход", "Your turn", "À vous de jouer", "Sizning navbatingiz", "Du bist am Zug", "あなたのターン", "Сіздің кезегіңіз"],
+    ["Ход противника", "Opponent's turn", "Tour de l’adversaire", "Raqibning navbati", "Gegner am Zug", "相手のターン", "Қарсыластың кезегі"],
+    ["Недостаточно монет", "Not enough coins", "Pas assez de pièces", "Tangalar yetarli emas", "Nicht genug Münzen", "コインが足りません", "Монета жеткіліксіз"],
+    ["Соединение потеряно", "Connection lost", "Connexion perdue", "Aloqa uzildi", "Verbindung verloren", "接続が切れました", "Байланыс үзілді"],
+    ["У вас {count} монет", "Coins: {count}", "Pièces : {count}", "Tangalar: {count}", "Münzen: {count}", "所持コイン：{count}", "Монеталар: {count}"]
+  ],
+  "words": {
+    "ноль":"0","один":"1","одну":"1","два":"2","две":"2","три":"3","четыре":"4","пять":"5","шесть":"6","семь":"7","восемь":"8","девять":"9","десять":"10"
+  },
+  "patterns": {
+    "keys": {
+      "ru":"Собери # ключ|Собери # ключа|Собери # ключей",
+      "en":"Collect # key|Collect # keys",
+      "fr":"Récupère # clé|Récupère # clés",
+      "uz":"# ta kalit to‘pla",
+      "de":"Sammle # Schlüssel",
+      "ja":"鍵を#個集める",
+      "kk":"# кілт жина"
+    },
+    "goldKeys": {
+      "ru":"Собери # золотой ключ|Собери # золотых ключа|Собери # золотых ключей",
+      "en":"Collect # golden key|Collect # golden keys",
+      "fr":"Récupère # clé en or|Récupère # clés en or",
+      "uz":"# ta oltin kalit to‘pla",
+      "de":"Sammle # goldenen Schlüssel|Sammle # goldene Schlüssel",
+      "ja":"金の鍵を#個集める",
+      "kk":"# алтын кілт жина"
+    },
+    "coins": {
+      "ru":"Собери # монету|Собери # монеты|Собери # монет",
+      "en":"Collect # coin|Collect # coins",
+      "fr":"Ramasse # pièce|Ramasse # pièces",
+      "uz":"# ta tanga to‘pla",
+      "de":"Sammle # Münze|Sammle # Münzen",
+      "ja":"コインを#枚集める",
+      "kk":"# монета жина"
+    },
+    "stars": {
+      "ru":"Собери # звезду|Собери # звезды|Собери # звёзд",
+      "en":"Collect # star|Collect # stars",
+      "fr":"Récupère # étoile|Récupère # étoiles",
+      "uz":"# ta yulduz to‘pla",
+      "de":"Sammle # Stern|Sammle # Sterne",
+      "ja":"星を#個集める",
+      "kk":"# жұлдыз жина"
+    },
+    "chests": {
+      "ru":"Открой # сундук|Открой # сундука|Открой # сундуков",
+      "en":"Open # chest|Open # chests",
+      "fr":"Ouvre # coffre|Ouvre # coffres",
+      "uz":"# ta sandiq och",
+      "de":"Öffne # Truhe|Öffne # Truhen",
+      "ja":"宝箱を#個開ける",
+      "kk":"# сандық аш"
+    },
+    "balance": {
+      "ru":"У вас # монета|У вас # монеты|У вас # монет",
+      "en":"You have # coin|You have # coins",
+      "fr":"Vous avez # pièce|Vous avez # pièces",
+      "uz":"Sizda # ta tanga bor",
+      "de":"Du hast # Münze|Du hast # Münzen",
+      "ja":"所持コインは#枚です",
+      "kk":"Сізде # монета бар"
+    }
+  }
+}

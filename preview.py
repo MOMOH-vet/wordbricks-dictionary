@@ -244,7 +244,92 @@ def open_window(root, source, config, *, ui):
     return window
 
 
-def edit_project(app, folder, source):
+def draft_dialog(app, parent, folder, source, report, background, finished):
+    """Explicit, cancellable local suggestions. Never approve or write a translation here."""
+    import shutil
+    import threading
+    import tkinter as tk
+    from tkinter import ttk, filedialog
+    import offline_models as models
+    from desktop_style import PAPER, INK, MUTED, RED
+
+    ui, p = app.ui, app.ui.px
+    summary, _ = models.ui_plan(report)
+    targets = [lang.upper() for lang in summary["languages"] if lang not in summary["lookup"]]
+    win, body = app.dialogue("Черновики интерфейса")
+    win.transient(parent)
+    win.grab_set()
+    ui.label(body, f'Строк для перевода — {summary["count"]}    {", ".join(targets)}',
+             15, INK, True).pack(anchor="w")
+    note = "Текст останется на компьютере. Проверьте каждый перевод перед сохранением."
+    if summary["lookup"]:
+        note += " Только библиотека и правки автора для " + ", ".join(x.upper() for x in summary["lookup"]) + "."
+    ui.label(body, note, 14, MUTED, wraplength=p(425), justify="left").pack(anchor="w", pady=p(7))
+    ui.label(body, "Доверенный Node.js 22 или новее", 14, INK, True).pack(anchor="w")
+    row = tk.Frame(body, bg=PAPER)
+    row.pack(fill="x", pady=p(6))
+    path = tk.StringVar(win)
+    entry = ttk.Entry(row, textvariable=path, state="readonly", width=36)
+    entry.pack(side="left", fill="x", expand=True, padx=(0, p(8)))
+    allow = tk.BooleanVar(win, False)
+    stopped = threading.Event()
+    win.bind("<Destroy>", lambda event: stopped.set() if event.widget == win else None, add=True)
+
+    def choose():
+        name = app.ask(filedialog.askopenfilename, parent=win, title="Выберите установленный Node.js")
+        if name:
+            try:
+                path.set(str(models.node_binary(name, folder)))
+                status.configure(text="")
+                submit.configure(state="normal")
+            except (OSError, ValueError):
+                path.set("")
+                submit.configure(state="disabled")
+                status.configure(text="Выберите node или node.exe вне папки проекта", fg=RED)
+
+    browse = ui.button(row, "Выбрать", choose)
+    browse.pack(side="right")
+    size = f'{(summary["modelBytes"]+models.RUNTIME["size"])/1_000_000:.1f}'.replace(".", ",")
+    download = ttk.Checkbutton(body, text=f"Скачать недостающие модели   ≈ {size} МБ", variable=allow,
+                               cursor=ui.select, style="Labels.SDK.TCheckbutton")
+    download.pack(anchor="w", pady=(p(6), 0))
+    ui.label(body, "Движок Bergamot из npm и модели Mozilla. Без галочки используются только файлы в профиле SDK.",
+             13, MUTED, wraplength=p(425), justify="left").pack(anchor="w", pady=(p(5), 0))
+    status = ui.label(body, size=13, color=MUTED, wraplength=p(425), justify="left")
+    status.pack(anchor="w", pady=p(8))
+    controls = tk.Frame(body, bg=PAPER)
+    controls.pack(fill="x")
+
+    def submit_drafts():
+        binary, fetch = path.get(), models.get_bytes if allow.get() else None
+        for widget in (submit, browse, download):
+            widget.configure(state="disabled")
+        status.configure(text="Готовлю черновики…", fg=MUTED)
+        def done(result, error):
+            if error:
+                status.configure(text=str(error) if isinstance(error, ValueError)
+                                 else "Проверьте Node.js и доступ к моделям", fg=RED)
+                for widget in (submit, browse, download):
+                    widget.configure(state="normal")
+                ui.fit(win)
+                return
+            win.destroy()
+            if parent.winfo_exists():
+                finished(result)
+        background(win, lambda: models.draft_ui(folder, source, binary, report["revision"],
+                                                fetch=fetch, cancelled=stopped), done)
+
+    submit = ui.form_actions(controls, win, "Подготовить", submit_drafts)
+    try:
+        path.set(str(models.node_binary(shutil.which("node") or "", folder)))
+    except (OSError, ValueError):
+        status.configure(text="Выберите установленный Node.js для локального перевода")
+        submit.configure(state="disabled")
+    ui.fit(win, 465)
+    return win
+
+
+def edit_project(app, folder, source, *, background):
     """Keep this window bound to its original project even if the main selection changes."""
     import tkinter as tk
     from tkinter import ttk
@@ -253,6 +338,7 @@ def edit_project(app, folder, source):
     import setup_guide
 
     report = project.review(folder, source)
+    drafts = {}
     ui, p = app.ui, app.ui.px
     title = compact_name(folder.name, 38)
     win, body = app.dialogue("Переводы проекта " + title)
@@ -276,8 +362,10 @@ def edit_project(app, folder, source):
 
     entry = field(search, textvariable=query)
     entry.pack(side="left", fill="x", expand=True, ipady=p(7), padx=p(10))
+    if source:
+        ui.button(search, "Перевести", lambda: suggest()).pack(side="right", padx=(p(8), 0))
     mode = ttk.Combobox(search, state="readonly", width=15, font=ui.font(14), style="W.TCombobox",
-                        values=["Все строки", "На проверку", "Мои правки"])
+                        values=["Все строки", "На проверку", "Мои правки"] + (["Черновики"] if source else []))
     mode.current(0)
     mode.pack(side="right")
     surface = tk.Frame(body, bg=PAPER)
@@ -298,12 +386,13 @@ def edit_project(app, folder, source):
     scroll.pack(side="right", fill="y")
     table.pack(side="left", fill="both", expand=True)
     table.tag_configure("attention", foreground=RED)
+    table.tag_configure("draft", foreground=PRIMARY)
     table.tag_configure("alternate", background=CLOUD)
     note = ui.label(body, size=13, color=MUTED, wraplength=p(640), justify="left")
     note.pack(anchor="w", pady=p(10))
     buttons = tk.Frame(body, bg=PAPER)
     buttons.pack(fill="x")
-    kinds = {"original": "Нет перевода", "catalog": "Библиотека", "key": "Моя строка",
+    kinds = {"original": "Нет перевода", "catalog": "Библиотека", "key": "Моя строка", "game": "Для экспорта",
              "project": "Весь проект", "name": "Имя"}
 
     def locale():
@@ -313,8 +402,35 @@ def edit_project(app, folder, source):
         ids = table.selection()
         return report["rows"][int(ids[0])] if ids else None
 
+    def suggestion(row):
+        if row and row["kind"] == "original":
+            return drafts.get((report["source"], row["locale"], row["id"], row["original"]))
+
+    def suggest():
+        def show(batch):
+            if report["revision"] != batch["revision"]:
+                note.configure(text="Набор строк изменился. Обновите переводы.", fg=RED)
+                return
+            if not batch["changes"]:
+                note.configure(text="Нет новых вариантов. Проверьте языки и модели.", fg=MUTED)
+                return
+            for row in batch["changes"]:
+                drafts[report["source"], row["locale"], row["id"], row["original"]] = row["value"]
+            codes = [r["locale"] for r in batch["changes"]]
+            if locale() not in codes:
+                picker.current(report["languages"].index(codes[0]))
+            mode.current(3)
+            query.set("")
+            note.configure(text=f"Черновиков на всех языках — {len(codes)}. Откройте строку или выделите "
+                                "несколько и нажмите «Принять». До сохранения они видны только здесь.", fg=PRIMARY)
+        try:
+            draft_dialog(app, win, folder, source, report, background, show)
+        except ValueError as exc:
+            note.configure(text=str(exc), fg=RED)
+
     def filter_rows(*_):
         code, find, group = locale(), query.get().strip().casefold(), mode.current()
+        table.configure(selectmode="extended" if group == 3 else "browse")
         table.delete(*table.get_children())
         count = 0
         for i, row in enumerate(report["rows"]):
@@ -323,7 +439,11 @@ def edit_project(app, folder, source):
             if group == 2 and (row["kind"] not in ("project", "key") or
                                row["kind"] == "project" and row["id"]):
                 continue
-            if find and not any(find in row[k].casefold() for k in ("id", "original", "value", "description")):
+            candidate = suggestion(row)
+            if group == 3 and not candidate:
+                continue
+            if find and find not in (candidate or "").casefold() and not any(
+                    find in row[k].casefold() for k in ("id", "original", "value", "description")):
                 continue
             count += 1
             if count > 500:
@@ -333,13 +453,20 @@ def edit_project(app, folder, source):
                 status = "Устарело"
             elif "context" in row["issues"]:
                 status = "Нужен контекст"
-            tags = (["alternate"] if count % 2 == 0 else []) + (["attention"] if row["issues"] else [])
-            values = [row["id"] or "—", row["original"], row["value"], status]
+            tags = ["alternate"] if count % 2 == 0 else []
+            if candidate or row["issues"]:
+                tags.append("draft" if candidate else "attention")
+            values = [row["id"] or "—", row["original"], candidate or row["value"],
+                      "Черновик" if candidate else status]
             table.insert("", "end", iid=str(i), values=[" ".join(x.split()) for x in values], tags=tags)
         if count:
             table.selection_set(table.get_children()[0])
         edit.configure(state="normal" if count else "disabled")
+        add.configure(text="Принять" if group == 3 else "Добавить",
+                      state="disabled" if group == 3 and not count else "normal")
         info = f"Найдено {count}" if count else "Совпадений нет. Можно добавить свою строку."
+        if group == 3 and not count:
+            info = "Здесь нет черновиков. Проверьте другой язык или вернитесь ко всем строкам."
         if count > 500:
             info += ". Показаны первые 500. Уточните поиск."
         note.configure(text=info, fg=MUTED)
@@ -365,6 +492,61 @@ def edit_project(app, folder, source):
         app.root.clipboard_clear()
         app.root.clipboard_append(setup_guide.review_prompt(folder, source))
         note.configure(text="Промпт для проверки всех языков скопирован", fg=PRIMARY)
+
+    def select_visible(event):
+        if mode.current() == 3:
+            table.selection_set(table.get_children())
+            return "break"
+
+    def accept_selection():
+        if mode.current() != 3:
+            return editor()
+        changes = []
+        for iid in table.selection():
+            row = report["rows"][int(iid)]
+            value = suggestion(row)
+            if value and row["locale"] == locale():
+                changes.append(dict(locale=row["locale"], id=row["id"], original=row["original"], value=value))
+        if not changes:
+            note.configure(text="Выделите черновики для проверки", fg=MUTED)
+            return
+        batch = dict(revision=report["revision"], changes=changes)
+        form, panel = app.dialogue("Проверка перевода")
+        form.transient(win)
+        form.grab_set()
+        ui.label(panel, f"{project.NAMES[locale()]}    Выбрано строк — {len(changes)}", 15, INK, True).pack(anchor="w")
+        area = tk.Frame(panel, bg=CLOUD)
+        area.pack(fill="both", expand=True, pady=p(9))
+        sample = tk.Text(area, width=49, height=10 if ui.compact else 14, wrap="word", bd=0, bg=CLOUD,
+                         fg=INK, font=ui.font(15), padx=p(9), pady=p(8))
+        scroller = ttk.Scrollbar(area, command=sample.yview)
+        sample.configure(yscrollcommand=scroller.set)
+        scroller.pack(side="right", fill="y")
+        sample.pack(fill="both", expand=True)
+        sample.tag_configure("key", foreground=MUTED, font=ui.font(13))
+        sample.tag_configure("target", foreground=PRIMARY, font=ui.font(15, True))
+        for change in changes:
+            sample.insert("end", change["id"]+"\n", "key")
+            sample.insert("end", change["original"]+"\n")
+            sample.insert("end", change["value"]+"\n\n", "target")
+        sample.configure(state="disabled")
+        status = ui.label(panel, "Сохранённые строки станут правками проекта.", 13, MUTED,
+                          wraplength=p(430), justify="left")
+        status.pack(anchor="w", pady=(0, p(9)))
+        def save_selection():
+            try:
+                project.apply_changes(folder, source, batch)
+            except (OSError, ValueError) as exc:
+                status.configure(text=str(exc) if isinstance(exc, ValueError) else "Проверьте доступ к проекту", fg=RED)
+                ui.fit(form)
+                return
+            form.destroy()
+            refresh()
+            note.configure(text=f"Сохранено строк — {len(changes)}", fg=PRIMARY)
+        actions = tk.Frame(panel, bg=PAPER)
+        actions.pack(fill="x")
+        ui.form_actions(actions, form, "Сохранить", save_selection)
+        ui.fit(form, 480)
 
     def editor(row=None):
         code, revision = locale(), report["revision"]
@@ -401,7 +583,9 @@ def edit_project(app, folder, source):
         if row and row["description"]:
             ui.label(panel, row["description"][:240], 13, MUTED, wraplength=p(430),
                      justify="left").pack(anchor="w", pady=(0, p(8)))
-        target = area("Перевод", row["value"] if row and row["kind"] != "original" else "", stale)
+        candidate = suggestion(row)
+        target = area("Черновик для проверки" if candidate else "Перевод",
+                      row["value"] if row and row["kind"] != "original" else candidate or "", stale)
         whole = tk.BooleanVar(form, value=not key)
         if key and not stale and row["kind"] not in ("key", "project"):
             switch = ttk.Checkbutton(panel, text="Для всего проекта", variable=whole,
@@ -460,6 +644,34 @@ def edit_project(app, folder, source):
             (target if original else base).focus_set()
         ui.fit(form)
 
+    def export_ui():
+        from tkinter import filedialog
+        try:
+            def check(destination=None):
+                return project.build_ui(folder, source, destination=destination,
+                                        expected_revision=report["revision"])
+            summary = check()
+            if not summary["ready"]:
+                code, issues = next((lang, row) for lang, row in summary["languages"].items()
+                                    if row["missing"] or row["invalid"])
+                picker.current(report["languages"].index(code))
+                mode.current(1)
+                query.set("")
+                first = (issues["missing"] or issues["invalid"])[0]
+                note.configure(text=f"До экспорта проверьте {code.upper()}. Пропуски — {len(issues['missing'])}. "
+                                    f"Ошибки формата — {len(issues['invalid'])}. Первый ключ — {first[:60]}", fg=RED)
+                return
+            path = app.ask(filedialog.asksaveasfilename, parent=win, title="Сохранить все языки интерфейса",
+                           initialfile="wordbricks-ui.json", filetypes=[("JSON", "*.json")], defaultextension=".json")
+            if path:
+                check(Path(path))
+                note.configure(text=f"Сохранено в {compact_name(Path(path).name,32)}. "
+                                    f"Строк — {summary['total']}. Языков перевода — {len(summary['languages'])}.", fg=PRIMARY)
+        except ValueError as exc:
+            note.configure(text=str(exc), fg=RED)
+        except OSError:
+            note.configure(text="Выберите новый доступный файл. Исходные строки сохранены.", fg=RED)
+
     def change(event=None):
         row = selected()
         if row and (event is None or event.keysym == "Return" or table.identify_row(event.y)):
@@ -467,13 +679,19 @@ def edit_project(app, folder, source):
 
     ui.button(buttons, "Скопировать промпт", copy, "Link").pack(side="left")
     ui.button(buttons, "Обновить", refresh).pack(side="left", padx=p(6))
+    if source:
+        ui.button(buttons, "Экспорт JSON", export_ui).pack(side="left")
     edit = ui.button(buttons, "Изменить", change, "Action")
     edit.pack(side="right")
-    ui.button(buttons, "Добавить", editor).pack(side="right", padx=p(8))
+    add = ui.button(buttons, "Добавить", accept_selection)
+    add.pack(side="right", padx=p(8))
     picker.bind("<<ComboboxSelected>>", filter_rows)
     mode.bind("<<ComboboxSelected>>", filter_rows)
     table.bind("<Double-1>", change)
     table.bind("<Return>", change)
+    table.bind("<Control-a>", select_visible)
+    if table.tk.call("tk", "windowingsystem") == "aqua":
+        table.bind("<Command-a>", select_visible)
     entry.bind("<Return>", change)
     query.trace_add("write", filter_rows)
     load(report)

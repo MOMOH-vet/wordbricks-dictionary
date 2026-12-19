@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WB_SCRIPT_HASH' blob: 'wasm-unsafe-eval'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<script>
+'use strict';
+// A private, unmounted WebView. No URLs, HTML, JS expressions or file names
+// come from the book. The host supplies only checked assets and plain UTF-8.
+function binary(value) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(value);
+  const raw = atob(value), bytes = new Uint8Array(raw.length);
+  for (let i=0; i<bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+}
+let worker, glue, request, offset, route;
+let files = Object.create(null);
+function reset() {
+  worker?.terminate();
+  if (glue) URL.revokeObjectURL(glue);
+  worker = glue = request = route = null;
+  files = Object.create(null);
+}
+function begin(name, size) {
+  if (size < 1 || size > 64 * 1024 * 1024) throw new RangeError();
+  files[name] = new Uint8Array(size);
+  offset = 0;
+}
+function append(name, encoded) {
+  const part = binary(encoded);
+  files[name].set(part, offset);
+  offset += part.length;
+}
+function invoke(name, args, transfer=[]) {
+  return new Promise((resolve, reject) => {
+    request = {resolve, reject};
+    worker.postMessage({id:1, name, args}, transfer);
+  });
+}
+function send(id, text) {
+  WordBricks.postMessage(JSON.stringify({id, text}));
+}
+async function command(id, action, data) {
+  try {
+    if (action === 'start') {
+      const script = bytes => URL.createObjectURL(new Blob([bytes], {type:'text/javascript'}));
+      const entry = script(files.worker);
+      glue = script(files.glue);
+      try { worker = new Worker(entry); } finally { URL.revokeObjectURL(entry); }
+      const current = worker;
+      worker.onmessage = ({data}) => {
+        if (current === worker) data.error ? request.reject() : request.resolve(data.result);
+      };
+      worker.onerror = () => { if (current === worker) request?.reject(); };
+      const wasm = files.wasm.buffer;
+      files = Object.create(null);
+      route = [];
+      await invoke('initialize', [{wasm, glue}], [wasm]);
+    } else if (action === 'leg') {
+      const pair = {from:data.slice(0,2), to:data.slice(2)};
+      const buffers = {model:files.model.buffer, shortlist:files.lex.buffer,
+        vocabs:files.vocab ? [files.vocab.buffer] : [files.srcvocab.buffer,files.trgvocab.buffer]};
+      files = Object.create(null);
+      await invoke('loadTranslationModel', [pair,buffers],
+        [buffers.model,buffers.shortlist,...buffers.vocabs]);
+      route.push(pair);
+    } else if (action === 'translate') {
+      const text = new TextDecoder('utf-8',{fatal:true}).decode(binary(data));
+      const rows = await invoke('translate', [{models:route,texts:[{text,html:false,qualityScores:false}]}]);
+      send(id,rows[0].target.text);
+      return;
+    } else throw new Error();
+    send(id,'ok');
+  } catch {
+    reset();
+    send(id,null);
+  }
+}
+send(0,'ready');
+</script>

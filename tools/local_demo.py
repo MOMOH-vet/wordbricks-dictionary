@@ -22,7 +22,7 @@ def code():
     local = (base/"local.mjs").read_text(encoding="utf8").split("// All providers run",1)[0]
     text = (base/"text.mjs").read_text(encoding="utf8").split("export {languageRegistry};",1)[1]
     core = (base/"connect.mjs").read_text(encoding="utf8")
-    local = local.replace("import {expressions, hints} from './expressions.mjs';","")
+    local = local.split("from './expressions.mjs';",1)[1]
     core = core.split("export {dialogueSegments};",1)[1]
     source = "\n".join((lines,local,text,core,
                        'export function label(id,locale,original){return uiPhrases[locale]?.[id] ?? original;}\n'))
@@ -74,7 +74,7 @@ label("10", "ja", "Играть"); // プレイ
 expression("待って！", "ja", "ru"); // Подожди!
 ```
 
-Языков в примере — {len(LANGUAGES)}. Встроено 116 интерфейсных фраз и 64 записи для реплик и значений слов.
+Языков в примере — {len(LANGUAGES)}. Встроено 116 интерфейсных фраз, {len(json.loads((ROOT/"connect/games.json").read_bytes())["ui"])} игровых подписей и {len(json.loads((ROOT/"connect/expressions.json").read_bytes()))} записей для реплик и значений слов.
 Если точного совпадения нет, expression возвращает undefined. Сохраните оригинал.
 Для своего текста передайте одобренный перевод. ID и фразы находятся в uiPhrases.
 Используйте textContent для показа текста. Условия кода и примеров в LICENSE.

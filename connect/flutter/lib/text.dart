@@ -39,15 +39,8 @@ String _normalize(String value) =>
     value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 final _letter = RegExp(r'\p{L}', unicode: true);
 final _word = RegExp(r'[\p{L}\p{M}]+', unicode: true);
-final _contacts = RegExp(
-  r'''(?:https?:\/\/|www\.|mailto:|tel:)[^\s<>"']+|[\p{L}\p{N}_.%+-]{1,128}@[\p{L}\p{N}.-]+|@[\p{L}\p{N}_.-]+|(?:\+?\d|\(\d)[\d\s().-]{4,}\d|(?:[\p{L}\p{N}-]{1,63}\.)+[\p{L}]{2,24}(?:\/[^\s<>"']*)?''',
-  unicode: true,
-  caseSensitive: false,
-);
-final _parameter = RegExp(
-  r'''\{\{[\p{L}\p{N}_.-]+\}\}|\{[\p{L}\p{N}_.-]+\}|%%|%(?:\d+\$)?[-+#0']*(?:\d+|\*(?:\d+\$)?)?(?:\.(?:\d+|\*(?:\d+\$)?)?)?(?:hh|ll|[hljztL])?[diuoxXfFeEgGaAcCsSp@]''',
-  unicode: true,
-);
+final _contacts = RegExp(contactSource, unicode: true, caseSensitive: false);
+final _parameter = RegExp(parameterSource, unicode: true);
 
 List<String> _parts(String text, List<String> names) {
   if (names.length > 512 ||
@@ -84,13 +77,60 @@ final _uiIds = {
     },
 };
 
+String? gameQuantity(String term, String from, String to) {
+  if (term.contains('#') || term.contains('|')) return null;
+  const latin = '.!?,', japanese = '。！？、';
+  final mark = RegExp(r'[.!?,。！？、]$').firstMatch(term)?[0] ?? '';
+  final base = term.substring(0, term.length - mark.length);
+  String? token = RegExp(r'[0-9]+').firstMatch(base)?[0];
+  if (token == null && from == 'ru') {
+    for (final part in RegExp(r'[а-яё]+').allMatches(base)) {
+      if (quantityWords.containsKey(part[0])) {
+        token = part[0];
+        break;
+      }
+    }
+  }
+  if (token == null) return null;
+  final digits = quantityWords[token] ?? token;
+  if (!RegExp(r'^(0|[1-9][0-9]{0,8})$').hasMatch(digits)) return null;
+  final id = quantityKeys['$from|${base.replaceFirst(token, '#')}'];
+  final forms = quantityForms['$id|$to']?.split('|');
+  if (forms == null) return null;
+  final n = int.parse(digits), last = n % 10;
+  final teens = n % 100 >= 11 && n % 100 <= 14;
+  var index = n == 1 || (to == 'fr' && n == 0) ? 0 : 1;
+  if (to == 'ru') {
+    index = teens
+        ? 2
+        : last == 1
+        ? 0
+        : last >= 2 && last <= 4
+        ? 1
+        : 2;
+  }
+  final punctuation = to == 'ja' ? japanese : latin;
+  final end = mark.isEmpty
+      ? ''
+      : punctuation[(latin + japanese).indexOf(mark) % 4];
+  return forms[forms.length == 1 ? 0 : index].replaceFirst('#', digits) + end;
+}
+
+String? templateValue(String text, String? value) {
+  if (value == null || !value.contains('{')) return value;
+  final slot = RegExp(r'\{[a-zA-Z0-9_]+\}').firstMatch(text)?[0];
+  if (slot == null || !value.contains(slot.toLowerCase())) return null;
+  return value.replaceFirst(slot.toLowerCase(), slot);
+}
+
 String? _exact(String text, String from, String to) {
   final term = _normalize(text);
   final id = _uiIds[from]?[term];
-  if (id != null) return uiPhrases[to]?[id];
+  if (id != null) return templateValue(text, uiPhrases[to]?[id]);
   return term.contains('|')
       ? null
-      : expressions[[from, to, '', term].join('|')];
+      : templateValue(text, expressions[[from, to, '', term].join('|')]) ??
+            gameQuantity(term, from, to);
 }
 
 final _cues = languageCues.map((k, v) => MapEntry(k, v.split(' ').toSet()));
@@ -131,6 +171,18 @@ String? detectSource(String text, {List<String> names = const []}) =>
     _identify(_parts(text, names));
 
 const _textFormat = 'wordbricks.text.v1';
+String _formatting(String text) {
+  final fixed = <String>[], movable = <String>[];
+  for (final match in _parameter.allMatches(text)) {
+    final token = match[0]!;
+    (token.startsWith('{') || RegExp(r'^%[0-9]+\$').hasMatch(token)
+            ? movable
+            : fixed)
+        .add(token);
+  }
+  return jsonEncode([fixed, movable..sort()]);
+}
+
 String _edition(Map row) => jsonEncode([
   row['format'],
   row['source'],
@@ -148,6 +200,8 @@ Map<String, dynamic> editText(Map row, String text) {
   }
   return Map<String, dynamic>.from(row)
     ..remove('approval')
+    ..remove('unchanged')
+    ..remove('draftRevision')
     ..addAll({
       'text': text,
       'authored': true,
@@ -165,12 +219,35 @@ Map<String, dynamic> approveText(Map row) {
       (row['text'] as String).trim().isEmpty) {
     throw ArgumentError('Expected translated text');
   }
-  return Map<String, dynamic>.from(row)..addAll({
-    'authored': true,
-    'approved': true,
-    'status': 'authored',
-    'approval': _edition(row),
-  });
+  return editText(row, row['text'])
+    ..addAll({'approved': true, 'approval': _edition(row)});
+}
+
+String readText(
+  Map? row, {
+  required String text,
+  required String source,
+  required String target,
+  String key = '',
+}) {
+  if (row == null ||
+      row['format'] != _textFormat ||
+      languagePair(source, target) == null ||
+      row['source'] != source ||
+      row['target'] != target ||
+      row['key'] != key ||
+      row['approved'] != true ||
+      row['text'] is! String ||
+      (row['text'] as String).trim().isEmpty ||
+      row['approval'] != _edition(row) ||
+      _formatting(row['text']) != _formatting(text)) {
+    return text;
+  }
+  final context = jsonEncode([_textFormat, target, key]);
+  final digest = sha256.convert(
+    utf8.encode(jsonEncode([source, text, context])),
+  );
+  return row['revision'] == digest.toString() ? row['text'] as String : text;
 }
 
 Future<Map<String, dynamic>> translatePlainText({
@@ -178,7 +255,7 @@ Future<Map<String, dynamic>> translatePlainText({
   required String target,
   required List<String> names,
   required String key,
-  required Future<String> Function(String, String, String) translate,
+  required Future<String?> Function(String, String, String) translate,
   String? source,
   Map? previous,
 }) async {
@@ -218,7 +295,8 @@ Future<Map<String, dynamic>> translatePlainText({
     final approved =
         current &&
         previous['approved'] == true &&
-        previous['approval'] == _edition(previous);
+        previous['approval'] == _edition(previous) &&
+        _formatting(previous['text']) == _formatting(text);
     final review =
         !current ||
         previous['status'] == 'review' ||
@@ -234,7 +312,9 @@ Future<Map<String, dynamic>> translatePlainText({
   }
   final missing = {...result, 'status': 'unavailable'};
   final whole = _exact(text, from, to);
-  if (whole != null && names.isEmpty && !_contacts.hasMatch(text)) {
+  if (whole != null &&
+      !_contacts.hasMatch(text) &&
+      !names.any((name) => text.toLowerCase().contains(name.toLowerCase()))) {
     return {
       ...result,
       'text': text.replaceFirst(text.trim(), whole),
@@ -256,8 +336,11 @@ Future<Map<String, dynamic>> translatePlainText({
       } catch (_) {
         return missing;
       }
+      if (value == null) return missing;
+      if (_normalize(value) == _normalize(input)) {
+        return {...missing, 'unchanged': true};
+      }
       if (value.trim().isEmpty ||
-          _normalize(value) == _normalize(input) ||
           _contacts.hasMatch(value) ||
           _parameter.hasMatch(value)) {
         return missing;
@@ -267,6 +350,174 @@ Future<Map<String, dynamic>> translatePlainText({
   }
   final translated = output.toString();
   return translated == text
-      ? missing
+      ? {...missing, 'unchanged': true}
       : {...result, 'text': translated, 'status': 'draft'};
+}
+
+/// Index a flat Unity/Web/Flutter archive once. Reading still checks the
+/// selected language, approval and original before showing a translation.
+Map<String, Map<String, Map<String, dynamic>>> openTexts(Map archive) {
+  final rows = <String, Map<String, Map<String, dynamic>>>{};
+  if (archive['entries'] is! List) {
+    throw const FormatException('Expected Connect text entries');
+  }
+  for (final row in archive['entries'] as List) {
+    if (row is! Map ||
+        row['format'] != _textFormat ||
+        row['key'] is! String ||
+        (row['key'] as String).trim().isEmpty ||
+        row['text'] is! String ||
+        !_codes.contains(row['source']) ||
+        !_codes.contains(row['target']) ||
+        row['source'] == row['target']) {
+      throw const FormatException('Invalid Connect text entry');
+    }
+    final targets = rows[row['key'] as String] ??= {};
+    final locale = row['target'] as String;
+    if (targets.containsKey(locale)) {
+      throw const FormatException('Duplicate Connect text entry');
+    }
+    targets[locale] = Map<String, dynamic>.from(row);
+  }
+  return rows;
+}
+
+/// Keep rows in private project storage. Coverage is per import, not cumulative.
+class TextBatch {
+  final rows = <String, Map<String, Map<String, dynamic>>>{};
+  final coverage = <String, Map<String, num?>>{};
+
+  /// Private author storage only. Keep edits for temporarily hidden languages
+  /// out of the active batch, while retaining them for the next import.
+  Map<String, dynamic> forEditing({Map previous = const {}}) {
+    final entries = <Map<String, dynamic>>[];
+    for (final field in rows.entries) {
+      final targets = field.value;
+      if (targets.isEmpty) continue;
+      final source = targets.values.first['source'];
+      for (final entry in targets.entries) {
+        final row = entry.value;
+        if (row['source'] != source ||
+            row['key'] != field.key ||
+            row['target'] != entry.key) {
+          throw const FormatException('Mismatched Connect text entry');
+        }
+        entries.add({...row});
+      }
+      final old = previous[field.key];
+      if (old is! Map) continue;
+      for (final entry in old.entries) {
+        final row = entry.value;
+        if (!targets.containsKey(entry.key) &&
+            row is Map &&
+            row['source'] == source &&
+            row['key'] == field.key &&
+            row['target'] == entry.key &&
+            (row['authored'] == true || row['approved'] == true)) {
+          entries.add(Map<String, dynamic>.from(row));
+        }
+      }
+    }
+    final archive = {'entries': entries};
+    openTexts(archive);
+    return archive;
+  }
+}
+
+Future<TextBatch> preparePlainTexts({
+  required String source,
+  required List<String> languages,
+  required Map<String, String> fields,
+  required List<String> names,
+  required Map previous,
+  required bool model,
+  required Future<String?> Function(String, String, String) translate,
+}) async {
+  final batch = TextBatch();
+  final policy = jsonEncode([languageRegistry['revision'], ...names]);
+  for (final key in fields.keys) {
+    if (key.trim().isEmpty) throw ArgumentError('Missing text key');
+    batch.rows[key] = {};
+  }
+  for (final target in languages) {
+    final counts = <String, int>{
+      'total': fields.length,
+      'attempted': 0,
+      'authored': 0,
+      'reused': 0,
+      'library': 0,
+      'model': 0,
+      'provider': 0,
+      'original': 0,
+      'missing': 0,
+    };
+    void add(String kind) => counts[kind] = counts[kind]! + 1;
+    for (final field in fields.entries) {
+      final key = field.key, text = field.value;
+      final prior = previous[key];
+      final old = prior is Map && prior[target] is Map
+          ? prior[target] as Map
+          : null;
+      String stamp(String value) => sha256
+          .convert(
+            utf8.encode(
+              jsonEncode([
+                policy,
+                jsonEncode([source, target, key, text]),
+                value,
+              ]),
+            ),
+          )
+          .toString();
+      if (old != null &&
+          old['format'] == _textFormat &&
+          old['source'] == source &&
+          old['target'] == target &&
+          old['key'] == key &&
+          old['status'] == 'draft' &&
+          old['authored'] == false &&
+          old['approved'] == false &&
+          old['text'] is String &&
+          old['draftRevision'] == stamp(old['text'])) {
+        batch.rows[key]![target] = Map<String, dynamic>.from(old);
+        add('reused');
+        continue;
+      }
+      var method = 'library';
+      final row = await translatePlainText(
+        source: source,
+        target: target,
+        text: text,
+        key: key,
+        names: names,
+        previous: old,
+        translate: (value, from, to) {
+          method = model ? 'model' : 'provider';
+          return translate(value, from, to);
+        },
+      );
+      if (row['authored'] == true) {
+        add('authored');
+      } else {
+        add('attempted');
+        if (row['status'] == 'draft') {
+          row['draftRevision'] = stamp(row['text']);
+          add(
+            _normalize(row['text']) == _normalize(text) ? 'original' : method,
+          );
+        } else {
+          add(row['unchanged'] == true ? 'original' : 'missing');
+        }
+      }
+      batch.rows[key]![target] = row;
+    }
+    final n = counts['attempted']!;
+    batch.coverage[target] = {
+      ...counts,
+      'fraction': n == 0
+          ? null
+          : (counts['library']! + counts['model']! + counts['provider']!) / n,
+    };
+  }
+  return batch;
 }

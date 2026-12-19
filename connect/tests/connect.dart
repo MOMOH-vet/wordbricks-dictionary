@@ -142,4 +142,196 @@ Future<void> main() async {
     source: 'ru',
   );
   assert(missing['status'] == 'unavailable');
+  final game = ContentSettings.fromJson({
+    'format': 'wordbricks.connect.v1',
+    'platform': 'Flutter',
+    'source': 'ru',
+    'languages': ['de', 'ja', 'kk', 'uz'],
+  });
+  const key = 'hero/🔑', words = 'Собери три ключа, Алиса!';
+  final score = await wb.prepareText(
+    game,
+    text: 'У вас {count} монет',
+    key: 'score',
+    names: ['Алиса'],
+  );
+  assert(score['de']!['text'] == 'Münzen: {count}');
+  assert(
+    await wb.translate('У вас {Count} монет', 'ru', 'en') == 'Coins: {Count}',
+  );
+  assert(
+    (await wb.translateText(
+          text: 'Уровень {Level}',
+          source: 'ru',
+          target: 'en',
+        ))['text'] ==
+        'Level {Level}',
+  );
+  final rows = await wb.prepareText(
+    game,
+    text: words,
+    key: key,
+    names: ['Алиса'],
+  );
+  assert(rows.keys.join('/') == 'de/ja/kk/uz');
+  assert(rows['de']!['text'] == 'Sammle 3 Schlüssel, Алиса!');
+  assert(rows['kk']!['text'] == '3 кілт жина, Алиса!');
+  assert(rows['uz']!['text'] == '3 ta kalit to‘pla, Алиса!');
+  assert(rows['ja']!['text'] == '鍵を3個集める、 Алиса!');
+  assert(
+    rows['de']!['revision'] ==
+        'faed55c2b435cfcf9de78e8e61391b6a3be964c7f678cee84e6dc87d60d3138e',
+  );
+  String read(Map data) =>
+      game.readProjectText(data, text: words, key: key, target: 'de');
+  assert(read(rows) == words);
+  rows['de'] = approveText(
+    editText(rows['de']!, 'Sammle drei Schlüssel, Алиса!'),
+  );
+  final saved = jsonDecode(jsonEncode(rows)) as Map;
+  assert(read(saved) == rows['de']!['text']);
+  final changed = await wb.prepareText(
+    game,
+    text: 'Собери четыре ключа, Алиса!',
+    key: key,
+    names: ['Алиса'],
+    previous: saved,
+  );
+  assert(changed['de']!['text'] == rows['de']!['text']);
+  assert(changed['de']!['status'] == 'review' && !changed['de']!['approved']);
+  saved['de']['text'] = 'changed';
+  assert(read(saved) == words);
+  assert(
+    await wb.translate('You have 21 coins', 'en', 'ru') == 'У вас 21 монета',
+  );
+  assert(
+    await wb.translate('You have 112 coins', 'en', 'ru') == 'У вас 112 монет',
+  );
+  assert(languagePair('ru', 'de')!['modelBytes'] > 0);
+  assert(languagePair('ja', 'ru')!['text'] == 'via-en');
+  final selected = ContentSettings.fromJson({
+    'format': 'wordbricks.connect.v1',
+    'platform': 'Flutter',
+    'source': 'ru',
+    'languages': ['de'],
+  });
+  const marked = '<color=#00ff88>Собери 3 ключа</color> {0:N0}';
+  const fields = {
+    'game': marked,
+    'new': 'Новый уровень',
+    'same': 'Тот же',
+    'missing': 'Без ответа',
+  };
+  var calls = 0;
+  final engine = WordBricksConnect.offline((text, from, to, context) async {
+    calls++;
+    return text == 'Новый уровень'
+        ? 'Neues Level'
+        : text == 'Тот же'
+        ? text
+        : null;
+  });
+  final batch = await engine.prepareTexts(selected, fields);
+  final gap = await engine.prepareTexts(
+    ContentSettings.fromJson({
+      'format': 'wordbricks.connect.v1',
+      'platform': 'Flutter',
+      'source': 'ru',
+      'languages': ['kk', 'uz'],
+    }),
+    {'fresh': 'Новый уровень'},
+  );
+  assert(
+    gap.coverage['kk']!['missing'] == 1 &&
+        gap.coverage['uz']!['missing'] == 1 &&
+        calls == 3,
+  );
+  final stats = batch.coverage['de']!;
+  final objective = batch.rows['game']!['de']!;
+  assert(
+    calls == 3 &&
+        stats['fraction'] == .5 &&
+        stats['library'] == 1 &&
+        stats['model'] == 1,
+  );
+  assert(stats['missing'] == 1 && stats['original'] == 1);
+  assert(
+    objective['text'] == '<color=#00ff88>Sammle 3 Schlüssel</color> {0:N0}',
+  );
+  assert(
+    objective['revision'] ==
+        '693af739e918f6da63aad200946f2d5c577fe5789ff9dff797acaaaa5d9caf51',
+  );
+  String shown(Map row) => selected.readProjectText(
+    {'de': approveText(row)},
+    text: marked,
+    target: 'de',
+    key: 'game',
+  );
+  assert(shown(objective) == objective['text']);
+  assert(shown(editText(objective, 'Sammle')) == marked);
+  batch.rows['game']!['de'] = approveText(objective);
+  batch.rows['game']!['de']!['notes'] = 'private';
+  final archive = selected.exportTexts(fields, batch.rows);
+  assert(
+    archive['entries'].length == 1 && !jsonEncode(archive).contains('private'),
+  );
+  final opened = openTexts(jsonDecode(jsonEncode(archive)));
+  String play() => selected.readProjectText(
+    opened['game'],
+    text: marked,
+    target: 'de',
+    key: 'game',
+  );
+  assert(play() == objective['text']);
+  opened['game']!['de']!['text'] = 'changed';
+  assert(play() == marked);
+  try {
+    openTexts({
+      'entries': [...archive['entries'], ...archive['entries']],
+    });
+    throw StateError('duplicate accepted');
+  } on FormatException {}
+  final again = await engine.prepareTexts(
+    selected,
+    fields,
+    previous: jsonDecode(jsonEncode(batch.rows)),
+  );
+  assert(
+    calls == 5 &&
+        again.coverage['de']!['authored'] == 1 &&
+        again.coverage['de']!['reused'] == 1,
+  );
+  batch.rows['new']!['de']!['text'] = 'Changed';
+  final repaired = await engine.prepareTexts(
+    selected,
+    fields,
+    previous: batch.rows,
+  );
+  assert(calls == 8 && repaired.rows['new']!['de']!['text'] == 'Neues Level');
+  final other = ContentSettings.fromJson({
+    'format': 'wordbricks.connect.v1',
+    'platform': 'Flutter',
+    'source': 'ru',
+    'languages': ['ja'],
+  });
+  final oldGame = openTexts(batch.forEditing());
+  const subset = {'game': marked};
+  final hidden = await engine.prepareTexts(other, subset, previous: oldGame);
+  assert(!hidden.rows['game']!.containsKey('de'));
+  assert(other.exportTexts(subset, hidden.rows)['entries'].isEmpty);
+  final privateGame = hidden.forEditing(previous: oldGame);
+  oldGame['game']!['de']!['text'] = 'changed after saving';
+  final stored = openTexts(jsonDecode(jsonEncode(privateGame)));
+  final restored = await engine.prepareTexts(
+    selected,
+    subset,
+    previous: stored,
+  );
+  assert(restored.rows['game']!['de']!['approved'] == true && calls == 8);
+  final review = await engine.prepareTexts(selected, {
+    'game': 'Собери 4 ключа',
+  }, previous: stored);
+  assert(review.rows['game']!['de']!['status'] == 'review');
+  assert(review.rows['game']!['de']!['approved'] == false && calls == 8);
 }

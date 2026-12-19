@@ -1,10 +1,40 @@
-import {expressions, hints} from './expressions.mjs';
+import {expressions, hints, quantityKeys, quantityForms, quantityWords} from './expressions.mjs';
+
+// Match a complete game objective. In particular, "keys" here means keys to
+// unlock something. The speaker's name and contacts never occupy this slot.
+export function quantity(term,from,to) {
+  if(term.includes('#') || term.includes('|')) return;
+  const suffix=term.match(/[.!?,。！？、]$/u)?.[0]??'';
+  const base=term.slice(0,term.length-suffix.length);
+  const token=base.match(/[0-9]+/u) ?? (from==='ru' && [...base.matchAll(/[а-яё]+/gu)].find(m=>quantityWords[m[0]]));
+  if(!token) return;
+  const digits=quantityWords[token[0]]??token[0];
+  if(!/^(0|[1-9][0-9]{0,8})$/u.test(digits)) return;
+  const id=quantityKeys[from+'|'+base.replace(token[0],'#')];
+  if(!id) return;
+  const forms=quantityForms[id+'|'+to]?.split('|');
+  if(!forms) return;
+  const n=Number(digits), last=n%10, teens=n%100>=11 && n%100<=14;
+  const index=to==='ru' ? (teens?2:last===1?0:last>=2 && last<=4?1:2)
+    : n===1 || (to==='fr' && n===0)?0:1;
+  const end=to==='ja'?({'.':'。','!':'！','?':'？',',':'、'}[suffix]??suffix):
+    ({'。':'.','！':'!','？':'?','、':','}[suffix]??suffix);
+  return (forms[index]??forms[0]).replace('#',digits)+end;
+}
+
+// Case-insensitive lookups must keep the host's exact variable spelling.
+// Library templates currently have at most one named slot.
+export function templateValue(input,value) {
+  if(!value?.includes('{')) return value;
+  const slot=input.match(/\{[a-zA-Z0-9_]+\}/u)?.[0];
+  return slot && value.includes(slot.toLowerCase())?value.replace(slot.toLowerCase(),slot):undefined;
+}
 
 // Exact whole lines only. A named sense must match the caller's context.
 export function expression(text, from, to, context='') {
   if ([from,to,context].some(v=>typeof v!=='string'||v.includes('|'))) return;
-  const key=[from,to,context,text.normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase()].join('|');
-  return expressions[key];
+  const term=text.normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase();
+  return templateValue(text,expressions[[from,to,context,term].join('|')])??(context===''?quantity(term,from,to):undefined);
 }
 
 // Only adjacent lines in the same scene, in host-supplied reading order.

@@ -6,7 +6,92 @@ Use local packages from a reviewed checkout. No API key, desktop process or cont
 - Flutter — add `wordbricks_connect` as a path dependency pointing to `connect/flutter`. Import `package:wordbricks_connect/wordbricks_connect.dart`.
 - Unity — select Add package from disk in Package Manager and choose `connect/unity/package.json`. Deserialize a Pack using JsonUtility. The namespace is WordBricksConnect.
 
-The optional browser engine supports printed text in seven languages as of v0.24.0. Its default OCR files and the separate Bergamot translation fallback cover ru, en and fr. To install from a separate tooling directory, install the exact npm dependencies and copy the result to a public asset directory. Keep the worker paths and license files. Serve mjs as JavaScript and wasm as application/wasm. Use HTTPS or localhost.
+## One setup for Web, Flutter and Unity
+
+Available in 0.25.0. [Choose a project](#desktop-installer), enable **Контент**, and set the source and targets. The host only needs an import hook and a reader hook. Keep its original, private working copies and approved editions separate. Each field needs a stable key, for example `quest/9/objective`. Calling the translator from a rendering loop is unnecessary.
+
+**Library only.** Use `prepareTexts(settings, fields, {previous, names})` from the Web client, `const WordBricksConnect().prepareTexts(...)` on Flutter, or `new LocalTranslator().PrepareTexts(...)` in Unity. The library includes game commands and number forms for keys, chests, stars and coins. For example, `Собери 3 ключа` matches a whole objective. A missing translation keeps the original. [Export product UI labels](../CONNECT.md#интерфейс-игры-или-приложения) separately from content.
+
+**New sentences.** Tick **Скачать модели для новых фраз** in the wizard and copy the kit path from **? → 2 Код**. The command line offers the same option for an already configured project.
+
+~~~sh
+python offline_models.py /path/to/project
+python offline_models.py /path/to/project --output /path/to/wordbricks-models
+~~~
+
+The first command only prints the plan. The second obtains the pinned [Bergamot runtime](https://github.com/browsermt/bergamot-translator) and [Mozilla models](https://github.com/mozilla/translations) without running npm scripts. Use `--offline` with `--output` to require valid files in the SDK cache. Use a new output directory per configuration. An unchanged, complete kit can be verified in place. Keep tool paths private and distribute the notices with the runtime. The kit contains language settings and public model files. No project text is uploaded.
+
+Direct routes connect EN to RU, DE, FR and JA in either direction. Other combinations within these five languages use English as the intermediate language. RU to all four targets requires about 146 MB of unpacked weights, with the shared first step counted once. KK and UZ use the library, manual editions or a host-supplied provider. `modelBytes` describes a route in the registry. `hasModel(from,to)` on an opened browser or mobile kit checks the selection. A failed asset or runtime can still leave a gap. OCR data is independent.
+
+### Browser import
+
+Serve the Web kit at `./wordbricks-models/` on HTTPS or localhost, keeping `settings.json` and `engine/` together. Serve modules as JavaScript and WASM as `application/wasm`. No external model requests are required for the kit. This example receives the host's own map of original strings and any previous working rows.
+
+~~~js
+import {openProject} from './wordbricks-models/engine.mjs';
+import {saveTexts, exportTexts, openTexts, readProjectText} from './wordbricks-models/connect.mjs';
+
+async function onImport(fields, previous = {}) {
+  const sdk = await openProject();
+  try {
+    return await sdk.prepareTexts(fields, {previous, names: ['Алиса']});
+  } finally {
+    await sdk.close();
+  }
+}
+~~~
+
+After an explicit review, replace the relevant row with the return value of `approveText` or `approveText(editText(row, correction))`. Save `saveTexts(batch.rows, {previous})` in private storage and pass `openTexts(saved)` as `previous` next time. Build the reader resource with `await exportTexts(settings, fields, batch.rows)`. Index it once with `const rows = openTexts(resource)` and read `await readProjectText(settings, rows[key], {key, text, target})`. Here `text` is the current original. A reader only needs the core client, settings and reviewed entries. Use the [chapter flow](#web-chapter-import-and-review) instead for pages and layout. `sdk.prepareChapter(book, {previous: work})` uses the selected local models with that flow.
+
+### Flutter import
+
+For Android, add `crypto: ^3.0.0` and a `wordbricks_offline` path dependency pointing to the generated Flutter kit. Use `wordbricks_connect/wordbricks_connect.dart` from the project installer, or the equivalent package import. Run after Flutter binding initialization. The optional local WebView starts lazily. This path was exercised on an Android emulator. iOS still needs device verification.
+
+~~~dart
+import 'wordbricks_connect/wordbricks_connect.dart';
+import 'package:wordbricks_offline/wordbricks_offline.dart';
+
+Future<TextBatch> onImport(Map<String, String> fields, Map previous) async {
+  final sdk = await WordBricksOffline.open();
+  try {
+    final settings = ContentSettings.fromJson(sdk.settings);
+    final client = WordBricksConnect.offline(sdk.translate);
+    return await client.prepareTexts(settings, fields,
+        names: ['Алиса'], previous: previous);
+  } finally {
+    await sdk.close();
+  }
+}
+~~~
+
+On a desktop, import `wordbricks_connect/desktop.dart` instead of the mobile package. Use `final sdk = DesktopTranslator(nodePath, kitPath)`, call `await sdk.client.prepareTexts(sdk.settings, fields, previous: previous)` and always `await sdk.close()`. The authoring machine needs Node.js 22. Supply trusted absolute paths from developer settings. Keep this adapter outside Web and mobile entry points.
+
+Save `batch.forEditing(previous: previous)` privately and pass `openTexts(saved)` back to the importer. Use `settings.exportTexts(fields, batch.rows)` after author approval. Load `openTexts(resource)` once from the parsed JSON, then use `settings.readProjectText(rows[key], key: key, text: original, target: locale)`. No plugin is required for this reader.
+
+### Unity game import
+
+Use `WordBricksConnect` and `UnityEngine`. In an async Editor tool, take trusted absolute paths to Node.js 22 and the Unity kit from developer settings. Keep the model kit outside player assets. Here `fields` is a `Dictionary<string, string>`, and `previous` is a private `TextBatch` from `JsonUtility.FromJson<TextArchive>(savedJson).Open()` or `new TextBatch()` on the first run.
+
+~~~cs
+using (var sdk = new DesktopTranslator(nodePath, kitPath)) {
+    var settings = JsonUtility.FromJson<ContentSettings>(sdk.SettingsJson);
+    var work = await sdk.Client.PrepareTexts(settings, fields, new[] { "Алиса" }, previous.rows);
+    var saved = JsonUtility.ToJson(work.ForEditing(previous.rows));
+    // Persist saved in private author storage before returning from the tool.
+}
+~~~
+
+`ForEditing()` flattens the dictionaries for JsonUtility. On explicit author confirmation use `work.rows[key][locale] = row.Edit(correction).Approve()` or `row.Approve()`. Save this updated work. Export `JsonUtility.ToJson(work.ForReader(settings, fields))` alongside the project settings. Once on game startup call `var lines = JsonUtility.FromJson<TextArchive>(asset.text).Open()`. Read `lines.Read(settings, locale, key, original)` after a language change. The player needs no Node.js process or model. Mobile and WebGL players have the library and reader only.
+
+### What an import counts
+
+The per-language `coverage` report separates `library`, `model`, optional `provider` and chapter `glossary` results. `original` counts responses that left the text unchanged and `missing` counts gaps. `authored` and `reused` are kept outside `attempted`. `fraction` is the share of attempted fields with a changed result, or null if nothing was attempted. This measures output availability. It cannot establish translation quality or authorize publication.
+
+Rebuild the kit after changing the language selection. Pass the previous work of the same project to both the importer and the private save function. This preserves edits for disabled languages on retained keys with the same source language. Archive deleted keys separately if needed. A changed original invalidates the old approval. Retry failed imports with a fresh session after fixing missing assets. On malformed or duplicate reader entries reject the entire new resource and keep the last verified one or show the original.
+
+## Separate Web OCR and on-demand assets
+
+The separate browser installer defaults to OCR data for RU, EN and FR. In this checkout the on-demand translation models use the same routes as the offline kits. To install from a separate tooling directory, install the exact npm dependencies and copy the result to a public asset directory. Keep the worker paths and license files. Serve mjs as JavaScript and wasm as application/wasm. Use HTTPS or localhost.
 
 ```sh
 npm install --ignore-scripts --save-exact @browsermt/bergamot-translator@0.4.9 tesseract.js@6.0.1 tesseract.js-core@6.1.2 @tesseract.js-data/rus@1.0.0 @tesseract.js-data/eng@1.0.0 @tesseract.js-data/fra@1.0.0
@@ -20,7 +105,7 @@ npm install --ignore-scripts --save-exact @tesseract.js-data/deu@1.0.0 @tesserac
 node /path/to/connect/web/install-models.mjs /path/to/public/wordbricks --ocr=ru,en,fr,uz,de,ja,kk
 ```
 
-Import `translator(catalog)` and `recognize(canvas, language)` from the exported engine.mjs on user request. Call `await engine.close()` when finished. The language files download on demand. Browser support and first-use downloads vary. No content is sent to the model host. Use the browser workflow on mobile or supply local Device and Fallback callbacks in Dart and C#. Native clients do not bundle neural models.
+Import `translator(catalog)` and `recognize(canvas, language)` from the exported engine.mjs on user request. Call `await engine.close()` when finished. The language files download on demand. Browser support and first-use downloads vary. No content is sent to the model host. The core clients are lightweight. To include offline models for Android or desktop authoring see [the setup above](#one-setup-for-web-flutter-and-unity).
 
 ## Language registry and plain text
 
@@ -61,7 +146,7 @@ Future<void> checkLanguages() async {
 
 For an installed Flutter source folder use `import 'wordbricks_connect/wordbricks_connect.dart';` from `lib/main.dart` and add `crypto: ^3.0.0` to the host dependencies. A local package dependency already declares it. Updating a client means updating the complete set of files. The desktop installer refuses to replace a different folder. Preserve any changes and compare the new client in a clean directory first.
 
-- The three features are `ui`, `text` and `ocr`. The UI field is `catalog` or `pilot`. The text field lists optional Web routes. `direct` means RU ↔ EN or EN ↔ FR, `via-en` means RU ↔ FR. `lookup` covers exact phrases only unless the application provides a translator. `ocr: optional` refers to the original language's Web recognition files. Flutter relies on its host for OCR and general translation. No entry asserts the model is installed on this device.
+- The three features are `ui`, `text` and `ocr`. The UI field is `catalog` or `pilot`. The text field lists optional model routes. `direct` links EN with RU, DE, FR and JA in either direction. `via-en` uses two of those models. `lookup` covers local expressions and templates unless the host provides another translator. `ocr: optional` refers to the original language's Web recognition files. Flutter relies on its host for OCR. No entry asserts the model is installed on this device.
 - Pass `source` when the original language is known. Otherwise `detectSource` uses exact entries, script and keyword clues. It may return null for short, mixed or ambiguous input. Use the original on `unknown`, `source` and `unavailable`. An unavailable provider, a missing phrase or partial output never produces a partially translated field.
 - The built-in lookup runs offline. Optional local providers are `translate(text,from,to,context)` on Web and `WordBricksConnect(device: ...)` in Dart. Pass literal names in `names`. The helper splits around them, common emails, URLs, handles, phone numbers and template fields before calling the provider. This is a best-effort text rule. It cannot discover every name or secret. Do not connect it to a remote provider for private material.
 - Store `wordbricks.text.v1` results by stable field `key` and target. `revision` covers source language, input, target and key. Pass the result back as `previous`. A machine draft starts unapproved. Only a reviewed version of the current input should reach a reader. `editText` and `approveText` return new objects. The app owns author authentication and write permissions. A private approval record is not a digital signature.
@@ -80,7 +165,7 @@ Under **Локализация**, select **Контент** and optionally **И�
 | Flutter | `import 'wordbricks_connect/wordbricks_connect.dart';` from lib/main.dart |
 | Unity | Embedded package under `Packages/uz.vet-ka.wordbricks.connect`, namespace `WordBricksConnect` |
 
-Applications provide their text or page elements and call the adapter. The optional Web OCR and Bergamot files still require the dependencies and asset export described above. Export into a separate public directory. With a custom runtime, keep the client and omit those assets. Browser model caching stores checksum-verified language files only.
+Applications provide their text or page elements and call the adapter. For Web OCR use the separate dependencies and asset export described above. The offline kit already includes the text runtime. Export into a separate public directory. With a custom runtime, keep the client and omit those assets. Browser model caching stores checksum-verified language files only.
 
 ### Choosing content languages
 
@@ -178,7 +263,7 @@ The optional `domain:'games'` setting enables Russian to English gaming terms. `
 
 ### Dialogue
 
-The language definitions and column order are in `catalog/languages.json`. Web translation routes come from `connect/web/engine/models.json`. Edit `connect/expressions.json` and run `python tools/build_expressions.py` from the source checkout. Each row contains Russian, English, French, Uzbek, German, Japanese, Kazakh and optionally an exact sense identifier, in that order. Keep each direction unambiguous. Punctuation matters. Whole lines match before device inference after project lookups. Pass `planet` or `ceasefire` for the two meanings of «мир». For Japanese, `はし` needs `bridge` or `chopsticks`. `光` can mean `light` or a name tagged `person`. An explicit sense takes priority. The Web draft helper may infer a single sense from the adjacent lines of the same scene. Supply stable scene IDs and reading order. With no unique match, `expression` returns undefined. The full translator may fall through to a device or a configured fallback. Keep unresolved lines as drafts. For exact local entries only, use `expression` directly. Author corrections belong to the host project's private drafts.
+The language definitions and column order are in `catalog/languages.json`. The model routes for all three clients come from `connect/web/engine/models.json`. Edit `connect/expressions.json` or the game labels and templates in `connect/games.json` and run `python tools/build_expressions.py` from the source checkout. Each row contains Russian, English, French, Uzbek, German, Japanese, Kazakh and optionally an exact sense identifier, in that order. Keep each direction unambiguous. Punctuation matters. Whole lines match before device inference after project lookups. Pass `planet` or `ceasefire` for the two meanings of «мир». For Japanese, `はし` needs `bridge` or `chopsticks`. `光` can mean `light` or a name tagged `person`. An explicit sense takes priority. The Web draft helper may infer a single sense from the adjacent lines of the same scene. Supply stable scene IDs and reading order. With no unique match, `expression` returns undefined. The full translator may fall through to a device or a configured fallback. Keep unresolved lines as drafts. For exact local entries only, use `expression` directly. Author corrections belong to the host project's private drafts.
 
 ### Offline smoke test
 

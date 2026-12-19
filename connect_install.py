@@ -8,8 +8,8 @@ SOURCE = Path(__file__).resolve().parent / "connect"
 PATHS = {"Flutter": "lib/wordbricks_connect", "Unity": "Packages/uz.vet-ka.wordbricks.connect",
          "Web": "wordbricks-connect"}
 FILES = {
-    "Flutter": ("lib/wordbricks_connect.dart", "lib/expressions.dart", "lib/text.dart", "lib/lettering.dart", "lib/surface.dart", "LICENSE"),
-    "Unity": ("Connect.cs", "Expressions.cs", "WordBricks.Connect.asmdef", "package.json", "LICENSE"),
+    "Flutter": ("lib/wordbricks_connect.dart", "lib/expressions.dart", "lib/text.dart", "lib/desktop.dart", "lib/lettering.dart", "lib/surface.dart", "LICENSE"),
+    "Unity": ("Connect.cs", "Expressions.cs", "Text.cs", "DesktopTranslator.cs", "WordBricks.Connect.asmdef", "package.json", "LICENSE"),
     "Web": ("local.mjs", "connect.mjs", "text.mjs", "languages.json", "author.mjs", "engine.mjs", "balloons.mjs", "inscriptions.mjs", "visual.mjs", "surface.mjs", "reader.mjs", "edition.mjs", "expressions.mjs", "install-models.mjs",
             "package.json", "LICENSE", "engine/NOTICE.txt", "engine/Apache-2.0.txt",
             "engine/MPL-2.0.txt", "engine/models.json")
@@ -31,7 +31,7 @@ def safe(path):
         getattr(path.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT))
 
 
-def matches(dest, files):
+def matches(dest, files, *, unity_metadata=False):
     if not safe(dest) or not dest.is_dir():
         return False
     # Validate directories before reading any nested file. Reject unexpected
@@ -44,8 +44,13 @@ def matches(dest, files):
         if path.is_dir():
             if part not in directories:
                 return False
-        elif part.as_posix() not in files or not path.is_file():
+        elif not path.is_file():
             return False
+        elif part.as_posix() not in files:
+            # Unity assigns GUIDs on import. Ignore only companions of known
+            # package files on reconfiguration. Rollback always stays strict.
+            if not (unity_metadata and part.suffix == ".meta" and part.with_suffix("").as_posix() in files):
+                return False
     return all((dest / part).is_file() and (dest / part).stat().st_size == len(data)
                and (dest / part).read_bytes() == data for part, data in files.items())
 
@@ -75,7 +80,7 @@ def install(root, platform):
             raise ValueError("Нужна полная версия SDK с WordBricks Connect")
         files[part.removeprefix("lib/")] = src.read_bytes()
     if dest.exists():
-        if not dest.is_dir() or not matches(dest, files):
+        if not dest.is_dir() or not matches(dest, files, unity_metadata=platform == "Unity"):
             raise ValueError(f"Папка {PATHS[platform]} уже занята. Сохраните её отдельно")
         yield
         return

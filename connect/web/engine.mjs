@@ -1,5 +1,6 @@
 import {languageRegistry} from './expressions.mjs';
 import {localTranslator,expression,dialogueSense} from './local.mjs';
+import {contentSettings,prepareText,prepareTexts,readProjectText} from './connect.mjs';
 
 const file = name => new URL('./engine/'+name, import.meta.url).href;
 
@@ -707,30 +708,128 @@ export function exactDraft(text,from,to,options={},lookup) {
 
 // The host may share an existing local Bergamot instance. It retains
 // ownership and closes that instance when all of its editors are finished.
+// A single WASM heap cannot safely retain every pivot and Japanese model.
+// Serialize calls including failed loads. Reuse the current pair for all its lines.
+export function modelSession(open) {
+  let current, pair, closing=false, pending=Promise.resolve();
+  async function release() {
+    const previous=current;
+    current=undefined;
+    await previous?.delete();
+  }
+  async function run(request) {
+    if(closing) throw new Error('Translator closed');
+    const next=request.from+'>'+request.to;
+    if(pair!==next) await release();
+    try {
+      current??=await open(request.from,request.to);
+      pair=next;
+      return await current.translate(request);
+    } catch(error) {
+      await release();
+      throw error;
+    }
+  }
+  return {
+    translate(request) {
+      const result=pending.then(()=>run(request));
+      pending=result.catch(()=>{});
+      return result;
+    },
+    delete() {
+      closing=true;
+      return pending.then(release);
+    },
+  };
+}
+
+function checkModelSize(limit) {
+  if(!Number.isSafeInteger(limit) || limit<=0 || limit>64*1024*1024)
+    throw new Error('Invalid model size');
+}
+
+async function boundedBytes(stream,limit) {
+  const reader=stream.getReader(), result=new Uint8Array(limit);
+  let offset=0;
+  try {
+    for(;;) {
+      const {done,value}=await reader.read();
+      if(done) break;
+      if(offset+value.length>limit) throw new Error('Oversized model');
+      result.set(value,offset);
+      offset+=value.length;
+    }
+  } finally {await reader.cancel();}
+  return offset===limit?result.buffer:result.buffer.slice(0,offset);
+}
+
+// Mozilla serves raw .gz files. A self-hosted kit already contains the
+// decoded bytes. Both cases share the desktop size and SHA-256 pins.
+export async function unpackModel(bytes,limit) {
+  checkModelSize(limit);
+  const view=new Uint8Array(bytes);
+  if(view[0]===31 && view[1]===139) {
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    bytes=await boundedBytes(stream,limit);
+  }
+  if(bytes.byteLength!==limit) throw new Error('Unexpected model size');
+  return bytes;
+}
+
+export async function downloadModel(url,size,checksum,{signal}={}) {
+  checkModelSize(size);
+  signal?.throwIfAborted();
+  return modelBytes(url,checksum,async()=>{
+    const controller=new AbortController();
+    const abort=()=>controller.abort();
+    const timer=setTimeout(()=>controller.abort(new Error('Translation model timed out')),90000);
+    try {
+      signal?.throwIfAborted();
+      signal?.addEventListener('abort',abort);
+      const response=await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+        signal:controller.signal});
+      if(!response.ok || !response.body) throw new Error('Missing translation model');
+      const bytes=await boundedBytes(response.body,size+(url.endsWith(checksum)?0:65536));
+      return unpackModel(bytes,size);
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort',abort);
+    }
+  });
+}
+
+async function browserModel(from,to) {
+  const route=languageRegistry.pairs.find(row=>row.from===from && row.to===to);
+  if(!route?.modelBytes) throw new Error('No packaged model for this language pair');
+  const {BatchTranslator,TranslatorBacking}=await import('./engine/translator.js');
+  class CachedModels extends TranslatorBacking {
+    async fetch(url,checksum,options) {
+      const files=(await this.registry).flatMap(row=>Object.values(row.files));
+      const asset=files.find(item=>item.name===url && item.expectedSha256Hash===checksum);
+      if(!asset) throw new Error('Unexpected model file');
+      const address=new URL(url,file('models.json')).href;
+      return downloadModel(address,asset.size,checksum,options);
+    }
+  }
+  const options={registryUrl:file('models.json'),workers:1,downloadTimeout:90000};
+  return new BatchTranslator(options,new CachedModels(options));
+}
+
 export function translator(catalog={}, {platform,bergamot}={}) {
-  let model=bergamot;
+  const model=bergamot??modelSession(browserModel);
   const lookup=(text,from,to,context)=>from==='ru' && !context && Object.hasOwn(catalog[to] || {},text)
     ? catalog[to][text] : undefined;
   const align=async(text,from,to)=>(await model.translate({text,from,to,html:true})).target.text;
   const engine = localTranslator({
     lookup,platform,
     async fallback(text,from,to) {
-      if (!model) {
-        const {BatchTranslator,TranslatorBacking} = await import('./engine/translator.js');
-        class CachedModels extends TranslatorBacking {
-          fetch(url,checksum,options) {
-            return modelBytes(url,checksum,()=>super.fetch(url,checksum,options));
-          }
-        }
-        const options={registryUrl:file('models.json'),workers:1,downloadTimeout:90000};
-        model ??= new BatchTranslator(options,new CachedModels(options));
-      }
       const result = await model.translate({text,from,to,html:false});
       return result.target.text;
     },
   });
   const exactLine=(text,from,to,options={})=>exactDraft(text,from,to,options,lookup);
   return {
+    isLocalModel:!bergamot && !(platform===undefined?globalThis.Translator:platform),
     translate:engine.translate,
     exactLine,
     async draftLine(text,from,to,options={}) {
@@ -752,6 +851,42 @@ export function translator(catalog={}, {platform,bergamot}={}) {
       return localDraft(engine,align,text,from,to,options);
     },
     close(){engine.close();if(!bergamot) return model?.delete();}
+  };
+}
+
+// For the self-hosted kit generated by the SDK. Only the public settings file
+// is read here. The first unmatched span starts the packaged model lazily.
+export async function openProject() {
+  const response=await fetch(new URL('./settings.json',import.meta.url),{credentials:'omit',redirect:'error'});
+  if(!response.ok) throw new Error('Missing WordBricks project settings');
+  const settings=contentSettings(await response.json());
+  const engine=translator({}, {platform:null});
+  const hasModel=(from,to)=>from===settings.source && settings.languages.includes(to) &&
+    languageRegistry.pairs.some(row=>row.from===from && row.to===to && row.modelBytes>0);
+  // A missing weight should not cause thousands of identical download
+  // attempts. Retry the route on the next explicit import, keeping lookups.
+  function translationPass() {
+    const unavailable=new Set();
+    return async(text,from,to)=>{
+      if(!hasModel(from,to) || unavailable.has(to)) return null;
+      try {return {method:'model',text:await engine.translate(text,from,to)};}
+      catch(error) {
+        if(error?.name==='AbortError') throw error;
+        unavailable.add(to);
+        return null;
+      }
+    };
+  }
+  return {
+    settings,hasModel,
+    prepareText:options=>prepareText(settings,{...options,translate:translationPass()}),
+    prepareTexts:(fields,options)=>prepareTexts(settings,fields,{...options,translate:translationPass()}),
+    readText:(rows,query)=>readProjectText(settings,rows,query),
+    async prepareChapter(book,options={}) {
+      const {prepareChapter}=await import('./author.mjs');
+      return prepareChapter(book,settings,{...options,engine});
+    },
+    close:()=>engine.close(),
   };
 }
 

@@ -1,6 +1,18 @@
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {WordBricks} from '../web/wordbricks.mjs';
+const complete = new WordBricks(JSON.parse(await readFile('.work/game/ui.json')));
+const offline = ()=>{throw Error('Unexpected download');};
+for(const lang of ['en','de','fr','ja','kk','uz']) {
+  assert(await complete.select(lang,offline));
+  assert.notEqual(complete.get('open','Открыть сундук'),'Открыть сундук');
+  assert.notEqual(complete.get('level','Выбрать уровень'),'Выбрать уровень');
+  assert.match(complete.get('balance','У вас {count} монет'),/\{count\}/);
+  assert.notEqual(complete.get('play','Играть'),'Играть');
+  if(lang==='en') assert.equal(complete.get('open','Открыть сундук'),'Unlock chest');
+}
+assert(await complete.select('ru',offline));
+assert.equal(complete.get('open','Открыть сундук'),'Открыть сундук');
 const ui = new WordBricks(JSON.parse(await readFile('.work/game/wordbricks.json')));
 const calls = [];
 async function get(url, options) {

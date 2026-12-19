@@ -58,7 +58,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & .\.work\Packs.exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $compiler /codepage:65001 /out:.work\Connect.exe connect\unity\Connect.cs connect\unity\Expressions.cs connect\tests\Unity.cs
+          & $compiler /codepage:65001 /out:.work\Connect.exe connect\unity\Connect.cs connect\unity\Expressions.cs connect\unity\Text.cs connect\unity\DesktopTranslator.cs connect\tests\Unity.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & .\.work\Connect.exe
       - name: Test Python discovery from a venv
@@ -138,7 +138,7 @@ jobs:
           '@ | & .\runtime\python.exe -B -X utf8 -
           if ($LASTEXITCODE) { throw 'Signed update failed' }
 
-      - name: Check the published signed update from Windows 0.23.0 and preserve settings
+      - name: Check the published signed update from Windows 0.24.0 and preserve settings
         if: runner.os == 'Windows' && inputs.published_desktop_sha256 != ''
         shell: pwsh
         env:
@@ -150,17 +150,17 @@ jobs:
           if ($LASTEXITCODE) { throw 'Cannot read the expected version' }
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WB-signed-upgrade'
           $zip = Join-Path $env:RUNNER_TEMP 'prior-install.zip'
-          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.23.0/WordBricks-Windows-x64.zip' -OutFile $zip
-          if ((Get-FileHash $zip).Hash -ne 'b271eaed6559dd5d8f65198c82245489cdf6f6281914281a0ff4ef5f05bdc718') { throw 'Wrong prior ZIP' }
+          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.24.0/WordBricks-Windows-x64.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne 'c45987c21a53b9851b82b6ed03c23184b83d10751ca5c7dec5d3d34686160d4f') { throw 'Wrong prior ZIP' }
           Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/prior-install"
-          Set-Location "$env:RUNNER_TEMP/prior-install/WordBricks-0.23.0-Windows-x64"
+          Set-Location "$env:RUNNER_TEMP/prior-install/WordBricks-0.24.0-Windows-x64"
           $env:PATH = "$env:WINDIR\System32"
           'yes' | & .\runtime\python.exe -B -X utf8 install.py
           if ($LASTEXITCODE) { throw 'Prior installation failed' }
           Set-Location "$env:LOCALAPPDATA/WordBricks/SDK"
           @'
           import desktop_update as update, diagnostics, instance, hashlib, os, subprocess
-          assert diagnostics.SDK == '0.23.0'
+          assert diagnostics.SDK == '0.24.0'
           choice = instance.home() / 'desktop-auto-update'
           choice.write_bytes(b'auto\n')
           project = instance.data_folder() / 'project.json'

@@ -16,6 +16,15 @@ class Packs {
             return Task.FromResult(File.ReadAllBytes(root + name));
         };
         try {
+            var complete = new Languages(File.ReadAllBytes(".work/game/ui.json"), folder);
+            foreach (var code in new[]{"en","de","fr","ja","kk","uz"}) {
+                Require(await complete.Select(code, name => {throw new Exception("Unexpected download");}));
+                Require(complete.Get("open","Открыть сундук")!="Открыть сундук");
+                Require(complete.Get("level","Выбрать уровень")!="Выбрать уровень");
+                Require(complete.Get("balance","У вас {count} монет").Contains("{count}"));
+                Require(complete.Get("play","Играть")!="Играть");
+                if (code=="en") Require(complete.Get("open","Открыть сундук")=="Unlock chest");
+            }
             Require(await client.Select("en", read));
             Require(client.Get("accountSettings","?") == "Account settings");
             Require(client.Get("unknown","Русский") == "Русский");

@@ -8,6 +8,7 @@ from tkinter import filedialog, messagebox, ttk
 from desktop_style import PAPER, CLOUD, MUTED, INK, PRIMARY, RED, language_flag
 import project
 import connect_install
+import offline_models
 import desktop_update
 
 SDK_ROOT = Path(__file__).resolve().parent
@@ -97,10 +98,61 @@ def content_sample(settings=None):
     return source, target, row[locales.index(source)], row[locales.index(target)]
 
 
+def model_example(platform, original):
+    # Use placeholders for tool paths. Never include a local profile path or a
+    # project name in a snippet that could be pasted into a public repository.
+    if platform == "Web":
+        return ("Разместите комплект в wordbricks-models рядом с модулем на HTTPS или localhost. "
+                "Вызывайте подготовку при импорте.",
+                """import {openProject} from './wordbricks-models/engine.mjs';
+const sdk = await openProject();
+try {
+  const rows = await sdk.prepareText({key:'demo', text:'ORIGINAL'});
+  console.log(rows[sdk.settings.languages[0]].text);
+} finally { await sdk.close(); }""".replace("ORIGINAL", original))
+    if platform == "Flutter":
+        return ("В зависимости pubspec.yaml добавьте crypto ^3.0.0 и wordbricks_offline с path к комплекту. "
+                "Для Android вызовите checkConnect после запуска Flutter.",
+                """import 'wordbricks_connect/wordbricks_connect.dart';
+import 'package:wordbricks_offline/wordbricks_offline.dart';
+Future<void> checkConnect() async {
+  final sdk = await WordBricksOffline.open();
+  try {
+    final settings = ContentSettings.fromJson(sdk.settings);
+    final wb = WordBricksConnect.offline(sdk.translate);
+    final rows = await wb.prepareText(settings, key:'demo', text:'ORIGINAL');
+    print(rows[settings.languages.first]!['text']);
+  } finally { await sdk.close(); }
+}""".replace("ORIGINAL", original))
+    return ("В async-методе редактора Unity укажите полные пути к Node.js 22 и комплекту SDK "
+            "в переменных nodePath и kitPath. Не берите пути из контента.",
+            """using (var sdk = new WordBricksConnect.DesktopTranslator(nodePath, kitPath)) {
+  var settings = UnityEngine.JsonUtility.FromJson<WordBricksConnect.ContentSettings>(sdk.SettingsJson);
+  var rows = await sdk.Client.PrepareText(settings, "ORIGINAL", "demo");
+  UnityEngine.Debug.Log(rows[settings.languages[0]].text);
+}""".replace("ORIGINAL", original))
+
+
+def model_folder(choice, content):
+    if not content or choice not in CONTENT or content.get("platform") != CONTENT[choice][0]:
+        return None
+    try:
+        kit = offline_models.location(content)
+        path = kit / "settings.json"
+        if (connect_install.safe(kit) and path.exists() and project.regular(path, 4096)
+                and json.loads(path.read_bytes()) == content):
+            return kit
+    except (OSError, ValueError):
+        pass
+    return None
+
+
 def example(choice, config=None, content=None):
     if choice in CONTENT:
-        _, note, code = CONTENT[choice]
+        platform, note, code = CONTENT[choice]
         source, target, original, result = content_sample(content)
+        if model_folder(choice, content):
+            note, code = model_example(platform, original)
         quote = '"' if choice == "Connect для Unity" else "'"
         def arguments(*values):
             return ", ".join(quote + text + quote for text in values)
@@ -127,7 +179,7 @@ def console_python():
 def review_prompt(folder, source):
     command = [console_python(), "-B", "-X", "utf8", str(desktop_update.ENTRY), "--project-cli", str(folder)]
     if source:
-        command.extend(["--arb", str(source)])
+        command.extend(["--json" if source.suffix.lower()==".json" else "--arb", str(source)])
     return block("<!-- REVIEW -->", "text") + "\n" + json.dumps(command, ensure_ascii=False)
 
 
@@ -236,7 +288,7 @@ def open_guide(app, topic, initial=0):
             line("В wordbricks.json появятся ссылки на словарь и контрольные суммы. "
                  "Для кроссворда можно взять только пары для уровня. Для поиска есть словоформы.")
         else:
-            line("Интерфейс переводит меню и кнопки. Подключите ARB для сверки своих строк "
+            line("Интерфейс переводит меню и кнопки. Подключите ARB или JSON для сверки своих строк "
                  "или добавьте замены в «Переводах».")
             line("Контент работает с репликами через Connect. Вы задаёте языки, приложение "
                  "показывает одобренный текст. Для разных наборов настройте модули по очереди.")
@@ -328,7 +380,10 @@ def open_guide(app, topic, initial=0):
         font = {"darwin": "Menlo", "win32": "Consolas"}.get(sys.platform, "DejaVu Sans Mono")
         code = tk.Text(code_box, height=6, width=54, font=(font, -p(12)), wrap="char", bd=0, relief="flat",
                        highlightthickness=0, bg=CLOUD, fg=INK, padx=0, pady=0, spacing3=p(2))
-        code.pack(fill="x")
+        scroll = ttk.Scrollbar(code_box, command=code.yview)
+        code.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        code.pack(side="left", fill="x", expand=True)
         actions = tk.Frame(panel, bg=PAPER)
         actions.pack(fill="x")
         actions.columnconfigure((0, 1), weight=1, uniform="actions")
@@ -365,14 +420,18 @@ def open_guide(app, topic, initial=0):
             instructions, source, path = example(picker.get(), app.config, app.content)
             is_python = words or picker.get() == "Python"
             launch.pack_forget()
-            if is_python:
+            kit = model_folder(picker.get(), app.content)
+            if kit:
+                launch.configure(text="Скопировать путь к моделям", command=lambda: copy(launch, str(kit)))
+                launch.pack(side="right")
+            elif is_python:
                 if words:
                     instructions += " Сохраните example.py в папке SDK."
                 shell = "PowerShell" if sys.platform == "win32" else "терминал"
                 place = "SDK" if words else "проекта"
                 if python_command():
                     instructions += f" Скопируйте команду и вставьте в {shell} в папке {place}."
-                    launch.configure(text="Команда запуска")
+                    launch.configure(text="Команда запуска", command=lambda: copy(launch, python_command()))
                     launch.pack(side="right")
                 else:
                     instructions += " Команда запуска приведена в CONNECT.md."
@@ -399,8 +458,8 @@ def open_guide(app, topic, initial=0):
             line("Проверьте Connect", size=17, color=INK, bold=True)
             expected = content_sample(app.content)[3]
             line(f"Запустите пример без сети. В консоли ожидается «{expected}».")
-            line("Замените фразу текстом проекта. Для новых реплик подключите локальный "
-                 "переводчик. Распознавание изображений подключается отдельно в Web.")
+            line("Замените фразу текстом проекта. Для новых реплик выберите модели при настройке контента. "
+                 "Распознавание изображений подключается отдельно в Web.")
             line("Перед публикацией проверьте перевод и сохраните правки автора. "
                  "В читалке оставляйте оригинал, пока перевод не одобрен.")
             return
@@ -413,8 +472,12 @@ def open_guide(app, topic, initial=0):
         else:
             line("Откройте «Переводы» и переключите язык. Затем повторите это в своём приложении. "
                  "При смене языка загружается выбранный пакет. В C++ языки уже встроены.")
-            line("Выберите строку и нажмите «Изменить». Для разных значений одного слова передавайте ключ "
-                 "и оригинал через ui.get или ui.Get. Обновите файл SDK и конфигурацию в приложении.")
+            if app.source:
+                line("«Перевести» предложит локальные черновики с Node.js 22. Проверьте и сохраните их "
+                     "перед экспортом JSON. Для одной строки нажмите «Изменить».")
+            else:
+                line("Выберите строку и нажмите «Изменить». Для разных значений одного слова передавайте ключ "
+                     "и оригинал через ui.get или ui.Get. Обновите файл SDK и конфигурацию в приложении.")
             ui.button(panel, "Переводы", app.preview, "Action").pack(anchor="w")
 
     def render(page):

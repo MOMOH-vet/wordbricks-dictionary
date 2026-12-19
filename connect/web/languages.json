@@ -67,6 +67,7 @@
       "to": "en",
       "ui": "catalog",
       "text": "direct",
+      "modelBytes": 22530152,
       "ocr": "optional"
     },
     {
@@ -74,6 +75,7 @@
       "to": "fr",
       "ui": "catalog",
       "text": "via-en",
+      "modelBytes": 59279279,
       "ocr": "optional"
     },
     {
@@ -81,20 +83,23 @@
       "to": "uz",
       "ui": "catalog",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
       "from": "ru",
       "to": "de",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "via-en",
+      "modelBytes": 59249684,
       "ocr": "optional"
     },
     {
       "from": "ru",
       "to": "ja",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "via-en",
+      "modelBytes": 72131718,
       "ocr": "optional"
     },
     {
@@ -102,6 +107,7 @@
       "to": "kk",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -109,6 +115,7 @@
       "to": "ru",
       "ui": "catalog",
       "text": "direct",
+      "modelBytes": 35240782,
       "ocr": "optional"
     },
     {
@@ -116,6 +123,7 @@
       "to": "fr",
       "ui": "catalog",
       "text": "direct",
+      "modelBytes": 36749127,
       "ocr": "optional"
     },
     {
@@ -123,20 +131,23 @@
       "to": "uz",
       "ui": "catalog",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
       "from": "en",
       "to": "de",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "direct",
+      "modelBytes": 36719532,
       "ocr": "optional"
     },
     {
       "from": "en",
       "to": "ja",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "direct",
+      "modelBytes": 49601566,
       "ocr": "optional"
     },
     {
@@ -144,6 +155,7 @@
       "to": "kk",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -151,6 +163,7 @@
       "to": "ru",
       "ui": "catalog",
       "text": "via-en",
+      "modelBytes": 72441093,
       "ocr": "optional"
     },
     {
@@ -158,6 +171,7 @@
       "to": "en",
       "ui": "catalog",
       "text": "direct",
+      "modelBytes": 37200311,
       "ocr": "optional"
     },
     {
@@ -165,20 +179,23 @@
       "to": "uz",
       "ui": "catalog",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
       "from": "fr",
       "to": "de",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "via-en",
+      "modelBytes": 73919843,
       "ocr": "optional"
     },
     {
       "from": "fr",
       "to": "ja",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "via-en",
+      "modelBytes": 86801877,
       "ocr": "optional"
     },
     {
@@ -186,6 +203,7 @@
       "to": "kk",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -193,6 +211,7 @@
       "to": "ru",
       "ui": "catalog",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -200,6 +219,7 @@
       "to": "en",
       "ui": "catalog",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -207,6 +227,7 @@
       "to": "fr",
       "ui": "catalog",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -214,6 +235,7 @@
       "to": "de",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -221,6 +243,7 @@
       "to": "ja",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -228,27 +251,31 @@
       "to": "kk",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
       "from": "de",
       "to": "ru",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "via-en",
+      "modelBytes": 72558438,
       "ocr": "optional"
     },
     {
       "from": "de",
       "to": "en",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "direct",
+      "modelBytes": 37317656,
       "ocr": "optional"
     },
     {
       "from": "de",
       "to": "fr",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "via-en",
+      "modelBytes": 74066783,
       "ocr": "optional"
     },
     {
@@ -256,13 +283,15 @@
       "to": "uz",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
       "from": "de",
       "to": "ja",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "via-en",
+      "modelBytes": 86919222,
       "ocr": "optional"
     },
     {
@@ -270,27 +299,31 @@
       "to": "kk",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
       "from": "ja",
       "to": "ru",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "via-en",
+      "modelBytes": 90009963,
       "ocr": "optional"
     },
     {
       "from": "ja",
       "to": "en",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "direct",
+      "modelBytes": 54769181,
       "ocr": "optional"
     },
     {
       "from": "ja",
       "to": "fr",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "via-en",
+      "modelBytes": 91518308,
       "ocr": "optional"
     },
     {
@@ -298,13 +331,15 @@
       "to": "uz",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
       "from": "ja",
       "to": "de",
       "ui": "pilot",
-      "text": "lookup",
+      "text": "via-en",
+      "modelBytes": 91488713,
       "ocr": "optional"
     },
     {
@@ -312,6 +347,7 @@
       "to": "kk",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -319,6 +355,7 @@
       "to": "ru",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -326,6 +363,7 @@
       "to": "en",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -333,6 +371,7 @@
       "to": "fr",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -340,6 +379,7 @@
       "to": "uz",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -347,6 +387,7 @@
       "to": "de",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     },
     {
@@ -354,8 +395,9 @@
       "to": "ja",
       "ui": "pilot",
       "text": "lookup",
+      "modelBytes": 0,
       "ocr": "optional"
     }
   ],
-  "revision": "baa650cadbcb2e7e41fbde0b606084df716663dcb5ca48a7eb2c91fceb71c2d0"
+  "revision": "d036d2e4709e28afc5cfa5368f6fc80de525a0c40de66f54581605334dbae2ca"
 }

@@ -1,9 +1,17 @@
 Bergamot translator 0.4.9 (browser runtime, trailing whitespace trimmed), MPL 2.0.
 Source: https://github.com/browsermt/bergamot-translator
 https://registry.npmjs.org/@browsermt/bergamot-translator/-/bergamot-translator-0.4.9.tgz
-Model registry subset from https://bergamot.s3.amazonaws.com/models/index.json
-Models are downloaded by the author on demand and verified with SHA-256.
+Translation models distributed by Mozilla under MPL 2.0 (tiny RU to EN,
+base-memory for all other directions). Sources and model registry:
+https://github.com/mozilla/translations
+https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json
+Exact URLs and SHA-256 pins in the SDK source: connect/web/engine/models.json.
+Models are verified after decompression. Optional offline kits use the same bytes.
+Offline kit modification to worker/translator-worker.js: use Node file URLs
+for paths with spaces, non-ASCII characters and drive letters.
+Flutter mobile-worker.js is derived from the same worker. It uses a local
+WASM buffer and a bundled script URL instead of fetching runtime files.
 Tesseract.js 6.0.1 and tesseract.js-core 6.1.2 (Apache 2.0)
 https://github.com/naptha/tesseract.js
-English, Russian, French, Uzbek, German and Japanese (horizontal and vertical) LSTM data from https://github.com/naptha/tessdata
+English, Russian, French, Uzbek, German, Kazakh and Japanese (horizontal and vertical) LSTM data from https://github.com/naptha/tessdata
 https://github.com/tesseract-ocr/tessdata_best (Apache 2.0).

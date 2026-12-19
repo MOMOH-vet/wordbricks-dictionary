@@ -1,24 +1,250 @@
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import base64
+import gzip
 import json
 import shutil
 import unittest
 import subprocess
 import sys
+import tarfile
+import threading
 from unittest.mock import patch
 
 import connect_install as install
+import offline_models as models
 import project
 import setup_guide
 
 
+class OfflineModels(unittest.TestCase):
+    def test_ui_suggestions_are_local_private_and_revision_bound(self):
+        with TemporaryDirectory() as d, patch.object(models.instance, "home", return_value=Path(d).resolve()):
+            root = Path(d).resolve() / "project"
+            root.mkdir()
+            src, author = root / "game_ru.json", root / "game_en.json"
+            src.write_bytes(project.encode(dict(
+                ready="Открыть сундук", retry="Перейти на новую станцию", duplicate="Перейти на новую станцию",
+                name_person="Имя героя", custom="Надпись героя", untouched="Новая подсказка",
+                slot="Приветствую {name}", rich="<b>Жирный</b>")))
+            author.write_bytes(project.encode(dict(custom="Handwritten")))
+            (root / "wordbricks.names.json").write_bytes(project.encode({"Алиса": {"en": "Alice"}}))
+            project.connect(root, "ru", ["en", "kk"])
+            inputs = dict(authored=[author])
+            report = project.review(root, src, **inputs)
+            details, rows = models.ui_plan(report)
+            self.assertEqual(details["count"], 4)
+            self.assertEqual(details["lookup"], ["kk"])
+            self.assertEqual({row["id"] for row in rows}, {"retry", "duplicate", "untouched", "slot"})
+            before = {file:file.read_bytes() for file in root.iterdir()}
+            def preview():
+                return models.draft_ui(root, src, "/test/node", report["revision"], **inputs)
+            def respond(node, kit, names, items, cancelled):
+                self.assertEqual(names, ["Алиса"])
+                self.assertEqual(len(items), 3)
+                self.assertEqual({lang for lang, _ in items}, {"en"})
+                return [{"Перейти на новую станцию": "Go to the new station", "Новая подсказка": "Новая подсказка",
+                         "Приветствую {name}": "Greetings"}[original] for _, original in items]
+            with (patch.object(models, "node_binary", return_value="/test/node"),
+                  patch.object(models, "install") as install_kit, patch.object(models, "_ui_results", respond)):
+                draft = preview()
+                self.assertIsNone(install_kit.call_args.kwargs["fetch"])
+                self.assertEqual(install_kit.call_args.args[0]["languages"], ["en"])
+                self.assertEqual({r["id"] for r in draft["changes"]}, {"retry", "duplicate"})
+                self.assertEqual(before, {file:file.read_bytes() for file in root.iterdir()})
+                author.write_bytes(project.encode(dict(custom="Also handmade")))
+                with self.assertRaises(ValueError):
+                    preview()
+                install_kit.assert_called_once()
+                with self.assertRaises(ValueError):
+                    project.apply_changes(root, src, draft, **inputs)
+                author.write_bytes(before[author])
+                project.apply_changes(root, src, draft, **inputs)
+                self.assertEqual(len(project.read_config(root)["overrides"]), 2)
+
+    def test_ui_rejects_a_project_runtime_and_keeps_an_empty_plan_offline(self):
+        with TemporaryDirectory() as d, patch.object(models.instance, "home", return_value=Path(d).resolve()):
+            root = Path(d).resolve()
+            exe = root / ("node.exe" if sys.platform == "win32" else "node")
+            exe.write_bytes(b"not an executable")
+            exe.chmod(0o700)
+            for path in (exe, exe.name, root / "node.cmd"):
+                with self.assertRaises(ValueError):
+                    models.node_binary(path, root)
+            project.connect(root, "ru", ["en"])
+            src = root / "game_ru.json"
+            src.write_bytes(project.encode({"chest":"Открыть сундук"}))
+            with patch.object(models, "install") as prepare:
+                summary, rows = models.ui_plan(project.review(root, src), allow_empty=True)
+                self.assertEqual((summary["count"], rows), (0, []))
+                prepare.assert_not_called()
+
+    def test_mobile_bundle_pins_script_runtime_and_settings(self):
+        settings = project.content_config("Flutter", "ru", ["ja", "kk"])
+        worker = (b"await self.fetch(new URL('./bergamot-translator-worker.wasm', self.location))\n"
+                  b"self.importScripts('bergamot-translator-worker.js')")
+        runtime = {"engine/worker/translator-worker.js": worker,
+                   "engine/worker/bergamot-translator-worker.js": b"glue",
+                   "engine/worker/bergamot-translator-worker.wasm": b"wasm"}
+        files = dict(models.mobile_files(settings, {}, runtime))
+        manifest = json.loads(files["mobile.json"])
+        self.assertEqual(manifest["settings"], settings)
+        self.assertEqual(len(manifest["runtime"]), 4)
+        for name, pin in manifest["runtime"].items():
+            self.assertEqual(pin, models.sha((runtime | files)[name]))
+            self.assertIn(name.encode(), files["pubspec.yaml"])
+        bridge = files["bridge.html"]
+        script = bridge.split(b"<script>")[1].split(b"</script>")[0]
+        self.assertIn(b"default-src 'none'", bridge)
+        self.assertIn(b"'sha256-" + base64.b64encode(bytes.fromhex(models.sha(script))) + b"'", bridge)
+        self.assertNotIn(b"self.fetch", files["engine/worker/mobile-worker.js"])
+        self.assertIn(models.sha(files["mobile.json"]).encode(), files["lib/wordbricks_offline.dart"])
+        runtime["engine/worker/translator-worker.js"] = b"other runtime"
+        with self.assertRaises(ValueError):
+            dict(models.mobile_files(settings, {}, runtime))
+
+    def test_local_examples_follow_only_the_matching_selection(self):
+        with TemporaryDirectory() as d, patch.object(models.instance, "home", return_value=Path(d).resolve()):
+            for platform, api in [("Web", "openProject"), ("Flutter", "WordBricksOffline"),
+                                  ("Unity", "DesktopTranslator")]:
+                choice = "Connect для " + platform
+                settings = project.content_config(platform, "ru", ["ja"])
+                target = models.location(settings)
+                self.assertIsNone(setup_guide.model_folder(choice, settings))
+                target.mkdir(parents=True)
+                path = target / "settings.json"
+                path.write_bytes(models.encode(settings))
+                self.assertEqual(setup_guide.model_folder(choice, settings), target)
+                note, sample, _ = setup_guide.example(choice, content=settings)
+                self.assertIn(api, sample)
+                self.assertNotIn(str(target), note + sample)
+                path.write_bytes(models.encode(project.content_config(platform, "ru", ["fr"])))
+                self.assertIsNone(setup_guide.model_folder(choice, settings))
+
+    def test_sizes_and_routes_match_clients(self):
+        pairs = json.loads((models.WEB / "languages.json").read_bytes())["pairs"]
+        for pair in pairs:
+            choice = models.plan(pair["from"], [pair["to"]])
+            self.assertEqual(choice["modelBytes"], pair["modelBytes"])
+            self.assertEqual(bool(choice["lookup"]), pair["text"] == "lookup")
+        s = models.plan("ru", ["de", "ja", "uz", "kk", "en"])
+        self.assertEqual(s["models"], ["ruen", "ende", "enja"])
+        self.assertEqual(s["lookup"], ["uz", "kk"])
+        self.assertLess(s["modelBytes"], sum(models.plan("ru", [to])["modelBytes"] for to in ["ja","de"]))
+        with self.assertRaises(ValueError):
+            models.get_bytes("https://untrusted.invalid/model", 1000)
+        with self.assertRaises(ValueError):
+            models.plan("ru", ["ru", "ja"])
+
+    def test_isolated_install_resume_and_recheck(self):
+        # Only these in-memory assets are reachable, including on retry.
+        data = BytesIO()
+        with tarfile.open(fileobj=data, mode="w:gz") as archive:
+            for key in (*models.RUNTIME_FILES, "../do-not-write"):
+                content = key.encode()
+                member = tarfile.TarInfo("package/" + key)
+                member.size = len(content)
+                archive.addfile(member, BytesIO(content))
+        payloads = {"runtime": data.getvalue(), "one": b"model1", "two": b"model2", "shared": b"vocab"}
+
+        def pin(name):
+            value = payloads[name]
+            return dict(name=name, size=len(value), expectedSha256Hash=models.sha(value))
+
+        assets = {"ruen": dict(model=pin("one"), vocab=pin("shared")),
+                  "ende": dict(model=pin("two"), vocab=pin("shared"))}
+        requests = []
+        def fetch(name, limit):
+            requests.append(name)
+            if name == "two" and requests.count(name) == 1:
+                return gzip.compress(b"bad")
+            return gzip.compress(payloads[name]) if name == "two" else payloads[name]
+
+        with (TemporaryDirectory() as d, patch.object(models, "RUNTIME", pin("runtime")),
+              patch.object(models, "MODELS", assets), patch.object(models.instance, "home", return_value=Path(d).resolve())):
+            root = Path(d).resolve()
+            settings = project.content_config("Unity", "ru", ["de", "kk"])
+            target = models.location(settings)
+            stop = threading.Event()
+            stop.set()
+            with self.assertRaises(ValueError):
+                models.install(settings, cancelled=stop, fetch=fetch)
+            self.assertEqual(requests, [])
+            with self.assertRaises(ValueError):
+                models.install(settings, fetch=fetch)
+            self.assertFalse(target.exists())
+            self.assertEqual(models.install(settings, fetch=fetch), target)
+            self.assertEqual(requests, ["runtime", "one", "shared", "two", "two"])
+            self.assertEqual(json.loads((target / "settings.json").read_bytes()), settings)
+            self.assertTrue((target / "worker.mjs").is_file())
+            self.assertFalse(list(root.rglob("do-not-write")))
+            registry = json.loads((target / "engine/models.json").read_bytes())
+            self.assertEqual(set(registry), set(assets))
+            self.assertEqual(len(list((target / "engine/weights").iterdir())), 3)
+            for pair in registry.values():
+                for row in pair.values():
+                    path = target / "engine" / row["name"]
+                    self.assertEqual(row["name"], "weights/" + models.sha(path.read_bytes()))
+            self.assertEqual(models.install(settings, fetch=None), target)
+            extra = target / "personal"
+            extra.mkdir()
+            with self.assertRaises(ValueError):
+                models.install(settings, fetch=None)
+            extra.rmdir()
+            weight = target / "engine/weights" / models.sha(b"model1")
+            weight.write_bytes(b"other!")
+            with self.assertRaises(ValueError):
+                models.install(settings, fetch=None)
+            self.assertEqual(weight.read_bytes(), b"other!")
+            with self.assertRaises(ValueError):
+                models.install(settings, root / "translation-cache/sub", fetch=None)
+            with self.assertRaises(ValueError):
+                models.install(project.content_config("Unity", "ru", ["kk"]), fetch=None)
+
+    def test_corrupt_cache_is_never_used_offline(self):
+        with TemporaryDirectory() as d:
+            cache = Path(d)
+            row = dict(size=3, name="one", expectedSha256Hash=models.sha(b"one"))
+            path = cache / row["expectedSha256Hash"]
+            path.write_bytes(b"two")
+            with self.assertRaises(ValueError):
+                models.asset(row, cache, None)
+            self.assertEqual(models.asset(row, cache, lambda *_: b"one"), b"one")
+            self.assertEqual(path.read_bytes(), b"one")
+            path.unlink()
+            with self.assertRaises(ValueError):
+                models.asset(row, cache, None)
+
+
 class Content(unittest.TestCase):
+    def test_reconfigure_unity_preserves_imported_guids_and_rejects_unknown_files(self):
+        with TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            def configure(languages):
+                return project.connect(root, "ru", languages, interface=False, content="Unity")
+            path = configure(["en"])
+            package = root / install.PATHS["Unity"]
+            metadata = package / "Text.cs.meta"
+            original = b"fileFormatVersion: 2\nguid: 2e336250c50447c589ca232f33029abe\n"
+            metadata.write_bytes(original)
+            self.assertEqual(configure(["de", "ja"]), path)
+            self.assertEqual(project.read_content(root)["languages"], ["de", "ja"])
+            self.assertEqual(metadata.read_bytes(), original)
+            before = path.read_bytes()
+            (package / "Other.cs.meta").write_bytes(b"unrelated")
+            with self.assertRaises(ValueError):
+                configure(["fr"])
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(metadata.read_bytes(), original)
+            self.assertEqual((package / "Other.cs.meta").read_bytes(), b"unrelated")
+
     def test_generated_languages_and_exact_lookups_match_their_sources(self):
         root=install.SOURCE.parent
         with TemporaryDirectory() as d:
             dest=Path(d)
             for name in ("tools/build_expressions.py","catalog/languages.json",
-                         "connect/expressions.json","connect/context.json","connect/web/engine/models.json",
+                         "connect/expressions.json","connect/context.json","connect/games.json","connect/web/engine/models.json",
                          *(f"catalog/v1/{lang}.json" for lang in project.NAMES)):
                 (dest/name).parent.mkdir(parents=True,exist_ok=True)
                 shutil.copyfile(root/name,dest/name)

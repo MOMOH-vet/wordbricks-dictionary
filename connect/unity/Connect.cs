@@ -37,7 +37,7 @@ namespace WordBricksConnect {
         }
     }
     public delegate Task<string> Provider(string text, string from, string to, string context);
-    public sealed class LocalTranslator {
+    public sealed partial class LocalTranslator {
         public Provider Lookup, Device, Fallback;
         public static string DialogueSense(string text, string from, string before = "", string after = "") {
             var word = text.Trim().ToLowerInvariant();
@@ -80,8 +80,12 @@ namespace WordBricksConnect {
                 text.Normalize().Trim(), @"\s+", " ").ToLowerInvariant()};
             string exact;
             if (!Array.Exists(key, s => s.Contains("|")) &&
-                Expressions.Rows.TryGetValue(string.Join("|", key), out exact)) return exact;
-            foreach (var provider in new[] { Device, Fallback }) {
+                Expressions.Rows.TryGetValue(string.Join("|", key), out exact)) return TemplateValue(text,exact)??text;
+            if (string.IsNullOrEmpty(context)) {
+                exact=Quantity(key[3],from,to);
+                if (exact!=null) return exact;
+            }
+            foreach (var provider in new[] { Device, Model, Fallback }) {
                 if (provider == null) continue;
                 string value = await provider(text, from, to, context);
                 if (value != null) return value;

@@ -16,6 +16,7 @@ from desktop_style import (HomeViewport, Theme, language_flag, vector, window_te
                            PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK, BORDER, SOFT, TEAL, AMBER)
 from diagnostics import SDK, record
 import connect_install
+import offline_models
 import setup_guide
 import instance
 import login_start
@@ -531,7 +532,7 @@ class Desktop:
                 rows.append(warning)
             self.note.configure(text="\n".join(rows), fg=RED if warning else PRIMARY, justify="left")
         except (OSError, ValueError):
-            self.note.configure(text="Проверьте ARB", fg=RED)
+            self.note.configure(text="Проверьте файл строк", fg=RED)
             self.local.configure(state="disabled")
 
     def content_only(self):
@@ -962,6 +963,11 @@ class Desktop:
                                 style="W.TCombobox", font=ui.font(14), values=list(connect_install.PATHS))
         platform.set(connected.get("platform") or connect_install.detect(folder) or "Web")
         platform.pack(side="right")
+        download_models = tk.BooleanVar(win, False)
+        model_row = ttk.Checkbutton(details, variable=download_models, cursor=ui.select,
+                                    command=lambda: show_destination(), style="Labels.SDK.TCheckbutton")
+        cancelled = threading.Event()
+        win.bind("<Destroy>", lambda event: cancelled.set() if event.widget == win else None, add=True)
         merge = ttk.Checkbutton(details, text="Заменить разные наборы языков одним", variable=confirmed,
                                 command=lambda: refresh(), cursor=ui.select, style="Labels.SDK.TCheckbutton")
         destination = ui.label(form, size=13, color=MUTED, wraplength=p(494), justify="left")
@@ -979,9 +985,25 @@ class Desktop:
                 files.extend(["wordbricks.connect.json", connect_install.PATHS[platform.get()] + "/"])
             lines = ["В проекте   " + ", ".join(files)] if files else []
             if files:
-                lines.append("В SDK   пути к папке и выбранному ARB в .work/project.json" if interface.get() and source
+                lines.append("В SDK   пути к папке и файлу строк в .work/project.json" if interface.get() and source
                              else "В SDK   путь к папке в .work/project.json")
             original = choices[picker.current()]
+            active = [code for code in choices if code != original and selected[code].get()]
+            model_row.pack_forget()
+            if content.get() and active:
+                plan = offline_models.plan(original, active)
+                if plan["models"]:
+                    size = f'{(plan["modelBytes"]+offline_models.RUNTIME["size"])/1_000_000:.1f}'.replace(".", ",")
+                    model_row.configure(text=f"Скачать модели для новых фраз   ≈ {size} МБ")
+                    model_row.pack(anchor="w", pady=(p(5), 0))
+                    if download_models.get():
+                        lines.append("Движок Bergamot из npm и модели Mozilla сохранятся в профиле SDK. Текст остаётся на устройстве.")
+                else:
+                    download_models.set(False)
+                if plan["lookup"]:
+                    lines.append("Только библиотека и правки автора   " + ", ".join(lang.upper() for lang in plan["lookup"]))
+            else:
+                download_models.set(False)
             if files and (original in project.PILOT or any(selected[code].get() for code in project.PILOT)):
                 pilot = [code.upper() for code in project.PILOT if code == original or selected[code].get()]
                 lines.append("Пилот " + ", ".join(pilot) + ". Проверьте перевод и контекст.")
@@ -999,17 +1021,18 @@ class Desktop:
             info.configure(text=text, fg=RED)
             ui.fit(win, 500)
 
-        def apply():
+        def apply(prepared=None):
             try:
                 src = choices[picker.current()]
+                selected_platform = platform.get() if content.get() else None
                 if interface.get() and source:
                     try:
                         lang, _ = project.read_source(source)
                     except (OSError, ValueError):
-                        error("Выберите доступный ARB или отвяжите файл")
+                        error("Выберите доступный ARB или JSON либо отвяжите файл")
                         return
                     if lang != src:
-                        error("Исходный язык должен совпадать с языком ARB")
+                        error("Исходный язык должен совпадать с языком файла")
                         return
                 project.connections()
                 languages = [code for code in choices if selected[code].get()]
@@ -1017,13 +1040,37 @@ class Desktop:
                         or content.get() and project.read_content(folder) != (connected or None)):
                     error("Настройки изменились. Откройте проект заново")
                     return
+                if content.get() and download_models.get() and prepared is None:
+                    settings = project.content_config(selected_platform, src, languages)
+                    controls = [*options.values(), picker, platform, merge, model_row, submit,
+                                *modules.winfo_children(), *file_row.winfo_children()]
+                    enabled = [(widget, widget.cget("state")) for widget in controls
+                               if isinstance(widget, (ttk.Button, ttk.Checkbutton, ttk.Combobox))]
+                    for widget, _ in enabled:
+                        widget.configure(state="disabled")
+                    info.configure(text="Загружаю и проверяю модели…", fg=PRIMARY)
+                    def done(path, failure):
+                        for widget, state in enabled:
+                            widget.configure(state=state)
+                        if failure:
+                            error(str(failure) if isinstance(failure, ValueError) else
+                                  "Не удалось загрузить модели. Повторите или снимите галочку.")
+                        elif (path and content.get() and download_models.get() and platform.get() == settings["platform"]
+                              and choices[picker.current()] == src and [k for k in choices if selected[k].get()] == languages):
+                            apply(path)
+                        else:
+                            error("Выбор языков изменился. Проверьте настройки")
+                    background(win, lambda: offline_models.install(settings, cancelled=cancelled), done)
+                    return
                 target = project.connect(folder, src, languages, words=interface.get() and use_words.get(),
-                                         content=platform.get() if content.get() else None,
+                                         content=selected_platform,
                                          interface=interface.get())
                 project.remember(folder, target, source, content_only=not interface.get())
                 self.restore_project(active=folder)
                 win.destroy()
-                if completed:
+                if prepared:
+                    self.show_models(prepared, platform=selected_platform, completed=completed)
+                elif completed:
                     completed()
             except (OSError, ValueError) as exc:
                 record("build", exc)
@@ -1061,7 +1108,7 @@ class Desktop:
             needs_consent = different and interface.get() and content.get()
             if needs_consent:
                 merge.pack(anchor="w", pady=(p(5), 0))
-            attach.configure(text=compact_name(source.name, 18) if source else "Выбрать ARB")
+            attach.configure(text=compact_name(source.name, 18) if source else "Выбрать ARB или JSON")
             if source:
                 detach.pack(side="right")
             else:
@@ -1079,26 +1126,27 @@ class Desktop:
             info.configure(text=hint, fg=MUTED)
             show_destination()
 
-        def choose_arb():
+        def choose_strings():
             nonlocal source
-            path = filedialog.askopenfilename(parent=win, filetypes=[("ARB", "*.arb")])
+            path = filedialog.askopenfilename(parent=win, title="Исходные строки интерфейса",
+                                              filetypes=[("ARB или JSON", ("*.arb", "*.json"))])
             if path:
                 try:
                     lang, _ = project.read_source(Path(path))
                 except (OSError, ValueError):
-                    error("Проверьте ARB и язык файла")
+                    error("Нужны строки с языком в имени файла (например, game_ru.json) или в @@locale")
                     return
                 source = Path(path)
                 picker.current(choices.index(lang))
                 refresh()
 
-        attach = ui.button(file_row, "", choose_arb)
+        attach = ui.button(file_row, "", choose_strings)
         attach.pack(side="right")
-        def detach_arb():
+        def detach_strings():
             nonlocal source
             source = None
             refresh()
-        detach = ui.button(file_row, "Отвязать", detach_arb, "Link")
+        detach = ui.button(file_row, "Отвязать", detach_strings, "Link")
         submit = ui.form_actions(bottom, win, "Сохранить" if same or connected else "Подключить", apply)
         options = {}
         for index in range(3):
@@ -1113,17 +1161,45 @@ class Desktop:
         refresh()
         return win
 
+    def show_models(self, path, *, platform, completed=None):
+        ui, p = self.ui, self.ui.px
+        win, form = self.dialogue("Локальный перевод готов")
+        note = {"Web": "Разместите комплект на своём сайте в папке wordbricks-models. Нужен HTTPS или localhost.",
+                "Unity": "Для подготовки в редакторе Unity укажите папку комплекта и путь к Node.js 22. Готовые переводы читаются в игре без Node.js.",
+                "Flutter": "Для Android подключите эту папку как пакет wordbricks_offline. Для подготовки на компьютере используйте Node.js 22."}
+        ui.label(form, note[platform] + " Пример доступен в разделе «Код для проекта».",
+                 14, INK, wraplength=p(430), justify="left").pack(anchor="w")
+        location = ttk.Entry(form, width=45)
+        location.insert(0, str(path))
+        location.configure(state="readonly")
+        location.pack(fill="x", pady=p(12))
+        bar = tk.Frame(form, bg=PAPER)
+        bar.pack(fill="x")
+        def copy():
+            self.root.clipboard_clear()
+            self.root.clipboard_append(str(path))
+            button.configure(text="Скопировано")
+        button = ui.button(bar, "Скопировать путь", copy)
+        button.pack(side="left")
+        def done():
+            win.destroy()
+            if completed:
+                completed()
+        ui.button(bar, "Готово", done, "Action").pack(side="right")
+        ui.fit(win, 450)
+        return win
+
     def preview(self):
         if self.content_only():
             return self.guide("phrases", page=1)
         if self.folder:
             try:
-                return preview.edit_project(self, self.folder, self.source)
+                return preview.edit_project(self, self.folder, self.source, background=background)
             except ValueError as exc:
                 self.problem(str(exc))
                 return
             except OSError:
-                self.problem("Проверьте wordbricks.json и исходный ARB в настройках языков")
+                self.problem("Проверьте wordbricks.json и файл строк в настройках языков")
                 return
         config = project.manifest("ru", [code for code in project.NAMES if code != "ru"])
         return preview.open_window(self.root, None, config, ui=self.ui)

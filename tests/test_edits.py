@@ -32,6 +32,83 @@ class Edits(unittest.TestCase):
                           changes=[change("doorLock", "Lock"), change("mapCastle", "Castle"),
                                    change("nickname", "Bryklia", "Брыкля")])
 
+    def test_product_catalog_rejects_gaps_and_keeps_authors(self):
+        src = self.folder / "game_ru.json"
+        destination = self.folder / "runtime.json"
+        target = self.folder / "game_en.arb"
+        values = dict(chest="Открыть сундук", menu="Выбрать уровень", coins="У вас {count} монет", play="Играть")
+        src.write_bytes(p.encode({**values,"missing":"Несуществующее игровое сообщение"}))
+        target.write_bytes(p.encode(dict(chest="Unlock",coins="Coins")))
+        before = self.file.read_bytes()
+        def cli(*args):
+            return subprocess.run([sys.executable, "-B", "project.py", str(self.folder), "--json", str(src),
+                                   "--authored", str(target), *args],capture_output=True,timeout=15)
+        failed = cli("--export-ui", str(destination))
+        self.assertEqual(failed.returncode,1,failed.stderr)
+        summary = json.loads(failed.stdout)
+        self.assertEqual(summary["languages"]["en"]["invalid"],["coins"])
+        self.assertEqual(summary["languages"]["fr"]["missing"],["missing"])
+        self.assertNotIn("Несуществующее",failed.stdout.decode())
+        self.assertFalse(destination.exists())
+        src.write_bytes(p.encode(values))
+        target.write_bytes(p.encode(dict(chest="Unlock",coins="Balance {count}",old="unused private edit")))
+        check = cli("--check-ui")
+        self.assertEqual(check.returncode,0,check.stderr)
+        self.assertTrue(json.loads(check.stdout)["ready"])
+        self.assertFalse(destination.exists())
+        done = cli("--export-ui", str(destination))
+        self.assertEqual(done.returncode,0,done.stderr)
+        data = destination.read_bytes()
+        self.assertNotIn(b"unused private edit",data)
+        config = json.loads(data)
+        self.assertEqual(p.lookup(config,"en")("chest",values["chest"]),("Unlock","key"))
+        self.assertEqual(p.lookup(config,"fr")("coins",values["coins"]),("Pièces : {count}","key"))
+        self.assertNotEqual(cli("--export-ui", str(destination)).returncode,0)
+        self.assertEqual(destination.read_bytes(),data)
+        self.assertEqual(self.file.read_bytes(),before)
+
+    def test_product_catalog_checks_every_selected_language_and_source_revision(self):
+        for locales, words in [(["en","fr"],False), (["en","de","ja","kk","fr","uz"],False),
+                               (["en","de","ja","kk","fr","uz"],True)]:
+            p.connect(self.folder, "ru", locales, words=words)
+            self.arb.write_bytes(p.encode(dict(button="Выбрать уровень",chest="Открыть сундук",
+                                               coins="У вас {count} монет",play="Играть")))
+            with tempfile.TemporaryDirectory() as tmp:
+                target = Path(tmp)/"ui.json"
+                result = p.build_ui(self.folder,self.arb,destination=target)
+                self.assertTrue(result["ready"])
+                self.assertEqual(list(result["languages"]),locales)
+                for row in json.loads(target.read_bytes())["languages"]:
+                    self.assertEqual(p.sha(row["bundled"].encode()),row["sha256"])
+                first = p.snapshot(self.folder, self.arb)
+                with patch.object(p, "snapshot", side_effect=[first, (*first[:-1], "changed")]):
+                    other=Path(tmp)/"different.json"
+                    with self.assertRaises(ValueError):
+                        p.build_ui(self.folder,self.arb,destination=other)
+                    self.assertFalse(other.exists())
+
+    def test_product_objectives_cover_all_languages_without_models(self):
+        src = self.folder / "game_ru.json"
+        output = self.folder / "menu.json"
+        labels = dict(task="Собери три ключа!", chest="Открой 12 сундуков", money="У вас {Count} монет")
+        src.write_bytes(p.encode(labels))
+        p.connect(self.folder, "ru", [code for code in p.NAMES if code != "ru"])
+        report = p.build_ui(self.folder, src, destination=output)
+        self.assertTrue(report["ready"])
+        self.assertEqual(len(report["languages"]), 6)
+        self.assertTrue(all(row["kinds"] == {"game":3} for row in report["languages"].values()))
+        data = json.loads(output.read_bytes())
+        for to, expected in (("en","Collect 3 keys!"), ("uz","3 ta kalit to‘pla!"),
+                             ("kk","3 кілт жина!"), ("ja","鍵を3個集める！")):
+            self.assertEqual(p.lookup(data, to)("task", labels["task"]), (expected, "key"))
+        self.assertEqual(p.lookup(data, "de")("money", labels["money"])[0], "Münzen: {Count}")
+        lookup = p.lookup(p.manifest("en", ["ru"]), "ru", for_export=True)
+        self.assertEqual(lookup("count","You have 112 coins")[0], "У вас 112 монет")
+        self.assertEqual(lookup("count","You have 21 coins")[0], "У вас 21 монета")
+        for text in ("Collect 09 keys", "Collect # keys", "Collect 2 keys at home", "Collect 1000000000 keys"):
+            self.assertEqual(lookup("key",text), (text,"original"))
+        self.assertEqual(lookup("name_speaker","Collect 2 keys")[1], "original")
+
     def test_support_export_excludes_paths_source_keys_and_revisions(self):
         self.apply(change("doorLock", "Lock"))
         result = subprocess.run([sys.executable, "project.py", str(self.folder), "--support",
@@ -234,6 +311,17 @@ class Edits(unittest.TestCase):
 def runtime_fixture(folder):
     """Build shared input for the five language adapters, without network access."""
     folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        build = Path(tmp)
+        p.connect(build,"ru",["en","de","fr","ja","kk","uz"])
+        labels = build/"game_ru.json"
+        labels.write_bytes(p.encode(dict(open="Открыть сундук",level="Выбрать уровень",
+                                         balance="У вас {count} монет",play="Играть")))
+        author = build/"game_en.json"
+        author.write_bytes(p.encode({"open":"Unlock chest"}))
+        output = build/"complete.json"
+        p.build_ui(build,labels,authored=[author],destination=output)
+        p.save_result(folder/"ui.json", output.read_bytes())
     japanese = folder / "ja"
     japanese.mkdir(exist_ok=True)
     p.connect(japanese, "ja", [code for code in p.NAMES if code!="ja"], cpp=True)

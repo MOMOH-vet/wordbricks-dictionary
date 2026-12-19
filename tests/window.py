@@ -591,7 +591,7 @@ def ready(app):
     with patch.object(developer.filedialog, "askdirectory", return_value=str(book)):
         app.change.invoke()
     form = dialog()
-    assert not button(form, "Выбрать ARB").winfo_ismapped()
+    assert not button(form, "Выбрать ARB или JSON").winfo_ismapped()
     picker = next(w for w in descendants(form) if isinstance(w, ttk.Combobox))
     picker.current(list(developer.project.NAMES).index("ja"))
     picker.event_generate("<<ComboboxSelected>>")
@@ -601,7 +601,35 @@ def ready(app):
     assert flag.get(0,0)[2] > 160 and flag.get(13,6)[0] > 210
     button(form,"English").invoke()
     assert any("Пилот" in str(w.cget("text")) for w in descendants(form) if isinstance(w,tk.Label))
-    button(form,"Подключить").invoke()
+    models = next(w for w in descendants(form) if isinstance(w, ttk.Checkbutton)
+                  and w.cget("text").startswith("Скачать модели"))
+    visible(models)
+    assert models.instate(["!selected"]) and "МБ" in models.cget("text")
+    models.invoke()
+    check_actions(form, "Подключить")
+    submit = button(form, "Подключить")
+    def download(win, task, callback):
+        assert win is form and models.instate(["disabled"]) and submit.instate(["disabled"])
+        assert picker.instate(["disabled"]) and button(win, "Контент").instate(["disabled"])
+        try:
+            value = task()
+        except OSError as exc:
+            callback(None, exc)
+        else:
+            callback(value, None)
+    with patch.object(developer, "background", download), patch.object(developer.offline_models, "install",
+            side_effect=[OSError(), folder/"kit"]) as install_models:
+        submit.invoke()
+        assert not list(book.iterdir()) and submit.instate(["!disabled"])
+        assert models.instate(["!disabled", "selected"]) and picker.instate(["readonly"])
+        check_actions(form, "Подключить")
+        submit.invoke()
+        assert install_models.call_count == 2
+        assert install_models.call_args.args[0] == developer.project.content_config("Web", "ja", ["en"])
+    success = dialog()
+    visible(button(success, "Скопировать путь"))
+    visible(button(success, "Готово"))
+    button(success, "Готово").invoke()
     assert not (book / "wordbricks.json").exists()
     assert developer.project.read_content(book)["source"] == "ja"
     assert not app.config and app.content and app.local.cget("text") == "Код для проекта"
@@ -782,13 +810,86 @@ def ready(app):
     button(form, "Сохранить").invoke()
     assert app.config["overrides"][0]["value"] == "Lock"
     editor.destroy()
+    strings_file = folder / "game_ru.json"
+    strings_file.write_bytes(wordbricks.encode(dict(chest="Открыть сундук", hint="Неизвестная подсказка")))
+    app.settings.invoke()
+    form = dialog()
+    with patch.object(developer.filedialog, "askopenfilename", return_value=str(strings_file)):
+        button(form, "Выбрать ARB или JSON").invoke()
+    button(form, "Сохранить").invoke()
+    app.restore_project()
+    assert app.source == strings_file.resolve()
+    def immediate(owner, task, done):
+        done(task(), None)
+    with patch.object(developer, "background", immediate):
+        app.local.invoke()
+    editor = dialog()
+    export = button(editor, "Экспорт JSON")
+    visible(export)
+    assert export.winfo_width() >= export.winfo_reqwidth()
+    prepare = button(editor, "Перевести")
+    visible(prepare)
+    assert prepare.winfo_width() >= prepare.winfo_reqwidth()
+    before_drafts = (folder / "wordbricks.json").read_bytes()
+    local_drafts = dict(revision=developer.project.review(folder, strings_file)["revision"],
+                        changes=[dict(id="hint", original="Неизвестная подсказка", locale="en", value="New hint")])
+    with patch.object(developer.offline_models, "node_binary", return_value=Path("/tools/node")), \
+         patch.object(developer.offline_models, "draft_ui", return_value=local_drafts) as infer:
+        prepare.invoke()
+        form = root.grab_current()
+        check_actions(form, "Подготовить")
+        button(form, "Отмена").invoke()
+        infer.assert_not_called()
+        prepare.invoke()
+        form = root.grab_current()
+        button(form, "Подготовить").invoke()
+        infer.assert_called_once()
+        assert infer.call_args.kwargs["fetch"] is None
+    grid = next(w for w in descendants(editor) if isinstance(w, ttk.Treeview))
+    assert len(grid.get_children()) == 1
+    assert tuple(grid.item(grid.get_children()[0], "values"))[-2:] == ("New hint", "Черновик")
+    button(editor, "Изменить").invoke()
+    form = root.grab_current()
+    _, translation = [w for w in descendants(form) if isinstance(w, tk.Text)]
+    assert translation.get("1.0", "end-1c") == "New hint"
+    button(form, "Отмена").invoke()
+    button(editor, "Принять").invoke()
+    form = root.grab_current()
+    check_actions(form, "Сохранить")
+    review = next(w for w in descendants(form) if isinstance(w, tk.Text))
+    assert "Неизвестная подсказка\nNew hint" in review.get("1.0", "end-1c")
+    button(form, "Отмена").invoke()
+    assert (folder / "wordbricks.json").read_bytes() == before_drafts
+    with patch.object(developer.filedialog, "asksaveasfilename") as save:
+        export.invoke()
+        save.assert_not_called()
+        assert any("Первый ключ — hint" in w.cget("text") for w in descendants(editor) if "text" in w.keys())
+        strings_file.write_bytes(wordbricks.encode(dict(chest="Открыть сундук", balance="У вас {count} монет")))
+        export.invoke()
+        save.assert_not_called()
+        button(editor, "Обновить").invoke()
+        target = folder / "ui.json"
+        save.return_value = str(target)
+        export.invoke()
+        save.assert_called_once()
+        data = target.read_bytes()
+        ui_pack = json.loads(data)
+        assert developer.project.lookup(ui_pack,"en")("chest","Открыть сундук")==("Open chest","key")
+        assert all("bundled" in row for row in ui_pack["languages"])
+        export.invoke()
+        assert target.read_bytes()==data
+    with patch.object(root, "clipboard_clear"), patch.object(root, "clipboard_append") as write:
+        button(editor, "Скопировать промпт").invoke()
+        assert json.loads(write.call_args.args[0].splitlines()[-1])[-2:] == ["--json", str(app.source)]
+    editor.destroy()
     app.settings.invoke()
     form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
+    button(form, "Отвязать").invoke()
     source = folder / "Мои строки.arb"
     original = Path("examples/ru.arb").read_bytes()
     source.write_bytes(original)
     with patch.object(developer.filedialog,"askopenfilename",return_value=str(source)):
-        button(form,"Выбрать ARB").invoke()
+        button(form,"Выбрать ARB или JSON").invoke()
     button(form,"Сохранить").invoke()
     app.restore_project()
     assert app.source == source.resolve()
@@ -811,7 +912,7 @@ def ready(app):
     assert app.note.cget("text") != before and app.note.cget("text").startswith("Переводы ")
     source.unlink()
     root.event_generate("<FocusIn>")
-    assert app.note.cget("text") == "Проверьте ARB"
+    assert app.note.cget("text") == "Проверьте файл строк"
     assert app.local.instate(["disabled"])
     app.settings.invoke()
     form = dialog()
@@ -826,7 +927,7 @@ def ready(app):
     app.settings.invoke()
     form = dialog()
     with patch.object(developer.filedialog, "askopenfilename", return_value=str(source)):
-        button(form, "Выбрать ARB").invoke()
+        button(form, "Выбрать ARB или JSON").invoke()
     button(form, "Сохранить").invoke()
     assert app.note.cget("text") == before
     for topic in ("words", "phrases"):

@@ -3,7 +3,15 @@ import 'text.dart';
 
 export 'expressions.dart' show languageRegistry;
 export 'text.dart'
-    show languagesFor, languagePair, detectSource, editText, approveText;
+    show
+        languagesFor,
+        languagePair,
+        detectSource,
+        TextBatch,
+        openTexts,
+        editText,
+        approveText,
+        readText;
 
 export 'lettering.dart';
 
@@ -39,6 +47,56 @@ class ContentSettings {
     return ContentSettings._(source, List<String>.unmodifiable(targets));
   }
   bool supports(String locale) => languages.contains(locale);
+  String readProjectText(
+    Map? rows, {
+    required String text,
+    required String target,
+    String key = '',
+  }) {
+    final row = rows?[target];
+    return supports(target) && row is Map
+        ? readText(row, text: text, source: source, target: target, key: key)
+        : text;
+  }
+
+  /// Export only the approved, current translations for this project.
+  Map<String, dynamic> exportTexts(Map<String, String> fields, Map rows) {
+    final entries = <Map<String, dynamic>>[];
+    for (final field in fields.entries) {
+      if (field.key.trim().isEmpty) throw ArgumentError('Missing text key');
+      final targets = rows[field.key];
+      if (targets is! Map) continue;
+      for (final target in languages) {
+        final row = targets[target];
+        if (row is! Map || row['approved'] != true) continue;
+        final text = readText(
+          row,
+          source: source,
+          target: target,
+          key: field.key,
+          text: field.value,
+        );
+        if (text == field.value) continue;
+        entries.add({
+          for (final field in const [
+            'format',
+            'source',
+            'target',
+            'key',
+            'revision',
+            'text',
+            'approval',
+          ])
+            field: row[field],
+          'approved': true,
+          'authored': true,
+          'status': 'authored',
+        });
+      }
+    }
+    return {'entries': entries};
+  }
+
   String read(
     Map? pack,
     String documentId,
@@ -55,11 +113,15 @@ class WordBricksConnect {
   static const format = 'wordbricks.content.v1';
   final Map<String, Map<String, String>> catalog;
   final LocalTranslator? device, fallback;
-  const WordBricksConnect({
-    this.catalog = const {},
-    this.device,
-    this.fallback,
-  });
+  final bool _isModel;
+  const WordBricksConnect({this.catalog = const {}, this.device, this.fallback})
+    : _isModel = false;
+
+  const WordBricksConnect.offline(LocalTranslator model)
+    : device = model,
+      fallback = null,
+      catalog = const {},
+      _isModel = true;
 
   String phrase(String locale, String original, {String? authored}) =>
       authored ?? catalog[locale]?[original] ?? original;
@@ -126,11 +188,33 @@ class WordBricksConnect {
     ];
     return authored ??
         (context.isEmpty && from == "ru" ? (catalog[to]?[text]) : null) ??
-        (key.any((v) => v.contains('|')) ? null : expressions[key.join('|')]) ??
-        await device?.call(text, from, to, sense) ??
+        (key.any((v) => v.contains('|'))
+            ? null
+            : templateValue(text, expressions[key.join('|')])) ??
+        (sense.isEmpty ? gameQuantity(key.last, from, to) : null) ??
+        await _device(text, from, to, sense) ??
         await fallback?.call(text, from, to, sense) ??
         text;
   }
+
+  Future<String?>? _device(
+    String text,
+    String from,
+    String to,
+    String context,
+  ) {
+    if (_isModel && (languagePair(from, to)?['modelBytes'] ?? 0) == 0) {
+      return null;
+    }
+    return device?.call(text, from, to, context);
+  }
+
+  // The plain-text helper already checked every built-in expression. A null
+  // response means missing coverage, distinct from a supplied original.
+  Future<String?> _plain(String value, String from, String to) async =>
+      (from == 'ru' ? (catalog[to]?[value]) : null) ??
+      await _device(value, from, to, '') ??
+      await fallback?.call(value, from, to, '');
 
   /// Only caller-supplied local providers can run, and only on unprotected spans.
   Future<Map<String, dynamic>> translateText({
@@ -147,8 +231,46 @@ class WordBricksConnect {
     names: names,
     previous: previous,
     key: key,
-    translate: (value, from, to) => translate(value, from, to),
+    translate: _plain,
   );
+
+  /// Group all fields by language to keep one model warm through the chapter.
+  Future<TextBatch> prepareTexts(
+    ContentSettings settings,
+    Map<String, String> fields, {
+    List<String> names = const [],
+    Map previous = const {},
+  }) => preparePlainTexts(
+    source: settings.source,
+    languages: settings.languages,
+    fields: Map.of(fields),
+    names: List.of(names),
+    previous: previous,
+    translate: _plain,
+    model: _isModel,
+  );
+
+  /// Prepare all selected languages once at import. Never call on a reader switch.
+  Future<Map<String, Map<String, dynamic>>> prepareText(
+    ContentSettings settings, {
+    required String text,
+    String key = '',
+    List<String> names = const [],
+    Map previous = const {},
+  }) async {
+    final rows = <String, Map<String, dynamic>>{};
+    for (final target in settings.languages) {
+      rows[target] = await translateText(
+        source: settings.source,
+        target: target,
+        text: text,
+        key: key,
+        names: names,
+        previous: previous[target] is Map ? previous[target] as Map : null,
+      );
+    }
+    return rows;
+  }
 
   static Iterable<Map> approved(
     Map? pack,
