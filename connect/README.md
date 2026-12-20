@@ -8,11 +8,11 @@ Use local packages from a reviewed checkout. No API key, desktop process or cont
 
 ## One setup for Web, Flutter and Unity
 
-Available in 0.25.0. [Choose a project](#desktop-installer), enable **Контент**, and set the source and targets. The host only needs an import hook and a reader hook. Keep its original, private working copies and approved editions separate. Each field needs a stable key, for example `quest/9/objective`. Calling the translator from a rendering loop is unnecessary.
+Available in 0.26.0. [Choose a project](#desktop-installer), enable **Контент**, and set the source and targets. The host only needs an import hook and a reader hook. Keep its original, private working copies and approved editions separate. Each field needs a stable key, for example `quest/9/objective`. Calling the translator from a rendering loop is unnecessary.
 
 **Library only.** Use `prepareTexts(settings, fields, {previous, names})` from the Web client, `const WordBricksConnect().prepareTexts(...)` on Flutter, or `new LocalTranslator().PrepareTexts(...)` in Unity. The library includes game commands and number forms for keys, chests, stars and coins. For example, `Собери 3 ключа` matches a whole objective. A missing translation keeps the original. [Export product UI labels](../CONNECT.md#интерфейс-игры-или-приложения) separately from content.
 
-**New sentences.** Tick **Скачать модели для новых фраз** in the wizard and copy the kit path from **? → 2 Код**. The command line offers the same option for an already configured project.
+**New sentences.** Tick **Скачать модели для новых фраз** in the wizard and copy the kit path from **Код для проекта**. The command line offers the same option for an already configured project.
 
 ~~~sh
 python offline_models.py /path/to/project

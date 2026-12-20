@@ -622,6 +622,90 @@ class HelpOnReopen(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == "darwin", "macOS launchd process lifetime")
 class MacUpdate(unittest.TestCase):
+    def test_finder_shortcut_waits_for_a_distinct_python_process(self):
+        import tkinter as tk
+        from tools import mac_app
+        with tempfile.TemporaryDirectory(prefix="Проверка 'SDK' ") as tmp:
+            root = Path(tmp).resolve()
+            (root / "brand").mkdir()
+            (root / "brand/sdk.png").write_bytes(Path("brand/sdk.png").read_bytes())
+            (root / "launch.py").write_text(
+                "import os, sys\n"
+                "print(os.getpid(), os.getppid(), sys.flags.ignore_environment, "
+                "sys.flags.no_user_site, *sys.argv[1:])\n"
+                "sys.exit(3)\n")
+            with patch.object(mac_app, "__file__", str(root / "tools/mac_app.py")), \
+                    patch.object(tk, "TkVersion", 9), patch("builtins.print"):
+                mac_app.create()
+            entry = root / "WordBricks SDK.app/Contents/MacOS/WordBricks"
+            with subprocess.Popen([str(entry)], stdout=subprocess.PIPE, text=True) as launcher:
+                out, _ = launcher.communicate(timeout=10)
+                self.assertEqual(launcher.returncode, 3)
+                pid, parent, *flags = out.split()
+                self.assertNotEqual(int(pid), launcher.pid)
+                self.assertEqual(int(parent), launcher.pid)
+                self.assertEqual(flags, ["1", "1", "--finder"])
+
+    def test_old_finder_handoff_releases_lock_and_only_runs_once(self):
+        import developer
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(developer.instance, "home", return_value=Path(tmp)), \
+                patch.dict(os.environ, XPC_SERVICE_NAME="application.uz.vetka.wordbricks.sdk.123"), \
+                patch.object(developer, "run") as window, patch.object(subprocess, "Popen") as spawn:
+            def check_unlocked(*args, **kwargs):
+                with developer.instance.exclusive(Path(tmp)/"desktop.lock") as acquired:
+                    self.assertTrue(acquired)
+            spawn.side_effect = check_unlocked
+            for flags in ([], ["--finder"]):
+                spawn.reset_mock()
+                window.reset_mock()
+                with patch.object(sys, "argv", ["launch.py", *flags]):
+                    developer.main()
+                window.assert_not_called()
+                command = developer.desktop_update.command(*flags, "--mac-ui")
+                spawn.assert_called_once_with(command, start_new_session=True)
+                with patch.object(sys, "argv", command):
+                    developer.main()
+                window.assert_called_once()
+                self.assertEqual(spawn.call_count, 1)
+            with developer.instance.exclusive(Path(tmp)/"desktop.lock"):
+                developer.main()
+            self.assertTrue((Path(tmp)/"show").is_file())
+            self.assertEqual(spawn.call_count, 1)
+
+    def test_mac_login_reuses_parent_and_passes_reminder_only_once(self):
+        # No GUI or launchd registration. Each child executes the actual
+        # handoff protocol and finishes before the next one can start.
+        script = """
+import os, sys
+from pathlib import Path
+import developer, mac_tray
+log = Path.home() / 'launches'
+assert not mac_tray.needs_fresh_process()
+assert mac_tray._PARENT not in os.environ
+step = len(log.read_text().splitlines()) if log.is_file() else 0
+assert step < 3
+hint = os.environ.pop(developer.AI_REMINDER, None)
+assert hint == ('one-use-test' if step == 1 else None)
+with log.open('a') as output:
+    print(os.getpid(), os.getppid(), *sys.argv[1:], file=output)
+if step < 2:
+    assert mac_tray.request_restart(['--at-login', '--after-update'] if step == 0 else [],
+                                    'one-use-test' if step == 0 else None)
+"""
+        import developer, mac_tray
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, HOME=tmp), \
+                patch.object(mac_tray, "_hide_parent") as hide_parent, \
+                patch.object(sys, "argv", ["launch.py", "--at-login", "--after-update"]):
+            os.environ.pop(developer.AI_REMINDER, None)
+            mac_tray.start_fresh(lambda *args: [sys.executable, "-E", "-s", "-B", "-c", script, *args],
+                                 developer.AI_REMINDER)
+            hide_parent.assert_called_once_with()
+            rows = [line.split() for line in (Path(tmp) / "launches").read_text().splitlines()]
+            self.assertEqual([row[1] for row in rows], [str(os.getpid())] * 3)
+            self.assertEqual(len({row[0] for row in rows}), 3)
+            self.assertEqual([row[2:] for row in rows], [["--at-login", "--after-update"]] * 2 + [[]])
+
     def check_restart(self, scenario, flags=()):
         # launchd kills children left in a login item's group when the leader
         # exits. Observe the actual replacement interpreter, not a Popen mock.

@@ -27,8 +27,10 @@ def create():
         CFBundleIdentifier="uz.vetka.wordbricks.sdk", CFBundlePackageType="APPL",
         CFBundleExecutable=exe.name, CFBundleIconFile="WordBricks.icns", CFBundleVersion="1", NSHighResolutionCapable=True,
         LSUIElement=True)))
-    exe.write_text("#!/bin/sh\nexec " + shlex.join([sys.executable, "-E", "-s",
-                                                     str(base / "launch.py"), "--finder"]) + "\n", encoding="utf-8")
+    # Replacing Finder's process with exec can leave the status item off screen
+    # on macOS 26. Keep the shell until Tk exits, including on a failed launch.
+    command = shlex.join([sys.executable, "-E", "-s", str(base / "launch.py"), "--finder"])
+    exe.write_text(f"#!/bin/sh\n{command}\nexit $?\n", encoding="utf-8")
     exe.chmod(0o755)
     print(app)
 

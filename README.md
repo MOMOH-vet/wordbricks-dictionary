@@ -1,4 +1,4 @@
-# WordBricks Dictionary SDK 0.25.0
+# WordBricks Dictionary SDK 0.26.0
 
 Бесплатные инструменты для локализации приложений, игр и сайтов. Разработчик — [Ветка](https://project.vet-ka.uz/).
 
@@ -7,16 +7,24 @@
 | Задача | С чего начать |
 | --- | --- |
 | Попробовать без установки | После [проверки](SECURITY.md) откройте `WordBricks-Local.html`. На примере японской страницы можно переключать язык меню и реплик отдельно. Демонстрация работает без сети, доступа к проекту, автозапуска и ИИ. |
-| Взять только веб-модуль | В `WordBricks-Local-0.25.0.zip` лежат пример и модуль JS с готовыми строками. Не требует Python, аккаунта или загрузки моделей. |
-| Перевести проект | В **Локализации** отметьте **Интерфейс**, **Контент** или оба модуля. Выберите проект и языки. Для разных наборов настройте модули по очереди. В **?** есть код для подключения. |
+| Взять только веб-модуль | В `WordBricks-Local-0.26.0.zip` лежат пример и модуль JS с готовыми строками. Не требует Python, аккаунта или загрузки моделей. |
+| Перевести проект | В **Локализации** отметьте **Интерфейс**, **Контент** или оба модуля. Выберите проект и языки. Для разных наборов настройте модули по очереди. После сохранения откройте **Код для проекта**. |
 | Найти слово | В разделе **Словарь** введите слово, выберите язык и нажмите Enter. Проект и участие в сборе не нужны. Для первой загрузки словаря нужен интернет. |
 | Помочь добровольно | В браузере используйте отдельный `WordBricks-Volunteer.html` или включите помощь в утилите. [Что получает сервер](WEEKLY.md#хранение-и-удаление). |
 
-**Языки интерфейса и Connect** — русский, английский, французский и узбекский. Немецкий, японский и казахский доступны в пилотном режиме. В каждом интерфейсном наборе 116 базовых фраз и 80 понятий. Игровой словарь остаётся четырёхъязычным. В [Connect](connect/README.md) есть 64 записи для реплик и значений. Распознавание текста на изображении и перевод новых фраз требуют разных моделей. [Что умеет каждый язык](CONNECT.md#возможности-языков).
+**Что изменилось в 0.26.0**
+
+- В **Локализации** потяните границу на рисунке или используйте стрелки, Home и End. Слева японский оригинал, справа выбранный перевод. Снимите **Контент**, чтобы оставить реплики и надпись на зонте на японском. Снимите **Интерфейс**, чтобы оставить исходные кнопки. В примере готовые переводы, сеть и ИИ не нужны.
+- Флаг внизу переключает язык основных экранов SDK. Флаги под рисунком меняют только пример. Состав языков проекта меняется при сохранении настройки. Часть технической справки и сообщений об ошибках остаётся на русском.
+- Во вкладке **Словарь** можно искать слова без проекта, открывать подробные результаты и скачивать оба ZIP напрямую. Переключение вкладок сохраняет запрос.
+- В **Помощи словарю** выберите доступную программу в списке **Мой ИИ** и проверьте аккаунт перед подтверждением. **Выключено** останавливает новые вызовы ИИ. Обычная помощь управляется отдельно.
+- Возвращены курсоры «Эхо». На Mac улучшено восстановление значка после запуска из Finder и обновления.
+
+**Языки проекта и Connect** — русский, английский, французский и узбекский. Немецкий, японский и казахский доступны в пилотном режиме. В каждом интерфейсном наборе 116 базовых фраз и 80 понятий. Игровой словарь остаётся четырёхъязычным. В [Connect](connect/README.md) есть 64 записи для реплик и значений. Распознавание текста на изображении и перевод новых фраз требуют разных моделей. [Что умеет каждый язык](CONNECT.md#возможности-языков).
 
 **В версии 0.25.0** появился [общий сценарий для Web, Flutter и Unity](CONNECT.md#однократное-подключение). Можно подготовить локальные черновики для меню и новых реплик, проверить их и собрать автономный интерфейс по своим ключам. Приложение вызывает SDK при импорте, а при смене языка читает готовый перевод.
 
-**English** — The two project modules handle interface strings and in-app content independently. Developers set the available languages. Readers see the approved edition for their language or the original. German, Japanese and Kazakh are pilots. Version 0.25.0 adds offline drafts for interface labels, a shared workflow for Web, Flutter and Unity and a complete UI export. Try the self-contained local HTML after verification. The dictionary, volunteer service and paid CLI reviews are optional. The desktop UI is in Russian.
+**English** — The two project modules handle interface strings and in-app content independently. Developers set the available languages. Readers see the approved edition for their language or the original. German, Japanese and Kazakh are pilots. Version 0.26.0 separates localization, dictionary downloads and optional contributions into tabs. The footer changes the SDK language. Flags under the illustration change the example only. Version 0.25.0 added offline drafts for interface labels, a shared workflow for Web, Flutter and Unity and a complete UI export. Try the self-contained local HTML after verification. The dictionary, volunteer service and paid CLI reviews are optional. The desktop UI is in Russian.
 
 ### Первый запуск
 
@@ -27,14 +35,14 @@
 | Система | Как открыть | Если окно не открылось |
 | --- | --- | --- |
 | Windows x64 | В распакованном `WordBricks-Windows-x64.zip` дважды нажмите `Install.cmd`. Python уже внутри | В PowerShell из этой папки выполните `.\Windows.cmd doctor` |
-| macOS | В папке из `WordBricks-0.25.0.zip` выполните `python3 -E -s launch.py` | `python3 -E -s launch.py doctor`. Для окна нужен Python 3.10+ с Tkinter, для значка в строке меню нужен Tk 9 |
+| macOS | В папке из `WordBricks-0.26.0.zip` выполните `python3 -E -s launch.py` | `python3 -E -s launch.py doctor`. Для окна нужен Python 3.10+ с Tkinter, для значка в строке меню нужен Tk 9 |
 | Linux | В той же поставке выполните `python3 -E -s launch.py` из графического сеанса | Проверьте `python3 -E -s -m tkinter` в той же среде и пакет Tk для выбранного Python |
 
 При первом запуске прочитайте предупреждение. Отказ завершит запуск. Согласие не включает помощь, автозапуск или ИИ. Если диагностика показывает только `CLI ready`, консоль доступна. Для приложения дождитесь `GUI ready` и запускайте SDK тем же интерпретатором. Для пробы подключения используйте пустую папку.
 
 ### Before installing / До установки
 
-[Инструкция проверки](SECURITY.md) относится к [выпуску v0.25.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.25.0). Проверьте архив до распаковки и диагностики. Не устанавливайте рабочую версию из ветки разработки поверх стабильной копии. Отдельного установщика EXE в этой версии нет.
+[Инструкция проверки](SECURITY.md) относится к [выпуску v0.26.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.26.0). Проверьте архив до распаковки и диагностики. Не устанавливайте рабочую версию из ветки разработки поверх стабильной копии. Отдельного установщика EXE в этой версии нет.
 
 Не устанавливайте SDK и не запускайте установочный промпт на устройствах с доступом к банковским системам или клиентским базам. Используйте отдельный личный компьютер без рабочих данных, VPN и учётных записей организации. Приложение работает с правами пользователя. Выбор проекта позволяет читать и изменять его файлы, в том числе при повторном открытии ранее подключённого проекта. Для помощи подключение проекта не нужно. [Сетевой обмен и ограничения](WEEKLY.md#облачная-очередь).
 
@@ -42,7 +50,7 @@ Use a separate personal device without access to confidential data or restricted
 
 ### Помощь в браузере / Browser volunteer
 
-[Файлы v0.25.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.25.0) | [Проверить подпись и SHA-256](SECURITY.md). Выберите `WordBricks-Volunteer.html`. Для этой страницы нужна сеть.
+[Файлы v0.26.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.26.0) | [Проверить подпись и SHA-256](SECURITY.md). Выберите `WordBricks-Volunteer.html`. Для этой страницы нужна сеть.
 
 Для базовой помощи достаточно одного файла. Проверьте файл по инструкции выше, откройте его в современном браузере, нажмите **Проверить связь**, затем **Начать**. Закройте вкладку или нажмите **Остановить** для завершения работы. Свёрнутую вкладку браузер может приостановить. Хранилище браузера должно быть доступно. Не запускайте одновременно несколько копий. На служебном устройстве сначала уточните правила организации.
 
@@ -62,10 +70,10 @@ Download and verify the standalone HTML above. Open it in a modern browser and p
 
 ### First run
 
-Choose a named ZIP from [v0.25.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.25.0). [Verify its signature, commit and build](SECURITY.md) before extraction. Stop if evidence is missing. Quit the old app using **Выйти**. Extract into a fresh folder outside any existing install, development checkout or project. On first launch the SDK asks you to acknowledge the device restrictions. Declining stops installation and diagnosis. Acknowledgment alone grants no participation or AI permission.
+Choose a named ZIP from [v0.26.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.26.0). [Verify its signature, commit and build](SECURITY.md) before extraction. Stop if evidence is missing. Quit the old app using **Выйти**. Extract into a fresh folder outside any existing install, development checkout or project. On first launch the SDK asks you to acknowledge the device restrictions. Declining stops installation and diagnosis. Acknowledgment alone grants no participation or AI permission.
 
 * **Windows x64** — download the ZIP ending in `-Windows-x64.zip` and double-click `Install.cmd`. The installer opens the managed copy. No system Python needed. Test startup with `.\Windows.cmd doctor`. In all commands below replace `python` with `.\runtime\python.exe -B -X utf8`. For example, run `.\runtime\python.exe -B -X utf8 wordbricks.py check`.
-* **macOS, Linux or your own Python** — use `WordBricks-0.25.0.zip`. Run commands from that folder with Python 3.10+ (usually `python3` on macOS and Linux).
+* **macOS, Linux or your own Python** — use `WordBricks-0.26.0.zip`. Run commands from that folder with Python 3.10+ (usually `python3` on macOS and Linux).
 
 * Offline menu demo — `python wordbricks.py build examples/ru.arb examples/memory.json .work/packs`. No dictionary download.
 * Desktop — `python launch.py` or `Windows.cmd`. Select your project folder, source language and target languages. For a preview, optionally choose an ARB or a flat JSON file. Follow [the integration guide](CONNECT.md) for the one-time call from your game. The desktop interface is currently Russian.
@@ -102,7 +110,7 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 
 ### Проверка на Windows
 
-1. [Проверьте](SECURITY.md) `WordBricks-Windows-x64.zip` из [v0.25.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.25.0). Выйдите из прежней версии через значок. Распакуйте ZIP в новую папку. Запустите `Install.cmd`, прочтите предупреждение и решите, продолжать ли установку. Повторный запуск через `%LOCALAPPDATA%\WordBricks\SDK\Windows.cmd`. Системный Python не нужен.
+1. [Проверьте](SECURITY.md) `WordBricks-Windows-x64.zip` из [v0.26.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.26.0). Выйдите из прежней версии через значок. Распакуйте ZIP в новую папку. Запустите `Install.cmd`, прочтите предупреждение и решите, продолжать ли установку. Повторный запуск через `%LOCALAPPDATA%\WordBricks\SDK\Windows.cmd`. Системный Python не нужен.
 2. Для пробы создайте пустую папку. В разделе «Локализация» нажмите «Выбрать проект», укажите папку, исходный язык и языки перевода. Нажмите «Подключить» и откройте «Переводы». Для своего проекта один раз [подключите код игры](CONNECT.md). Можно добавить несколько проектов и переключаться между ними. Каждый хранит свои настройки. В разделе «Словарь» кнопка «Подключить к проекту» подключает игровой набор и полный словарь со словоформами. Для проверки откройте «Найти слово» и введите «лодки». Кнопки «?» открывают [пошаговую инструкцию](CONNECT.md#как-подключить-вручную) с примерами кода. По желанию можно скопировать [промпт для агента](CONNECT.md#подключение-с-агентом).
 3. Для диагностики в PowerShell выполните `.\Windows.cmd doctor`. Для проверки словаря выполните `.\runtime\python.exe -B -X utf8 wordbricks.py check`. В первый раз потребуется сеть.
 
@@ -116,7 +124,7 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 
 Если выпуск вышел во время работы программы, через 30 секунд после уведомления WordBricks начнёт загрузку. Перед перезапуском программа проверит подпись и версию пакета, выполнит пробный запуск, дождётся окончания задания и закрытия диалогов. Чтобы устанавливать все обновления вручную, снимите галочку **Автообновление**. WordBricks запомнит выбор и остановит фоновые проверки. Отменить ручную установку можно кнопкой **Отмена**.
 
-**macOS.** Если после обновления с 0.23.0 или более ранней версии пропал значок в строке меню, откройте WordBricks SDK ещё раз из той же папки. Старая версия могла завершиться после установки пакета, не запустив новую. Переустанавливать SDK и удалять данные не нужно.
+**macOS.** Для значка в строке меню нужен Tk 9. Если после обновления значок пропал, выполните `python3 -E -s launch.py` в папке установленного SDK. Команда откроет уже работающее окно или запустит приложение. Если окно открылось без значка, нажмите **Выйти** и повторите команду. Проекты и настройки сохранятся. Обновление поддерживает старые ярлыки Finder и оставляет сам файл `.app` на месте.
 
 Подписанное обновление `WordBricks-desktop.wbu` меняет настольное приложение. Сохраняются проекты, файлы очереди и настройки автоматического входа. Без автозапуска разовая помощь завершается при выходе. Разрешение на ИИ каждый раз даётся заново. Для обновления Python, загрузчика или исходников, используемых отдельно из терминала, установите полный проверенный архив. Уже подключённые к проекту файлы заменяйте отдельно после сравнения.
 
@@ -126,7 +134,7 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 
 The highlighted **Обновить** button shows the available version. Click to install releases published before launch or with uncertain publication times. For releases published during this session, the app waits 30 seconds after highlighting the button, downloads and tests the signed package, then restarts once jobs finish and dialogs close. Clear **Автообновление** to stop background checks and install manually. This choice persists.
 
-**macOS.** If the menu bar icon disappears when updating from 0.23.0 or earlier, reopen WordBricks SDK from the same installation. The previous version may have installed the package and exited before the new app started. You can keep the installation and its data.
+**macOS.** The menu bar icon requires Tk 9. If the icon is missing after an update, run `python3 -E -s launch.py` in the installed SDK directory to show the existing window or start the app. If the window opens without an icon, click **Выйти** (Quit) and repeat the command. Your projects and settings stay in place. Desktop updates support older Finder shortcuts and leave the existing `.app` file untouched.
 
 Launch via the same `launch.py`, Windows shortcut or Finder launcher. The runtime, bootstrap, command-line sources and files already copied into your own projects stay unchanged. Use a full verified release for changes to Python, the bootstrap or the signing key. Installed updates work offline. Installation requires a fresh signed package (90 days). Downloading a new package never grants contribution or AI consent.
 
@@ -134,18 +142,18 @@ Launch via the same `launch.py`, Windows shortcut or Finder launcher. The runtim
 
 ### [Copy a setup prompt | Скопировать промпт](PROMPT.md)
 
-Optional prompts for [Русский](PROMPT.md#русский), [English](PROMPT.md#english), [Français](PROMPT.md#français) [O‘zbek](PROMPT.md), [Deutsch](PROMPT.md#deutsch) and [日本語](PROMPT.md#日本語) check version 0.25.0 only. Review the evidence and decide whether to install before the agent runs any downloaded code.
+Optional prompts for [Русский](PROMPT.md#русский), [English](PROMPT.md#english), [Français](PROMPT.md#français) [O‘zbek](PROMPT.md), [Deutsch](PROMPT.md#deutsch) and [日本語](PROMPT.md#日本語) check version 0.26.0 only. Review the evidence and decide whether to install before the agent runs any downloaded code.
 
 ### Фоновый режим / Menu bar and tray
 
-В версии 0.25.0 [локальные черновики](CONNECT.md#однократное-подключение) запускаются отдельно от помощи словарю. Для получения недостающих файлов утилита по вашему выбору обращается к `registry.npmjs.org` и `storage.googleapis.com`. Имена файлов моделей указывают языковое направление. Текст проекта и файлы переводов остаются на устройстве. Опция «Мой ИИ» для локальных моделей не нужна.
+В версии 0.26.0 [локальные черновики](CONNECT.md#однократное-подключение) запускаются отдельно от помощи словарю. Для получения недостающих файлов утилита по вашему выбору обращается к `registry.npmjs.org` и `storage.googleapis.com`. Имена файлов моделей указывают языковое направление. Текст проекта и файлы переводов остаются на устройстве. Опция «Мой ИИ» для локальных моделей не нужна.
 
 На Mac с Tk 9 и в переносной версии Windows крестик и кнопка «Скрыть» оставляют SDK в фоне. Значок доступен до выхода из приложения. Щелчок возвращает окно. Правая кнопка открывает меню управления. «Выйти» в окне или в меню завершает сеанс. Без поддержки значка закрытие завершает приложение.
 
 - **Включить** запускает добровольную помощь до выхода. **Автозапуск** включается отдельно. С ним сохраняются участие, ручная пауза, усилие и «Турбо». Прежнее разрешение на возобновление помощи из 0.22.0 может сохраниться. Чтобы его отозвать, нажмите **Выключить**.
-- **Пауза** останавливает новые задания. **Выключить** также снимает автозапуск и разрешение ИИ. Дождитесь завершения текущей операции и проверьте результат. В **Данных помощи** можно удалить неотправленные пакеты или сбросить номер участника. Принятые ответы остаются на сервере. [Хранение и удаление](WEEKLY.md#хранение-и-удаление).
-- **Усилие и ИИ** открывает настройки без запуска помощи. Во время работы они видны сразу. **Усилие** задаёт число партий за цикл. **Турбо** ускоряет сбор. При высокой нагрузке утилита ждёт. [Причины ожидания и сроки повторов](WEEKLY.md#облачная-очередь).
-- **Мой ИИ** разрешает запуск выбранного Codex CLI, Claude Code или Gemini CLI под вашей учётной записью. Это может стоить денег. Проверьте аккаунт до согласия. SDK не видит плательщика. Перед сменой аккаунта снимите галочку. [Суточные лимиты](WEEKLY.md#лимиты-ии) зависят от усилия. Для «Авто» и ×1 это 40 попыток и 1 280 позиций, для ×100 до 160 попыток и 4 000 позиций. Действует первый достигнутый предел. «Турбо» его не повышает. Стоимость и расход токенов определяет провайдер. После перезапуска требуется новое разрешение.
+- **Пауза** останавливает новые задания. **Выключить** также снимает автозапуск и разрешение ИИ. Дождитесь завершения текущей операции и проверьте результат. В разделе **Отложенные данные** можно удалить неотправленные пакеты или сбросить номер участника. Принятые ответы остаются на сервере. [Хранение и удаление](WEEKLY.md#хранение-и-удаление).
+- **Усилие** задаёт число партий за цикл. **Турбо** ускоряет сбор. При высокой нагрузке утилита ждёт. [Причины ожидания и сроки повторов](WEEKLY.md#облачная-очередь).
+- **Мой ИИ** разрешает запуск выбранного Codex CLI, Claude Code или Gemini CLI под вашей учётной записью. Это может стоить денег. Проверьте аккаунт до согласия. SDK не видит плательщика. Перед сменой аккаунта выберите **Выключено**. Уже начатый запрос может завершиться. [Суточные лимиты](WEEKLY.md#лимиты-ии) зависят от усилия. Для «Авто» и ×1 это 40 попыток и 1 280 позиций, для ×100 до 160 попыток и 4 000 позиций. Действует первый достигнутый предел. «Турбо» его не повышает. Стоимость и расход токенов определяет провайдер. После перезапуска требуется новое разрешение.
 - Для заданий используются открытые данные. Wikidata получает публичные слова, WordBricks — результаты, сведения о задании и псевдонимы. Проекты в сборе не используются. Автообновление обращается к GitHub отдельно. При использовании словаря или загрузке языков клиенты обращаются за соответствующими пакетами.
 
 On supported Mac and Windows desktops closing hides the window. Without a tray icon closing quits. Help is off by default. Login startup is a separate choice. **Выключить** revokes startup, **Выйти** ends this session. Paid CLI checks need fresh approval each session. Check the provider account before granting it. Daily limits per OS profile range from 40 attempts and 1,280 positions (Auto or ×1) to 160 attempts and 4,000 positions (×100). Checks stop at either limit until midnight in Tashkent. Turbo does not raise the limits. Provider charges can vary. [Data and retention](WEEKLY.md#хранение-и-удаление).
@@ -167,7 +175,7 @@ Read the proposed reverse direction and the sense. Choose allow if valid for thi
 
 ### Diagnostics and privacy
 
-For a project support request, open **Локализация → ? → Для поддержки**. Preview and copy only if appropriate. The CLI equivalent is `python project.py /path/to/project --support`. It outputs the SDK version, source language and counts. Full reviews, comparison history and plans may contain paths or deleted text. Keep those private.
+For a project support request, open **Локализация → Код для проекта → 1 Проект → Для поддержки**. Preview and copy only if appropriate. The CLI equivalent is `python project.py /path/to/project --support`. It outputs the SDK version, source language and counts. Full reviews, comparison history and plans may contain paths or deleted text. Keep those private.
 
 Failures in the launcher, desktop build or CLI may overwrite .work/last-error.json locally. It contains only SDK version, OS family, Python major/minor, stage and a fixed error category. No device IDs, logs, paths, ARB strings or exception messages are collected in that report. No background uploads. Review it before sharing. If needed, open a public Issue titled “SDK failure” with only that JSON. Do not post screenshots, stack traces, private inputs or secret keys. Offline use and opting out of reports are supported.
 

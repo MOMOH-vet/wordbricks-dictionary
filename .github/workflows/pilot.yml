@@ -155,7 +155,7 @@ jobs:
           '@ | & .\runtime\python.exe -B -X utf8 -
           if ($LASTEXITCODE) { throw 'Signed update failed' }
 
-      - name: Check the published signed update from Windows 0.24.0 and preserve settings
+      - name: Check the published signed update from Windows 0.25.0 and preserve settings
         if: runner.os == 'Windows' && inputs.published_desktop_sha256 != ''
         shell: pwsh
         env:
@@ -167,17 +167,17 @@ jobs:
           if ($LASTEXITCODE) { throw 'Cannot read the expected version' }
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WB-signed-upgrade'
           $zip = Join-Path $env:RUNNER_TEMP 'prior-install.zip'
-          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.24.0/WordBricks-Windows-x64.zip' -OutFile $zip
-          if ((Get-FileHash $zip).Hash -ne 'c45987c21a53b9851b82b6ed03c23184b83d10751ca5c7dec5d3d34686160d4f') { throw 'Wrong prior ZIP' }
+          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.25.0/WordBricks-Windows-x64.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '3fe14b26b5c1741b80d13926bdf1c33c3059b51b08d02fd677aff9a4bf4a5e3c') { throw 'Wrong prior ZIP' }
           Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/prior-install"
-          Set-Location "$env:RUNNER_TEMP/prior-install/WordBricks-0.24.0-Windows-x64"
+          Set-Location "$env:RUNNER_TEMP/prior-install/WordBricks-0.25.0-Windows-x64"
           $env:PATH = "$env:WINDIR\System32"
           'yes' | & .\runtime\python.exe -B -X utf8 install.py
           if ($LASTEXITCODE) { throw 'Prior installation failed' }
           Set-Location "$env:LOCALAPPDATA/WordBricks/SDK"
           @'
           import desktop_update as update, diagnostics, instance, hashlib, os, subprocess
-          assert diagnostics.SDK == '0.24.0'
+          assert diagnostics.SDK == '0.25.0'
           choice = instance.home() / 'desktop-auto-update'
           choice.write_bytes(b'auto\n')
           project = instance.data_folder() / 'project.json'

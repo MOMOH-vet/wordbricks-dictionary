@@ -127,10 +127,28 @@ class HomeViewport(tk.Canvas):
         root, p = self.ui.root, self.ui.px
         root.update_idletasks()
         chrome = root.winfo_reqheight() - self.winfo_reqheight()
-        self.configure(width=min(self.body.winfo_reqwidth(), root.winfo_screenwidth() - p(32)),
-                       height=min(self.body.winfo_reqheight(), max(p(140), root.winfo_screenheight() - p(96) - chrome)))
+        self.configure(width=min(max(p(924), self.body.winfo_reqwidth()), root.winfo_screenwidth() - p(32)),
+                       height=min(max(p(554), self.body.winfo_reqheight()), max(p(140), root.winfo_screenheight() - p(96) - chrome)))
         self.layout()
         root.update_idletasks()
+
+
+def install_cursors(root):
+    """Use Echo's fingertip in the SDK, keeping the native text insertion cursor."""
+    suffix = {"darwin": "-mac.cur", "win32": ".cur"}.get(sys.platform)
+    if suffix:
+        # Tk expects a Tcl list, even for a single path containing spaces.
+        pointer = ("@" + (BRAND / ("echo" + suffix)).as_posix(),)
+        select = ("@" + (BRAND / ("echo-select" + suffix)).as_posix(),)
+        try:
+            # Load both before assigning the selection cursor to child widgets.
+            root.configure(cursor=select)
+            root.configure(cursor=pointer)
+            return pointer, select
+        except tk.TclError:
+            pass  # The window remains usable if native cursors cannot load.
+    root.configure(cursor="arrow")
+    return "arrow", "hand2"
 
 
 class Theme:
@@ -145,8 +163,7 @@ class Theme:
         self.images = []
         if sys.platform == "darwin":
             self.dialog_corner = self.tile(PAPER, 11, DIALOG_BORDER, DIALOG_BORDER)
-        self.pointer, self.select = "arrow", "hand2"
-        root.configure(cursor=self.pointer)
+        self.pointer, self.select = install_cursors(root)
         root.option_add("*Toplevel.cursor", self.pointer)
         root.option_add("*TCombobox.cursor", self.select)
         self.small = tk.PhotoImage(master=root, file=str(BRAND / "tray.png"))
@@ -175,6 +192,7 @@ class Theme:
                 ("Help", CLOUD, INK, SOFT, BORDER),
                 ("Info", PAPER, INK, SOFT, BORDER),
                 ("Update", PRIMARY, PAPER, "#26488f", "#1f3674"),
+                ("Start", PRIMARY, PAPER, "#26488f", "#1f3674"),
                 ("Link", PAPER, PRIMARY, CLOUD, SOFT),
                 ("Quiet", "#223d6a", PAPER, "#304f84", "#365fae"),
                 ("Credit", PAGE, "#cbdbf4", "#304f84", "#365fae"),
@@ -191,7 +209,7 @@ class Theme:
                     arrow.put(PRIMARY, (x, y))
         self.images.append(arrow)
         self.style.element_create("W.downarrow", "image", arrow)
-        for style, surround in (("W.TCombobox", PAPER), ("Effort.TCombobox", CLOUD)):
+        for style, surround in (("W.TCombobox", PAPER), ("Effort.TCombobox", PAPER)):
             self._selector(style, surround)
         root.option_add("*TCombobox*Listbox.font", self.font(14))
         for option, value in (("background", PAPER), ("foreground", INK), ("selectBackground", SOFT),
@@ -257,9 +275,9 @@ class Theme:
         small = name in ("Quiet", "Link", "Credit")
         help_icon = name in ("Help", "Info")
         radius = 14 if help_icon else 8
-        surround = {"Quiet": PAGE, "Credit": PAGE, "Update": PAGE, "Footer": CLOUD, "Info": CLOUD}.get(name, PAPER)
+        surround = {"Quiet": PAGE, "Credit": PAGE, "Update": PAGE, "Footer": CLOUD, "Start": CLOUD, "Info": CLOUD}.get(name, PAPER)
         edge = {"Quiet": "#8aabdb", "Light": BORDER, "Footer": "#adbfdf"}.get(name)
-        focus = "#94eeff" if name in ("Quiet", "Update", "Credit") else "#10285b" if name == "Action" else PRIMARY
+        focus = "#94eeff" if name in ("Quiet", "Update", "Credit") else "#10285b" if name in ("Action", "Start") else PRIMARY
         style.element_create(name, "image", self.tile(bg, radius, surround, edge),
                              ("disabled", self.tile("#e7edf5", radius, surround)),
                              ("pressed", self.tile(pressed, radius, surround, edge)),
@@ -276,6 +294,32 @@ class Theme:
 
     def button(self, parent, text, command, kind="Light"):
         return ttk.Button(parent, text=text, command=command, style=kind+".TButton", cursor=self.select)
+
+    def switch_style(self):
+        """A native focusable checkbutton with a sliding indicator on all Tk versions."""
+        p = self.px
+        def thumb(enabled, track):
+            w, h = p(40), p(22)
+            image = tk.PhotoImage(master=self.root, width=w, height=h)
+            center = w-h/2 if enabled else h/2
+            rows = []
+            for y in range(h):
+                dy = y+.5-h/2
+                row = []
+                for x in range(w):
+                    dx = max(h/2-x-.5, 0, x+.5-w+h/2)
+                    dot = (x+.5-center)**2 + dy**2
+                    row.append(PAPER if dx*dx+dy*dy > h*h/4 or dot <= (h/2-p(3))**2 else track)
+                rows.append("{"+" ".join(row)+"}")
+            image.put(" ".join(rows))
+            self.images.append(image)
+            return image
+        self.style.element_create("Switch.track", "image", thumb(False, "#859bbc"),
+                                  ("disabled", thumb(False, BORDER)), ("selected", "active", thumb(True, INK)),
+                                  ("selected", thumb(True, PRIMARY)), ("active", thumb(False, MUTED)))
+        self.style.layout("Row.SDK.TCheckbutton", [("Checkbutton.focus", {"sticky":"nswe", "children":[
+            ("Checkbutton.padding", {"sticky":"nswe", "children":[
+                ("Switch.track", {"sticky":""})]})]})])
 
     def module_styles(self):
         """Whole-card checkboxes share native mouse, Space and tab behaviour."""
@@ -326,7 +370,7 @@ class Theme:
         win.bind("<Escape>", lambda _: win.destroy())
         return win, body
 
-    def update_notice(self, version, name, show, dismiss):
+    def update_notice(self, version, name, show, dismiss, t):
         p = self.px
         win = tk.Toplevel(self.root, bg=BORDER)
         win.withdraw()
@@ -337,14 +381,14 @@ class Theme:
         header = tk.Frame(body, bg=PAPER)
         header.pack(fill="x")
         self.label(header, image=self.small).pack(side="left", padx=(0, p(7)))
-        self.label(header, f"WordBricks SDK обновлён до {version}", 13, MUTED).pack(side="left")
-        self.label(body, f"Продолжить проверку с {name}?", 15, INK, True).pack(
+        self.label(header, f"WordBricks SDK {version}", 13, MUTED).pack(side="left")
+        self.label(body, t("askAgent", name=name), 15, INK, True).pack(
             anchor="w", pady=(p(10), p(4)))
-        self.label(body, "До подтверждения ИИ выключен.", 13, MUTED).pack(anchor="w")
+        self.label(body, t("reconfirm"), 13, MUTED).pack(anchor="w")
         row = tk.Frame(body, bg=PAPER)
         row.pack(fill="x", pady=(p(12), 0))
-        self.button(row, "Открыть", show, "Action").pack(side="right")
-        self.button(row, "Не сейчас", dismiss, "Soft").pack(side="right", padx=p(8))
+        self.button(row, t("openNow"), show, "Action").pack(side="right")
+        self.button(row, t("later"), dismiss, "Soft").pack(side="right", padx=p(8))
         win.protocol("WM_DELETE_WINDOW", dismiss)
         win.bind("<Escape>", lambda _: dismiss())
         win.update_idletasks()
@@ -360,7 +404,7 @@ class Theme:
         win.minsize(max(self.px(width), win.winfo_reqwidth()), win.winfo_reqheight())
 
     def cancel(self, row, win, gap=0, width=12):
-        cancel = self.button(row, "Отмена", win.destroy)
+        cancel = self.button(row, getattr(self, "cancel_title", "Отмена"), win.destroy)
         cancel.configure(width=width)
         cancel.pack(side="right", padx=(0, self.px(gap)))
         return cancel

@@ -1,0 +1,1388 @@
+{
+  "by": {
+    "ru": "Разработчик",
+    "en": "Developer",
+    "fr": "Développeur",
+    "uz": "Dasturchi",
+    "de": "Entwicklung",
+    "ja": "開発元",
+    "kk": "Әзірлеуші"
+  },
+  "language": {
+    "ru": "Язык SDK",
+    "en": "SDK language",
+    "fr": "Langue du SDK",
+    "uz": "SDK tili",
+    "de": "SDK-Sprache",
+    "ja": "SDK の言語",
+    "kk": "SDK тілі"
+  },
+  "update": {
+    "ru": "Обновить",
+    "en": "Update",
+    "fr": "Mettre à jour",
+    "uz": "Yangilash",
+    "de": "Aktualisieren",
+    "ja": "更新",
+    "kk": "Жаңарту"
+  },
+  "auto": {
+    "ru": "Автообновление",
+    "en": "Auto-update",
+    "fr": "Mise à jour auto",
+    "uz": "Avtoyangilash",
+    "de": "Auto-Update",
+    "ja": "自動更新",
+    "kk": "Автожаңарту"
+  },
+  "tabs": {
+    "ru": "Разделы SDK",
+    "en": "SDK sections",
+    "fr": "Sections du SDK",
+    "uz": "SDK bo‘limlari",
+    "de": "SDK-Bereiche",
+    "ja": "SDK の項目",
+    "kk": "SDK бөлімдері"
+  },
+  "dismiss": {
+    "ru": "Закрыть",
+    "en": "Close",
+    "fr": "Fermer",
+    "uz": "Yopish",
+    "de": "Schließen",
+    "ja": "閉じる",
+    "kk": "Жабу"
+  },
+  "local": {
+    "ru": "Локализация",
+    "en": "Localization",
+    "fr": "Localisation",
+    "uz": "Mahalliylashtirish",
+    "de": "Lokalisierung",
+    "ja": "ローカライズ",
+    "kk": "Локализация"
+  },
+  "dictionary": {
+    "ru": "Словарь",
+    "en": "Dictionary",
+    "fr": "Dictionnaire",
+    "uz": "Lug‘at",
+    "de": "Wörterbuch",
+    "ja": "辞書",
+    "kk": "Сөздік"
+  },
+  "help": {
+    "ru": "Помощь словарю",
+    "en": "Contribute",
+    "fr": "Contribuer",
+    "uz": "Lug‘atga yordam",
+    "de": "Mithelfen",
+    "ja": "辞書への協力",
+    "kk": "Сөздікке көмек"
+  },
+  "original": {
+    "ru": "Оригинал",
+    "en": "Original",
+    "fr": "Original",
+    "uz": "Asl nusxa",
+    "de": "Original",
+    "ja": "原文",
+    "kk": "Түпнұсқа"
+  },
+  "translated": {
+    "ru": "Перевод",
+    "en": "Translation",
+    "fr": "Traduction",
+    "uz": "Tarjima",
+    "de": "Übersetzung",
+    "ja": "翻訳",
+    "kk": "Аударма"
+  },
+  "slide": {
+    "ru": "Граница оригинала и перевода",
+    "en": "Compare original and translation",
+    "fr": "Comparer les deux versions",
+    "uz": "Asl nusxa va tarjima chegarasi",
+    "de": "Original und Übersetzung vergleichen",
+    "ja": "原文と翻訳の境界",
+    "kk": "Түпнұсқа мен аударма шекарасы"
+  },
+  "sample": {
+    "ru": "Язык примера",
+    "en": "Preview language",
+    "fr": "Langue de l’exemple",
+    "uz": "Misol tili",
+    "de": "Beispielsprache",
+    "ja": "作例の言語",
+    "kk": "Мысал тілі"
+  },
+  "ui": {
+    "ru": "Интерфейс",
+    "en": "Interface",
+    "fr": "Interface",
+    "uz": "Interfeys",
+    "de": "Oberfläche",
+    "ja": "画面表示",
+    "kk": "Интерфейс"
+  },
+  "content": {
+    "ru": "Контент",
+    "en": "Content",
+    "fr": "Contenu",
+    "uz": "Kontent",
+    "de": "Inhalte",
+    "ja": "コンテンツ",
+    "kk": "Мазмұн"
+  },
+  "uiDesc": {
+    "ru": "Тексты кнопок и меню известны заранее. Здесь переводятся кнопки перехода между главами.",
+    "en": "Developers write menu and button labels in advance. Here you can translate the chapter controls.",
+    "fr": "Les menus et boutons sont définis à l’avance. Ici, ils servent à changer de chapitre.",
+    "uz": "Menyu va tugma matnini dasturchi oldindan yozadi. Bu yerda ular boblar orasida o‘tishga xizmat qiladi.",
+    "de": "Menüs und Schaltflächen stehen vorher fest. Hier wechseln Leser damit das Kapitel.",
+    "ja": "開発者があらかじめ用意したボタンやメニューです。この例では章を移動するボタンが翻訳されます。",
+    "kk": "Әзірлеуші мәзір мен батырма мәтінін алдын ала жазады. Мұнда олар тараулар арасында ауысуға арналған."
+  },
+  "contentDesc": {
+    "ru": "Читатель загружает PDF в MangaDeck. Переводятся реплики и надписи на рисунках, как на этом зонте.",
+    "en": "A reader uploads a PDF to MangaDeck. Translate dialogue and text in the art, like the lettering on this umbrella.",
+    "fr": "Dans un PDF importé dans MangaDeck, traduisez les dialogues et le texte dessiné, comme sur ce parapluie.",
+    "uz": "O‘quvchi MangaDeck’ka PDF yuklaydi. Dialoglar va rasmdagi yozuvlar, masalan, soyabondagi so‘z ham tarjima qilinadi.",
+    "de": "Leser laden ein PDF in MangaDeck. Dialoge und Schrift im Bild lassen sich übersetzen, etwa auf dem Schirm.",
+    "ja": "読者が MangaDeck にアップロードした PDF のセリフや、傘に描かれた文字などを翻訳します。",
+    "kk": "Оқырман MangaDeck қолданбасына PDF жүктейді. Диалогтар мен суреттегі жазулар, мысалы, қолшатырдағы сөз аударылады."
+  },
+  "projects": {
+    "ru": "Проекты",
+    "en": "Projects",
+    "fr": "Projets",
+    "uz": "Loyihalar",
+    "de": "Projekte",
+    "ja": "プロジェクト",
+    "kk": "Жобалар"
+  },
+  "empty": {
+    "ru": "Выберите папку проекта и укажите языки перевода.",
+    "en": "Choose a project folder and set the target languages.",
+    "fr": "Choisissez un dossier et les langues de traduction.",
+    "uz": "Loyiha jildi va tarjima tillarini tanlang.",
+    "de": "Projektordner und Zielsprachen auswählen.",
+    "ja": "フォルダを選び、翻訳先の言語を指定します。",
+    "kk": "Жоба қалтасы мен аударма тілдерін таңдаңыз."
+  },
+  "none": {
+    "ru": "Выберите хотя бы один модуль для подключения.",
+    "en": "Select at least one module to connect.",
+    "fr": "Sélectionnez au moins un module.",
+    "uz": "Kamida bitta modulni tanlang.",
+    "de": "Mindestens ein Modul auswählen.",
+    "ja": "モジュールを選んでください。",
+    "kk": "Кемінде бір модуль таңдаңыз."
+  },
+  "choose": {
+    "ru": "Выбрать проект",
+    "en": "Choose project",
+    "fr": "Choisir un projet",
+    "uz": "Loyihani tanlash",
+    "de": "Projekt auswählen",
+    "ja": "プロジェクトを選ぶ",
+    "kk": "Жоба таңдау"
+  },
+  "unfold": {
+    "ru": "Показать пример",
+    "en": "Show preview",
+    "fr": "Voir l’exemple",
+    "uz": "Misolni ko‘rsatish",
+    "de": "Beispiel anzeigen",
+    "ja": "作例を表示",
+    "kk": "Мысалды көрсету"
+  },
+  "fold": {
+    "ru": "Свернуть пример",
+    "en": "Hide preview",
+    "fr": "Masquer l’exemple",
+    "uz": "Misolni yashirish",
+    "de": "Beispiel ausblenden",
+    "ja": "作例を隠す",
+    "kk": "Мысалды жасыру"
+  },
+  "whatNext": {
+    "ru": "После подключения",
+    "en": "After setup",
+    "fr": "Après la configuration",
+    "uz": "Ulangandan keyin",
+    "de": "Nach der Einrichtung",
+    "ja": "接続後の手順",
+    "kk": "Қосқаннан кейін"
+  },
+  "stepUI": {
+    "ru": "Откройте «Фразы» и проверьте текст меню и кнопок. Ваши правки имеют приоритет.",
+    "en": "Interface. Open Phrases to review labels and menus. Your edits take priority.",
+    "fr": "Interface. Vérifiez les menus et boutons dans Phrases. Vos corrections sont prioritaires.",
+    "uz": "Interfeys. Iboralar bo‘limida menyu va tugmalarni tekshiring. Tahrirlaringiz ustun turadi.",
+    "de": "Oberfläche. Prüfen Sie Menüs und Schaltflächen unter Texte. Eigene Änderungen haben Vorrang.",
+    "ja": "画面表示。「フレーズ」でボタンやメニューを確認してください。手動での修正が優先されます。",
+    "kk": "Интерфейс. «Тіркестер» бөлімінде мәзір мен батырмаларды тексеріңіз. Сіздің түзетулеріңіз басым."
+  },
+  "stepContent": {
+    "ru": "Подключите обработку новых материалов при импорте. При смене языка приложение покажет готовый перевод или оригинал.",
+    "en": "Content. Process new material at import. When the language changes, show an approved translation or the original.",
+    "fr": "Contenu. Traitez les contenus à l’importation. Au changement de langue, affichez la traduction validée ou l’original.",
+    "uz": "Kontent. Yangi materialni import paytida qayta ishlang. Til o‘zgarganda tayyor tarjima yoki asl matnni ko‘rsating.",
+    "de": "Inhalte. Verarbeiten Sie Texte beim Import. Beim Sprachwechsel erscheint die freigegebene Übersetzung oder das Original.",
+    "ja": "コンテンツ。読み込み時に新しい素材を処理します。言語を切り替えると、確認済みの翻訳または原文が表示されます。",
+    "kk": "Мазмұн. Жаңа материалды импорттаған кезде өңдеңіз. Тіл ауысқанда дайын аударма не түпнұсқа көрсетіледі."
+  },
+  "another": {
+    "ru": "Добавить проект",
+    "en": "Add project",
+    "fr": "Ajouter un projet",
+    "uz": "Loyiha qo‘shish",
+    "de": "Projekt hinzufügen",
+    "ja": "追加",
+    "kk": "Жоба қосу"
+  },
+  "source": {
+    "ru": "Исходный язык",
+    "en": "Source language",
+    "fr": "Langue source",
+    "uz": "Asl til",
+    "de": "Ausgangssprache",
+    "ja": "原文の言語",
+    "kk": "Бастапқы тіл"
+  },
+  "cancel": {
+    "ru": "Отмена",
+    "en": "Cancel",
+    "fr": "Annuler",
+    "uz": "Bekor qilish",
+    "de": "Abbrechen",
+    "ja": "キャンセル",
+    "kk": "Бас тарту"
+  },
+  "connect": {
+    "ru": "Подключить",
+    "en": "Connect",
+    "fr": "Connecter",
+    "uz": "Ulash",
+    "de": "Verbinden",
+    "ja": "接続",
+    "kk": "Қосу"
+  },
+  "phrases": {
+    "ru": "Фразы",
+    "en": "Phrases",
+    "fr": "Phrases",
+    "uz": "Iboralar",
+    "de": "Texte",
+    "ja": "フレーズ",
+    "kk": "Тіркестер"
+  },
+  "config": {
+    "ru": "Настроить",
+    "en": "Configure",
+    "fr": "Configurer",
+    "uz": "Sozlash",
+    "de": "Einrichten",
+    "ja": "設定",
+    "kk": "Баптау"
+  },
+  "save": {
+    "ru": "Сохранить",
+    "en": "Save",
+    "fr": "Enregistrer",
+    "uz": "Saqlash",
+    "de": "Speichern",
+    "ja": "保存",
+    "kk": "Сақтау"
+  },
+  "lookup": {
+    "ru": "Поиск слова",
+    "en": "Word search",
+    "fr": "Recherche de mots",
+    "uz": "So‘z qidirish",
+    "de": "Wortsuche",
+    "ja": "単語を検索",
+    "kk": "Сөз іздеу"
+  },
+  "find": {
+    "ru": "Найти",
+    "en": "Search",
+    "fr": "Rechercher",
+    "uz": "Qidirish",
+    "de": "Suchen",
+    "ja": "検索",
+    "kk": "Іздеу"
+  },
+  "libraries": {
+    "ru": "Скачать библиотеки",
+    "en": "Download libraries",
+    "fr": "Télécharger les bibliothèques",
+    "uz": "Kutubxonalarni yuklab olish",
+    "de": "Bibliotheken herunterladen",
+    "ja": "ライブラリをダウンロード",
+    "kk": "Кітапханаларды жүктеу"
+  },
+  "libraryHint": {
+    "ru": "В обоих архивах есть русский, английский, французский и узбекский.",
+    "en": "Both archives include Russian, English, French and Uzbek.",
+    "fr": "Les deux archives couvrent le russe, l’anglais, le français et l’ouzbek.",
+    "uz": "Ikkala arxivda rus, ingliz, fransuz va o‘zbek tillari bor.",
+    "de": "Beide Archive enthalten Russisch, Englisch, Französisch und Usbekisch.",
+    "ja": "どちらのアーカイブにもロシア語、英語、フランス語、ウズベク語を収録しています。",
+    "kk": "Екі архив те орыс, ағылшын, француз және өзбек тілдерін қамтиды."
+  },
+  "basic": {
+    "ru": "Основная",
+    "en": "Basic",
+    "fr": "Principale",
+    "uz": "Asosiy",
+    "de": "Basis",
+    "ja": "基本版",
+    "kk": "Негізгі"
+  },
+  "basicHint": {
+    "ru": "2 805 записей с игровыми парами отдельных слов.",
+    "en": "2,805 entries with single-word pairs for games.",
+    "fr": "2 805 entrées avec des paires de mots simples.",
+    "uz": "O‘yin uchun 2 805 ta yozuv va alohida so‘z juftlari.",
+    "de": "2.805 Einträge mit Wortpaaren für Spiele.",
+    "ja": "ゲーム用の単語ペアを含む2,805項目。",
+    "kk": "Ойынға арналған сөз жұптары бар 2 805 жазба."
+  },
+  "full": {
+    "ru": "Подробная",
+    "en": "Detailed",
+    "fr": "Détaillée",
+    "uz": "Batafsil",
+    "de": "Erweitert",
+    "ja": "詳細版",
+    "kk": "Толық"
+  },
+  "fullHint": {
+    "ru": "116 209 записей со значениями, формами и переводами фраз.",
+    "en": "116,209 entries with meanings, inflections and phrases.",
+    "fr": "116 209 entrées avec sens, formes et expressions.",
+    "uz": "116 209 ta yozuv, ma’nolar, so‘z shakllari va iboralar.",
+    "de": "116.209 Einträge mit Bedeutungen, Wortformen und Wendungen.",
+    "ja": "意味、語形、連語を含む116,209項目。",
+    "kk": "Мағыналар, сөз түрлері мен тіркестер бар 116 209 жазба."
+  },
+  "download": {
+    "ru": "Скачать",
+    "en": "Download",
+    "fr": "Télécharger",
+    "uz": "Yuklash",
+    "de": "Herunterladen",
+    "ja": "ダウンロード",
+    "kk": "Жүктеу"
+  },
+  "game": {
+    "ru": "Словарь в проекте",
+    "en": "Dictionary in your project",
+    "fr": "Dictionnaire du projet",
+    "uz": "Loyihadagi lug‘at",
+    "de": "Projektwörterbuch",
+    "ja": "プロジェクトの辞書",
+    "kk": "Жобадағы сөздік"
+  },
+  "gameDesc": {
+    "ru": "Добавьте словарь в игру или приложение отдельно от локализации.",
+    "en": "Use the dictionary on its own in a game or app.",
+    "fr": "Ajoutez le dictionnaire indépendamment de la localisation.",
+    "uz": "Lug‘atni o‘yin yoki ilovaga alohida ulang.",
+    "de": "Binden Sie das Wörterbuch unabhängig von der Übersetzung ein.",
+    "ja": "ローカライズとは別に辞書だけをアプリやゲームに追加できます。",
+    "kk": "Сөздікті ойынға немесе қолданбаға бөлек қосыңыз."
+  },
+  "attach": {
+    "ru": "Подключить к проекту",
+    "en": "Add to project",
+    "fr": "Ajouter au projet",
+    "uz": "Loyihaga ulash",
+    "de": "Zum Projekt hinzufügen",
+    "ja": "プロジェクトに追加",
+    "kk": "Жобаға қосу"
+  },
+  "start": {
+    "ru": "Включить",
+    "en": "Enable",
+    "fr": "Activer",
+    "uz": "Yoqish",
+    "de": "Starten",
+    "ja": "有効にする",
+    "kk": "Қосу"
+  },
+  "stop": {
+    "ru": "Выключить",
+    "en": "Disable",
+    "fr": "Désactiver",
+    "uz": "O‘chirish",
+    "de": "Ausschalten",
+    "ja": "停止",
+    "kk": "Өшіру"
+  },
+  "pause": {
+    "ru": "Пауза",
+    "en": "Pause",
+    "fr": "Pause",
+    "uz": "Pauza",
+    "de": "Pause",
+    "ja": "一時停止",
+    "kk": "Кідірту"
+  },
+  "resume": {
+    "ru": "Продолжить",
+    "en": "Resume",
+    "fr": "Reprendre",
+    "uz": "Davom etish",
+    "de": "Fortsetzen",
+    "ja": "再開",
+    "kk": "Жалғастыру"
+  },
+  "offTitle": {
+    "ru": "Помощь выключена",
+    "en": "Contributions are off",
+    "fr": "Participation désactivée",
+    "uz": "Yordam o‘chirilgan",
+    "de": "Mithilfe ausgeschaltet",
+    "ja": "協力はオフです",
+    "kk": "Көмек өшірулі"
+  },
+  "waitTitle": {
+    "ru": "Ждём задания",
+    "en": "Waiting for a task",
+    "fr": "En attente d’une tâche",
+    "uz": "Vazifa kutilmoqda",
+    "de": "Warten auf Aufgabe",
+    "ja": "タスク待ち",
+    "kk": "Тапсырма күтіп тұр"
+  },
+  "pausedTitle": {
+    "ru": "Помощь на паузе",
+    "en": "Contributions paused",
+    "fr": "Participation en pause",
+    "uz": "Yordam pauzada",
+    "de": "Mithilfe pausiert",
+    "ja": "一時停止中",
+    "kk": "Көмек кідіртілді"
+  },
+  "offText": {
+    "ru": "SDK может сверять открытые словарные данные в фоне. Проекты и PDF в проверке не участвуют.",
+    "en": "The SDK can check public dictionary entries in the background. Your projects and PDFs stay private.",
+    "fr": "Le SDK peut vérifier des données publiques en arrière-plan. Vos projets et PDF restent à l’écart.",
+    "uz": "SDK ochiq lug‘at ma’lumotlarini fonda tekshirishi mumkin. Loyiha va PDF ishlatilmaydi.",
+    "de": "Das SDK kann öffentliche Einträge im Hintergrund prüfen. Ihre Projekte und PDFs bleiben außen vor.",
+    "ja": "公開辞書データをバックグラウンドで確認できます。プロジェクトや PDF は使用しません。",
+    "kk": "SDK ашық сөздік деректерін фондық режимде тексере алады. Жобалар мен PDF тексерілмейді."
+  },
+  "waitText": {
+    "ru": "В очереди нет свободных заданий. SDK проверит её снова автоматически.",
+    "en": "No tasks are available. The SDK will check the queue again automatically.",
+    "fr": "Aucune tâche disponible. Le SDK revérifiera la file automatiquement.",
+    "uz": "Bo‘sh vazifa yo‘q. SDK navbatni yana o‘zi tekshiradi.",
+    "de": "Keine Aufgabe verfügbar. Das SDK fragt automatisch erneut an.",
+    "ja": "現在タスクはありません。SDK が自動で再確認します。",
+    "kk": "Бос тапсырма жоқ. SDK кезекті өзі қайта тексереді."
+  },
+  "pausedText": {
+    "ru": "Новые задания не берём. Нажмите «Продолжить», когда будете готовы.",
+    "en": "No new tasks. Select Resume when ready.",
+    "fr": "Aucune nouvelle tâche. Choisissez Reprendre quand vous le souhaitez.",
+    "uz": "Yangi vazifa olinmaydi. Tayyor bo‘lsangiz, davom eting.",
+    "de": "Keine neuen Aufgaben. Bei Bedarf fortsetzen.",
+    "ja": "新しいタスクは取得しません。準備ができたら再開してください。",
+    "kk": "Жаңа тапсырма алынбайды. Дайын болғанда жалғастырыңыз."
+  },
+  "effort": {
+    "ru": "Усилие",
+    "en": "Effort",
+    "fr": "Effort",
+    "uz": "Yuklama",
+    "de": "Umfang",
+    "ja": "処理量",
+    "kk": "Жүктеме"
+  },
+  "effortHint": {
+    "ru": "Сколько партий слов проверять за один цикл.",
+    "en": "Maximum batches of words per cycle.",
+    "fr": "Nombre maximal de lots par cycle.",
+    "uz": "Bir davrdagi so‘z to‘plamlari soni.",
+    "de": "Wortpakete pro Durchlauf.",
+    "ja": "1回に確認する単語グループの上限です。",
+    "kk": "Бір айналымда тексерілетін сөз топтарының саны."
+  },
+  "automatic": {
+    "ru": "Авто",
+    "en": "Auto",
+    "fr": "Auto",
+    "uz": "Avto",
+    "de": "Auto",
+    "ja": "自動",
+    "kk": "Авто"
+  },
+  "turbo": {
+    "ru": "Турбо",
+    "en": "Turbo",
+    "fr": "Turbo",
+    "uz": "Turbo",
+    "de": "Turbo",
+    "ja": "ターボ",
+    "kk": "Турбо"
+  },
+  "turboHint": {
+    "ru": "Ускоряет сбор. При высокой нагрузке SDK подождёт.",
+    "en": "Faster collection. The SDK waits when the computer is busy.",
+    "fr": "Accélère la collecte. Le SDK attend en cas de forte charge.",
+    "uz": "Yig‘ishni tezlashtiradi. Yuklama oshsa, SDK kutadi.",
+    "de": "Schnellere Erfassung. Bei hoher Last wartet das SDK.",
+    "ja": "収集を速めます。負荷が高いときは待機します。",
+    "kk": "Жинауды жылдамдатады. Жүктеме көп болса, SDK күтеді."
+  },
+  "login": {
+    "ru": "Автозапуск",
+    "en": "Start at login",
+    "fr": "Démarrage automatique",
+    "uz": "Avtoishga tushirish",
+    "de": "Autostart",
+    "ja": "ログイン時に起動",
+    "kk": "Автоматты іске қосу"
+  },
+  "loginHint": {
+    "ru": "Возобновлять помощь при входе в систему. Пауза сохранится.",
+    "en": "Resume at login. A pause stays in effect.",
+    "fr": "Reprendre à la connexion. La pause sera conservée.",
+    "uz": "Tizimga kirganda yordam tiklanadi. Pauza saqlanadi.",
+    "de": "Bei Anmeldung fortsetzen. Eine Pause bleibt erhalten.",
+    "ja": "ログイン時に再開します。一時停止の設定は維持されます。",
+    "kk": "Жүйеге кіргенде көмекті жалғастыру. Кідіріс сақталады."
+  },
+  "loginFirst": {
+    "ru": "Сначала включите помощь. Без автозапуска она работает до выхода.",
+    "en": "Enable contributions first. Without login startup, quitting ends the session.",
+    "fr": "Activez d’abord la participation. Sans démarrage automatique, elle s’arrête à la fermeture.",
+    "uz": "Avval yordamni yoqing. Avtoishga tushirishsiz u chiqishgacha ishlaydi.",
+    "de": "Zuerst Mithilfe aktivieren. Ohne Autostart endet sie beim Beenden.",
+    "ja": "先に協力を有効にしてください。自動起動なしでは終了時に停止します。",
+    "kk": "Алдымен көмекті қосыңыз. Автоматты қосу өшірулі болса, шыққанда тоқтайды."
+  },
+  "ai": {
+    "ru": "Мой ИИ",
+    "en": "My AI",
+    "fr": "Mon IA",
+    "uz": "Mening AI yordamchim",
+    "de": "Meine KI",
+    "ja": "自分の AI",
+    "kk": "Менің ЖИ көмекшім"
+  },
+  "aiHint": {
+    "ru": "Запросы расходуют ваш тариф.",
+    "en": "Requests use your plan.",
+    "fr": "Les requêtes utilisent votre forfait.",
+    "uz": "So‘rovlar tarifingizdan sarflanadi.",
+    "de": "Anfragen nutzen Ihren Tarif.",
+    "ja": "リクエストは契約プランの利用枠を使います。",
+    "kk": "Сұраулар тарифіңізден жұмсалады."
+  },
+  "bill": {
+    "ru": "Провайдер может получить открытые слова и контекст. Проверьте аккаунт и тариф. SDK не видит остаток бесплатных запросов.",
+    "en": "The provider may receive public words and context. Check your account and plan. The SDK cannot see your remaining free quota.",
+    "fr": "Le fournisseur peut recevoir des mots publics et leur contexte. Vérifiez votre compte et forfait. Le SDK ignore votre solde gratuit.",
+    "uz": "Provayder ochiq so‘zlar va kontekstni olishi mumkin. Hisob va tarifni tekshiring. SDK qolgan bepul so‘rovlarni ko‘rmaydi.",
+    "de": "Der Anbieter kann öffentliche Wörter und Kontext erhalten. Konto und Tarif prüfen. Das SDK kennt das verbleibende Freikontingent nicht.",
+    "ja": "公開単語と文脈が提供元に送信される場合があります。アカウントと料金をご確認ください。SDK は無料枠の残りを確認できません。",
+    "kk": "Провайдер ашық сөздер мен контексті алуы мүмкін. Есептік жазба мен тарифті тексеріңіз. SDK қалған тегін сұрауларды көре алмайды."
+  },
+  "allow": {
+    "ru": "Разрешить до выхода",
+    "en": "Allow until quit",
+    "fr": "Autoriser pour la session",
+    "uz": "Chiqishgacha ruxsat",
+    "de": "Für diese Sitzung",
+    "ja": "終了まで許可",
+    "kk": "Шыққанша рұқсат ету"
+  },
+  "data": {
+    "ru": "Данные и лимиты",
+    "en": "Data and limits",
+    "fr": "Données et limites",
+    "uz": "Ma’lumot va cheklovlar",
+    "de": "Daten und Limits",
+    "ja": "データと上限",
+    "kk": "Деректер мен шектеулер"
+  },
+  "foot": {
+    "ru": "Крестик скроет окно. SDK останется работать в фоне.",
+    "en": "Closing hides this window. The SDK keeps running in the background.",
+    "fr": "La croix masque la fenêtre. Le SDK continue en arrière-plan.",
+    "uz": "X tugmasi oynani yashiradi. SDK fonda ishlashda davom etadi.",
+    "de": "Schließen blendet das Fenster aus. Das SDK läuft im Hintergrund weiter.",
+    "ja": "閉じるとウィンドウが隠れ、SDK はバックグラウンドで動作します。",
+    "kk": "Айқыш терезені жасырады. SDK фондық режимде жұмысын жалғастырады."
+  },
+  "exit": {
+    "ru": "Выйти",
+    "en": "Quit",
+    "fr": "Quitter",
+    "uz": "Chiqish",
+    "de": "Beenden",
+    "ja": "終了",
+    "kk": "Шығу"
+  },
+  "hide": {
+    "ru": "Скрыть",
+    "en": "Hide",
+    "fr": "Masquer",
+    "uz": "Yashirish",
+    "de": "Ausblenden",
+    "ja": "隠す",
+    "kk": "Жасыру"
+  },
+  "open": {
+    "ru": "Открыть SDK",
+    "en": "Open SDK",
+    "fr": "Ouvrir le SDK",
+    "uz": "SDKni ochish",
+    "de": "SDK öffnen",
+    "ja": "SDK を開く",
+    "kk": "SDK ашу"
+  },
+  "raise": {
+    "ru": "Повысить лимит",
+    "en": "Raise limit",
+    "fr": "Relever la limite",
+    "uz": "Limitni oshirish",
+    "de": "Limit erhöhen",
+    "ja": "上限を引き上げる",
+    "kk": "Шекті арттыру"
+  },
+  "rise": {
+    "ru": "Уже использованные запуски учитываются. Расходы могут вырасти.",
+    "en": "Previous runs still count. Costs may increase.",
+    "fr": "Les appels précédents restent comptabilisés. Les frais peuvent augmenter.",
+    "uz": "Oldingi ishga tushirishlar hisobga olinadi. Xarajatlar oshishi mumkin.",
+    "de": "Bisherige Aufrufe zählen weiter. Die Kosten können steigen.",
+    "ja": "使用済みの回数は引き継がれます。料金が増える場合があります。",
+    "kk": "Бұрынғы іске қосулар есептеледі. Шығындар өсуі мүмкін."
+  },
+  "inscription": {
+    "ru": "На зонте",
+    "en": "On the umbrella",
+    "fr": "Sur le parapluie",
+    "uz": "Soyabonda",
+    "de": "Auf dem Schirm",
+    "ja": "傘の文字",
+    "kk": "Қолшатырда"
+  },
+  "aiOff": {
+    "ru": "Выключено",
+    "en": "Off",
+    "fr": "Désactivé",
+    "uz": "O‘chirilgan",
+    "de": "Aus",
+    "ja": "オフ",
+    "kk": "Өшірулі"
+  },
+  "noAgent": {
+    "ru": "Нет доступных ИИ-агентов. Подключите поддерживаемую программу и войдите в неё.",
+    "en": "No AI agents available. Install a supported client and sign in.",
+    "fr": "Aucun agent disponible. Installez un client compatible et connectez-vous.",
+    "uz": "AI agenti topilmadi. Mos dasturni o‘rnating va hisobga kiring.",
+    "de": "Keine KI verfügbar. Unterstütztes Programm installieren und anmelden.",
+    "ja": "利用できる AI がありません。対応するアプリをインストールしてログインしてください。",
+    "kk": "Қолжетімді ЖИ агенті жоқ. Қолдау көрсетілетін бағдарламаны орнатып, жүйеге кіріңіз."
+  },
+  "lostAgent": {
+    "ru": "Выбранный агент недоступен. ИИ выключен.",
+    "en": "The selected agent is unavailable. AI is off.",
+    "fr": "Agent indisponible. L’IA est désactivée.",
+    "uz": "Tanlangan agent mavjud emas. AI o‘chirildi.",
+    "de": "Der gewählte Agent ist nicht verfügbar. KI ist aus.",
+    "ja": "選択したエージェントが使えないため、AI はオフです。",
+    "kk": "Таңдалған агент қолжетімсіз. ЖИ өшірілді."
+  },
+  "askAgent": {
+    "ru": "Разрешить проверку через {name}?",
+    "en": "Allow reviews with {name}?",
+    "fr": "Autoriser la vérification avec {name} ?",
+    "uz": "{name} orqali tekshirishga ruxsat berasizmi?",
+    "de": "Prüfung mit {name} erlauben?",
+    "ja": "{name} での確認を許可しますか？",
+    "kk": "{name} арқылы тексеруге рұқсат бересіз бе?"
+  },
+  "quota": {
+    "ru": "В сутки до {n} запусков и {k} позиций.",
+    "en": "Up to {n} runs and {k} entries per day.",
+    "fr": "Jusqu’à {n} appels et {k} entrées par jour.",
+    "uz": "Kuniga {n} tagacha ishga tushirish va {k} tagacha element.",
+    "de": "Bis zu {n} Aufrufe und {k} Einträge pro Tag.",
+    "ja": "1日{n}回、{k}件まで。",
+    "kk": "Күніне {n} ретке және {k} жазбаға дейін."
+  },
+  "alsoHelp": {
+    "ru": "Вместе с ИИ включится помощь словарю.",
+    "en": "This also turns on dictionary contributions.",
+    "fr": "La contribution au dictionnaire sera aussi activée.",
+    "uz": "Lug‘atga yordam ham yoqiladi.",
+    "de": "Damit wird auch die Mithilfe aktiviert.",
+    "ja": "辞書への協力も有効になります。",
+    "kk": "Сөздікке көмек те қосылады."
+  },
+  "spent": {
+    "ru": "Усилие задаёт лимиты ИИ. «Турбо» их не повышает. Стоимость зависит от тарифа провайдера.",
+    "en": "Effort sets AI limits. Turbo does not raise them. Charges depend on your provider’s plan.",
+    "fr": "L’effort fixe les limites de l’IA. Turbo ne les augmente pas. Les coûts dépendent de votre forfait.",
+    "uz": "Yuklama AI limitlarini belgilaydi. Turbo ularni oshirmaydi. Narx provayder tarifiga bog‘liq.",
+    "de": "Der Umfang bestimmt die KI-Limits. Turbo erhöht sie nicht. Kosten hängen vom Tarif des Anbieters ab.",
+    "ja": "AI の上限は処理量で決まります。ターボでは増えません。料金は契約プランにより異なります。",
+    "kk": "ЖИ шектеулері жүктемеге байланысты. «Турбо» оларды көтермейді. Құны провайдердің тарифіне байланысты."
+  },
+  "noTray": {
+    "ru": "Значок недоступен. Закрытие завершит сеанс.",
+    "en": "Tray unavailable. Closing ends the session.",
+    "fr": "Icône indisponible. Fermer terminera la session.",
+    "uz": "Belgi yo‘q. Oynani yopish seansni tugatadi.",
+    "de": "Kein Symbol. Schließen beendet die Sitzung.",
+    "ja": "アイコンがないため、閉じると終了します。",
+    "kk": "Белгіше жоқ. Терезені жабу сеансты аяқтайды."
+  },
+  "all": {
+    "ru": "Все фразы",
+    "en": "All phrases",
+    "fr": "Toutes les phrases",
+    "uz": "Barcha iboralar",
+    "de": "Alle Sätze",
+    "ja": "すべてのフレーズ",
+    "kk": "Барлық тіркес"
+  },
+  "code": {
+    "ru": "Код для проекта",
+    "en": "Project code",
+    "fr": "Code du projet",
+    "uz": "Loyiha kodi",
+    "de": "Projektcode",
+    "ja": "組み込みコード",
+    "kk": "Жоба коды"
+  },
+  "translations": {
+    "ru": "Переводы",
+    "en": "Translations",
+    "fr": "Traductions",
+    "uz": "Tarjimalar",
+    "de": "Übersetzungen",
+    "ja": "翻訳",
+    "kk": "Аудармалар"
+  },
+  "both": {
+    "ru": "Оба модуля",
+    "en": "Both modules",
+    "fr": "Les deux modules",
+    "uz": "Ikkala modul",
+    "de": "Beide Module",
+    "ja": "両モジュール",
+    "kk": "Екі модуль"
+  },
+  "check": {
+    "ru": "Проверьте проект",
+    "en": "Check project",
+    "fr": "Vérifiez le projet",
+    "uz": "Loyihani tekshiring",
+    "de": "Projekt prüfen",
+    "ja": "プロジェクトを確認",
+    "kk": "Жобаны тексеріңіз"
+  },
+  "type": {
+    "ru": "Введите слово",
+    "en": "Enter a word",
+    "fr": "Saisissez un mot",
+    "uz": "So‘z kiriting",
+    "de": "Wort eingeben",
+    "ja": "単語を入力",
+    "kk": "Сөзді енгізіңіз"
+  },
+  "missing": {
+    "ru": "Слово не найдено",
+    "en": "Word not found",
+    "fr": "Aucun résultat",
+    "uz": "So‘z topilmadi",
+    "de": "Kein Treffer",
+    "ja": "該当なし",
+    "kk": "Сөз табылмады"
+  },
+  "length": {
+    "ru": "Введите от 1 до 128 символов",
+    "en": "Enter 1 to 128 characters",
+    "fr": "Saisissez de 1 à 128 caractères",
+    "uz": "1–128 belgi kiriting",
+    "de": "1–128 Zeichen eingeben",
+    "ja": "1〜128文字で入力",
+    "kk": "1–128 таңба енгізіңіз"
+  },
+  "offline": {
+    "ru": "Поиск недоступен. Проверьте сеть.",
+    "en": "Search unavailable. Check your connection.",
+    "fr": "Recherche indisponible. Vérifiez votre connexion.",
+    "uz": "Tarmoqni tekshiring.",
+    "de": "Netzwerkverbindung prüfen.",
+    "ja": "接続を確認してください。",
+    "kk": "Желіні тексеріңіз."
+  },
+  "details": {
+    "ru": "Подробнее",
+    "en": "Details",
+    "fr": "Détails",
+    "uz": "Batafsil",
+    "de": "Details",
+    "ja": "詳細",
+    "kk": "Толығырақ"
+  },
+  "pending": {
+    "ru": "Отложенные данные",
+    "en": "Pending data",
+    "fr": "Données en attente",
+    "uz": "Kutilayotgan ma’lumotlar",
+    "de": "Ausstehende Daten",
+    "ja": "保留データ",
+    "kk": "Күтілген деректер"
+  },
+  "privacy": {
+    "ru": "SDK сверяет открытые слова с Wikidata и отправляет в WordBricks результат, сведения о задании и временный псевдоним. Проекты и PDF в проверке не участвуют.",
+    "en": "The SDK checks public words with Wikidata and sends WordBricks the result, task details and a temporary alias. Your projects and PDFs stay out of reviews.",
+    "fr": "Le SDK compare les mots publics à Wikidata et envoie le résultat, les détails de la tâche et un alias provisoire à WordBricks. Aucun projet ni PDF n’est analysé.",
+    "uz": "SDK ochiq so‘zlarni Wikidata bilan tekshiradi. WordBricks natija, vazifa va vaqtinchalik taxallusni oladi. Loyihalar va PDF tekshirilmaydi.",
+    "de": "Das SDK prüft öffentliche Wörter mit Wikidata und sendet Ergebnis, Auftragsdaten und ein temporäres Pseudonym an WordBricks. Projekte und PDFs bleiben außen vor.",
+    "ja": "Wikidata で公開語を確認し、結果、タスク情報、一時的な仮名を WordBricks に送ります。プロジェクトや PDF は対象外です。",
+    "kk": "SDK ашық сөздерді Wikidata арқылы тексеріп, WordBricks қызметіне нәтижені, тапсырма деректерін және уақытша бүркеншік атты жібереді. Жобалар мен PDF қатыспайды."
+  },
+  "session": {
+    "ru": "До выхода",
+    "en": "Until exit",
+    "fr": "Jusqu’à la fermeture",
+    "uz": "Chiqishgacha",
+    "de": "Bis zum Beenden",
+    "ja": "終了まで",
+    "kk": "Шыққанға дейін"
+  },
+  "enabled": {
+    "ru": "Включена",
+    "en": "Enabled",
+    "fr": "Activée",
+    "uz": "Yoqilgan",
+    "de": "Aktiv",
+    "ja": "有効",
+    "kk": "Қосулы"
+  },
+  "onHold": {
+    "ru": "На паузе",
+    "en": "Paused",
+    "fr": "En pause",
+    "uz": "To‘xtatildi",
+    "de": "Pausiert",
+    "ja": "一時停止",
+    "kk": "Кідіртілді"
+  },
+  "error": {
+    "ru": "Ошибка",
+    "en": "Error",
+    "fr": "Erreur",
+    "uz": "Xato",
+    "de": "Fehler",
+    "ja": "エラー",
+    "kk": "Қате"
+  },
+  "loading": {
+    "ru": "Проверяем версию словаря…",
+    "en": "Checking dictionary version…",
+    "fr": "Vérification de la version…",
+    "uz": "Lug‘at versiyasi tekshirilmoqda…",
+    "de": "Wörterbuchversion wird geprüft…",
+    "ja": "辞書のバージョンを確認中…",
+    "kk": "Сөздік нұсқасы тексерілуде…"
+  },
+  "running": {
+    "ru": "Идёт сверка",
+    "en": "Checking entries",
+    "fr": "Vérification en cours",
+    "uz": "Tekshirilmoqda",
+    "de": "Prüfung läuft",
+    "ja": "確認中",
+    "kk": "Тексеру жүріп жатыр"
+  },
+  "retry": {
+    "ru": "Повтор после {time}",
+    "en": "Retry after {time}",
+    "fr": "Nouvel essai après {time}",
+    "uz": "{time} dan keyin takrorlanadi",
+    "de": "Neuer Versuch nach {time}",
+    "ja": "{time} 以降に再試行",
+    "kk": "{time} кейін қайталау"
+  },
+  "busy": {
+    "ru": "Компьютер занят",
+    "en": "Computer is busy",
+    "fr": "Ordinateur occupé",
+    "uz": "Kompyuter band",
+    "de": "Rechner ausgelastet",
+    "ja": "高負荷のため待機",
+    "kk": "Компьютер бос емес"
+  },
+  "waiting": {
+    "ru": "Следующая проверка словаря в {time}",
+    "en": "Next dictionary check at {time}",
+    "fr": "Prochaine vérification à {time}",
+    "uz": "Keyingi tekshiruv {time} da",
+    "de": "Nächste Prüfung um {time}",
+    "ja": "次回の確認 {time}",
+    "kk": "Келесі тексеру {time}"
+  },
+  "remaining": {
+    "ru": "Осталось запусков {n}, позиций {k}",
+    "en": "Remaining runs {n}, entries {k}",
+    "fr": "Appels restants {n}, entrées {k}",
+    "uz": "Qolgan urinishlar {n}, yozuvlar {k}",
+    "de": "Verbleibende Aufrufe {n}, Einträge {k}",
+    "ja": "残り {n} 回、{k} 件",
+    "kk": "Қалғаны {n} іске қосу, {k} жазба"
+  },
+  "daily": {
+    "ru": "Суточный лимит исчерпан",
+    "en": "Daily limit reached",
+    "fr": "Limite quotidienne atteinte",
+    "uz": "Kunlik limit tugadi",
+    "de": "Tageslimit erreicht",
+    "ja": "本日の上限に達しました",
+    "kk": "Күндік шекке жетті"
+  },
+  "network": {
+    "ru": "Ждём сеть",
+    "en": "Waiting for network",
+    "fr": "Attente du réseau",
+    "uz": "Tarmoq kutilmoqda",
+    "de": "Warte auf Netzwerk",
+    "ja": "接続待ち",
+    "kk": "Желіні күтудеміз"
+  },
+  "peer": {
+    "ru": "Ждём других участников",
+    "en": "Waiting for contributors",
+    "fr": "Attente des contributeurs",
+    "uz": "Boshqalar kutilmoqda",
+    "de": "Warte auf Mitwirkende",
+    "ja": "他の参加者を待機中",
+    "kk": "Басқа қатысушыларды күтудеміз"
+  },
+  "cycle": {
+    "ru": "До {n} позиций за цикл",
+    "en": "Up to {n} entries per cycle",
+    "fr": "Jusqu’à {n} entrées par cycle",
+    "uz": "Bir davrda {n} tagacha yozuv",
+    "de": "Bis zu {n} Einträge pro Durchlauf",
+    "ja": "1回に最大 {n} 件",
+    "kk": "Бір айналымда {n} жазбаға дейін"
+  },
+  "batches": {
+    "ru": "Партий за цикл",
+    "en": "Batches this cycle",
+    "fr": "Lots par cycle",
+    "uz": "Bir davrdagi guruhlar",
+    "de": "Gruppen im Durchlauf",
+    "ja": "今回のバッチ数",
+    "kk": "Бір айналымдағы топтар"
+  },
+  "reconfirm": {
+    "ru": "После обновления ИИ выключен до подтверждения.",
+    "en": "After an update, AI stays off until you approve it.",
+    "fr": "Après mise à jour, l’IA reste désactivée jusqu’à votre accord.",
+    "uz": "Yangilangach, AI tasdiqlashgacha o‘chiq qoladi.",
+    "de": "Nach dem Update bleibt KI bis zur Bestätigung aus.",
+    "ja": "更新後は承認するまで AI はオフです。",
+    "kk": "Жаңартудан кейін ЖИ растауға дейін сөнеді."
+  },
+  "permission": {
+    "ru": "Разрешаете использовать тариф текущего аккаунта до выхода из SDK? Перед сменой аккаунта выключите ИИ.",
+    "en": "Allow use of this account’s plan until you quit the SDK? Turn off AI before switching accounts.",
+    "fr": "Autoriser ce forfait jusqu’à la fermeture du SDK ? Désactivez l’IA avant de changer de compte.",
+    "uz": "SDKdan chiqquncha joriy tarif ishlatilsinmi? Hisobni almashtirishdan oldin AIni o‘chiring.",
+    "de": "Aktuellen Tarif bis zum Beenden des SDK verwenden? KI vor Kontowechsel ausschalten.",
+    "ja": "SDK 終了までこのアカウントのプランを使いますか？アカウントの切替前に AI をオフにしてください。",
+    "kk": "SDK жабылғанға дейін осы тарифті қолдануға рұқсат бересіз бе? Аккаунтты ауыстырмас бұрын ЖИ өшіріңіз."
+  },
+  "folder": {
+    "ru": "Папка проекта",
+    "en": "Project folder",
+    "fr": "Dossier du projet",
+    "uz": "Loyiha jildi",
+    "de": "Projektordner",
+    "ja": "プロジェクトフォルダ",
+    "kk": "Жоба қалтасы"
+  },
+  "wizard": {
+    "ru": "Локализация проекта",
+    "en": "Project localization",
+    "fr": "Localisation du projet",
+    "uz": "Loyiha tarjimasi",
+    "de": "Projektlokalisierung",
+    "ja": "プロジェクトの翻訳",
+    "kk": "Жобаны аудару"
+  },
+  "targets": {
+    "ru": "Языки перевода",
+    "en": "Target languages",
+    "fr": "Langues cibles",
+    "uz": "Tarjima tillari",
+    "de": "Zielsprachen",
+    "ja": "翻訳先の言語",
+    "kk": "Аударма тілдері"
+  },
+  "words": {
+    "ru": "Слова из словаря",
+    "en": "Dictionary words",
+    "fr": "Mots du dictionnaire",
+    "uz": "Lug‘atdagi so‘zlar",
+    "de": "Wörterbucheinträge",
+    "ja": "辞書の単語",
+    "kk": "Сөздіктегі сөздер"
+  },
+  "platform": {
+    "ru": "Платформа Connect",
+    "en": "Connect platform",
+    "fr": "Plateforme Connect",
+    "uz": "Connect platformasi",
+    "de": "Connect-Plattform",
+    "ja": "Connect の環境",
+    "kk": "Connect платформасы"
+  },
+  "pickFile": {
+    "ru": "Выбрать ARB или JSON",
+    "en": "Choose ARB or JSON",
+    "fr": "Choisir ARB ou JSON",
+    "uz": "ARB yoki JSON tanlash",
+    "de": "ARB oder JSON wählen",
+    "ja": "ARB または JSON を選択",
+    "kk": "ARB не JSON таңдау"
+  },
+  "detach": {
+    "ru": "Отвязать",
+    "en": "Unlink",
+    "fr": "Dissocier",
+    "uz": "Ajratish",
+    "de": "Trennen",
+    "ja": "解除",
+    "kk": "Ажырату"
+  },
+  "merge": {
+    "ru": "Заменить разные наборы языков одним",
+    "en": "Replace different language sets with one",
+    "fr": "Remplacer les listes de langues par une seule",
+    "uz": "Turli til to‘plamlarini bitta to‘plamga almashtirish",
+    "de": "Sprachlisten durch eine gemeinsame Liste ersetzen",
+    "ja": "異なる言語設定を共通の設定に置き換える",
+    "kk": "Тілдер тізімдерін бір ортақ тізіммен алмастыру"
+  },
+  "separate": {
+    "ru": "Можно настроить модули по отдельности",
+    "en": "You can configure modules separately",
+    "fr": "Vous pouvez configurer les modules séparément",
+    "uz": "Modullarni alohida sozlash mumkin",
+    "de": "Module können einzeln eingerichtet werden",
+    "ja": "モジュールを個別に設定できます",
+    "kk": "Модульдерді жеке баптауға болады"
+  },
+  "retain": {
+    "ru": "Настройки второго модуля сохранятся",
+    "en": "The other module keeps its settings",
+    "fr": "L’autre module garde ses réglages",
+    "uz": "Ikkinchi modul sozlamalari saqlanadi",
+    "de": "Das andere Modul behält seine Einstellungen",
+    "ja": "他のモジュールの設定は保持されます",
+    "kk": "Екінші модуль баптаулары сақталады"
+  },
+  "oneTarget": {
+    "ru": "Выберите хотя бы один язык перевода",
+    "en": "Choose at least one target language",
+    "fr": "Choisissez au moins une langue cible",
+    "uz": "Kamida bitta tarjima tilini tanlang",
+    "de": "Mindestens eine Zielsprache wählen",
+    "ja": "翻訳先を1つ以上選択",
+    "kk": "Кемінде бір аударма тілін таңдаңыз"
+  },
+  "files": {
+    "ru": "В проекте",
+    "en": "Project files",
+    "fr": "Dans le projet",
+    "uz": "Loyihada",
+    "de": "Im Projekt",
+    "ja": "プロジェクト内",
+    "kk": "Жобада"
+  },
+  "remember": {
+    "ru": "В SDK   путь к папке в .work/project.json",
+    "en": "SDK saves the folder path in .work/project.json",
+    "fr": "Le SDK garde le chemin du dossier dans .work/project.json",
+    "uz": "Jild manzili .work/project.json da saqlanadi",
+    "de": "Ordnerpfad in .work/project.json",
+    "ja": "フォルダのパスを .work/project.json に保存",
+    "kk": "Қалта жолы .work/project.json ішінде сақталады"
+  },
+  "rememberSource": {
+    "ru": "В SDK   пути к папке и файлу строк в .work/project.json",
+    "en": "SDK saves folder and source paths in .work/project.json",
+    "fr": "Le SDK garde les chemins du dossier et du fichier dans .work/project.json",
+    "uz": "Jild va fayl manzillari .work/project.json da saqlanadi",
+    "de": "Ordner- und Dateipfad in .work/project.json",
+    "ja": "フォルダとファイルのパスを .work/project.json に保存",
+    "kk": "Қалта және файл жолдары .work/project.json ішінде сақталады"
+  },
+  "models": {
+    "ru": "Скачать модели для новых фраз",
+    "en": "Download models for new phrases",
+    "fr": "Télécharger les modèles pour les nouvelles phrases",
+    "uz": "Yangi iboralar uchun modellarni yuklash",
+    "de": "Modelle für neue Sätze laden",
+    "ja": "新しい文章の翻訳モデルをダウンロード",
+    "kk": "Жаңа тіркестерге арналған үлгілерді жүктеу"
+  },
+  "modelStorage": {
+    "ru": "Движок Bergamot из npm и модели Mozilla сохранятся в профиле SDK. Текст остаётся на устройстве.",
+    "en": "Bergamot from npm and Mozilla models go to the SDK profile. Text stays on this device.",
+    "fr": "Bergamot (npm) et les modèles Mozilla restent dans le profil du SDK. Le texte reste sur cet appareil.",
+    "uz": "Bergamot (npm) va Mozilla modellari SDK profilida saqlanadi. Matn qurilmada qoladi.",
+    "de": "Bergamot (npm) und Mozilla-Modelle werden im SDK-Profil gespeichert. Text bleibt lokal.",
+    "ja": "Bergamot（npm）と Mozilla モデルを SDK プロファイルに保存し、文章は端末内で処理します。",
+    "kk": "Bergamot (npm) және Mozilla үлгілері SDK профилінде сақталады. Мәтін құрылғыда қалады."
+  },
+  "onlyLibrary": {
+    "ru": "Только библиотека и правки автора",
+    "en": "Library and author edits only",
+    "fr": "Bibliothèque et corrections de l’auteur uniquement",
+    "uz": "Faqat kutubxona va muallif tahrirlari",
+    "de": "Nur Bibliothek und eigene Korrekturen",
+    "ja": "ライブラリと著者の修正のみ",
+    "kk": "Тек кітапхана мен автор түзетулері"
+  },
+  "pilot": {
+    "ru": "Пилот",
+    "en": "Pilot",
+    "fr": "Pilote",
+    "uz": "Sinov",
+    "de": "Pilot",
+    "ja": "試験版",
+    "kk": "Сынақ"
+  },
+  "review": {
+    "ru": "Проверьте перевод и контекст.",
+    "en": "Check the translation and context.",
+    "fr": "Vérifiez la traduction et le contexte.",
+    "uz": "Tarjima va kontekstni tekshiring.",
+    "de": "Übersetzung und Kontext prüfen.",
+    "ja": "翻訳と文脈を確認してください。",
+    "kk": "Аударма мен мәнмәтінді тексеріңіз."
+  },
+  "updateSDK": {
+    "ru": "Обновление SDK",
+    "en": "SDK update",
+    "fr": "Mise à jour du SDK",
+    "uz": "SDK yangilanishi",
+    "de": "SDK-Update",
+    "ja": "SDK の更新",
+    "kk": "SDK жаңартуы"
+  },
+  "updating": {
+    "ru": "Загружаем и проверяем выпуск…",
+    "en": "Downloading and verifying the release…",
+    "fr": "Téléchargement et vérification…",
+    "uz": "Yangilanish yuklanib tekshirilmoqda…",
+    "de": "Version wird geladen und geprüft…",
+    "ja": "ダウンロードして検証中…",
+    "kk": "Жүктеліп, тексерілуде…"
+  },
+  "upToDate": {
+    "ru": "У вас последняя версия.",
+    "en": "You have the latest version.",
+    "fr": "Votre version est à jour.",
+    "uz": "So‘nggi versiya o‘rnatilgan.",
+    "de": "Sie haben die aktuelle Version.",
+    "ja": "最新バージョンです。",
+    "kk": "Сізде соңғы нұсқа."
+  },
+  "updateFailed": {
+    "ru": "Выпуск не прошёл проверку.",
+    "en": "Release verification failed.",
+    "fr": "La vérification a échoué.",
+    "uz": "Versiya tekshiruvdan o‘tmadi.",
+    "de": "Prüfung fehlgeschlagen.",
+    "ja": "検証に失敗しました。",
+    "kk": "Нұсқа тексеруден өтпеді."
+  },
+  "updateNet": {
+    "ru": "Не удалось получить выпуск. Проверьте сеть и доступ к папке программы.",
+    "en": "Download failed. Check your connection and folder access.",
+    "fr": "Vérifiez la connexion et les droits sur le dossier.",
+    "uz": "Tarmoq va jildga ruxsatni tekshiring.",
+    "de": "Netzwerk und Ordnerzugriff prüfen.",
+    "ja": "接続とフォルダへのアクセスを確認してください。",
+    "kk": "Желі мен қалтаға кіру рұқсатын тексеріңіз."
+  },
+  "updateRuntime": {
+    "ru": "Автообновление меняет только приложение. Для замены Python на Windows нужна полная версия.",
+    "en": "Auto-update replaces the app only. For Python on Windows, use the full package.",
+    "fr": "Pour remplacer Python sous Windows, installez la version complète. La mise à jour automatique ne change que l’application.",
+    "uz": "Avtoyangilash faqat ilovani yangilaydi. Windows uchun Pythonni yangilashga to‘liq paket kerak.",
+    "de": "Das automatische Update ersetzt nur die App. Für Python unter Windows ist das Gesamtpaket nötig.",
+    "ja": "自動更新の対象はアプリのみです。Windows で Python を更新するには完全版が必要です。",
+    "kk": "Автожаңарту тек қолданбаны жаңартады. Windows жүйесіндегі Python үшін толық нұсқа қажет."
+  },
+  "archive": {
+    "ru": "Проверка архива",
+    "en": "Verify archive",
+    "fr": "Vérifier l’archive",
+    "uz": "Arxivni tekshirish",
+    "de": "Archiv prüfen",
+    "ja": "アーカイブの検証",
+    "kk": "Мұрағатты тексеру"
+  },
+  "verify": {
+    "ru": "Проверить ZIP",
+    "en": "Verify ZIP",
+    "fr": "Vérifier ZIP",
+    "uz": "ZIP tekshirish",
+    "de": "ZIP prüfen",
+    "ja": "ZIP を検証",
+    "kk": "ZIP тексеру"
+  },
+  "filesNeeded": {
+    "ru": "Нужны ZIP, WordBricks-release.txt и WordBricks-release.sig в одной папке.",
+    "en": "Keep the ZIP, WordBricks-release.txt and WordBricks-release.sig in the same folder.",
+    "fr": "Placez le ZIP, WordBricks-release.txt et WordBricks-release.sig dans le même dossier.",
+    "uz": "ZIP, WordBricks-release.txt va WordBricks-release.sig bitta jildda bo‘lsin.",
+    "de": "ZIP, WordBricks-release.txt und WordBricks-release.sig müssen im selben Ordner liegen.",
+    "ja": "ZIP、WordBricks-release.txt、WordBricks-release.sig を同じフォルダに保存してください。",
+    "kk": "ZIP, WordBricks-release.txt және WordBricks-release.sig бір қалтада болуы керек."
+  },
+  "mismatch": {
+    "ru": "Подпись или версия архива не совпала. Не запускайте его.",
+    "en": "Signature or version mismatch. Do not run the archive.",
+    "fr": "Signature ou version incorrecte. Ne lancez pas l’archive.",
+    "uz": "Imzo yoki versiya mos emas. Ishga tushirmang.",
+    "de": "Signatur oder Version falsch. Nicht ausführen.",
+    "ja": "署名かバージョンが一致しません。実行しないでください。",
+    "kk": "Қолтаңба не нұсқа сәйкес емес. Іске қоспаңыз."
+  },
+  "verified": {
+    "ru": "Подпись VETKA подтверждена.",
+    "en": "VETKA signature verified.",
+    "fr": "Signature VETKA vérifiée.",
+    "uz": "VETKA imzosi tasdiqlandi.",
+    "de": "VETKA-Signatur bestätigt.",
+    "ja": "VETKA 署名を確認しました。",
+    "kk": "VETKA қолтаңбасы расталды."
+  },
+  "release": {
+    "ru": "Файлы версии",
+    "en": "Release files",
+    "fr": "Fichiers",
+    "uz": "Fayllar",
+    "de": "Dateien",
+    "ja": "配布ファイル",
+    "kk": "Файлдар"
+  },
+  "after": {
+    "ru": "После обновления",
+    "en": "After update",
+    "fr": "Après mise à jour",
+    "uz": "Yangilangandan so‘ng",
+    "de": "Nach dem Update",
+    "ja": "更新後",
+    "kk": "Жаңартудан кейін"
+  },
+  "later": {
+    "ru": "Не сейчас",
+    "en": "Not now",
+    "fr": "Plus tard",
+    "uz": "Hozir emas",
+    "de": "Später",
+    "ja": "後で",
+    "kk": "Кейін"
+  },
+  "openNow": {
+    "ru": "Открыть",
+    "en": "Open",
+    "fr": "Ouvrir",
+    "uz": "Ochish",
+    "de": "Öffnen",
+    "ja": "開く",
+    "kk": "Ашу"
+  },
+  "noSource": {
+    "ru": "Проверьте файл строк",
+    "en": "Check the strings file",
+    "fr": "Vérifiez le fichier de chaînes",
+    "uz": "Satrlar faylini tekshiring",
+    "de": "Textdatei prüfen",
+    "ja": "文字列ファイルを確認",
+    "kk": "Жолдар файлын тексеріңіз"
+  },
+  "setupUI": {
+    "ru": "Настройте интерфейс",
+    "en": "Set up interface",
+    "fr": "Configurer l’interface",
+    "uz": "Interfeysni sozlang",
+    "de": "Oberfläche einrichten",
+    "ja": "UI を設定",
+    "kk": "Интерфейсті баптаңыз"
+  },
+  "setupContent": {
+    "ru": "Настройте контент",
+    "en": "Set up content",
+    "fr": "Configurer le contenu",
+    "uz": "Kontentni sozlang",
+    "de": "Inhalte einrichten",
+    "ja": "コンテンツを設定",
+    "kk": "Контентті баптаңыз"
+  },
+  "checkUI": {
+    "ru": "Проверьте интерфейс",
+    "en": "Check interface",
+    "fr": "Vérifiez l’interface",
+    "uz": "Interfeysni tekshiring",
+    "de": "Oberfläche prüfen",
+    "ja": "UI を確認",
+    "kk": "Интерфейсті тексеріңіз"
+  },
+  "checkContent": {
+    "ru": "Проверьте контент",
+    "en": "Check content",
+    "fr": "Vérifiez le contenu",
+    "uz": "Kontentni tekshiring",
+    "de": "Inhalte prüfen",
+    "ja": "コンテンツを確認",
+    "kk": "Контентті тексеріңіз"
+  },
+  "tryJob": {
+    "ru": "Загружаю и проверяю модели…",
+    "en": "Downloading and verifying models…",
+    "fr": "Téléchargement des modèles…",
+    "uz": "Modellar tekshirilmoqda…",
+    "de": "Modelle werden geprüft…",
+    "ja": "モデルを確認中…",
+    "kk": "Үлгілер тексерілуде…"
+  },
+  "failedJob": {
+    "ru": "Не удалось загрузить модели. Повторите или снимите галочку.",
+    "en": "Cannot download models. Retry or uncheck the option.",
+    "fr": "Échec du téléchargement. Réessayez ou décochez la case.",
+    "uz": "Model yuklanmadi. Qayta urining yoki belgini olib tashlang.",
+    "de": "Modell-Download fehlgeschlagen. Erneut versuchen oder Option abwählen.",
+    "ja": "ダウンロードできません。再試行するかチェックを外してください。",
+    "kk": "Жүктеу сәтсіз. Қайталаңыз немесе белгіні алып тастаңыз."
+  },
+  "sampleError": {
+    "ru": "Пример недоступен",
+    "en": "Example unavailable",
+    "fr": "Exemple indisponible",
+    "uz": "Namuna mavjud emas",
+    "de": "Beispiel nicht verfügbar",
+    "ja": "例を表示できません",
+    "kk": "Мысал қолжетімсіз"
+  }
+}

@@ -12,6 +12,24 @@ import preview
 
 
 class ReadingExample(unittest.TestCase):
+    def test_desktop_language_keys_and_image_dimensions(self):
+        import struct
+        import string
+        labels = json.loads(Path("catalog/desktop.json").read_bytes())
+        def fields(text):
+            return sorted(k for _, k, _, _ in string.Formatter().parse(text) if k)
+        for key, values in labels.items():
+            self.assertEqual(set(values), set(p.NAMES), key)
+            for text in values.values():
+                self.assertTrue(text.strip(), key)
+                self.assertEqual(fields(text), fields(values["ru"]), key)
+                self.assertNotIn("·", text)
+        for code in ("scene", *p.NAMES):
+            for suffix, dimensions in (("", (876, 296)), ("-hd", (1314, 444))):
+                png = Path(f"brand/reader/{code}{suffix}.png").read_bytes()
+                self.assertEqual(struct.unpack(">II", png[16:24]), dimensions)
+
+
     def test_panel_separates_labels_and_dialogue_without_a_project(self):
         book = preview.ReaderSample()
         self.assertEqual(book.languages, tuple(p.NAMES))

@@ -126,6 +126,27 @@ class Delivery(unittest.TestCase):
         self.assertEqual(set(entries), required | {"python314._pth","SOURCE.txt"})
         self.assertIn(b"SQLite",entries["SOURCE.txt"])
 
+    def test_echo_cursors_and_comparison_reach_desktop_updates_and_windows(self):
+        from tools import desktop_release, windows_portable
+        root = Path(__file__).resolve().parents[1]
+        cursors = {"brand/echo.cur", "brand/echo-select.cur",
+                   "brand/echo-mac.cur", "brand/echo-select-mac.cur"}
+        layers = {f"brand/reader/{code}{suffix}.png" for code in ("ja","ru","en","de","fr","kk","uz","scene")
+                  for suffix in ("", "-hd")}
+        expected = cursors | layers | {"catalog/desktop.json", "desktop_reader.py", "desktop_home.py"}
+        with zipfile.ZipFile(self.source, "w") as z:
+            for name in sorted(desktop_update.REQUIRED | expected):
+                z.write(root / name, self.source.stem + "/" + name)
+        update = desktop_release.archive_bytes(self.source)
+        with patch.object(windows_portable, "runtime", return_value=[("python.exe", b"fixture")]), \
+                patch("builtins.print"):
+            portable = windows_portable.build(self.source, b"fixture")
+        with zipfile.ZipFile(io.BytesIO(update)) as app, zipfile.ZipFile(portable) as windows:
+            for name in expected:
+                original = (root / name).read_bytes()
+                self.assertEqual(app.read(name), original)
+                self.assertEqual(windows.read(portable.stem + "/" + name), original)
+
     def test_portable_zip_reproducible_for_identical_inputs_and_runtime_provenance(self):
         from tools import windows_portable as windows
         runtime={"python.exe":b"exe","pythonw.exe":b"pythonw","python314.dll":b"dll","Lib/http/client.py":b"http"}

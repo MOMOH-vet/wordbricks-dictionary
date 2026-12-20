@@ -12,6 +12,7 @@ from tkinter import ttk
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import developer
+from desktop_style import vector
 import wordbricks
 import workload
 
@@ -167,6 +168,7 @@ def ready(app):
         def checked():
             assert table.set(table.selection()[0], "value") == "Classement"
             win.destroy()
+            app.select_page("help")
             app.toggle.invoke()
             wait_for(lambda: app.capacity.busy, auto_paused)
 
@@ -310,7 +312,7 @@ def ready(app):
         guide = dialog()
         mode = next(w for w in descendants(guide) if isinstance(w, ttk.Combobox))
         ai = app.ai_check
-        assert not app.ai_help.get() and ai.cget("state") == "normal"
+        assert not app.ai_help.get() and ai.instate(["readonly", "!disabled"])
         app.ai_help.set(True)
         assert app.ai_help.get()
         mode.current(0)
@@ -350,6 +352,8 @@ def ready(app):
                     assert any("Не запускайте" in str(w.cget("text")) for w in descendants(popup) if "text" in w.keys())
                 button(popup,"Закрыть").invoke()
                 assert not app.restart
+        if not app.disclosure_open:
+            app.disclosure.invoke()
         app.ai_info.invoke()
         popup = dialog()
         assert popup.title() == "WordBricks SDK — Проверка с ИИ"
@@ -361,11 +365,18 @@ def ready(app):
              patch.object(developer.reviewer, "discover",return_value=[]) as find, \
              patch.object(developer.reviewer, "installed",side_effect=lambda n:next(a for a in agents if a.name==n)), \
              patch.object(app,"poll_release",lambda:setattr(app,"state","loading")):
-            ai.invoke()
+            def select_agent(index):
+                app.refresh_agents()
+                assert tuple(ai.cget("values")) == ("Выключено", *(a.name for a in find.return_value))
+                ai.current(index)
+                ai.event_generate("<<ComboboxSelected>>")
+
+            app.refresh_agents()
             assert not app.ai_help.get() and not app.review_worker and app.state=="off"
-            assert "не найден" in app.ai_status.cget("text")
+            assert tuple(ai.cget("values")) == ("Выключено",)
+            assert "Нет доступных" in app.ai_status.cget("text")
             find.return_value = agents[:1]
-            ai.invoke()
+            select_agent(1)
             confirm.assert_called_once_with(agents[0])
             assert not app.ai_help.get() and app.review_worker is None and app.state=="off"
             milestone("AI update notice")
@@ -397,13 +408,11 @@ def ready(app):
                 else:
                     confirm.assert_called_once_with(agents[0], after_update=True)
                 assert not app.ai_help.get() and app.review_worker is None and app.state=="off"
-            confirm.return_value = True
             find.return_value = agents
-            ai.invoke()
-            button(dialog(),"Отмена").invoke()
-            assert not app.ai_help.get() and app.state=="off"
-            ai.invoke()
-            button(dialog(),"Claude Code").invoke()
+            select_agent(2)
+            assert not app.ai_help.get() and app.state=="off" and ai.current() == 0
+            confirm.return_value = True
+            select_agent(2)
             worker = app.review_worker
             assert app.ai_help.get() and worker.agent==agents[1]
             worker.retry_at = int(time.time()) + 120
@@ -428,18 +437,25 @@ def ready(app):
             assert not app.capacity.turbo
             worker.running = True
             app.render_ai()
-            assert "Проверяет" in app.ai_status.cget("text")
-            ai.invoke()
+            assert "Идёт сверка" in app.ai_status.cget("text")
+            assert "1280" in app.ai_status.cget("text")
+            select_agent(0)
             assert not app.ai_help.get() and worker.cancelled
             find.return_value = []
-            ai.invoke()
+            app.refresh_agents()
             assert not app.ai_help.get() and app.state=="loading"
             app.toggle_job()
             find.return_value = agents[-1:]
-            ai.invoke()
+            select_agent(1)
             worker = app.review_worker
             assert app.ai_help.get() and worker.agent==agents[-1]
             assert app.state == "loading"
+            find.return_value = agents[:1]
+            app.refresh_agents()
+            assert worker.cancelled and app.review_worker is None and ai.current() == 0
+            assert "недоступен" in app.ai_status.cget("text")
+            select_agent(1)
+            worker = app.review_worker
             app.toggle_job()
             assert app.state == "off" and not app.ai_help.get() and worker.cancelled
         app.stop_ai("Агент изменился или недоступен. Подтвердите разрешение заново.")
@@ -472,8 +488,22 @@ def ready(app):
         assert app.tray
         if sys.platform == "darwin":
             assert app.tray_template, "The macOS status button fell back to the 1x PNG"
-    assert str(root.cget("cursor")) == "arrow"
-    assert str(app.change.cget("cursor")) == str(app.project_list.cget("cursor")) == "hand2"
+    # Check the actual controls independently of the theme. A system cursor is
+    # a runtime fallback, not a successful desktop build on Mac or Windows.
+    def check_cursor(widget, *, select=False):
+        expected = "hand2" if select else "arrow"
+        if sys.platform in ("darwin", "win32"):
+            brand = Path(__file__).resolve().parents[1] / "brand"
+            name = "echo-select" if select else "echo"
+            file = brand / (name + ("-mac.cur" if sys.platform == "darwin" else ".cur"))
+            expected = "@" + file.as_posix()
+        actual = root.tk.splitlist(str(widget.cget("cursor")))
+        assert actual == (expected,), (widget, actual, expected)
+
+    check_cursor(root)
+    for control in (app.change, app.project_list, app.auto_check, app.toggle):
+        check_cursor(control, select=True)
+    assert str(app.quick_word.cget("cursor")) in ("xterm", "ibeam")
 
     def descendants(parent):
         for w in parent.winfo_children():
@@ -486,6 +516,9 @@ def ready(app):
 
     def check_actions(form, label):
         cancel, submit = button(form, "Отмена"), button(form, label)
+        check_cursor(form)
+        check_cursor(cancel, select=True)
+        check_cursor(submit, select=True)
         visible(submit)
         visible(cancel)
         body, = form.pack_slaves()
@@ -531,90 +564,100 @@ def ready(app):
             widget = widget.master
 
     assert app.folder is None
-    visible(app.pace_button)
-    assert not app.effort_picker.winfo_ismapped() and not app.login_check.winfo_ismapped()
-    assert "тариф" in app.status.cget("text")
-    # A native resize can lag behind a newly visible workload panel. The footer
-    # must remain on screen at the old height, including when an AI warning opens it.
+    assert app.page == "local" and tuple(app.tabs) == ("local", "dictionary", "help")
+    assert app.auto_check.winfo_rooty() > app.update_button.winfo_rooty()
+    assert not any(w.cget("text") == "?" for w in descendants(root) if isinstance(w, ttk.Button))
+    assert app.locale.cget("text").strip() == "RU" and app.locale.cget("image")
+    app.tabs["help"][0].invoke()
+    visible(app.ai_check)
+    assert app.ai_check.winfo_width() == app.effort_picker.winfo_width()
+    assert tuple(app.rows) == ("ai", "effort", "turbo", "login")
+    assert all(a.winfo_rooty() < b.winfo_rooty() for a,b in zip(
+        (app.ai_check, app.effort_picker, app.turbo_check), (app.effort_picker, app.turbo_check, app.login_check)))
+    assert "тариф" in app.ai_status.cget("text") and app.login_check.instate(["disabled"])
+    assert app.ai_check.current() == 0 and not app.review_worker
     with patch.object(root, "minsize"), patch.object(root, "geometry"):
-        app.pace_button.invoke()
+        app.disclosure.invoke()
         visible(app.close_button)
-        assert app.viewport.scroll.winfo_ismapped()
     app.resize()
-    visible(app.effort_picker)
-    visible(app.ai_status)
-    assert "40" in app.ai_status.cget("text") and "тариф" in app.ai_status.cget("text")
+    visible(app.limits)
+    assert "40" in app.limits.cget("text") and "1280" in app.limits.cget("text")
+    app.disclosure.invoke()
     # A short display with magnification must still have an accessible footer.
     with patch.object(root, "winfo_screenheight", return_value=app.ui.px(600)):
         app.resize()
         root.update()
         assert root.winfo_height() <= app.ui.px(520), root.geometry()
         assert app.viewport.scroll.winfo_ismapped()
-        app.viewport.reveal(app.ai_check)
-        root.update_idletasks()
-        assert app.ai_check.winfo_rooty() + app.ai_check.winfo_height() <= app.close_button.winfo_rooty()
-        app.viewport.reveal(app.reader.picker)
-        root.update_idletasks()
-        assert app.reader.picker.winfo_rooty() >= app.viewport.winfo_rooty()
+        visible(app.login_check)
+        assert app.login_check.winfo_rooty() + app.login_check.winfo_height() <= app.close_button.winfo_rooty()
+        app.select_page("local")
+        visible(app.change)
         visible(app.close_button)
-    app.pace_button.invoke()
-    root.update_idletasks()
+    app.resize()
+    root.update()
     assert not app.ai_check.winfo_ismapped()
     assert app.state == "off" and not app.review_worker and not registrations
     ui_choice, content_choice = button(root, "Интерфейс"), button(root, "Контент")
-    assert ui_choice.instate(["selected"]) and content_choice.instate(["!selected"])
-    # A missing example must not prevent access to the dictionary and project settings.
+    assert ui_choice.instate(["selected"]) and content_choice.instate(["selected"])
+    from desktop_reader import Comparison
     panel = tk.Frame(root)
-    with patch.object(developer.preview, "ReaderSample", side_effect=FileNotFoundError):
-        fallback = developer.preview.ReaderPanel(panel, app.ui, app.ui_module, app.content_module)
-        fallback.configure(None, None, reset=True)
+    with patch.object(Comparison, "layer", side_effect=tk.TclError):
+        fallback = Comparison(panel, app)
         fallback.draw()
-        assert any("недоступен" in w.cget("text") for w in descendants(panel) if isinstance(w, tk.Label))
+        assert not fallback.ready and not fallback.frame.winfo_manager()
     panel.destroy()
     example = app.reader
     initial_width = app.root.winfo_width()
-    assert example.picker.get() == "Русский"
-    assert example.next.cget("text") == "Вперёд" and example.line.cget("text") == "雨が降ってきた。"
-    assert example.back.instate(["disabled"])
-    origin = example.stage.coords("reader")
-    assert len(origin) == 2
-    example.next.invoke()
-    assert example.stage.coords("reader")[0] > origin[0]
-    assert example.line.cget("text") == "待って！"
-    content_choice.invoke()
-    assert example.line.cget("text") == "Подожди!"
-    for index, name in enumerate(developer.project.NAMES.values()):
-        example.picker.current(index)
-        example.picker.event_generate("<<ComboboxSelected>>")
-        for action in (example.next, example.back, example.back, example.next):
-            action.invoke()
-            visible(example.line)
-            assert example.line.winfo_reqwidth() <= example.line.winfo_width()
-        assert example.picker.get() == name
-    example.picker.current(0)
-    example.picker.event_generate("<<ComboboxSelected>>")
-    example.back.invoke()
-    example.back.invoke()
-    assert example.line.cget("text") == "Начался дождь."
-    assert example.stage.coords("reader") == origin
-    content_choice.invoke()
+    assert example.target == "ru" and len(example.buttons) == 6
+    assert example.key == ("ru", "ru")
+    example.move(1)
+    def pixels():
+        return root.tk.call(str(example.visible), "data", "-format", "png")
+    original = pixels()
+    example.move(0)
+    translated = pixels()
+    assert original != translated
     ui_choice.invoke()
+    assert example.key == ("ja", "ru")
+    content_only = pixels()
+    content_choice.invoke()
+    assert pixels() == original
     assert app.change.instate(["disabled"])
-    assert example.next.cget("text") == "進む" and example.line.cget("text") == "雨が降ってきた。"
-    assert not developer.project.LINK.exists()
+    ui_choice.invoke()
+    assert example.key == ("ru", "ja")
+    assert len({original, translated, content_only, pixels()}) == 4
+    ui_choice.invoke()
     content_choice.invoke()
     assert app.change.instate(["!disabled"])
+    for code, control in example.buttons.items():
+        control.invoke()
+        assert example.key == ("ja", code)
+        assert pixels() != original
+    example.buttons["ru"].invoke()
+    example.canvas.event_generate("<Button-1>", x=example.width//2, y=10)
+    assert abs(example.position - .5) < .01
+    for code in (*app.flags, "ru"):
+        app.set_language(code)
+        assert app.language == code and app.locale.cget("text").strip() == code.upper()
+        assert app.tabs["local"][0].cget("text") == app.t("local") and app.ai_check.get() == app.t("aiOff")
+        assert example.key == ("ja", "ru") and not app.review_worker and not app.auto_updates.get()
+        visible(app.close_button)
+    assert (developer.instance.home()/"desktop-language").read_bytes() == b"ru"
+    assert not developer.project.LINK.exists()
     for choice in (ui_choice, content_choice):
         visible(choice)
     with patch("webbrowser.open") as browser:
-        button(root, "Разработчик Ветка").invoke()
+        button(root, "Разработчик VETKA").invoke()
         browser.assert_called_once_with("https://project.vet-ka.uz/")
+    app.select_page("help")
     app.data_action.invoke()
     data = dialog()
     with patch("webbrowser.open") as browser:
         button(data, "Связаться с поддержкой").invoke()
         browser.assert_called_once_with("https://wordbricks.vet-ka.uz/support")
     data.destroy()
+    app.select_page("local")
     book = folder / "Reader"
     book.mkdir()
     with patch.object(developer.filedialog, "askdirectory", return_value=str(book)):
@@ -624,9 +667,9 @@ def ready(app):
     picker = next(w for w in descendants(form) if isinstance(w, ttk.Combobox))
     picker.current(list(developer.project.NAMES).index("ja"))
     picker.event_generate("<<ComboboxSelected>>")
-    flag = developer.vector(form,"ja",24,16,tile=True) if tk.TkVersion >= 9 else developer.language_flag(form,"ja",24)
+    flag = vector(form,"ja",24,16,tile=True) if tk.TkVersion >= 9 else developer.language_flag(form,"ja",24)
     assert flag.get(0,0) != (255,255,255) and flag.get(12,8)[0] > flag.get(12,8)[1]
-    flag = developer.vector(form,"kk",24,16,tile=True) if tk.TkVersion >= 9 else developer.language_flag(form,"kk",24)
+    flag = vector(form,"kk",24,16,tile=True) if tk.TkVersion >= 9 else developer.language_flag(form,"kk",24)
     assert flag.get(0,0)[2] > 160 and flag.get(13,6)[0] > 210
     button(form,"English").invoke()
     assert any("Пилот" in str(w.cget("text")) for w in descendants(form) if isinstance(w,tk.Label))
@@ -664,11 +707,11 @@ def ready(app):
     assert not app.config and app.content and app.local.cget("text") == "Код для проекта"
     root.update_idletasks()
     assert initial_width == app.root.winfo_width(), (initial_width, app.root.winfo_width())
-    assert tuple(example.picker.cget("values")) == ("English", "日本語")
-    assert example.next.cget("text") == "進む" and example.line.cget("text") == "It started raining."
+    assert example.key == ("ja", "ru")
+    assert example.frame.winfo_manager() == "pack"
     initial = (book / "wordbricks.connect.json").read_bytes()
     ui_choice.invoke()
-    assert example.next.cget("text") == "Forward"
+    assert example.key == ("ru", "ru")
     assert not (book / "wordbricks.json").exists()
     assert (book / "wordbricks.connect.json").read_bytes() == initial
     ui_choice.invoke()
@@ -689,49 +732,42 @@ def ready(app):
     duplicate = []
     developer.main(lambda _: duplicate.append(True))
     assert not duplicate and (developer.instance.home() / "show").is_file()
-    actions = (app.change, app.add_words, app.local, app.search, app.toggle)
-    geometry = {(w.winfo_width(), w.winfo_height()) for w in actions}
-    assert len(geometry) == 1 and all(w.winfo_width() >= w.winfo_reqwidth() for w in actions), geometry
-    assert app.search.winfo_rootx() == app.add_words.winfo_rootx() == app.toggle.winfo_rootx()
+    visible(app.change)
     assert abs(ui_choice.winfo_width() - content_choice.winfo_width()) <= 1
-    assert ui_choice.winfo_y() == content_choice.winfo_y()
+    assert ui_choice.winfo_rooty() == content_choice.winfo_rooty()
     assert app.change.winfo_rootx() > app.local.winfo_rootx()
-    assert example.line.winfo_ismapped()
+    assert example.canvas.winfo_ismapped()
     assert app.change.winfo_rooty() == app.local.winfo_rooty()
-    assert abs(app.change.winfo_rootx() - content_choice.winfo_rootx()) <= 1
-    assert abs(app.local.winfo_width() - ui_choice.winfo_width()) <= 1
-    for note in (app.note, app.word_note, app.week_note):
-        heading = note.master if note == app.word_note else note.master.winfo_children()[0]
-        mark, title = heading.winfo_children()[:2]
-        aligned = app.quick_word.master.master if note == app.word_note else note
-        assert mark.cget("image") and mark.winfo_rootx() == aligned.winfo_rootx()
-        if note == app.word_note:
-            assert abs(note.winfo_rooty()*2 + note.winfo_height() -
-                       title.winfo_rooty()*2 - title.winfo_height()) <= 1
-        assert abs(mark.winfo_y()*2 + mark.winfo_height() - title.winfo_y()*2 - title.winfo_height()) <= 1
-    for state in ("active", "pressed", "focus", "disabled"):
-        app.add_words.state([state])
-        root.update_idletasks()
-        assert app.add_words.winfo_height() == app.change.winfo_height()
-        app.add_words.state(["!" + state])
+    assert app.change.winfo_height() == app.local.winfo_height()
     app.local.invoke()
     catalog = dialog()
     assert "Играть" in next(w for w in descendants(catalog) if isinstance(w, tk.Text)).get("1.0", "end")
     catalog.destroy()
+    app.tabs["dictionary"][0].invoke()
+    visible(app.search)
+    visible(app.add_words)
+    assert not app.license.cget("text").endswith("↗")
+    with patch("webbrowser.open") as browser:
+        for key, control in app.downloads.items():
+            control.invoke()
+            browser.assert_called_with(wordbricks.ORIGIN + wordbricks.VERSION + "/" + wordbricks.PUBLICATION[key]["file"])
     assert root.tk.splitlist(app.word_language.cget("values"))[-3:] == (
         "Deutsch (пилот)", "日本語 (пилот)", "Қазақша (пилот)")
     app.quick_word.insert(0, " лодки ")
-    with patch.object(app, "search_window") as lookup:
+    fixture = [{"terms": {"en": "boats", "ru": "лодки"}, "sense": "boat"}]
+    with patch.object(developer.WordCatalog, "lookup", return_value=(fixture, False)) as lookup, \
+            patch.object(developer, "background", lambda window, task, done: done(task(), None)):
         app.search.invoke()
-        lookup.assert_called_once_with("лодки", language="ru")
+        lookup.assert_called_once_with("ru", "лодки")
+        assert "boats" in app.search_note.cget("text")
         app.word_language.current(1)
         app.quick_word.delete(0, "end")
         app.quick_word.insert(0, "boat")
         app.search.invoke()
-        lookup.assert_called_with("boat", language="en")
+        lookup.assert_called_with("en", "boat")
         app.word_language.current(0)
     app.quick_word.delete(0, "end")
-    app.search.invoke()
+    app.search_more.invoke()
     search = dialog()
     assert not any(isinstance(w, ttk.Combobox) for w in descendants(search))
     button(search, "English").invoke()
@@ -753,6 +789,7 @@ def ready(app):
         button(search, "Найти").invoke()
     assert "яблоко" in result.get("1.0","end") and "Алма" in result.get("1.0","end")
     search.destroy()
+    app.select_page("local")
     first = app.guide("phrases")
     with patch.object(developer.filedialog, "askdirectory", return_value=""):
         button(first, "Выбрать проект").invoke()
@@ -765,7 +802,7 @@ def ready(app):
         assert app.close_note.cget("text") == "Крестик скроет окно. SDK останется работать в фоне."
     assert app.close_note.winfo_width() >= app.close_note.winfo_reqwidth()
     assert bool(app.exit_button.winfo_ismapped()) == bool(app.tray)
-    assert app.ai_check.cget("text") == "Мой ИИ" and "тариф" in app.ai_status.cget("text")
+    assert app.ai_check.get() == "Выключено" and "тариф" in app.ai_status.cget("text")
     with patch.object(developer.filedialog,"askdirectory",return_value=str(folder)):
         app.change.invoke()
     form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
@@ -1048,9 +1085,9 @@ def help_only(app):
     assert app.only_help and not app.projects and not app.word_folders
     assert not hasattr(app, "reader") and not hasattr(app, "quick_word")
     app.root.update_idletasks()
-    assert app.effort_picker.winfo_ismapped() and not app.pace_button.winfo_ismapped()
-    assert app.state == "off" and app.ai_check.cget("state") == "disabled"
-    app.ai_check.invoke()
+    assert app.effort_picker.winfo_ismapped() and not app.ai_check.winfo_ismapped()
+    assert app.state == "off" and app.ai_check.instate(["disabled"])
+    app.refresh_agents()
     app.change_ai()
     app.start_ai(None)
     assert not app.review_worker
