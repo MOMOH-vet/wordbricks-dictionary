@@ -93,6 +93,74 @@ class Review(unittest.TestCase):
             worker(dict(self.batch,slot="extra"),None)
             self.assertEqual(model.call_count,33)
 
+    def test_effort_budget_is_shared_and_changing_effort_never_resets_usage(self):
+        self.assertEqual([reviewer.limits(n) for n in [0,1,2,10,20,100]],
+                         [(40,1280),(40,1280),(60,1920),(80,2560),(100,3200),(160,4000)])
+        for invalid in [True,"1",3,0.0,None]:
+            with self.assertRaises(ValueError):
+                reviewer.Reviewer(effort=invalid)
+        with patch("reviewer.translate",return_value=[None]*4) as model, \
+                patch("reviewer.today",return_value=self.q.week) as day:
+            worker = reviewer.Reviewer(effort=0)
+            worker.turbo = True
+            for i in range(40):
+                worker(dict(self.batch,slot=str(i)), "fixture")
+            self.assertFalse(worker.available(self.q.week))
+            worker.effort = 2
+            self.assertEqual(worker.remaining(), (20,1760))
+            worker(dict(self.batch,slot="next"),"fixture")
+            low = reviewer.Reviewer(effort=1)
+            self.assertFalse(low.available(self.q.week))
+            self.assertEqual(reviewer.Reviewer(effort=100).remaining(), (119,3836))
+            day.return_value = "2026-12-15"
+            self.assertTrue(low.available(self.q.week))
+            self.assertEqual(low.remaining(), (40,1280))
+            with self.assertRaises(reviewer.RepeatReview):
+                low(dict(self.batch,slot="next"),"fixture")
+            self.assertEqual(model.call_count,41)
+
+    def test_shared_lock_held_until_exit_and_failure_reserves_positions(self):
+        a, b = reviewer.Reviewer(), reviewer.Reviewer()
+        def during_cli(*args, **kwargs):
+            with self.assertRaises(reviewer.ReviewDeferred):
+                b(dict(self.batch,slot="other"),"lease")
+            self.assertFalse(b.failed)
+            raise subprocess.TimeoutExpired(["fixture"],180)
+        with patch("reviewer.translate",side_effect=during_cli) as model, self.assertRaises(reviewer.ReviewError):
+            a(self.batch,"lease")
+        self.assertEqual(model.call_count,1)
+        self.assertTrue(b.available(self.q.week))
+        self.assertEqual(b.remaining(), (39,1276))
+        # A rollback still reads the v0.25 ledger. An incomplete counter
+        # transaction must only reduce the available budget.
+        self.assertEqual(set(weekly.read(b.path)), {"day","week","today","used","items"})
+        b.counter.write_bytes(encode(dict(budget="0"*64,positions=1)))
+        self.assertEqual(reviewer.Reviewer().remaining(), (39,1248))
+
+    def test_increasing_paid_effort_is_explicit_and_cancellable(self):
+        import developer
+        app = developer.Desktop.__new__(developer.Desktop)
+        app.state = "paused"
+        app.effort = 1
+        worker = app.review_worker = reviewer.Reviewer()
+        app.root = Mock()
+        app.ask = Mock(return_value=False)
+        app.save_help = Mock()
+        app.effort_picker = Mock()
+        app.effort_picker.current.return_value = app.efforts.index(100)
+        app.change_effort(None)
+        self.assertEqual((app.effort,worker.effort),(1,1))
+        self.assertEqual(app.ask.call_args.kwargs["default"],"cancel")
+        self.assertIn("4000",app.ask.call_args.args[2])
+        app.save_help.assert_not_called()
+        app.ask.return_value = True
+        app.change_effort(None)
+        self.assertEqual((app.effort,worker.effort),(100,100))
+        app.effort_picker.current.return_value = app.efforts.index(0)
+        app.change_effort(None)
+        self.assertEqual(worker.remaining(), (40,1280))
+        self.assertEqual(app.ask.call_count,2)
+
     def test_review_diagnostics_omit_cli_arguments_and_replies(self):
         from diagnostics import record
         cases = [(subprocess.TimeoutExpired(["private"], 180), "cli-timeout"),

@@ -60,6 +60,7 @@ contributor.json
 invite.json
 help.json
 review-budget.json
+review-positions.json
 *.db
 *.sqlite
 *.sqlite3

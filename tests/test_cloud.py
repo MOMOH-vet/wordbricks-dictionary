@@ -261,6 +261,104 @@ class Cloud(unittest.TestCase):
         offers = [dict(packet=f"p{i}",assignment=q.spec[i],lease="%032x"%i) for i in (4,0,6,2,7,1,5,3)]
         return q,offers,worker,scope
 
+    def test_last_two_packets_fill_4000_and_receipt_survives_reopen_at_limit(self):
+        import reviewer, cloud_stream, pool
+        q,offers,worker,scope = self.review_fixture()
+        pending = self.root/"reviews"
+        worker.effort = 100
+        prior = dict(week=worker.week,day=worker.day,used=["%064x"%i for i in range(130)],today=130,items=[])
+        weekly.write_once(worker.path,prior)
+        weekly.write_once(worker.counter,dict(budget=sha(encode(prior)),positions=3992))
+        self.assertTrue(worker.available(worker.week))
+        self.assertEqual(worker.allocation(),2)
+        sent = []
+        def call(m):
+            if m["op"]=="claim_group":
+                self.assertEqual((m["effort"],m["count"]),(100,2))
+                return dict(offers=offers[:2])
+            sent.append(m)
+            if len(sent)==1:
+                raise ConnectionError("sleep before receipt")
+            return {"receipt":sha(encode(m))}
+        with patch("reviewer.translate",return_value=[None]*8) as model:
+            with self.assertRaises(ConnectionError):
+                cloud_stream.group(q,pending,call,lambda:False,worker,True)
+            worker = reviewer.Reviewer(worker.agent,effort=100)
+            self.assertFalse(worker.available(worker.week))
+            self.assertEqual(worker.remaining(),(29,0))
+            result = cloud_stream.process(q,self.root,call,lambda:False,worker,True)
+            self.assertIsInstance(result,pool.Accepted)
+            self.assertEqual(sent,[sent[0],sent[0]])
+            model.assert_called_once()
+            with self.assertRaises(reviewer.ReviewDeferred):
+                worker.review_group(worker.week,q.plan,[q.packets["p7"]["tasks"]])
+            model.assert_called_once()
+
+    def test_limit_keeps_basic_mode_and_wakes_for_review_at_midnight(self):
+        import reviewer
+        q,offers,worker,scope = self.review_fixture()
+        weekly.write_once(worker.path,dict(week=worker.week,day=worker.day,
+                                         used=["%064x"%i for i in range(40)],today=40,items=[]))
+        routes = []
+        def post(msg,installation):
+            if msg["op"]=="route":
+                routes.append(msg)
+                return {"idle":True} if len(routes)==1 else {"page":q.week}
+            if msg["op"]=="claim_group":
+                return dict(offers=offers[:1],remainingMs=1800000)
+            self.assertEqual(msg["op"],"send_group")
+            return dict(receipt=sha(encode(msg)))
+        with patch("cloud.post",side_effect=post), patch("reviewer.translate",return_value=[None]*4) as cli:
+            limited = weekly.tick(self.root,scope=scope,review=worker,turbo=True)
+            self.assertEqual(limited.stage,"limit")
+            self.assertFalse(routes[0]["review"])
+            self.assertNotIn("resolve",routes[0])
+            cli.assert_not_called()
+            tomorrow = weekly.date.fromisoformat(worker.day)+weekly.timedelta(days=1)
+            with patch("reviewer.today",return_value=tomorrow.isoformat()):
+                ok = weekly.tick(self.root,scope=scope,review=worker,turbo=True)
+                self.assertEqual(worker.remaining(),(39,1276))
+            self.assertTrue(routes[1]["resolve"])
+            self.assertIn("принято позиций ИИ 4",ok)
+            cli.assert_called_once()
+
+    def test_sleep_or_expiring_lease_never_spends_or_revokes_consent(self):
+        import reviewer, cloud_stream
+        q,offers,worker,scope = self.review_fixture()
+        for elapsed,remaining in [(1600,1800000), (0,200000), (-1,1800000)]:
+            reply = dict(offers=offers,remainingMs=remaining)
+            with patch("cloud_stream.time", **{"time.side_effect":[0,elapsed]}), \
+                    patch("reviewer.translate") as cli, self.assertRaises(reviewer.ReviewDeferred):
+                cloud_stream.group(q,self.root,lambda m: reply,lambda:False,worker,True)
+            self.assertFalse(worker.path.exists())
+            self.assertFalse(worker.failed)
+            cli.assert_not_called()
+        for bad in (True,0,1800001,"10000"):
+            with self.assertRaises(ValueError):
+                cloud_stream.group(q,self.root,lambda m:dict(offers=offers,remainingMs=bad),
+                                   lambda:False,worker,True)
+
+    def test_old_region_and_auto_collection_keep_the_conservative_ai_budget(self):
+        import reviewer
+        q,offers,worker,scope = self.review_fixture()
+        worker.effort = 0
+        sent = []
+        def post(m,installation):
+            sent.append(m)
+            if "resolve" in m or "effort" in m:
+                raise cloud.UnsupportedRequest()
+            if m["op"]=="route":
+                return {"page":q.week}
+            if m["op"]=="claim_group":
+                return dict(offers=offers)
+            return {"receipt":sha(encode(m))}
+        with patch("cloud.post",side_effect=post), patch("reviewer.translate",return_value=[None]*32) as model:
+            weekly.tick(self.root,scope=scope,review=worker,effort=20,turbo=True)
+            self.assertEqual(worker.remaining(),(39,1248))
+            self.assertEqual([m["op"] for m in sent],["route","route","claim_group","claim_group","send_group"])
+            self.assertEqual(sent[2]["effort"],1)
+            model.assert_called_once()
+
     def test_mixed_group_sends_only_fresh_packets_and_skips_page(self):
         self.check_mixed_group(disconnect=False)
 

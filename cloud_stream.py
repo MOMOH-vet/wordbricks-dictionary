@@ -1,6 +1,7 @@
 """Cloud queue v2. Batch proofs refer only to locally pinned public words."""
 from pathlib import Path
 import re
+import time
 import cloud
 import dialogue_pool
 import pool
@@ -167,14 +168,42 @@ def group(q, directory, call, paused, review, turbo):
             names.add(part["packet"])
             leases.add(part["lease"])
     else:
-        reply = call(q.request("claim_group",stream=q.stream,turbo=turbo))
+        from reviewer import GROUP_SIZE, ReviewDeferred, Reviewer, TIMEOUT
+        claim = q.request("claim_group",stream=q.stream,turbo=turbo)
+        limit = GROUP_SIZE
+        started = time.time()
+        ttl = pool.REVIEW_TTL
+        if isinstance(review, Reviewer):
+            limit = review.allocation()
+            if not limit:
+                return pool.IDLE
+            try:
+                reply = call(dict(claim, effort=review.effort or 1, count=limit))
+                if isinstance(reply, dict) and "remainingMs" in reply:
+                    remaining = reply["remainingMs"]
+                    if type(remaining) is not int or not 0 < remaining <= pool.REVIEW_TTL*1000:
+                        raise ValueError("Invalid review lease duration")
+                    ttl = remaining/1000
+                    reply = {k:v for k,v in reply.items() if k!="remainingMs"}
+            except cloud.UnsupportedRequest:
+                # Older region. Enforce both limits locally even during rollout.
+                if limit < GROUP_SIZE:
+                    return pool.IDLE
+                reply = call(claim)
+        else:
+            reply = call(claim)
         if reply == {"idle": True}:
             return pool.IDLE
-        offers = pinned_offers(q,reply,8)
+        offers = pinned_offers(q,reply,limit)
         packets = [q.packets[offer["packet"]]["tasks"] for offer in offers]
         parts = []
         if paused() or review.cancelled:
             return ""
+        # Sleep, a slow connection or the load gate can cost most of a lease.
+        # Leave time for the CLI and submission. Pending replies bypass this guard.
+        elapsed = time.time()-started
+        if elapsed < 0 or elapsed+TIMEOUT+60 >= ttl:
+            raise ReviewDeferred("Бронь заканчивается · ждём новую партию")
         # No server-provided text, review answers, project paths or leases in the prompt.
         selected,answers = review.review_group(weekly.monday().isoformat(),q.plan,packets)
         if (not selected or any(type(i) is not int or not 0<=i<len(offers) for i in selected)
@@ -205,7 +234,9 @@ def group(q, directory, call, paused, review, turbo):
                           dict(packet=part["packet"],operation="send_group",found=sum(bool(x) for x in part["report"]),
                                positions=len(part["report"]),**receipt))
     path.unlink(missing_ok=True)
-    result = pool.Accepted("Проверено позиций · "+str(sum(len(p["report"]) for p in parts)))
+    positions = sum(len(p["report"]) for p in parts)
+    result = pool.Accepted("Проверено позиций · "+str(positions))
+    result.positions = positions
     result.skip_review = skip_review
     return result
 

@@ -182,18 +182,22 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
             cloud_stream.select(skip,book,week)
         route = dict(op="route",week=week.isoformat(),plan=cloud_stream.BANK,
                      review=bool(can_review),skip=skip or "")
-        if cooldown.exists():
-            # Always give the word stream its next turn, including after a busy page.
+        # Give the word stream a turn after dialogue. Only advertise support
+        # for research if this installation can take an independent check.
+        words_only = cooldown.exists()
+        request = route if words_only else dict(route, dialogue=dialogue_pool.PLAN)
+        try:
+            reply = call(dict(request, resolve=True) if can_review else request)
+        except UnsupportedRequest:
             reply = call(route)
+        if words_only:
             cooldown.unlink(missing_ok=True)
-        else:
-            try:
-                reply = call(dict(route, dialogue=dialogue_pool.PLAN))
-            except UnsupportedRequest:
-                reply = call(route)
         if reply=={"idle":True}:
             if skip:
                 cursor.unlink(missing_ok=True)
+            if checking and not can_review:
+                return Status("Лимит ИИ до полуночи по Ташкенту · сбор включён",
+                              180 if turbo else PERIOD, stage="limit")
             return Status("Облако · ждём задания", 180 if skip or turbo else PERIOD, stage="peer" if skip else "waiting")
         if not isinstance(reply,dict) or set(reply)!={"page"}:
             raise ValueError("Unexpected queue route")
@@ -229,6 +233,8 @@ def tick(root, paused, checkpoint, *, review, scope, turbo=False, effort=1, coun
     if dialogue:
         title = "Выражения"
     text = f"{title} · сдано {received} · проверено {reviewed}"
+    if getattr(result,"positions",0):
+        text += f" · принято позиций ИИ {result.positions}"
     if result == pool.IDLE:
         text += " · ждём задания"
     elif not isinstance(result,pool.Accepted):

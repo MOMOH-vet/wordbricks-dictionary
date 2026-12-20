@@ -19,6 +19,18 @@ from pool import CAP, MAX_BODY, Queue
 from wordbricks import encode, save_result, sha
 
 LIMIT = 40
+GROUP_SIZE = 8
+
+
+def limits(effort):
+    """Daily CLI attempts and positions. Auto never inherits the host's collection speed."""
+    table = {0: (LIMIT, 1280), 1: (LIMIT, 1280), 2: (60, 1920),
+             10: (80, 2560), 20: (100, 3200), 100: (160, 4000)}
+    if type(effort) is not int or effort not in table:
+        raise ValueError("Invalid review effort")
+    return table[effort]
+
+
 TIMEOUT = 180
 RETRY_SECONDS = 120
 RETRYABLE = {"cli-timeout", "cli-exit", "cli-reply"}
@@ -349,7 +361,9 @@ def today():
 
 
 class Reviewer:
-    def __init__(self, agent=None):
+    def __init__(self, agent=None, *, effort=1):
+        limits(effort)
+        self.effort = effort
         self.agent = agent or installed()
         self.identity = fingerprint(self.agent)
         self.profile = execution_profile()
@@ -359,6 +373,7 @@ class Reviewer:
         self.agent_changed = False
         self.cancelled = False
         self.path = instance.home() / "review-budget.json"
+        self.counter = self.path.with_name("review-positions.json")
         self.week = weekly.monday().isoformat()
         self._used(self.week)
 
@@ -386,7 +401,29 @@ class Reviewer:
         if type(count) is not int or not 0 <= count <= len(used):
             raise ValueError("Invalid daily counter")
         self.day, self.attempts, self.week = day, count, week
+        # Keep review-budget readable by 0.25 during a rollback. Old clients or
+        # an interrupted pair of writes can only make today's estimate stricter.
+        self.positions = count * GROUP_SIZE * CAP
+        if count and self.counter.exists():
+            counter = weekly.read(self.counter, 256)
+            if not isinstance(counter, dict) or set(counter) != {"budget", "positions"}:
+                raise ValueError("Invalid review counter")
+            if counter["budget"] == sha(encode(state)):
+                actual = counter["positions"]
+                if type(actual) is not int or not count <= actual <= self.positions:
+                    raise ValueError("Invalid review positions")
+                self.positions = actual
         return used
+
+    def remaining(self):
+        calls, positions = limits(self.effort)
+        if self.day != today():
+            return calls, positions
+        return max(0, calls-self.attempts), max(0, positions-self.positions)
+
+    def allocation(self):
+        calls, positions = self.remaining()
+        return min(GROUP_SIZE, positions // CAP) if calls else 0
 
     def same_agent(self):
         try:
@@ -399,14 +436,14 @@ class Reviewer:
         if self.cancelled or self.failed:
             return False
         self._used(week)
-        return self.attempts < LIMIT
+        return self.allocation() > 0
 
     def __call__(self, batch, lease):
         return self._review(batch,lease)[1]
 
     def review_group(self, week, plan, packets):
         """Return original packet indices and a single batch of answers, without lease data."""
-        if not 1 <= len(packets) <= 8 or any(not 1 <= len(p) <= CAP for p in packets):
+        if not 1 <= len(packets) <= GROUP_SIZE or any(not 1 <= len(p) <= CAP for p in packets):
             raise ValueError("Invalid review packets")
         batch = dict(week=week,plan=plan,tasks=[task for packet in packets for task in packet])
         return self._review(batch,None,packets)
@@ -421,12 +458,20 @@ class Reviewer:
         # A caller without packet boundaries must submit the group intact.
         packets = packets if packets is not None else [batch["tasks"]]
         selected,items = [],set()
+        remaining = self.remaining()[1]
+        skipped_for_size = False
         for index,packet in enumerate(packets):
             tickets = {sha(weekly.ticket(t).encode()) for t in packet}
             if tickets.isdisjoint(self.items):
+                if len(packet) > remaining:
+                    skipped_for_size = True
+                    continue
                 selected.append(index)
                 items.update(tickets)
+                remaining -= len(packet)
         if not selected:
+            if skipped_for_size:
+                raise ReviewDeferred("Лимит ИИ на сегодня")
             raise RepeatReview()
         if len(selected) != len(packets):
             batch = dict(batch,tasks=[t for i in selected for t in packets[i]])
@@ -438,7 +483,9 @@ class Reviewer:
             with instance.exclusive(self.path.with_suffix(".lock")) as locked:
                 if not locked:
                     raise ReviewDeferred("Проверка занята")
-                if self.failed or self.cancelled:
+                if self.cancelled:
+                    raise ReviewDeferred("Проверка отменена")
+                if self.failed:
                     raise ValueError("Review unavailable")
                 approved_tasks(batch)
                 if not self.same_agent():
@@ -453,29 +500,34 @@ class Reviewer:
                     selected,items,key = None,set(),sha(encode(batch))
                 if key in used:
                     raise RepeatReview()
-                if self.attempts >= LIMIT:
+                calls, positions = self.remaining()
+                size = len(batch["tasks"])
+                if not calls or size > positions or self.day != today():
                     raise ReviewDeferred("Лимит ИИ на сегодня")
                 if self.cancelled:
                     raise ReviewDeferred("Проверка отменена")
-                save_result(self.path, encode(dict(week=week, day=self.day,
-                                                   today=self.attempts+1, used=used+[key],
-                                                   items=sorted(self.items | items))))
+                budget = encode(dict(week=week, day=self.day, today=self.attempts+1,
+                                     used=used+[key], items=sorted(self.items | items)))
+                save_result(self.counter, encode(dict(budget=sha(budget), positions=self.positions+size)))
+                save_result(self.path, budget)
                 self.attempts += 1
-            self.running = True
-            try:
-                answers = translate(self.agent, batch, profile=self.profile)
-                self.retry_at = 0
-                return selected, answers
-            except subprocess.TimeoutExpired:
-                raise ReviewError("cli-timeout") from None
-            except subprocess.CalledProcessError:
-                raise ReviewError("cli-exit") from None
-            except ValueError:
-                raise ReviewError("cli-reply") from None
-            except OSError:
-                raise ReviewError("cli-local") from None
-            finally:
-                self.running = False
+                self.positions += size
+                # Keep the non-blocking profile lock through the one-shot CLI.
+                self.running = True
+                try:
+                    answers = translate(self.agent, batch, profile=self.profile)
+                    self.retry_at = 0
+                    return selected, answers
+                except subprocess.TimeoutExpired:
+                    raise ReviewError("cli-timeout") from None
+                except subprocess.CalledProcessError:
+                    raise ReviewError("cli-exit") from None
+                except ValueError:
+                    raise ReviewError("cli-reply") from None
+                except OSError:
+                    raise ReviewError("cli-local") from None
+                finally:
+                    self.running = False
         except ReviewDeferred:
             raise
         except ReviewError:

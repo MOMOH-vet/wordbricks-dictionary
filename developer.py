@@ -711,8 +711,9 @@ class Desktop:
              "перевод и завершит работу. Открывать чат не нужно.")
         line("Агент получит открытые слова или реплики, контекст и язык. "
              "Ответы других участников и файлы проектов ему не передаются.")
-        line(f"До {reviewer.LIMIT} запусков в сутки, до 32 позиций за запуск. "
-             "Счётчик обновляется в полночь по Ташкенту.", True)
+        launches, positions = reviewer.limits(self.effort)
+        line(f"При этом усилии до {launches} запусков и {positions} позиций в сутки. "
+             "До 32 позиций за запуск. Счётчики общие до полуночи по Ташкенту.", True)
         line("«Турбо» ускоряет сбор. Лимит ИИ тот же. Стоимость определяет провайдер.")
         line("После сбоя ИИ подождём две минуты и попробуем новое задание. "
              "Тот же запрос не отправим повторно. После двух сбоев подряд ИИ отключится.")
@@ -744,7 +745,8 @@ class Desktop:
                  "В этом режиме ИИ не запускается.")
             ui.button(body, "Закрыть", win.destroy, "Soft").pack(anchor="e")
             return
-        line("ИИ включается отдельно на один сеанс. «Турбо» ускоряет сбор, лимит ИИ сохраняется. "
+        line("ИИ включается отдельно на один сеанс. Усилие задаёт и суточный лимит ИИ. "
+             "«Авто» использует лимит ×1. «Турбо» ускоряет сбор без повышения лимита. "
              "При высокой нагрузке помощь приостанавливается.")
         line("Режим помощи", True)
         folder = CACHE/"weekly"
@@ -1263,7 +1265,7 @@ class Desktop:
             ui.label(body, text, 14, INK, wraplength=p(448), justify="left").pack(anchor="w", pady=(0,p(10)))
         line(f"Пакетов к отправке на этом компьютере: {len(items)}. "
              "Новые отправки возможны только после включения помощи.")
-        line("Удаление действует только на этом устройстве. Переводы, квитанции, журнал попыток ИИ "
+        line("Удаление действует только на этом устройстве. Переводы, квитанции, счётчики ИИ "
              "и уже переданные данные сохранятся.")
         line("Сервер хранит принятые ответы без автоматического удаления. "
              "По вопросам удаления обратитесь в поддержку Ветки.")
@@ -1415,7 +1417,17 @@ class Desktop:
         index = self.effort_picker.current()
         if index<0 or self.efforts[index]==self.effort:
             return
-        self.effort = self.efforts[index]
+        target = self.efforts[index]
+        worker = self.review_worker
+        if worker:
+            if reviewer.limits(target) > reviewer.limits(worker.effort):
+                # Restore the old setting even while a native dialog runs its event loop.
+                self.effort_picker.current(self.efforts.index(self.effort))
+                if (not self.confirm_agent(worker.agent, effort=target) or
+                        worker is not self.review_worker or worker.cancelled):
+                    return
+            worker.effort = target
+        self.effort = target
         self.cycle_done, self.cycle_start = 0, None
         if self.state!="off":
             self.save_help()
@@ -1485,15 +1497,19 @@ class Desktop:
             self.ai_status.configure(text="Без проектов и ИИ")
             return
         worker = self.review_worker
-        limit = f"До {reviewer.LIMIT} попыток в сутки"
+        calls, positions = reviewer.limits(self.effort)
+        limit = f"В сутки до {calls} запусков\nи {positions} позиций"
         text = self.ai_hint or (limit + "\nПо вашему тарифу")
         color = RED if self.ai_hint else MUTED
         if worker:
-            used = worker.attempts if worker.day == reviewer.today() else 0
+            left, room = worker.remaining()
             status = ("Проверяет" if worker.running else "Пауза" if self.state == "paused"
-                      else "Лимит" if used >= reviewer.LIMIT else "Ждёт задания")
-            quota = f"{used}/{reviewer.LIMIT} за день"
-            text = f"{worker.agent.name}   {status}\n{quota}\nЗапросы по вашему тарифу"
+                      else "Лимит до 00:00" if not worker.allocation()
+                      else "ПК занят" if self.capacity.busy
+                      else "Ждём сеть" if self.queue_stage == "retry"
+                      else "Ждём других" if self.queue_stage == "peer" else "Ждёт задания")
+            text = (f"{worker.agent.name}   {status}\nОсталось запусков {left}/{calls}"
+                    f"\nПозиций {room}/{positions}")
             color = TEAL if worker.running else MUTED
             if worker.retry_at > time.time() and self.state != "paused":
                 when = datetime.fromtimestamp(worker.retry_at).strftime("%H:%M:%S")
@@ -1546,8 +1562,14 @@ class Desktop:
             return
         self.start_ai(agent, reminder=stamp)
 
-    def confirm_agent(self, agent, *, after_update=False):
+    def confirm_agent(self, agent, *, after_update=False, effort=None):
         from tkinter import messagebox
+        calls, positions = reviewer.limits(self.effort if effort is None else effort)
+        if effort is not None:
+            return self.ask(messagebox.askokcancel, "Повысить лимит ИИ?",
+                f"При усилии ×{effort} для {agent.name} доступно до {calls} запусков "
+                f"и {positions} позиций в сутки. Уже потраченное учитывается. "
+                "Расход по вашему тарифу может вырасти.", parent=self.root, default="cancel")
         entry = "\n".join(agent.command())
         intro = (f"Продолжить проверку с {agent.name} в WordBricks SDK {SDK}?\n"
                  "После обновления ИИ выключен до подтверждения.\n\n" if after_update else "")
@@ -1555,7 +1577,8 @@ class Desktop:
             intro + f"{agent.name} получит открытые слова или реплики, контекст и язык перевода. "
             "Запросы могут уходить провайдеру и расходуют ваш тариф. "
             "Проверьте программу и аккаунт. SDK не видит, кто оплачивает запросы."
-            f"\n\n{entry}\n\nДо {reviewer.LIMIT} запусков в сутки, включая «Турбо». Это не лимит стоимости. "
+            f"\n\n{entry}\n\nДо {calls} запусков и {positions} позиций в сутки по Ташкенту, "
+            "включая «Турбо». Это не лимит стоимости. "
             "Перед сменой аккаунта выключите ИИ."
             "\n\nРазрешаете использовать тариф текущего аккаунта до выхода из SDK?"
             + (" Вместе с ИИ включится разовая помощь словарю." if self.state == "off" else ""),
@@ -1569,7 +1592,7 @@ class Desktop:
             if agent != reviewer.installed(agent.name):
                 self.stop_ai("Агент изменился. Выберите снова")
                 return
-            candidate = reviewer.Reviewer(agent)
+            candidate = reviewer.Reviewer(agent, effort=self.effort)
             if reminder is not None:
                 if review_stamp(candidate, weekly.resume_scope(CACHE / "weekly")) != reminder:
                     self.stop_ai("Изменились агент или профиль. Включите «Мой ИИ» заново")
@@ -1577,7 +1600,8 @@ class Desktop:
                 approved = self.confirm_agent(agent, after_update=True)
             else:
                 approved = self.confirm_agent(agent)
-            if not approved or session != self.session or self.ai_check.cget("state") == "disabled":
+            if (not approved or session != self.session or self.ai_check.cget("state") == "disabled"
+                    or candidate.effort != self.effort):
                 self.stop_ai()
                 return
             if reminder is not None and (not candidate.same_agent() or
