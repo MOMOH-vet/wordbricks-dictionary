@@ -278,9 +278,8 @@ def ready(app):
         assert json.loads(preference.read_bytes())["mode"] == "paused"
         tray_command("Выключить помощь")
         assert not preference.exists() and registrations[-1]==(False,False)
-        root.update_idletasks()
-        assert app.close_button.winfo_ismapped()
-        assert app.root.winfo_height() >= app.root.winfo_reqheight(), (root.geometry(), root.winfo_reqheight())
+        visible(app.close_button)
+        check_frame()
         if app.tray:
             app.close_button.invoke()
             assert app.state == "off" and app.timer is None and root.state() == "withdrawn"
@@ -563,9 +562,21 @@ def ready(app):
                 widget, widget.winfo_geometry(), widget.master.winfo_geometry())
             widget = widget.master
 
+    def check_frame():
+        # Cocoa and pythonw dispatch native resize events outside the idle queue.
+        deadline = time.monotonic() + 2
+        while root.winfo_height() < root.winfo_reqheight() and time.monotonic() < deadline:
+            root.update()
+            time.sleep(.01)
+        assert root.winfo_height() >= root.winfo_reqheight(), (
+            root.geometry(), root.winfo_reqheight(), root.minsize(), root.maxsize(), tk.TkVersion)
+        assert app.close_button.winfo_ismapped() and app.auto_check.winfo_ismapped()
+
     assert app.folder is None
     assert app.page == "local" and tuple(app.tabs) == ("local", "dictionary", "help")
-    assert app.auto_check.winfo_rooty() > app.update_button.winfo_rooty()
+    visible(app.update_button)
+    visible(app.auto_check)
+    assert app.auto_check.winfo_rooty() >= app.update_button.winfo_rooty() + app.update_button.winfo_height()
     assert not any(w.cget("text") == "?" for w in descendants(root) if isinstance(w, ttk.Button))
     assert app.locale.cget("text").strip() == "RU" and app.locale.cget("image")
     app.tabs["help"][0].invoke()
@@ -596,6 +607,7 @@ def ready(app):
         visible(app.close_button)
     app.resize()
     root.update()
+    check_frame()
     assert not app.ai_check.winfo_ismapped()
     assert app.state == "off" and not app.review_worker and not registrations
     ui_choice, content_choice = button(root, "Интерфейс"), button(root, "Контент")

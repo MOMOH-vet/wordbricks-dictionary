@@ -163,7 +163,9 @@ class Desktop(Home):
             root.bind("<Command-w>", lambda event: self.close() if event.widget.winfo_toplevel() == root else None)
         if sys.platform == "win32":
             root.iconphoto(True, ui.icon)
-        root.resizable(True, False)
+        # Keep both dimensions resizable. On Aqua a locked height can pin the
+        # native window to a short display even after wm geometry requests more.
+        root.resizable(True, True)
         if not only_help:
             root.bind("<FocusIn>", self.refresh_selected, add="+")
         if not at_login:
@@ -362,6 +364,9 @@ class Desktop(Home):
         self.viewport.fit()
         width, height = self.root.winfo_reqwidth(), self.root.winfo_reqheight()
         self.root.minsize(width, height)
+        if getattr(self, "_preferred_height", None) == height:
+            height = max(height, self.root.winfo_height())
+        self._preferred_height = self.root.winfo_reqheight()
         self.root.geometry(f"{max(width, self.root.winfo_width())}x{height}")
 
     def display_project(self, event=None, *, reset=False):
