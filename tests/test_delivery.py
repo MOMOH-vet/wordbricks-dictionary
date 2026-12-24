@@ -61,7 +61,10 @@ class Delivery(unittest.TestCase):
     def test_setup_instructions_pin_the_release_before_any_launch(self):
         prompts=Path("PROMPT.md").read_text(encoding="utf-8")
         blocks=prompts.split("```text\n")[1:]
-        self.assertGreaterEqual(len(blocks),4)
+        languages = ("Русский", "English", "Français", "O‘zbek", "Deutsch", "日本語", "Қазақша")
+        self.assertEqual(len(blocks),len(languages))
+        for name in languages:
+            self.assertEqual(prompts.count("## "+name+"\n\n```text\n"),1)
         key="6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db"
         for part in blocks:
             content=part.split("```")[0]

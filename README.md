@@ -158,7 +158,7 @@ Launch via the same `launch.py`, Windows shortcut or Finder launcher. The runtim
 
 ### [Copy a setup prompt | Скопировать промпт](PROMPT.md)
 
-Optional prompts for [Русский](PROMPT.md#русский), [English](PROMPT.md#english), [Français](PROMPT.md#français) [O‘zbek](PROMPT.md), [Deutsch](PROMPT.md#deutsch) and [日本語](PROMPT.md#日本語) check version 0.28.0 only. Review the evidence and decide whether to install before the agent runs any downloaded code.
+Optional prompts for [Русский](PROMPT.md#русский), [English](PROMPT.md#english), [Français](PROMPT.md#français), [O‘zbek](PROMPT.md#ozbek), [Deutsch](PROMPT.md#deutsch), [日本語](PROMPT.md#日本語) and [Қазақша](PROMPT.md#қазақша) check version 0.28.0 only. Review the evidence and decide whether to install before the agent runs any downloaded code.
 
 ### Фоновый режим / Menu bar and tray
 
