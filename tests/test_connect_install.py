@@ -243,7 +243,7 @@ class Content(unittest.TestCase):
         root=install.SOURCE.parent
         with TemporaryDirectory() as d:
             dest=Path(d)
-            for name in ("tools/build_expressions.py","catalog/languages.json",
+            for name in ("tools/build_expressions.py","catalog/languages.json","catalog/ui.json",
                          "connect/expressions.json","connect/context.json","connect/games.json","connect/web/engine/models.json",
                          *(f"catalog/v1/{lang}.json" for lang in project.NAMES)):
                 (dest/name).parent.mkdir(parents=True,exist_ok=True)

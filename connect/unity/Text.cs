@@ -185,7 +185,7 @@ namespace WordBricksConnect {
             var result=new Dictionary<string,string>();
             foreach (var item in Expressions.Labels) {
                 string lang=item.Key.Split('|')[0];
-                result[lang+"|"+Normalize(item.Value)]=item.Key.Split('|')[1];
+                result[lang+"|"+Expressions.Spelling(Normalize(item.Value))]=item.Key.Split('|')[1];
             }
             return result;
         }
@@ -234,14 +234,16 @@ namespace WordBricksConnect {
         }
         static string TemplateValue(string input,string value) {
             if (!value.Contains("{")) return value;
-            var slot=Regex.Match(input,@"\{[a-zA-Z0-9_]+\}");
-            string lower=slot.Value.ToLowerInvariant();
-            return slot.Success && value.Contains(lower)?value.Replace(lower,slot.Value):null;
+            const string pattern=@"\{[a-zA-Z0-9_]+\}";
+            var slots=new Dictionary<string,string>();
+            foreach (Match m in Regex.Matches(input,pattern)) slots[m.Value.ToLowerInvariant()]=m.Value;
+            foreach (Match m in Regex.Matches(value,pattern)) if (!slots.ContainsKey(m.Value)) return null;
+            return Regex.Replace(value,pattern,m=>slots[m.Value]);
         }
-        static string Exact(string input,string from,string to) {
+        static string Exact(string input,string from,string to,bool allowUI=true) {
             string id, value, term=Normalize(input);
-            if (LabelIds.TryGetValue(from+"|"+term,out id)) return TemplateValue(input,Expressions.Labels[to+"|"+id]);
-            return !term.Contains("|") && Expressions.Rows.TryGetValue(from+"|"+to+"||"+term,out value)
+            if (allowUI && LabelIds.TryGetValue(from+"|"+Expressions.Spelling(term),out id)) return TemplateValue(input,Expressions.Labels[to+"|"+id]);
+            return !term.Contains("|") && Expressions.TryLine(from,to,"",term,out value)
                 ? TemplateValue(input,value):Quantity(term,from,to);
         }
         static string[] Parts(string text,string[] names) {
@@ -321,7 +323,7 @@ namespace WordBricksConnect {
             for (int i=0;i<spans.Length;i++) {
                 var span=spans[i];
                 if (i%2==1 || !Regex.IsMatch(span,@"\p{L}")) {output.Append(span); continue;}
-                string input=span.Trim(), value=Exact(input,from,to);
+                string input=span.Trim(), value=Exact(input,from,to,false);
                 if (value==null) {
                     try {
                         foreach (var provider in new[]{Lookup, Device, Model, Fallback}) {

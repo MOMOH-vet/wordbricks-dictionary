@@ -82,7 +82,7 @@ class WordLabels(unittest.TestCase):
             self.assertEqual(client.text("Лодка"), "Boat")
             self.assertEqual(reads, ["en.json", "fr.json"])
 
-    def test_pilot_dictionary_search_is_local_and_meaning_specific(self):
+    def test_object_dictionary_search_is_local_and_meaning_specific(self):
         self.assertFalse(p.local_labels("ja","桜"))
         self.assertFalse(p.local_labels("de","Schloss"))
         self.assertEqual(p.local_labels("ja","りんご")[0]["terms"]["de"],"Apfel")
@@ -126,7 +126,7 @@ class WordLabels(unittest.TestCase):
                 self.assertEqual(p.lookup(cfg,"ja")("object","Apfel")[0],"りんご" if words else "Apfel")
                 self.assertEqual(p.counts(cfg),(116,80 if words else 0))
 
-    def test_bundled_pilot_is_verified_and_usable_without_a_public_url(self):
+    def test_bundled_locale_is_verified_and_usable_without_a_public_url(self):
         import json
         with TemporaryDirectory() as scratch:
             root=Path(scratch)
@@ -154,7 +154,7 @@ class WordLabels(unittest.TestCase):
             for lang in dest:
                 translated = p.translated(None, config, lang)
                 for concept in OBJECTS:
-                    if src in p.PILOT:
+                    if src in p.EXTENDED_CODES:
                         self.assertIn("t." + concept, translated)
                         self.assertNotIn("w." + concept, translated)
                         continue

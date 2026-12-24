@@ -43,6 +43,37 @@ test('comic OCR ignores texture and retains confident short dialogue',()=>{
 });
 
 import {expression} from '../web/local.mjs';
+test('all seven columns survive Web export, including case-sensitive variables and explicit senses',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {translateText}=await import('../web/connect.mjs');
+  const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)));
+  const {languages,items}=read('../../catalog/ui.json');
+  const lines=read('../expressions.json');
+  const ids=languages.map(code=>new Map(read('../../catalog/v1/'+code+'.json').items
+    .filter(r=>/^\d+$/.test(r.id)).map(r=>[r.id,r.value])));
+  const labels=[...Object.values(items),...[...ids[0].keys()].map(id=>ids.map(col=>col.get(id)))];
+  assert.equal(languages.length,7);
+  assert(labels.length>=1000 && lines.length>=500);
+  let calls=0;
+  for(const [i,source] of languages.entries()) for(const [j,target] of languages.entries()) {
+    if(i===j) continue;
+    for(const row of lines) assert.equal(expression(row[i],source,target,row[7]),row[j]);
+    for(const row of labels) {
+      const entry=await translateText({source,target,text:row[i],translate:()=>{calls++;}});
+      assert.equal(entry.text,row[j],source+' → '+target+': '+row[i]);
+      assert.equal(entry.approved,false);
+      assert.equal(entry.status,'draft');
+    }
+  }
+  assert.equal(calls,0);
+  assert.equal(expression("Let's walk.",'en','kk'),'Жаяу барайық.');
+  assert.equal(expression('Welcome, {Name}!','en','de'),'Willkommen, {Name}!');
+  assert.equal((await translateText({text:'Страница {Page} из {TOTAL}',source:'ru',target:'ja'})).text,
+    '全{TOTAL}ページ中{Page}ページ');
+  assert.equal((await translateText({text:'全{TOTAL}ページ中{Page}ページ',source:'ja',target:'ru'})).text,
+    'Страница {Page} из {TOTAL}');
+});
+
 test('expressions match complete dialogue, direction and explicit sense only', async()=>{
  const device=localTranslator({platform:null,fallback:async()=> 'fallback'});
  assert.equal(await device.translate(' Привет,   МИР! ','ru','en'),'Hello, world!');
@@ -3202,12 +3233,12 @@ test('Web registry is complete, immutable and distinguishes lookup, optional OCR
   assert.equal(languagePair('ru-RU','EN').text,'direct');
   assert.equal(languagePair('fr','ru').text,'via-en');
   assert.equal(languagePair('kk','ru').text,'lookup');
-  assert.equal(languagePair('ja','kk').ui,'pilot');
+  assert.equal(languagePair('ja','kk').ui,'catalog');
   assert.equal(languagePair('kk','en').ocr,'optional');
   assert.equal(reg.languages.find(l=>l.code==='kk').nativeName,'Қазақша');
   assert.equal(languagePair('ru','ru'),null);
-  assert.deepEqual(languagesFor('ru',{feature:'ui'}).map(row=>row.code),['en','fr','uz']);
-  assert.equal(languagePair('ru','kk').ui,'pilot');
+  assert.deepEqual(languagesFor('ru',{feature:'ui'}).map(row=>row.code),['en','fr','uz','de','ja','kk']);
+  assert.equal(languagePair('ru','kk').ui,'catalog');
   assert.deepEqual(languagesFor('xx'),[]);
   assert.deepEqual(languagesFor('ru',{feature:'invalid'}),[]);
 });
@@ -3530,11 +3561,11 @@ test('temporary language removal keeps private edits without exposing them to th
 test('bulk preparation is grouped by language, validates formatted text and retries only gaps',async()=>{
   const {prepareTexts,readProjectText,editText,approveText,exportTexts,openTexts}=await import('../web/connect.mjs');
   const text='<color=#00ff88>Собери 3 ключа</color> {0:N0}';
-  const fields={game:text,new:'Новый уровень',same:'Тот же',missing:'Без ответа'};
+  const fields={game:text,new:'Секретный уровень башни',same:'Тот же',missing:'Без ответа'};
   const calls=[];
   const translate=(input,from,to)=>{
     calls.push(to);
-    return input==='Новый уровень'?{text:'Neues Level',method:'model'}:input==='Тот же'?input:null;
+    return input==='Секретный уровень башни'?{text:'Geheime Turmetage',method:'model'}:input==='Тот же'?input:null;
   };
   const settings=webProject('de','ja');
   const {rows,coverage}=await prepareTexts(settings,fields,{translate});
@@ -3571,8 +3602,8 @@ test('bulk preparation is grouped by language, validates formatted text and retr
   rows.new.de.text='Changed';
   const repaired=await prepareTexts(webProject('de'),fields,{translate,previous:rows});
   assert.equal(calls.length,11);
-  assert.equal(repaired.rows.new.de.text,'Neues Level');
-  const renamed=await prepareTexts(webProject('de'),{new:fields.new},{names:['Новый уровень'],previous:repaired.rows});
+  assert.equal(repaired.rows.new.de.text,'Geheime Turmetage');
+  const renamed=await prepareTexts(webProject('de'),{new:fields.new},{names:['Секретный уровень башни'],previous:repaired.rows});
   assert.equal(renamed.rows.new.de.text,fields.new);
   assert.equal(renamed.coverage.de.original,1);
   await assert.rejects(prepareTexts(settings,{' ':text}));

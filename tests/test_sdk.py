@@ -79,7 +79,7 @@ class Pilot(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp)
             w.build(source,memory,target)
-            self.assertEqual({f.name for f in target.iterdir()}, {"manifest.json", "en.json"})
+            self.assertEqual({f.name for f in target.iterdir()}, {"manifest.json", "en.json", "ja-JP.json"})
             before = (target/"manifest.json").read_bytes()
             source["newKey"] = "Главная"
             with self.assertRaises(ValueError):
@@ -124,7 +124,7 @@ class Pilot(unittest.TestCase):
                 manifest = project.manifest(original, choices)
                 for code in choices:
                     expected = project.phrases(code)[0]
-                    if original in project.PILOT:
+                    if original in project.EXTENDED_CODES:
                         expected = {k:v for k,v in expected.items() if not k.startswith("w.")}
                     self.assertEqual(project.translated(None, manifest, code),expected)
             target.write_text("{}")

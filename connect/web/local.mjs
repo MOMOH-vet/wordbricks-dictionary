@@ -1,4 +1,4 @@
-import {expressions, hints, quantityKeys, quantityForms, quantityWords} from './expressions.mjs';
+import {expressionValue, hints, quantityKeys, quantityForms, quantityWords} from './expressions.mjs';
 
 // Match a complete game objective. In particular, "keys" here means keys to
 // unlock something. The speaker's name and contacts never occupy this slot.
@@ -23,18 +23,19 @@ export function quantity(term,from,to) {
 }
 
 // Case-insensitive lookups must keep the host's exact variable spelling.
-// Library templates currently have at most one named slot.
+// Restore slots by name, including languages with a different slot order.
 export function templateValue(input,value) {
   if(!value?.includes('{')) return value;
-  const slot=input.match(/\{[a-zA-Z0-9_]+\}/u)?.[0];
-  return slot && value.includes(slot.toLowerCase())?value.replace(slot.toLowerCase(),slot):undefined;
+  const pattern=/\{[a-zA-Z0-9_]+\}/gu;
+  const slots=new Map((input.match(pattern)??[]).map(s=>[s.toLowerCase(),s]));
+  if(value.match(pattern)?.every(s=>slots.has(s))) return value.replace(pattern,s=>slots.get(s));
 }
 
 // Exact whole lines only. A named sense must match the caller's context.
 export function expression(text, from, to, context='') {
   if ([from,to,context].some(v=>typeof v!=='string'||v.includes('|'))) return;
   const term=text.normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase();
-  return templateValue(text,expressions[[from,to,context,term].join('|')])??(context===''?quantity(term,from,to):undefined);
+  return templateValue(text,expressionValue(from,to,context,term))??(context===''?quantity(term,from,to):undefined);
 }
 
 // Only adjacent lines in the same scene, in host-supplied reading order.

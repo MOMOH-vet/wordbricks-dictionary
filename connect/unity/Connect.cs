@@ -80,7 +80,7 @@ namespace WordBricksConnect {
                 text.Normalize().Trim(), @"\s+", " ").ToLowerInvariant()};
             string exact;
             if (!Array.Exists(key, s => s.Contains("|")) &&
-                Expressions.Rows.TryGetValue(string.Join("|", key), out exact)) return TemplateValue(text,exact)??text;
+                Expressions.TryLine(from,to,key[2],key[3],out exact)) return TemplateValue(text,exact)??text;
             if (string.IsNullOrEmpty(context)) {
                 exact=Quantity(key[3],from,to);
                 if (exact!=null) return exact;

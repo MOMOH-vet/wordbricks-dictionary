@@ -428,6 +428,16 @@ def main():
     lookup = cmds.add_parser("lookup")
     lookup.add_argument("language")
     lookup.add_argument("word")
+    lookup.add_argument("--core", action="store_true", help="Search the offline multilingual Core")
+    lookup.add_argument("--to", help="Return a Core result in this target language")
+    lookup.add_argument("--concept", help="Require this exact concept ID in Core")
+    lookup.add_argument("--core-file", type=Path, help="Read a newer public Core JSON for this lookup only")
+    lookup.add_argument("--sha256", help="Published digest of --core-file")
+    phrase = cmds.add_parser("phrase", help="Look up one complete interface label or expression offline")
+    phrase.add_argument("language")
+    phrase.add_argument("text")
+    phrase.add_argument("--to", required=True)
+    phrase.add_argument("--sense", default="", help="Exact expression context, for example planet or ceasefire")
     b = cmds.add_parser("build")
     b.add_argument("source", type=Path)
     b.add_argument("memory", type=Path)
@@ -444,7 +454,24 @@ def run(args):
     if args.command == "doctor":
         from launch import main as desktop
         raise SystemExit(desktop(doctor=True))
+    if args.command == "phrase":
+        import project
+        config = project.manifest(args.language, [args.to], words=False)
+        value, kind = project.lookup(config, args.to, for_export=True)("", args.text, sense=args.sense)
+        print(encode(dict(source=args.language, target=args.to, kind=kind, text=value,
+                          matched=kind!="original")).decode())
+        return
     if args.command == "lookup":
+        from core_library import Core, LANGUAGES, LEGACY, PACK, bundled
+        if (args.core_file is None) != (args.sha256 is None):
+            raise ValueError("--core-file and --sha256 are required together")
+        if (args.core or args.to or args.concept or args.core_file or args.language in LANGUAGES.keys() - LEGACY):
+            library = (Core(json.loads(PACK.read_bytes()), update=args.core_file, digest=args.sha256)
+                       if args.core_file else bundled())
+            entries = library.lookup(args.language, args.word, target=args.to, concept_id=args.concept)
+            print(encode(dict(entries=entries, truncated=False, version=library.version,
+                              ambiguous=len(entries)>1, sources=library.sources)).decode())
+            return
         entries, more = WordCatalog().lookup(args.language, args.word)
         print(encode({"entries": entries, "truncated": more}).decode())
         return

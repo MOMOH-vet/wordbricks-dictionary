@@ -5,6 +5,16 @@ import '../flutter/lib/wordbricks_connect.dart';
 
 Future<void> main() async {
   const wb = WordBricksConnect();
+  Future<String> text(String value, String from, String to) async =>
+      (await wb.translateText(text: value, source: from, target: to))['text'] as String;
+  assert(await text('Страница {Page} из {TOTAL}', 'ru', 'ja') == '全{TOTAL}ページ中{Page}ページ');
+  assert(await text('全{TOTAL}ページ中{Page}ページ', 'ja', 'ru') == 'Страница {Page} из {TOTAL}');
+  assert(await text('Сохранить файл', 'ru', 'kk') == 'Файлды сақтау');
+  assert(await wb.translate('Как туда добраться?', 'ru', 'ja') == 'そこへはどう行けばいいですか？');
+  assert(await wb.translate('Welcome, {Name}!', 'en', 'de') == 'Willkommen, {Name}!');
+  assert(await wb.translate("Let's walk.", 'en', 'kk') == 'Жаяу барайық.');
+  assert((await wb.translateText(text: 'Позвони Алия завтра', source: 'ru', target: 'kk',
+      names: ['Алия']))['status'] == 'unavailable');
   const social = 'Спасибо за главу! 🌿 Когда продолжение?';
   assert(
     (await wb.translateText(text: social, target: 'uz'))['text'] ==
@@ -96,8 +106,8 @@ Future<void> main() async {
       feature: 'text',
     ).any((l) => l['nativeName'] == 'Қазақша'),
   );
-  assert(languagesFor('ru', feature: 'ui').map((l) => l['code']).join(',') == 'en,fr,uz');
-  assert(languagePair('ru', 'kk')!['ui'] == 'pilot');
+  assert(languagesFor('ru', feature: 'ui').map((l) => l['code']).join(',') == 'en,fr,uz,de,ja,kk');
+  assert(languagePair('ru', 'kk')!['ui'] == 'catalog');
   assert(languagesFor('xx').isEmpty);
   assert(
     ContentSettings.fromJson({
@@ -248,15 +258,15 @@ Future<void> main() async {
   const marked = '<color=#00ff88>Собери 3 ключа</color> {0:N0}';
   const fields = {
     'game': marked,
-    'new': 'Новый уровень',
+    'new': 'Секретный уровень башни',
     'same': 'Тот же',
     'missing': 'Без ответа',
   };
   var calls = 0;
   final engine = WordBricksConnect.offline((text, from, to, context) async {
     calls++;
-    return text == 'Новый уровень'
-        ? 'Neues Level'
+    return text == 'Секретный уровень башни'
+        ? 'Geheime Turmetage'
         : text == 'Тот же'
         ? text
         : null;
@@ -269,7 +279,7 @@ Future<void> main() async {
       'source': 'ru',
       'languages': ['kk', 'uz'],
     }),
-    {'fresh': 'Новый уровень'},
+    {'fresh': 'Секретный уровень башни'},
   );
   assert(
     gap.coverage['kk']!['missing'] == 1 &&
@@ -338,7 +348,7 @@ Future<void> main() async {
     fields,
     previous: batch.rows,
   );
-  assert(calls == 8 && repaired.rows['new']!['de']!['text'] == 'Neues Level');
+  assert(calls == 8 && repaired.rows['new']!['de']!['text'] == 'Geheime Turmetage');
   final other = ContentSettings.fromJson({
     'format': 'wordbricks.connect.v1',
     'platform': 'Flutter',

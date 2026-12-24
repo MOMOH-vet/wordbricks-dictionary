@@ -1,4 +1,4 @@
-# WordBricks SDK 0.27.0
+# WordBricks SDK 0.28.0
 
 Выберите один текст для агента. Сначала он проверит файлы. Установку и первый запуск вы подтверждаете сами. [Ручная проверка](SECURITY.md). Для знакомства с программой достаточно проверенного файла `WordBricks-Local.html`.
 
@@ -7,10 +7,10 @@ Choose one prompt. Review the evidence and decide whether to install. For an off
 ## Русский
 
 ```text
-Проверь официальный выпуск WordBricks SDK 0.27.0 от Ветки для моего компьютера. На устройстве с доступом к банковским системам или закрытым данным остановись. Не ищи такие данные на диске. Не запрашивай права администратора.
-https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0
+Проверь официальный выпуск WordBricks SDK 0.28.0 от Ветки для моего компьютера. На устройстве с доступом к банковским системам или закрытым данным остановись. Не ищи такие данные на диске. Не запрашивай права администратора.
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.28.0
 Windows x64 — WordBricks-Windows-x64.zip
-macOS / Linux — WordBricks-0.27.0.zip
+macOS / Linux — WordBricks-0.28.0.zip
 Vetka RSA-3072 / SHA-256 (DER SPKI)
 6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
 До распаковки и запуска, включая doctor, сверь независимо полученный отпечаток ключа и следуй SECURITY.md этой версии. Проверь подпись WordBricks-release.sig для WordBricks-release.txt, хеш ZIP, закреплённый выпуск GitHub, подтверждение сборки и точный коммит. Если что-то недоступно или расходится, остановись. Не отключай защиту.
@@ -20,10 +20,10 @@ Vetka RSA-3072 / SHA-256 (DER SPKI)
 ## English
 
 ```text
-Check Vetka’s official WordBricks SDK 0.27.0 release for this computer. Stop on a device with banking or other confidential access. Do not search for private data or request elevation.
-https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0
+Check Vetka’s official WordBricks SDK 0.28.0 release for this computer. Stop on a device with banking or other confidential access. Do not search for private data or request elevation.
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.28.0
 Windows x64 — WordBricks-Windows-x64.zip
-macOS / Linux — WordBricks-0.27.0.zip
+macOS / Linux — WordBricks-0.28.0.zip
 Vetka RSA-3072 / SHA-256 (DER SPKI)
 6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
 Before extracting or running anything, including doctor, independently confirm the key fingerprint. Follow this version’s SECURITY.md. Verify WordBricks-release.sig against WordBricks-release.txt, the ZIP hash, immutable GitHub release, build attestation and exact commit. Stop on missing or mismatched evidence. Keep OS protections enabled.
@@ -33,10 +33,10 @@ Show the result and wait for my decision to install. After approval use a fresh 
 ## Français
 
 ```text
-Vérifie la version officielle de WordBricks SDK 0.27.0 publiée par Vetka pour cet ordinateur. Arrête si l’appareil donne accès à des systèmes bancaires ou à des données confidentielles. Ne recherche pas ces données et ne demande pas de droits administrateur.
-https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0
+Vérifie la version officielle de WordBricks SDK 0.28.0 publiée par Vetka pour cet ordinateur. Arrête si l’appareil donne accès à des systèmes bancaires ou à des données confidentielles. Ne recherche pas ces données et ne demande pas de droits administrateur.
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.28.0
 Windows x64 — WordBricks-Windows-x64.zip
-macOS / Linux — WordBricks-0.27.0.zip
+macOS / Linux — WordBricks-0.28.0.zip
 Vetka RSA-3072 / SHA-256 (DER SPKI)
 6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
 Avant toute extraction ou exécution, y compris doctor, confirme l’empreinte de la clé par un canal indépendant. Suis SECURITY.md de cette version. Vérifie la signature WordBricks-release.sig de WordBricks-release.txt, le hachage du ZIP, la publication immuable sur GitHub, l’attestation de compilation et le commit exact. Au moindre écart ou manque de preuve, arrête. Garde les protections actives.
@@ -46,10 +46,10 @@ Présente le résultat et attends ma décision. Après accord, utilise un dossie
 ## O‘zbek
 
 ```text
-Shu kompyuter uchun Vetka chiqargan WordBricks SDK 0.27.0 rasmiy versiyasini tekshir. Qurilmada bank tizimlari yoki maxfiy ma’lumotlarga kirish imkoni bo‘lsa, to‘xta. Bunday ma’lumotlarni qidirma va administrator huquqlarini so‘rama.
-https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0
+Shu kompyuter uchun Vetka chiqargan WordBricks SDK 0.28.0 rasmiy versiyasini tekshir. Qurilmada bank tizimlari yoki maxfiy ma’lumotlarga kirish imkoni bo‘lsa, to‘xta. Bunday ma’lumotlarni qidirma va administrator huquqlarini so‘rama.
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.28.0
 Windows x64 — WordBricks-Windows-x64.zip
-macOS / Linux — WordBricks-0.27.0.zip
+macOS / Linux — WordBricks-0.28.0.zip
 Vetka RSA-3072 / SHA-256 (DER SPKI)
 6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
 Arxivni ochishdan yoki biror buyruqni, jumladan doctor ni ishga tushirishdan oldin kalit izini mustaqil manba orqali tasdiqla. Shu versiyadagi SECURITY.md bo‘yicha WordBricks-release.txt faylining WordBricks-release.sig imzosini, ZIP xeshini, GitHub relizining o‘zgarmasligini, yig‘ish tasdig‘ini va aniq commitni tekshir. Dalil yetishmasa yoki mos kelmasa, to‘xta. Himoyani o‘chirma.
@@ -59,10 +59,10 @@ Natijani ko‘rsat va o‘rnatish haqidagi qarorimni kut. Ruxsatdan so‘ng loyi
 ## Deutsch
 
 ```text
-Prüfe die offizielle Version 0.27.0 des WordBricks SDK von Vetka für diesen Computer. Stoppe auf Geräten mit Zugang zu Banksystemen oder vertraulichen Daten. Suche nicht nach solchen Daten und fordere keine Administratorrechte an.
-https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0
+Prüfe die offizielle Version 0.28.0 des WordBricks SDK von Vetka für diesen Computer. Stoppe auf Geräten mit Zugang zu Banksystemen oder vertraulichen Daten. Suche nicht nach solchen Daten und fordere keine Administratorrechte an.
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.28.0
 Windows x64 — WordBricks-Windows-x64.zip
-macOS / Linux — WordBricks-0.27.0.zip
+macOS / Linux — WordBricks-0.28.0.zip
 Vetka RSA-3072 / SHA-256 (DER SPKI)
 6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
 Vergleiche vor dem Entpacken und vor jedem Start, auch von doctor, den Schlüsselfingerabdruck mit einer unabhängigen Quelle. Prüfe laut SECURITY.md dieser Version die Signatur WordBricks-release.sig von WordBricks-release.txt, den ZIP-Hash, die unveränderliche GitHub-Veröffentlichung, die Build-Bescheinigung und den genauen Commit. Fehlt ein Nachweis oder weicht er ab, brich ab. Lass alle Schutzmaßnahmen aktiv.
@@ -72,10 +72,10 @@ Zeige das Ergebnis und warte auf meine Entscheidung. Nutze nach Freigabe ein neu
 ## 日本語
 
 ```text
-このパソコン用の Vetka 公式 WordBricks SDK 0.27.0 を確認してください。銀行システムや機密情報にアクセスできる端末では中止してください。機密情報を探したり、管理者権限を求めたりしないでください。
-https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0
+このパソコン用の Vetka 公式 WordBricks SDK 0.28.0 を確認してください。銀行システムや機密情報にアクセスできる端末では中止してください。機密情報を探したり、管理者権限を求めたりしないでください。
+https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.28.0
 Windows x64 — WordBricks-Windows-x64.zip
-macOS / Linux — WordBricks-0.27.0.zip
+macOS / Linux — WordBricks-0.28.0.zip
 Vetka RSA-3072 / SHA-256 (DER SPKI)
 6b0df0d8cf32bdf9905583d5d94da6f6ac30b89cd42c3eabd3c6ea00d9af46db
 展開前、また doctor を含むコードの実行前に、別の信頼できる経路で公開鍵のフィンガープリントを照合してください。この版の SECURITY.md に従い、WordBricks-release.txt の署名 WordBricks-release.sig、ZIP のハッシュ値、GitHub リリースの不変性、ビルドの証明とコミットの一致を確認してください。確認できない項目や不一致があれば中止し、セキュリティ機能は無効にしないでください。

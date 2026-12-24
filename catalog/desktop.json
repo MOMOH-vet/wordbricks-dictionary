@@ -810,13 +810,13 @@
     "kk": "Сөз табылмады"
   },
   "length": {
-    "ru": "Введите от 1 до 128 символов",
-    "en": "Enter 1 to 128 characters",
-    "fr": "Saisissez de 1 à 128 caractères",
-    "uz": "1–128 belgi kiriting",
-    "de": "1–128 Zeichen eingeben",
-    "ja": "1〜128文字で入力",
-    "kk": "1–128 таңба енгізіңіз"
+    "ru": "Введите от 1 до 256 символов",
+    "en": "Enter 1 to 256 characters",
+    "fr": "Saisissez de 1 à 256 caractères",
+    "uz": "1–256 belgi kiriting",
+    "de": "1–256 Zeichen eingeben",
+    "ja": "1〜256文字で入力",
+    "kk": "1–256 таңба енгізіңіз"
   },
   "offline": {
     "ru": "Поиск недоступен. Проверьте сеть.",
@@ -1474,5 +1474,95 @@
     "de": "Projekt aus der Liste entfernen? Dateien und Übersetzungen bleiben erhalten.",
     "ja": "一覧から削除しますか？ファイルと翻訳は残ります。",
     "kk": "Жобаны тізімнен алып тастау керек пе? Файлдар мен аудармалар сақталады."
+  },
+  "coreExport": {
+    "ru": "Сохранить Core (JSON)",
+    "en": "Save Core (JSON)",
+    "fr": "Enregistrer Core (JSON)",
+    "uz": "Core’ni saqlash (JSON)",
+    "de": "Core speichern (JSON)",
+    "ja": "Core を保存（JSON）",
+    "kk": "Core сақтау (JSON)"
+  },
+  "coreInfo": {
+    "ru": "Core на 7 языках, 42 направления",
+    "en": "Core in 7 languages, 42 directions",
+    "fr": "Core en 7 langues, 42 directions",
+    "uz": "Core 7 tilda, 42 yo‘nalish",
+    "de": "Core in 7 Sprachen, 42 Richtungen",
+    "ja": "Core は7言語、42方向に対応",
+    "kk": "Core 7 тілде, 42 бағыт"
+  },
+  "coreSaveError": {
+    "ru": "Выберите новое имя файла JSON и проверьте доступ к папке.",
+    "en": "Choose a new JSON filename and check folder access.",
+    "fr": "Choisissez un nouveau nom de fichier JSON et vérifiez l’accès au dossier.",
+    "uz": "JSON fayli uchun yangi nom tanlang va jildga kirish huquqini tekshiring.",
+    "de": "Neuen JSON-Dateinamen wählen und Ordnerzugriff prüfen.",
+    "ja": "別の JSON ファイル名を指定し、フォルダーへのアクセス権を確認してください。",
+    "kk": "Жаңа JSON файл атауын таңдап, қалтаға кіру құқығын тексеріңіз."
+  },
+  "coreBase": {
+    "ru": "Основная форма",
+    "en": "Base form",
+    "fr": "Forme de base",
+    "uz": "Asosiy shakl",
+    "de": "Grundform",
+    "ja": "基本形",
+    "kk": "Негізгі тұлға"
+  },
+  "coreLemma": {
+    "ru": "Перевод начальной формы",
+    "en": "Translation of the base form",
+    "fr": "Traduction de la forme de base",
+    "uz": "Asosiy shakl tarjimasi",
+    "de": "Übersetzung der Grundform",
+    "ja": "基本形の訳",
+    "kk": "Бастапқы тұлғаның аудармасы"
+  },
+  "coreForm": {
+    "ru": "Словоформа от «{word}»",
+    "en": "Form of “{word}”",
+    "fr": "Forme de « {word} »",
+    "uz": "«{word}» so‘zining shakli",
+    "de": "Form von „{word}“",
+    "ja": "「{word}」の語形",
+    "kk": "«{word}» сөзінің тұлғасы"
+  },
+  "coreExample": {
+    "ru": "Пример употребления",
+    "en": "Usage example",
+    "fr": "Exemple d’emploi",
+    "uz": "Qo‘llanish misoli",
+    "de": "Anwendungsbeispiel",
+    "ja": "用例",
+    "kk": "Қолдану мысалы"
+  },
+  "coreVariants": {
+    "ru": "Несколько вариантов. Откройте подробности.",
+    "en": "Several matches. Open details.",
+    "fr": "Plusieurs résultats. Voir les détails.",
+    "uz": "Bir nechta variant bor. Tafsilotlarni oching.",
+    "de": "Mehrere Treffer. Details öffnen.",
+    "ja": "複数の候補があります。詳細をご覧ください。",
+    "kk": "Бірнеше нұсқа бар. Толық мәліметті ашыңыз."
+  },
+  "corePartial": {
+    "ru": "Показана часть совпадений.",
+    "en": "Showing some matches.",
+    "fr": "Seule une partie des résultats est affichée.",
+    "uz": "Natijalarning bir qismi ko‘rsatilgan.",
+    "de": "Ein Teil der Treffer wird angezeigt.",
+    "ja": "一部の結果を表示しています。",
+    "kk": "Нәтижелердің бір бөлігі көрсетілді."
+  },
+  "coreLocal": {
+    "ru": "Локальное дополнение",
+    "en": "Local supplement",
+    "fr": "Supplément local",
+    "uz": "Mahalliy qo‘shimcha",
+    "de": "Lokale Ergänzung",
+    "ja": "ローカルの補足",
+    "kk": "Жергілікті толықтыру"
   }
 }

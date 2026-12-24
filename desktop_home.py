@@ -257,6 +257,7 @@ class Home:
             index = self.word_language.current()
             self.word_language.configure(values=list(self.search_languages().values()))
             self.word_language.current(max(0, index))
+            self.display_words()
 
     def search_languages(self):
         return {code: name+(" ("+self.t("pilot").lower()+")" if code in project.PILOT else "")
@@ -353,9 +354,11 @@ class Home:
             self.search_note.pack(side="left")
             return
         self.result_panel.pack(side="left", fill="both", expand=True)
+        if message:
+            ui.label(grid, message, 13, PRIMARY).grid(row=0, column=0, columnspan=3, sticky="w")
         for i, code in enumerate(k for k in project.NAMES if k in words and k != source):
             cell = tk.Frame(grid, bg=grid["bg"], padx=p(6), pady=p(7))
-            cell.grid(row=i//3, column=i%3, sticky="nsew")
+            cell.grid(row=i//3+bool(message), column=i%3, sticky="nsew")
             ui.label(cell, image=self.flags[code]).pack(side="left", padx=(0, p(9)))
             ui.label(cell, project.NAMES[code], 12, MUTED).pack(anchor="w")
             ui.label(cell, compact_name(words[code], 27), 15, INK, True,
@@ -404,7 +407,10 @@ class Home:
         self.search_more = self.action(self.results_box, "details", self.search_details, "Link")
         self.search_more.pack(side="right")
         ui.divider(page, 13)
-        self.caption(page, "libraries", 18, INK, True).pack(anchor="w")
+        library_row = tk.Frame(page, bg=PAPER)
+        library_row.pack(fill="x")
+        self.caption(library_row, "libraries", 18, INK, True).pack(side="left")
+        self.action(library_row, "coreExport", self.save_core, "Outline").pack(side="right")
         self.caption(page, "libraryHint", 14, MUTED).pack(anchor="w", pady=(p(5), p(11)))
         self.downloads = {}
         for key, name in (("basic", "basic"), ("detailed", "full")):

@@ -19,7 +19,7 @@ DIGEST = "3cc72b5a42e613a1927f9fcf8c595760164fb488ec86db37bda4d6c6f0e75d6e"
 ROOT = {"python.exe", "pythonw.exe", "python314.dll", "python3.dll", "vcruntime140.dll",
         "vcruntime140_1.dll", "LICENSE.txt"}
 # SQLite is used only by the separate staging and private coordinator tools.
-# Desktop archives and the public dictionary use Deflate, never LZMA.
+# Desktop updates require Deflate and BZIP2. No product archive needs LZMA.
 OMIT = ("Lib/site-packages/", "Lib/ensurepip/", "Lib/idlelib/", "Lib/turtledemo/", "Lib/venv/",
         "DLLs/_sqlite3.pyd", "DLLs/sqlite3.dll", "Lib/sqlite3/", "Lib/dbm/sqlite3.py",
         "DLLs/_lzma.pyd", "Lib/lzma.py", "Lib/compression/lzma.py")

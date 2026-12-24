@@ -37,7 +37,7 @@
     {
       "code": "de",
       "nativeName": "Deutsch",
-      "ui": "pilot",
+      "ui": "catalog",
       "ocr": [
         "deu"
       ]
@@ -45,7 +45,7 @@
     {
       "code": "ja",
       "nativeName": "日本語",
-      "ui": "pilot",
+      "ui": "catalog",
       "ocr": [
         "jpn",
         "jpn_vert"
@@ -54,7 +54,7 @@
     {
       "code": "kk",
       "nativeName": "Қазақша",
-      "ui": "pilot",
+      "ui": "catalog",
       "ocr": [
         "kaz"
       ],
@@ -89,7 +89,7 @@
     {
       "from": "ru",
       "to": "de",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "via-en",
       "modelBytes": 59249684,
       "ocr": "optional"
@@ -97,7 +97,7 @@
     {
       "from": "ru",
       "to": "ja",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "via-en",
       "modelBytes": 72131718,
       "ocr": "optional"
@@ -105,7 +105,7 @@
     {
       "from": "ru",
       "to": "kk",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -137,7 +137,7 @@
     {
       "from": "en",
       "to": "de",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "direct",
       "modelBytes": 36719532,
       "ocr": "optional"
@@ -145,7 +145,7 @@
     {
       "from": "en",
       "to": "ja",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "direct",
       "modelBytes": 49601566,
       "ocr": "optional"
@@ -153,7 +153,7 @@
     {
       "from": "en",
       "to": "kk",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -185,7 +185,7 @@
     {
       "from": "fr",
       "to": "de",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "via-en",
       "modelBytes": 73919843,
       "ocr": "optional"
@@ -193,7 +193,7 @@
     {
       "from": "fr",
       "to": "ja",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "via-en",
       "modelBytes": 86801877,
       "ocr": "optional"
@@ -201,7 +201,7 @@
     {
       "from": "fr",
       "to": "kk",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -233,7 +233,7 @@
     {
       "from": "uz",
       "to": "de",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -241,7 +241,7 @@
     {
       "from": "uz",
       "to": "ja",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -249,7 +249,7 @@
     {
       "from": "uz",
       "to": "kk",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -257,7 +257,7 @@
     {
       "from": "de",
       "to": "ru",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "via-en",
       "modelBytes": 72558438,
       "ocr": "optional"
@@ -265,7 +265,7 @@
     {
       "from": "de",
       "to": "en",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "direct",
       "modelBytes": 37317656,
       "ocr": "optional"
@@ -273,7 +273,7 @@
     {
       "from": "de",
       "to": "fr",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "via-en",
       "modelBytes": 74066783,
       "ocr": "optional"
@@ -281,7 +281,7 @@
     {
       "from": "de",
       "to": "uz",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -289,7 +289,7 @@
     {
       "from": "de",
       "to": "ja",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "via-en",
       "modelBytes": 86919222,
       "ocr": "optional"
@@ -297,7 +297,7 @@
     {
       "from": "de",
       "to": "kk",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -305,7 +305,7 @@
     {
       "from": "ja",
       "to": "ru",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "via-en",
       "modelBytes": 90009963,
       "ocr": "optional"
@@ -313,7 +313,7 @@
     {
       "from": "ja",
       "to": "en",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "direct",
       "modelBytes": 54769181,
       "ocr": "optional"
@@ -321,7 +321,7 @@
     {
       "from": "ja",
       "to": "fr",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "via-en",
       "modelBytes": 91518308,
       "ocr": "optional"
@@ -329,7 +329,7 @@
     {
       "from": "ja",
       "to": "uz",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -337,7 +337,7 @@
     {
       "from": "ja",
       "to": "de",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "via-en",
       "modelBytes": 91488713,
       "ocr": "optional"
@@ -345,7 +345,7 @@
     {
       "from": "ja",
       "to": "kk",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -353,7 +353,7 @@
     {
       "from": "kk",
       "to": "ru",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -361,7 +361,7 @@
     {
       "from": "kk",
       "to": "en",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -369,7 +369,7 @@
     {
       "from": "kk",
       "to": "fr",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -377,7 +377,7 @@
     {
       "from": "kk",
       "to": "uz",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -385,7 +385,7 @@
     {
       "from": "kk",
       "to": "de",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
@@ -393,11 +393,11 @@
     {
       "from": "kk",
       "to": "ja",
-      "ui": "pilot",
+      "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
     }
   ],
-  "revision": "d65eaf7a6aa2e3bb9701d5f32abbc45d01c1bcb8d86b8559c80bc29cbfe0b5ff"
+  "revision": "68004cc0bce567fcbca13891d8e18c2e19ba0868ff3acd6d1f664486481c1206"
 }

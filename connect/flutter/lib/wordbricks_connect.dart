@@ -210,7 +210,7 @@ class WordBricksConnect {
         (context.isEmpty && from == "ru" ? (catalog[to]?[text]) : null) ??
         (key.any((v) => v.contains('|'))
             ? null
-            : templateValue(text, expressions[key.join('|')])) ??
+            : templateValue(text, expressionValue(from, to, sense, key.last))) ??
         (sense.isEmpty ? gameQuantity(key.last, from, to) : null) ??
         await _device(text, from, to, sense) ??
         await fallback?.call(text, from, to, sense) ??

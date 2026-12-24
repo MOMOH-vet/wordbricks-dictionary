@@ -28,6 +28,7 @@ from desktop_home import Home, LABELS, SEARCH_LANGUAGES
 from desktop_style import (Theme, language_flag, window_text, compact_name,
                            PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK, BORDER, SOFT, TEAL, AMBER)
 import connect_install
+import core_library
 import offline_models
 import setup_guide
 import instance
@@ -43,7 +44,7 @@ import reviewer
 import participation
 import publisher
 from workload import Capacity
-from wordbricks import (BLOCKS, CACHE, PUBLICATION, WordCatalog, display_sense, next_audit,
+from wordbricks import (BLOCKS, CACHE, WordCatalog, display_sense, next_audit,
                         audit, audit_summary, valid_release, encode, save_result, sha)
 
 # Only the replacement process receives this hint. It never grants permission.
@@ -330,14 +331,26 @@ class Desktop(Home):
         if 0 <= pos < len(self.word_folders) and self.word_folders[pos] in self.missing_words:
             self.word_note.configure(text=self.t("check"), fg=RED)
             return
-        detail = PUBLICATION["detailed"]
-        total = number(detail["entryCount"])
-        self.word_note.configure(text=f"{total} записей" if self.language == "ru" else total, fg=MUTED)
+        self.word_note.configure(text=self.t("coreInfo"), fg=MUTED)
 
-    def lookup(self, catalog, lang, word):
-        local = weekly.local_matches(lang, word, CACHE/"weekly")
-        local += project.local_labels(lang, word)
-        if lang not in project.NAMES or lang in project.PILOT:
+    def save_core(self):
+        dest = self.ask(filedialog.asksaveasfilename, parent=self.root, title=self.t("coreExport"),
+                        initialfile="wordbricks-core.json", defaultextension=".json",
+                        filetypes=[("JSON", "*.json")])
+        if dest:
+            try:
+                core_library.export_public(Path(dest))
+            except (ValueError, OSError, KeyError, TypeError):
+                self.problem(self.t("coreSaveError"))
+
+    def lookup(self, catalog, lang, word, *, detailed=False):
+        local = core_library.bundled().lookup(lang, word) if lang in project.NAMES else []
+        for extra in weekly.local_matches(lang, word, CACHE/"weekly") + project.local_labels(lang, word):
+            if not any(extra["terms"].items() <= r["terms"].items() for r in local):
+                local.append(extra)
+        # The legacy web index accepts 128 characters. Core includes a
+        # longer attested French term and can resolve it locally in full.
+        if not detailed or lang not in core_library.LEGACY or len(core_library.search_key(word)) > 128:
             return local, False
         try:
             rows, more = catalog.lookup(lang, word)
@@ -345,7 +358,8 @@ class Desktop(Home):
             if local:
                 return local, True
             raise
-        return local + rows, more
+        present = {r.get("conceptId") for r in local}
+        return local + [r for r in rows if r.get("conceptId") not in present], more
 
     def search_details(self):
         language = tuple(SEARCH_LANGUAGES)[self.word_language.current()]
@@ -356,7 +370,7 @@ class Desktop(Home):
             return
         word = self.quick_word.get().strip()
         language = tuple(SEARCH_LANGUAGES)[self.word_language.current()]
-        if not 1 <= len(word) <= 128:
+        if not 1 <= len(word) <= core_library.QUERY_LIMIT:
             self.show_words(message=self.t("length"))
             self.quick_word.focus_set()
             return
@@ -372,13 +386,21 @@ class Desktop(Home):
                 self.show_words(message=self.t("offline"))
             else:
                 rows, more = result
-                words = {}
+                # The full form and the base linked from the same spelling
+                # are useful in details, but must not be conflated here.
+                parents = {r["formOf"]["baseConceptId"] for r in rows if r.get("formOf")}
+                rows = [r for r in rows if r.get("match") != "lemma" or r["conceptId"] not in parents]
+                choices = {}
                 for row in rows:
                     for code, text in row["terms"].items():
                         if text:
-                            words.setdefault(code, text)
+                            choices.setdefault(code, {})[text] = None
+                words = {code:" / ".join(values) for code,values in choices.items()}
                 if any(k != language and k in words for k in project.NAMES):
-                    self.show_words(words, language)
+                    kind = rows[0].get("match")
+                    note = ("coreVariants" if len(rows) > 1 else "coreExample" if kind == "example"
+                            else "coreLemma" if kind == "lemma" else None)
+                    self.show_words(words, language, self.t(note) if note else "")
                 else:
                     self.show_words(message=compact_name(words.get(language, ""), 27) or self.t("missing"))
                 if more or len(rows) > 1:
@@ -731,7 +753,7 @@ class Desktop(Home):
 
     def search_window(self, example="", *, language="ru"):
         ui, p = self.ui, self.ui.px
-        win, body = self.dialogue("Найти слово")
+        win, body = self.dialogue(self.t("lookup"))
         names = self.search_languages()
         def warn(error):
             record("lookup", error)
@@ -750,7 +772,7 @@ class Desktop(Home):
             for key, button in buttons.items():
                 button.configure(style="Action.TButton" if key == code else "Light.TButton")
             query.focus_set()
-            show("Введите слово на выбранном языке")
+            show(self.t("type"))
 
         for i, (code, name) in enumerate(names.items()):
             button = ui.button(languages, name, lambda c=code: select(c))
@@ -788,9 +810,13 @@ class Desktop(Home):
                 output.insert("end", message, "hint")
             for entry in rows:
                 form = entry.get("formOf")
-                label = f"Словоформа от {form['lemma']}" if form else "Основная форма"
+                label = self.t("coreForm", word=form["lemma"]) if form else self.t("coreBase")
+                if entry.get("match") == "lemma":
+                    label = self.t("coreLemma")
+                if entry.get("match") == "example":
+                    label += " / " + self.t("coreExample")
                 if entry.get("local"):
-                    label = "Локальное дополнение (пилот)"
+                    label = self.t("coreLocal")
                 output.insert("end", label + "\n", "title")
                 for code, text in entry["terms"].items():
                     if text:
@@ -798,7 +824,7 @@ class Desktop(Home):
                         output.insert("end", text + "     ", "word")
                 output.insert("end", "\n" + display_sense(entry) + "\n\n", "hint")
             if more:
-                output.insert("end", "Показана часть совпадений.", "hint")
+                output.insert("end", self.t("corePartial"), "hint")
             output.yview_moveto(0)
             output.configure(state="disabled")
 
@@ -808,23 +834,23 @@ class Desktop(Home):
             query.focus_set()
             if error:
                 record("lookup", error)
-                show("Не удалось загрузить словарь. Проверьте подключение.")
+                show(self.t("offline"))
                 return
             rows, more = value
-            show("" if rows else "Слово не найдено", rows, more)
+            show("" if rows else self.t("missing"), rows, more)
 
         def search(event=None):
             if submit.instate(["disabled"]):
                 return
             word, lang = query.get().strip(), active
-            if not 1 <= len(word) <= 128:
-                show("Введите от 1 до 128 символов")
+            if not 1 <= len(word) <= core_library.QUERY_LIMIT:
+                show(self.t("length"))
                 return
             for widget in (query, submit, *buttons.values()):
                 widget.configure(state="disabled")
-            show("Ищем…")
-            background(win, lambda: self.lookup(catalog, lang, word), result)
-        submit = ui.button(row, "Найти", search, "Action")
+            show("…")
+            background(win, lambda: self.lookup(catalog, lang, word, detailed=True), result)
+        submit = ui.button(row, self.t("find"), search, "Action")
         submit.pack(side="right")
         query.bind("<Return>", search)
         select(active)

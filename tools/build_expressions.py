@@ -1,6 +1,8 @@
 """Compile whole lines for each language direction. Never derive these from user documents."""
 import hashlib
 import json
+import re
+from collections import Counter
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / 'connect'
@@ -27,10 +29,37 @@ registry['pairs'] = [
     {'from': a['code'], 'to': b['code'], **pair(a,b)}
     for a in rows for b in rows if a!=b
 ]
+extra = json.loads((catalog/'ui.json').read_bytes())
+if extra['format']!='wordbricks.ui.v1' or extra['languages']!=languages:
+    raise ValueError('Wrong UI columns')
+def term(text):
+    return re.sub("[‘’ʻʼ]", "'", ' '.join(text.split()).lower())
+
+def check_line(line):
+    if (len(line)!=len(languages) or any(not s or '|' in s or s!=' '.join(s.split()) for s in line)
+            or len({tuple(sorted(re.findall(r'\{[a-z0-9_]+\}', s))) for s in line})!=1):
+        raise ValueError(line)
+    for s in line:
+        if any(c in re.sub(r'\{[a-z0-9_]+\}', '', s) for c in '{}'):
+            raise ValueError(s)
+
+for key, line in extra['items'].items():
+    if not re.fullmatch(r'[a-z]+\.[a-z0-9_]+',key):
+        raise ValueError(key)
+    check_line(line)
 labels = {}
 for code in languages:
     ui = json.loads((catalog/'v1'/f'{code}.json').read_bytes())
     labels[code] = {item['id']:item['value'] for item in ui['items'] if item['id'].isdigit()}
+    added = {key:line[languages.index(code)] for key,line in extra['items'].items()}
+    words = {term(item['value']) for item in ui['items'] if item['id'].startswith(('w.', 't.'))}
+    overlap = words.intersection(map(term,added.values()))
+    if overlap:
+        raise ValueError(('Ambiguous UI label and dictionary word',code,overlap))
+    labels[code].update(added)
+    duplicates = [k for k,n in Counter(map(term,labels[code].values())).items() if n>1]
+    if duplicates:
+        raise ValueError((code,duplicates))
     if labels[code].keys() != labels[languages[0]].keys():
         raise ValueError('Mismatched UI labels: '+code)
 index = {}
@@ -38,14 +67,16 @@ games = json.loads((root/'games.json').read_bytes())
 for row in games['ui']:
     if len(row)!=len(languages) or any(s.count('{count}')!=row[0].count('{count}') for s in row):
         raise ValueError("Incomplete game label")
-for row in json.loads((root/'expressions.json').read_text(encoding='utf8')) + games['ui']:
+lines = json.loads((root/'expressions.json').read_text(encoding='utf8')) + games['ui']
+for row in lines:
     if len(row) not in (len(languages),len(languages)+1) or not all(isinstance(s,str) and s.strip() and '|' not in s for s in row):
         raise ValueError(row)
+    check_line(row[:len(languages)])
     for i,src in enumerate(languages):
         for j,dst in enumerate(languages):
             if i == j:
                 continue
-            key = '|'.join([src,dst,row[-1] if len(row)>len(languages) else '', ' '.join(row[i].split()).lower()])
+            key = '|'.join([src,dst,row[-1] if len(row)>len(languages) else '', term(row[i])])
             if key in index:
                 raise ValueError(key)
             index[key] = row[j]
@@ -101,25 +132,97 @@ def cs_dict(name, rows):
     cs = '\n'.join('        {'+json.dumps([k,v],ensure_ascii=False)[1:-1]+'},' for k,v in rows.items())
     return '        internal static readonly Dictionary<string,string> '+name+' = new Dictionary<string,string> {\n'+cs+'\n        };\n'
 
+# Store one column per language. A seven-way table needs seven strings per
+# row, not 42 pairs. The desktop update must fit the existing 4 MiB limit.
+ids = list(labels[languages[0]])
+senses = [line[-1] if len(line)>len(languages) else '' for line in lines]
+columns = {lang: list(labels[lang].values())+[line[i] for line in lines] for i,lang in enumerate(languages)}
 registry['revision'] = hashlib.sha256(literal([registry,index,hints,labels,cues,games,models,parameter,contact]).encode()).hexdigest()
 (root/'web/languages.json').write_text(literal(registry)+'\n',encoding='utf8',newline='\n')
 js = header+''.join('export const '+name+' = '+literal(value)+';\n' for name,value in
-                    [('expressions',index),('hints',hints),('languageRegistry',registry),('uiPhrases',labels),('languageCues',cues),
+                    [('hints',hints),('languageRegistry',registry),('languageCues',cues),
                      ('parameterSource',parameter),('contactSource',contact),
                      ('quantityKeys',quantity_keys),('quantityForms',quantity_forms),('quantityWords',games['words'])])
-(root/'web/expressions.mjs').write_text(js,encoding='utf8',newline='\n')
 dart = js.replace("export const","const").replace('$',r'\$')
 dart = dart.replace('const languageRegistry =','const Map<String,dynamic> languageRegistry =')
+data = 'const labelKeys = '+literal(ids)+';\nconst lineSenses = '+literal(senses)+';\nconst columns = '+literal(columns)+';\n'
+js += data+"""export const uiPhrases=Object.create(null);
+const lineIndex=new Map();
+export const contextualTerms=new Set();
+export const spelling=s=>s.replace(/[‘’ʻʼ]/gu,"'");
+for(const [code,column] of Object.entries(columns)) {
+  uiPhrases[code]=Object.fromEntries(labelKeys.map((key,i)=>[key,column[i]]));
+  lineSenses.forEach((sense,i)=>{
+    const pos=labelKeys.length+i, word=spelling(column[pos].toLowerCase());
+    lineIndex.set(code+'|'+sense+'|'+word,pos);
+    if(sense) contextualTerms.add(code+'|'+word);
+  });
+}
+export function expressionValue(from,to,sense,term) {
+  if(from===to || term.includes('|') || !Object.hasOwn(columns,to)) return;
+  const pos=lineIndex.get(from+'|'+sense+'|'+spelling(term));
+  if(pos!==undefined) return columns[to][pos];
+}
+"""
+dart += data.replace('$',r'\$')+"""final uiPhrases = {
+  for (final item in columns.entries) item.key: {
+    for (var i=0; i<labelKeys.length; i++) labelKeys[i]: item.value[i],
+  },
+};
+String spelling(String s) => s.replaceAll(RegExp('[‘’ʻʼ]'), "'");
+final _lineIndex = {
+  for (final item in columns.entries)
+    for (var i=0; i<lineSenses.length; i++)
+      [item.key,lineSenses[i],spelling(item.value[labelKeys.length+i].toLowerCase())].join('|'): labelKeys.length+i,
+};
+String? expressionValue(String from, String to, String sense, String term) {
+  if (from==to || term.contains('|')) return null;
+  final pos = _lineIndex[[from,sense,spelling(term)].join('|')];
+  return pos == null ? null : columns[to]?[pos];
+}
+"""
+(root/'web/expressions.mjs').write_text(js,encoding='utf8',newline='\n')
 (root/'flutter/lib/expressions.dart').write_text(dart,encoding='utf8',newline='\n')
 supported = '        internal static readonly HashSet<string> Languages = new HashSet<string> {'+json.dumps(languages)[1:-1]+'};\n'
 cs = header+'using System.Collections.Generic;\nnamespace WordBricksConnect {\n    internal static class Expressions {\n'
 cs += '        internal const string Parameter = '+literal(parameter)+';\n'
 cs += '        internal const string Contact = '+literal(contact)+';\n'
-cs += supported+cs_dict('Rows',index)+cs_dict('Hints',hints)
+cs += supported+cs_dict('Hints',hints)
 cs += cs_dict('NativeNames',{row['code']:row['nativeName'] for row in rows})
 cs += cs_dict('Cues',cues)
 cs += cs_dict('QuantityKeys',quantity_keys)+cs_dict('QuantityForms',quantity_forms)+cs_dict('QuantityWords',games['words'])
-cs += cs_dict('Labels',{code+'|'+key:value for code in languages for key,value in labels[code].items()})
+def array(strings):
+    return 'new string[] {\n'+''.join('            '+literal(value)+',\n' for value in strings)+'        }'
+cs += '        static readonly string[] LabelKeys = '+array(ids)+';\n'
+cs += '        static readonly string[] Senses = '+array(senses)+';\n'
+cs += '        static readonly Dictionary<string,string[]> Columns = new Dictionary<string,string[]> {\n'
+for code,values in columns.items():
+    cs += '            {"'+code+'", '+array(values)+'},\n'
+cs += r"""        };
+        internal static readonly Dictionary<string,string> Labels = new Dictionary<string,string>();
+        static readonly Dictionary<string,int> LineIndex = new Dictionary<string,int>();
+        internal static string Spelling(string s) {
+            return s.Replace('‘','\'').Replace('’','\'').Replace('ʻ','\'').Replace('ʼ','\'');
+        }
+        static Expressions() {
+            foreach (var item in Columns) {
+                for (int i=0; i<LabelKeys.Length; i++) Labels.Add(item.Key+"|"+LabelKeys[i],item.Value[i]);
+                for (int i=0; i<Senses.Length; i++) {
+                    int pos=LabelKeys.Length+i;
+                    LineIndex.Add(item.Key+"|"+Senses[i]+"|"+Spelling(item.Value[pos].ToLowerInvariant()),pos);
+                }
+            }
+        }
+        internal static bool TryLine(string from,string to,string sense,string term,out string value) {
+            string[] column;
+            int pos;
+            value=null;
+            if (from==to || term.Contains("|") || !Columns.TryGetValue(to,out column) ||
+                !LineIndex.TryGetValue(from+"|"+sense+"|"+Spelling(term),out pos)) return false;
+            value=column[pos];
+            return true;
+        }
+"""
 cs += '        internal const string Revision = "'+registry['revision']+'";\n'
 cs += '        internal const int Version = '+str(registry['version'])+';\n'
 cs += '        internal static readonly Dictionary<string,LanguagePair> Pairs = new Dictionary<string,LanguagePair> {\n'

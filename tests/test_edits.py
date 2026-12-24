@@ -32,6 +32,24 @@ class Edits(unittest.TestCase):
                           changes=[change("doorLock", "Lock"), change("mapCastle", "Castle"),
                                    change("nickname", "Bryklia", "Брыкля")])
 
+    def test_input_estimate_credits_only_independent_exact_translations(self):
+        from tools.library_benchmark import benchmark
+        # Only the first label matches the library in both directions.
+        data = dict(ru=dict(a="Сохранить файл", b="Как туда добраться?", c="XL", d="<b>", e="Мой заголовок"),
+                    en=dict(a="Save file", b="Directions, please?", c="XL", d="<strong>", e="My special title"))
+        measured = []
+        def measure(body):
+            measured.append(json.loads(body))
+            return len(measured[-1])
+        report = benchmark(data,measure)
+        self.assertEqual([report[k] for k in ("exact","different","identical","unsupported","noMatch")],
+                         [2,1,2,2,3])
+        self.assertEqual(report["excludedInputTokens"], 2)
+        self.assertEqual(report["excludedInputPercent"],33.33)
+        self.assertEqual([set(x) for x in measured],[set("abe"),set("be")]*2)
+        self.assertNotIn("inputTokens",benchmark(data))
+        self.assertIsNone(benchmark(dict(ru={"a":"X"},en={"a":"X"}),len)["excludedInputPercent"])
+
     def test_product_catalog_rejects_gaps_and_keeps_authors(self):
         src = self.folder / "game_ru.json"
         destination = self.folder / "runtime.json"
@@ -99,14 +117,15 @@ class Edits(unittest.TestCase):
         self.assertEqual(len(report["languages"]), 6)
         self.assertTrue(all(row["kinds"] == {"game":3} for row in report["languages"].values()))
         data = json.loads(output.read_bytes())
-        self.assertEqual(set(report["distributed"]), {"en", "fr", "uz"})
+        self.assertEqual(set(report["distributed"]), set(p.NAMES) - {"ru"})
         self.assertEqual({v["locale"] for v in data["languages"]}, set(report["distributed"]))
         self.assertTrue(all(v["locale"] in report["distributed"] for v in data["overrides"]))
         for to, expected in (("en","Collect 3 keys!"), ("uz","3 ta kalit to‘pla!")):
             self.assertEqual(p.lookup(data, to)("task", labels["task"]), (expected, "key"))
-        # Pilot labels remain available for review even though they are not shipped.
+        # Verify the published package as well as the local preview.
         for to, expected in (("kk","3 кілт жина!"), ("ja","鍵を3個集める！")):
             self.assertEqual(p.translated(src, p.read_config(self.folder), to)["task"], expected)
+            self.assertEqual(p.lookup(data, to)("task", labels["task"]), (expected, "key"))
         self.assertEqual(p.translated(src, p.read_config(self.folder), "de")["money"], "Münzen: {Count}")
         lookup = p.lookup(p.manifest("en", ["ru"]), "ru", for_export=True)
         self.assertEqual(lookup("count","You have 112 coins")[0], "У вас 112 монет")
@@ -114,6 +133,63 @@ class Edits(unittest.TestCase):
         for text in ("Collect 09 keys", "Collect # keys", "Collect 2 keys at home", "Collect 1000000000 keys"):
             self.assertEqual(lookup("key",text), (text,"original"))
         self.assertEqual(lookup("name_speaker","Collect 2 keys")[1], "original")
+
+    def test_all_interface_and_expression_directions_use_whole_labels(self):
+        ui = json.loads((p.CATALOG.parent/"ui.json").read_bytes())
+        lines = json.loads((p.CATALOG.parents[1]/"connect/expressions.json").read_bytes())
+        self.assertEqual(ui["languages"],list(p.NAMES))
+        self.assertEqual(len(p.NAMES),7)
+        for source in p.NAMES:
+            targets = list(p.NAMES.keys()-{source})
+            config = p.manifest(source, targets)
+            items = {k:v for k,v in p.phrases(source)[0].items() if k.isdigit()}
+            pos = list(p.NAMES).index(source)
+            def distinct(values):
+                return len({"".join(c for c in s.lower() if c.isalnum()) for s in values})
+            self.assertGreaterEqual(distinct([*items.values(), *(r[pos] for r in ui["items"].values())]),1000)
+            self.assertGreaterEqual(distinct(r[pos] for r in lines if len(r)==7),500)
+            for to in targets:
+                resolve = p.lookup(config, to, for_export=True)
+                target = p.phrases(to)[0]
+                for k,text in items.items():
+                    self.assertEqual(resolve(k, text), (target[k],"catalog"))
+                j = list(p.NAMES).index(to)
+                for k,row in ui["items"].items():
+                    self.assertEqual(resolve(k, row[pos]), (row[j],"ui"))
+                for row in lines:
+                    self.assertEqual(resolve("dialogue",row[pos],sense=row[7] if len(row)==8 else ""),
+                                     (row[j],"expression"))
+        resolve = p.lookup(p.manifest("ru",["ja"]),"ja",for_export=True)
+        self.assertEqual(resolve("page","Страница {Page} из {TOTAL}"), ("全{TOTAL}ページ中{Page}ページ","ui"))
+        for label in ("Замок","Мир","Сохранить файл как черновик","Страница {Page} из {Unknown}"):
+            self.assertEqual(resolve("display",label), (label,"original"))
+        self.assertEqual(resolve("name_person","Обложка"), ("Обложка","original"))
+        self.assertEqual(resolve("line","Мир",sense="unknown"), ("Мир","original"))
+        uz = p.lookup(p.manifest("uz", ["ru"]), "ru", for_export=True)
+        for spelling in ("Soʻz maʼnosi", "So‘z ma’nosi", "So'z ma'nosi"):
+            self.assertEqual(uz("meaning",spelling), ("Значение слова", "ui"))
+        self.assertEqual(p.lookup(p.manifest("ru",["ja"]),"ja")("page","Сохранить файл"),
+                         ("Сохранить файл","original"))
+
+    def test_bundled_expansion_preserves_authored_text_reuse_and_old_lookups(self):
+        src, en = self.folder/"ui_ru.json", self.folder/"ui_en.json"
+        p.connect(self.folder,"ru",["en","ja"])
+        inputs = dict(file="Сохранить файл", page="Страница {Page} из {TOTAL}", ask="Как туда добраться?")
+        src.write_bytes(p.encode(inputs))
+        en.write_bytes(p.encode(dict(file="Store this file", ask="How can I reach it?")))
+        out = self.folder/"app.json"
+        report = p.build_ui(self.folder,src,authored=[en],destination=out)
+        self.assertEqual(report["languages"]["ja"]["kinds"], {"ui":2,"expression":1})
+        self.assertEqual(report["languages"]["en"]["kinds"], {"authored":2,"ui":1})
+        client = Languages(out,self.folder/"cache")
+        for lang in ("ja","en"):
+            self.assertTrue(client.select(lang,lambda _:self.fail("Unexpected network access")))
+            self.assertEqual(client.get("ask",inputs["ask"]),
+                             "How can I reach it?" if lang=="en" else "そこへはどう行けばいいですか？")
+            self.assertEqual(client.get("ask",inputs["ask"]+"!"),inputs["ask"]+"!")
+        en.write_bytes(p.encode(dict(file="Keep file")))
+        result = p.application_ui(self.folder,src,reuse=out,authored=[en])
+        self.assertEqual(result["en"],dict(file="Keep file", page="Page {Page} of {TOTAL}", ask="How can I reach it?"))
 
     def test_reusable_labels_require_same_key_and_source_and_preserve_host(self):
         old = self.folder/"old.json"
@@ -152,7 +228,7 @@ class Edits(unittest.TestCase):
         self.assertFalse(p.distribution_language("en", 49, 100))
         self.assertTrue(p.distribution_language("en", 50, 100))
         self.assertFalse(p.distribution_language("fr", 1, 3))
-        self.assertFalse(p.distribution_language("ja", 100, 100))
+        self.assertTrue(p.distribution_language("ja", 100, 100))
         self.assertFalse(p.distribution_language("xx", 1, 1))
         self.assertFalse(p.distribution_language("uz", 0, 0))
         self.arb.write_bytes(p.encode(dict(item="Цена {price}", logo="ABC")))
@@ -397,6 +473,8 @@ def runtime_fixture(folder):
         p.connect(build,"ru",["en","de","fr","ja","kk","uz"])
         labels = build/"game_ru.json"
         labels.write_bytes(p.encode(dict(open="Открыть сундук",level="Выбрать уровень",
+                                         file="Сохранить файл", page="Страница {Page} из {TOTAL}",
+                                         ask="Как туда добраться?", greeting="Привет, {Name}!",
                                          balance="У вас {count} монет",play="Играть")))
         author = build/"game_en.json"
         author.write_bytes(p.encode({"open":"Unlock chest"}))

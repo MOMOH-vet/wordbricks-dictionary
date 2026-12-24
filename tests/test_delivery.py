@@ -137,11 +137,16 @@ class Delivery(unittest.TestCase):
                  for name in ("phrases", "words", "audit", "status", "shield", "spark", "meter",
                               "power", "bolt", "package", "stack", "download", "search", "refresh", "folder")}
         icons.add("brand/ui/checked-content.svg")
-        expected = cursors | layers | icons | {"catalog/desktop.json", "desktop_reader.py", "desktop_home.py"}
+        expected = cursors | layers | icons | {"catalog/desktop.json", "desktop_reader.py", "desktop_home.py",
+                                              "catalog/core.json", "catalog/ui.json", "connect/expressions.json"}
         with zipfile.ZipFile(self.source, "w") as z:
             for name in sorted(desktop_update.REQUIRED | expected):
                 z.write(root / name, self.source.stem + "/" + name)
         update = desktop_release.archive_bytes(self.source)
+        with zipfile.ZipFile(io.BytesIO(update)) as z:
+            self.assertEqual(z.getinfo("catalog/core.json").compress_type,zipfile.ZIP_BZIP2)
+            for path in ("catalog/core.json", "catalog/ui.json", "connect/expressions.json"):
+                self.assertEqual(z.read(path),(root/path).read_bytes())
         with patch.object(windows_portable, "runtime", return_value=[("python.exe", b"fixture")]), \
                 patch("builtins.print"):
             portable = windows_portable.build(self.source, b"fixture")

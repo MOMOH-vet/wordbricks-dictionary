@@ -6,9 +6,9 @@
     {"code":"en","nativeName":"English","ui":"catalog","ocr":["eng"]},
     {"code":"fr","nativeName":"Français","ui":"catalog","ocr":["fra"]},
     {"code":"uz","nativeName":"Oʻzbekcha","ui":"catalog","ocr":["uzb"]},
-    {"code":"de","nativeName":"Deutsch","ui":"pilot","ocr":["deu"]},
-    {"code":"ja","nativeName":"日本語","ui":"pilot","ocr":["jpn","jpn_vert"]},
-    {"code":"kk","nativeName":"Қазақша","ui":"pilot","ocr":["kaz"],"bundled":true}
+    {"code":"de","nativeName":"Deutsch","ui":"catalog","ocr":["deu"]},
+    {"code":"ja","nativeName":"日本語","ui":"catalog","ocr":["jpn","jpn_vert"]},
+    {"code":"kk","nativeName":"Қазақша","ui":"catalog","ocr":["kaz"],"bundled":true}
   ],
   "cues": {
     "ru": "я ты он она мы они вы мы и в на не есть это как где что для или когда здесь привет здравствуйте сегодня читать глава мой моя меня зовут письмо книгу русский текст текстом нужно свяжитесь мне нас спасибо новый доброе утро",

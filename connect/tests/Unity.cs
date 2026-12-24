@@ -26,6 +26,13 @@ class Contract {
     const string key="hero/🔑", words="Собери три ключа, Алиса!";
     string[] names={"Алиса"};
     var local=new LocalTranslator();
+    if(local.TranslateText("Страница {Page} из {TOTAL}","ja","ru").Result.text!="全{TOTAL}ページ中{Page}ページ" ||
+       local.TranslateText("全{TOTAL}ページ中{Page}ページ","ru","ja").Result.text!="Страница {Page} из {TOTAL}" ||
+       local.TranslateText("Сохранить файл","kk","ru").Result.text!="Файлды сақтау" ||
+       local.TranslateText("Позвони Алия завтра","kk","ru",new[]{"Алия"}).Result.status!="unavailable" ||
+       local.Translate("Как туда добраться?","ru","ja").Result!="そこへはどう行けばいいですか？" ||
+       local.Translate("Welcome, {Name}!","en","de").Result!="Willkommen, {Name}!" ||
+       local.Translate("Let's walk.","en","kk").Result!="Жаяу барайық.")return 31;
     if(local.TranslateText("У вас {Count} монет","de","ru").Result.text!="Münzen: {Count}" ||
        local.Translate("У вас {Count} монет","ru","en").Result!="Coins: {Count}")return 24;
     if(local.TranslateText("У вас {count} монет","de","ru",names).Result.text!="Münzen: {count}" ||
@@ -57,13 +64,13 @@ class Contract {
     if(guarded.text!="Шақыр "+special || sent!="Позови")return 13;
     const string marked="<color=#00ff88>Собери 3 ключа</color> {0:N0}";
     var fields=new System.Collections.Generic.Dictionary<string,string>{
-      {"game",marked},{"new","Новый уровень"},{"same","Тот же"},{"missing","Без ответа"}
+      {"game",marked},{"new","Секретный уровень башни"},{"same","Тот же"},{"missing","Без ответа"}
     };
     var plain=new LocalTranslator();
     int calls=0;
     plain.Device=(text,from,to,context)=>{
       calls++;
-      return System.Threading.Tasks.Task.FromResult(text=="Новый уровень"?"Neues Level":text=="Тот же"?text:null);
+      return System.Threading.Tasks.Task.FromResult(text=="Секретный уровень башни"?"Geheime Turmetage":text=="Тот же"?text:null);
     };
     settings.languages=new[]{"de"};
     var batch=plain.PrepareTexts(settings,fields).Result;
@@ -78,7 +85,7 @@ class Contract {
     var archive=batch.ForReader(settings,fields);
     var game=archive.Open();
     if(archive.entries.Length!=1 || game.Read(settings,"de","game",marked)!=objective.text ||
-       game.Read(settings,"de","new","Новый уровень")!="Новый уровень" ||
+       game.Read(settings,"de","new","Секретный уровень башни")!="Секретный уровень башни" ||
        game.Read(settings,"de","game","changed")!="changed" ||
        game.Read(settings,"kk","game",marked)!=marked) return 21;
     archive.entries[0].text="tampered";
@@ -90,7 +97,7 @@ class Contract {
     if(calls!=5 || repeat.coverage["de"].authored!=1 || repeat.coverage["de"].reused!=1)return 16;
     batch.rows["new"]["de"].text="Changed";
     var repaired=plain.PrepareTexts(settings,fields,previous:batch.rows).Result;
-    if(calls!=8 || repaired.rows["new"]["de"].text!="Neues Level")return 17;
+    if(calls!=8 || repaired.rows["new"]["de"].text!="Geheime Turmetage")return 17;
     var previous=batch.ForEditing().Open().rows;
     var subset=new System.Collections.Generic.Dictionary<string,string>{{"game",marked}};
     settings.languages=new[]{"ja"};

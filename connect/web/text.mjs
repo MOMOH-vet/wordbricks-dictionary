@@ -1,4 +1,4 @@
-import {parameterSource,contactSource,expressions,languageCues,languageRegistry,uiPhrases} from './expressions.mjs';
+import {parameterSource,contactSource,expressionValue,spelling,languageCues,languageRegistry,uiPhrases} from './expressions.mjs';
 import {quantity,templateValue} from './local.mjs';
 export {languageRegistry};
 
@@ -53,18 +53,18 @@ function parts(text,names) {
 
 const cues=Object.entries(languageCues).map(([code,line])=>[code,new Set(line.split(' '))]);
 const uiIds=new Map([...codes].map(code=>[code,
-  new Map(Object.entries(uiPhrases[code]).map(([id,s])=>[normalize(s),id]))]));
-function single(text,from,to) {
+  new Map(Object.entries(uiPhrases[code]).map(([id,s])=>[spelling(normalize(s)),id]))]));
+function single(text,from,to,allowUI) {
   const term=normalize(text);
-  const id=uiIds.get(from)?.get(term);
+  const id=allowUI && uiIds.get(from)?.get(spelling(term));
   if(id) return templateValue(text,uiPhrases[to][id]);
-  if(!term.includes('|')) return templateValue(text,expressions[[from,to,'',term].join('|')])??quantity(term,from,to);
+  if(!term.includes('|')) return templateValue(text,expressionValue(from,to,'',term))??quantity(term,from,to);
 }
 
 // Mirror Flutter. Only combine complete library matches and preserve the
 // separators (including emoji). Never produce a partially translated span.
-function exact(text,from,to) {
-  const first=single(text,from,to);
+function exact(text,from,to,allowUI=true) {
+  const first=single(text,from,to,allowUI);
   if(first!=null || text.length>1024 || !/[.!?。！？\n]/u.test(text) ||
       /[{}|@<>\/%]/u.test(text)) return first;
   const input=text.trim();
@@ -72,7 +72,7 @@ function exact(text,from,to) {
   for(const match of input.matchAll(/[\p{L}\p{N}][^.!?。！？\n]*[.!?。！？]?/gu)) {
     const sentence=match[0].replace(/[^\p{L}\p{M}\p{N}.!?。！？]+$/u,'');
     if(sentence===input || ++count>16) return;
-    const value=single(sentence,from,to);
+    const value=single(sentence,from,to,false);
     if(value==null) return;
     output+=input.slice(pos,match.index)+value;
     pos=match.index+sentence.length;
@@ -186,7 +186,8 @@ export async function translateText({text,target,source,names=[],key='',previous
   for(const [i,span] of spans.entries()) {
     if(i%2 || !/\p{L}/u.test(span)) {translated.push(span);continue;}
     const input=span.trim();
-    let value=exact(input,from,to);
+    // A fragment beside a protected name or parameter is not a UI label.
+    let value=exact(input,from,to,false);
     if(value==null) {
       try {value=await translate?.(input,from,to,'');}
       catch(error) {if(error?.name==='AbortError') throw error;return missing;}

@@ -19,6 +19,9 @@ COMMIT = "5b72a221de515258281af224fa6d2c8b523f459f"
 EXTENDED = "69bfaa795083f4e249a0d2f94092641d73fbc23b"
 LANGUAGES = json.loads((CATALOG.parent / "languages.json").read_bytes())["languages"]
 NAMES = {row["code"]: row["nativeName"] for row in LANGUAGES}
+# v1 files with one spelling for both w./t. IDs use the same pinned extended revision.
+# This is a storage detail, independent of whether a UI language is ready to ship.
+EXTENDED_CODES = frozenset(("de", "ja", "kk"))
 PILOT = {row["code"]: row["nativeName"] for row in LANGUAGES if row["ui"] == "pilot"}
 BUNDLED = {row["code"] for row in LANGUAGES if row.get("bundled")}
 LINK = CACHE / "project.json"
@@ -102,7 +105,7 @@ def _phrase_data(lang, words):
 def phrases(lang, *, words=True):
     pack, data = _phrase_data(lang, words)
     items = {item["id"]: item["value"] for item in pack["items"]}
-    # Editorial pilot catalogs do not invent case variants. A source label
+    # Extended v1 catalogs do not invent case variants. A source label
     # has exactly one lookup ID, but the target covers both spellings in old packs.
     unique = source_labels(lang, items)
     if (pack["locale"] != lang or pack["revision"] != CATALOG.name or not items
@@ -112,7 +115,7 @@ def phrases(lang, *, words=True):
 
 
 def source_labels(lang, items):
-    if lang not in PILOT:
+    if lang not in EXTENDED_CODES:
         return items
     if any(text != items.get("t." + key[2:]) for key,text in items.items() if key.startswith("w.")):
         raise ValueError("Проверьте регистр подписей")
@@ -137,7 +140,7 @@ def manifest(source, languages, *, words=True):
     original, _ = phrases(source, words=words)
     if not languages or len({source, *languages}) != len(languages) + 1:
         raise ValueError("Выберите языки")
-    extended = any(code in PILOT for code in (source, *languages))
+    extended = any(code in EXTENDED_CODES for code in (source, *languages))
     packs = []
     for lang in languages:
         # Existing engines fetch whole files by immutable Git revision. For the
@@ -151,7 +154,7 @@ def manifest(source, languages, *, words=True):
             validate_message(original[key], text)
         entry = {"locale": lang, "sha256": digest}
         if lang in BUNDLED:
-            # This local pilot has no immutable public URL. Keep the exact
+            # The pinned revision predates this locale. Keep the exact
             # bytes (including LF on Windows) under the same SHA-256 check.
             entry["bundled"] = (CATALOG / (lang + ".json")).read_bytes().decode("utf-8")
         packs.append(entry)
@@ -559,6 +562,50 @@ def game_labels(source):
     return result, patterns, games["words"]
 
 
+LIBRARY_KINDS = frozenset(("catalog", "game", "ui", "expression"))
+APOSTROPHES = str.maketrans({c: "'" for c in "‘’ʻʼ"})
+
+
+def _line_key(text):
+    return text.lower().translate(APOSTROPHES)
+
+
+@lru_cache(maxsize=1)
+def _line_library():
+    """Index complete lines by source language, optional meaning and spelling."""
+    ui = json.loads((CATALOG.parent / "ui.json").read_bytes(), object_pairs_hook=unique_keys)
+    lines = json.loads((CATALOG.parents[1] / "connect/expressions.json").read_bytes())
+    if ui["format"] != "wordbricks.ui.v1" or ui["languages"] != list(NAMES):
+        raise ValueError("Проверьте языки библиотеки интерфейса")
+    index = {}
+    for kind, rows in (("ui", ui["items"].values()), ("expression", lines)):
+        for row in rows:
+            if len(row) != len(NAMES) and (kind != "expression" or len(row) != len(NAMES) + 1):
+                raise ValueError("Неполный перевод")
+            sense = row[-1] if len(row)>len(NAMES) else ""
+            terms = dict(zip(NAMES, row[:len(NAMES)], strict=True))
+            for lang, term in terms.items():
+                validate_message(row[0], term)
+                key = (lang, sense, _line_key(term))
+                if key in index:
+                    raise ValueError("Неоднозначная строка без отдельного контекста")
+                index[key] = terms, kind
+    return index, sha(encode([ui, lines]))
+
+
+def _line_value(index, source, lang, text, sense):
+    match = index.get((source, sense, _line_key(text)))
+    if match is None:
+        return None
+    terms, kind = match
+    value = terms[lang]
+    if "{" in value:
+        slots = {s.lower():s for s in SLOTS.findall(text)}
+        value = SLOTS.sub(lambda m: slots[m[0]], value)
+        validate_message(text, value)
+    return value, kind
+
+
 def game_value(data, source, lang, text):
     """Match a whole game label or objective from the same templates as Connect."""
     labels, patterns, words = data
@@ -603,20 +650,26 @@ def lookup(config, lang, *, for_export=False):
     aliases = {row["id"]: row["value"] for row in pack.get("names", [])}
     edits = overrides(config)
     games = game_labels(config["source"]) if for_export else None
+    lines = _line_library()[0] if for_export else None
 
-    def resolve(key, text):
+    def resolve(key, text, *, sense=""):
         if key and (lang, key, text) in edits:
             return edits[lang, key, text], "key"
         if (lang, "", text) in edits:
             return edits[lang, "", text], "project"
         if key.startswith("name_"):
             return (aliases[text], "name") if text in aliases else (text, "original")
+        if sense:
+            return (_line_value(lines, config["source"], lang, text, sense) if lines else None) or (text, "original")
         if text in index:
             return index[text], "catalog"
         if games:
             value = game_value(games, config["source"], lang, text)
             if value is not None:
                 return value, "game"
+            match = _line_value(lines, config["source"], lang, text, "")
+            if match is not None:
+                return match
         return text, "original"
     return resolve
 
@@ -670,6 +723,8 @@ def snapshot(folder, source, authored=()):
     labels, raw = source_rows(source, config)
     host = authored_rows(authored, source, config)
     inputs = [str(project_path(folder).resolve()), config, str(source.resolve()) if source else None, raw]
+    if source:
+        inputs.append(_line_library()[1])
     if host:
         inputs.append(host)
     return config, labels, raw, host, sha(encode(inputs))
@@ -755,11 +810,11 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
         counts, missing, invalid = Counter(), [], []
         for key, original in labels.items():
             value, kind = get(key, original)
-            if kind in ("catalog", "game"):
+            if kind in LIBRARY_KINDS:
                 library_matches += 1
             if key in host.get(lang, {}):
                 value, kind = host[lang][key], "authored"
-            elif kind in ("original", "catalog", "game") and (lang, key, original) in memory:
+            elif (kind == "original" or kind in LIBRARY_KINDS) and (lang, key, original) in memory:
                 value, kind = memory[lang, key, original], "reused"
             if kind == "original":
                 missing.append(key)
@@ -777,8 +832,7 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
         eligible = distribution_language(lang, translated, len(labels))
         result["languages"][lang] = dict(kinds=dict(counts), missing=missing, invalid=invalid,
                                           translated=translated, eligible=eligible, libraryMatches=library_matches)
-        # An incomplete build must never replace an installed catalog. Pilot
-        # languages are still available for local review and individual editions.
+        # An incomplete build must never replace an installed catalog.
         # Unfinished languages below the threshold do not hold up the other
         # locales. A malformed authored value always requires correction.
         if invalid or (eligible and missing):

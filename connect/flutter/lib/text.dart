@@ -74,7 +74,7 @@ final _uiIds = {
   for (final code in _codes)
     code: {
       for (final row in uiPhrases[code]!.entries)
-        _normalize(row.value): row.key,
+        spelling(_normalize(row.value)): row.key,
     },
 };
 
@@ -119,18 +119,23 @@ String? gameQuantity(String term, String from, String to) {
 
 String? templateValue(String text, String? value) {
   if (value == null || !value.contains('{')) return value;
-  final slot = RegExp(r'\{[a-zA-Z0-9_]+\}').firstMatch(text)?[0];
-  if (slot == null || !value.contains(slot.toLowerCase())) return null;
-  return value.replaceFirst(slot.toLowerCase(), slot);
+  final pattern = RegExp(r'\{[a-zA-Z0-9_]+\}');
+  final slots = {
+    for (final m in pattern.allMatches(text)) m[0]!.toLowerCase(): m[0]!,
+  };
+  if (pattern.allMatches(value).any((m) => !slots.containsKey(m[0]))) {
+    return null;
+  }
+  return value.replaceAllMapped(pattern, (m) => slots[m[0]]!);
 }
 
-String? _single(String text, String from, String to) {
+String? _single(String text, String from, String to, bool allowUI) {
   final term = _normalize(text);
-  final id = _uiIds[from]?[term];
+  final id = allowUI ? (_uiIds[from]?[spelling(term)]) : null;
   if (id != null) return templateValue(text, uiPhrases[to]?[id]);
   return term.contains('|')
       ? null
-      : templateValue(text, expressions[[from, to, '', term].join('|')]) ??
+      : templateValue(text, expressionValue(from, to, '', term)) ??
             gameQuantity(term, from, to);
 }
 
@@ -142,8 +147,8 @@ final _tail = RegExp(r'[^\p{L}\p{M}\p{N}.!?。！？]+$', unicode: true);
 final _separator = RegExp(r'[.!?。！？\n]');
 final _literal = RegExp(r'[{}|@<>/%]');
 
-String? _exact(String text, String from, String to) {
-  final single = _single(text, from, to);
+String? _exact(String text, String from, String to, {bool allowUI = true}) {
+  final single = _single(text, from, to, allowUI);
   if (single != null ||
       text.length > 1024 ||
       !_separator.hasMatch(text) ||
@@ -156,7 +161,7 @@ String? _exact(String text, String from, String to) {
   for (final m in _sentence.allMatches(input)) {
     final sentence = m[0]!.replaceFirst(_tail, '');
     if (sentence == input || ++count > 16) return null;
-    final value = _single(sentence, from, to);
+    final value = _single(sentence, from, to, false);
     if (value == null) return null;
     output
       ..write(input.substring(pos, m.start))
@@ -363,7 +368,7 @@ Future<Map<String, dynamic>> translatePlainText({
       continue;
     }
     final input = span.trim();
-    var value = _exact(input, from, to);
+    var value = _exact(input, from, to, allowUI: false);
     if (value == null) {
       try {
         value = await translate(input, from, to);

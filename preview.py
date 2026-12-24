@@ -393,7 +393,8 @@ def edit_project(app, folder, source, *, background):
     buttons = tk.Frame(body, bg=PAPER)
     buttons.pack(fill="x")
     kinds = {"original": "Нет перевода", "catalog": "Библиотека", "key": "Моя строка", "game": "Для экспорта",
-             "project": "Весь проект", "name": "Имя"}
+             "project": "Весь проект", "name": "Имя", "ui": "Интерфейс", "expression": "Выражение",
+             "authored": "Авторский"}
 
     def locale():
         return report["languages"][picker.current()]

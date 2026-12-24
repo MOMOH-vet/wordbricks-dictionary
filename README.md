@@ -1,4 +1,4 @@
-# WordBricks Dictionary SDK 0.27.0
+# WordBricks Dictionary SDK 0.28.0
 
 Бесплатные инструменты для локализации приложений, игр и сайтов. Разработчик — [Ветка](https://project.vet-ka.uz/).
 
@@ -7,10 +7,16 @@
 | Задача | С чего начать |
 | --- | --- |
 | Попробовать без установки | После [проверки](SECURITY.md) откройте `WordBricks-Local.html`. На примере японской страницы можно переключать язык меню и реплик отдельно. Демонстрация работает без сети, доступа к проекту, автозапуска и ИИ. |
-| Взять только веб-модуль | В `WordBricks-Local-0.27.0.zip` лежат пример и модуль JS с готовыми строками. Не требует Python, аккаунта или загрузки моделей. |
+| Взять только веб-модуль | В `WordBricks-Local-0.28.0.zip` лежат пример и модуль JS с готовыми строками. Не требует Python, аккаунта или загрузки моделей. |
 | Перевести проект | В **Локализации** отметьте **Интерфейс**, **Контент** или оба модуля. Выберите проект и языки. Для разных наборов настройте модули по очереди. После сохранения откройте **Код для проекта**. |
-| Найти слово | В разделе **Словарь** введите слово, выберите язык и нажмите Enter. Проект и участие в сборе не нужны. Для первой загрузки словаря нужен интернет. |
+| Найти слово | В разделе **Словарь** введите слово и выберите язык. Поиск в Core работает без сети. Для подробного поиска по архиву игры нужен интернет. |
 | Помочь добровольно | В браузере используйте отдельный `WordBricks-Volunteer.html` или включите помощь в утилите. [Что получает сервер](WEEKLY.md#хранение-и-удаление). |
+
+**Что изменилось в 0.28.0**
+
+- [WordBricks Core](CONNECT.md#wordbricks-core) хранит 5 114 понятий и 1 046 словоформ с переводами или примерами. Введите «замок» и выберите смысл. Вкладка **Словарь** позволяет сохранить семиязычный JSON. Тот же файл можно [скачать отдельно](https://wordbricks.vet-ka.uz/dictionary#dictionary-downloads).
+- Для интерфейса доступны 1 054 ключа, для реплик и выражений — 561 запись. При подготовке проекта SDK использует полные совпадения, сохраняет имена переменных и отдаёт приоритет вашим переводам. В [примерах](CONNECT.md#библиотеки-строк) показано, как проверить результат и объём входного текста.
+- У всех семи языков есть каталог для экспорта, доступны 42 направления. При подготовке данных использовался ИИ. Независимой вычитки носителями по всем направлениям ещё не было. Проверяйте смысл, грамматику и стиль в контексте проекта.
 
 **Что изменилось в 0.27.0**
 
@@ -24,13 +30,13 @@
 - В **Помощи словарю** выберите доступную программу в списке **Мой ИИ** и проверьте аккаунт перед подтверждением. **Выключено** останавливает новые вызовы ИИ. Обычная помощь управляется отдельно.
 - Возвращены курсоры «Эхо». На Mac улучшено восстановление значка после запуска из Finder и обновления.
 
-**Языки проекта и Connect** — русский, английский, французский и узбекский. Немецкий, японский и казахский доступны в пилотном режиме. В каждом интерфейсном наборе 116 базовых фраз и 80 понятий. Игровой словарь остаётся четырёхъязычным. В [Connect](connect/README.md) есть 64 записи для реплик и значений. Распознавание текста на изображении и перевод новых фраз требуют разных моделей. [Что умеет каждый язык](CONNECT.md#возможности-языков).
+**Языки проекта и Connect** — русский, английский, французский, узбекский, немецкий, японский и казахский. Сохранены прежние наборы v1 со 116 базовыми фразами и 80 словарными понятиями. В расширенный экспорт попадают нужные проекту строки. Игровые пары и подробные ZIP остаются четырёхъязычными. [Возможности языков](CONNECT.md#возможности-языков) показывают, где доступны готовые фразы, локальные модели и распознавание текста.
 
-В 0.27.0 доступна [проверка языков и повторное использование переводов](CONNECT.md#поставка-интерфейса-и-повторное-использование). Для экспорта интерфейса SDK проверяет стабильность языка, покрытие от 50%, полноту и параметры строк. Flutter может получать готовый автономный каталог при сборке.
+В 0.28.0 доступна [проверка языков и повторное использование переводов](CONNECT.md#поставка-интерфейса-и-повторное-использование). Для экспорта интерфейса SDK проверяет стабильность языка, покрытие от 50%, полноту и параметры строк. Flutter может получать готовый автономный каталог при сборке.
 
 **В версии 0.25.0** появился [общий сценарий для Web, Flutter и Unity](CONNECT.md#однократное-подключение). Можно подготовить локальные черновики для меню и новых реплик, проверить их и собрать автономный интерфейс по своим ключам. Приложение вызывает SDK при импорте, а при смене языка читает готовый перевод.
 
-**English** — The two project modules handle interface strings and in-app content independently. Developers set the available languages. Readers see the approved edition for their language or the original. German, Japanese and Kazakh are pilots. Version 0.26.0 separates localization, dictionary downloads and optional contributions into tabs. The footer changes the SDK language. Flags under the illustration change the example only. Version 0.25.0 added offline drafts for interface labels, a shared workflow for Web, Flutter and Unity and a complete UI export. Try the self-contained local HTML after verification. The dictionary, volunteer service and paid CLI reviews are optional. The desktop UI is in Russian.
+**English** — SDK 0.28.0 supports all 42 directions among Russian, English, French, Uzbek, German, Japanese and Kazakh. [Connect](connect/README.md) and UI export can use 1,054 interface labels and 561 expressions and context entries. Offline Core includes 5,114 concepts and 1,046 translated forms or examples. The new data is AI-assisted and needs human review. The four-language game dictionary stays compatible. Readers see approved content or the original. Try the verified standalone HTML to switch languages locally. Model downloads and volunteer work are optional.
 
 ### Первый запуск
 
@@ -41,14 +47,14 @@
 | Система | Как открыть | Если окно не открылось |
 | --- | --- | --- |
 | Windows x64 | В распакованном `WordBricks-Windows-x64.zip` дважды нажмите `Install.cmd`. Python уже внутри | В PowerShell из этой папки выполните `.\Windows.cmd doctor` |
-| macOS | В папке из `WordBricks-0.27.0.zip` выполните `python3 -E -s launch.py` | `python3 -E -s launch.py doctor`. Для окна нужен Python 3.10+ с Tkinter, для значка в строке меню нужен Tk 9 |
+| macOS | В папке из `WordBricks-0.28.0.zip` выполните `python3 -E -s launch.py` | `python3 -E -s launch.py doctor`. Для окна нужен Python 3.10+ с Tkinter, для значка в строке меню нужен Tk 9 |
 | Linux | В той же поставке выполните `python3 -E -s launch.py` из графического сеанса | Проверьте `python3 -E -s -m tkinter` в той же среде и пакет Tk для выбранного Python |
 
 При первом запуске прочитайте предупреждение. Отказ завершит запуск. Согласие не включает помощь, автозапуск или ИИ. Если диагностика показывает только `CLI ready`, консоль доступна. Для приложения дождитесь `GUI ready` и запускайте SDK тем же интерпретатором. Для пробы подключения используйте пустую папку.
 
 ### Before installing / До установки
 
-[Инструкция проверки](SECURITY.md) относится к [выпуску v0.27.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0). Проверьте архив до распаковки и диагностики. Не устанавливайте рабочую версию из ветки разработки поверх стабильной копии. Отдельного установщика EXE в этой версии нет.
+[Инструкция проверки](SECURITY.md) относится к [выпуску v0.28.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.28.0). Проверьте архив до распаковки и диагностики. Не устанавливайте рабочую версию из ветки разработки поверх стабильной копии. Отдельного установщика EXE в этой версии нет.
 
 Не устанавливайте SDK и не запускайте установочный промпт на устройствах с доступом к банковским системам или клиентским базам. Используйте отдельный личный компьютер без рабочих данных, VPN и учётных записей организации. Приложение работает с правами пользователя. Выбор проекта позволяет читать и изменять его файлы, в том числе при повторном открытии ранее подключённого проекта. Для помощи подключение проекта не нужно. [Сетевой обмен и ограничения](WEEKLY.md#облачная-очередь).
 
@@ -56,7 +62,7 @@ Use a separate personal device without access to confidential data or restricted
 
 ### Помощь в браузере / Browser volunteer
 
-[Файлы v0.27.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0) | [Проверить подпись и SHA-256](SECURITY.md). Выберите `WordBricks-Volunteer.html`. Для этой страницы нужна сеть.
+[Файлы v0.28.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.28.0) | [Проверить подпись и SHA-256](SECURITY.md). Выберите `WordBricks-Volunteer.html`. Для этой страницы нужна сеть.
 
 Для базовой помощи достаточно одного файла. Проверьте файл по инструкции выше, откройте его в современном браузере, нажмите **Проверить связь**, затем **Начать**. Закройте вкладку или нажмите **Остановить** для завершения работы. Свёрнутую вкладку браузер может приостановить. Хранилище браузера должно быть доступно. Не запускайте одновременно несколько копий. На служебном устройстве сначала уточните правила организации.
 
@@ -76,13 +82,13 @@ Download and verify the standalone HTML above. Open it in a modern browser and p
 
 ### First run
 
-Choose a named ZIP from [v0.27.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0). [Verify its signature, commit and build](SECURITY.md) before extraction. Stop if evidence is missing. Quit the old app using **Выйти**. Extract into a fresh folder outside any existing install, development checkout or project. On first launch the SDK asks you to acknowledge the device restrictions. Declining stops installation and diagnosis. Acknowledgment alone grants no participation or AI permission.
+Choose a named ZIP from [v0.28.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.28.0). [Verify its signature, commit and build](SECURITY.md) before extraction. Stop if evidence is missing. Quit the old app using **Выйти**. Extract into a fresh folder outside any existing install, development checkout or project. On first launch the SDK asks you to acknowledge the device restrictions. Declining stops installation and diagnosis. Acknowledgment alone grants no participation or AI permission.
 
 * **Windows x64** — download the ZIP ending in `-Windows-x64.zip` and double-click `Install.cmd`. The installer opens the managed copy. No system Python needed. Test startup with `.\Windows.cmd doctor`. In all commands below replace `python` with `.\runtime\python.exe -B -X utf8`. For example, run `.\runtime\python.exe -B -X utf8 wordbricks.py check`.
-* **macOS, Linux or your own Python** — use `WordBricks-0.27.0.zip`. Run commands from that folder with Python 3.10+ (usually `python3` on macOS and Linux).
+* **macOS, Linux or your own Python** — use `WordBricks-0.28.0.zip`. Run commands from that folder with Python 3.10+ (usually `python3` on macOS and Linux).
 
 * Offline menu demo — `python wordbricks.py build examples/ru.arb examples/memory.json .work/packs`. No dictionary download.
-* Desktop — `python launch.py` or `Windows.cmd`. Select your project folder, source language and target languages. For a preview, optionally choose an ARB or a flat JSON file. Follow [the integration guide](CONNECT.md) for the one-time call from your game. The desktop interface is currently Russian.
+* Desktop — `python launch.py` or `Windows.cmd`. Select your project folder, source language and target languages. For a preview, optionally choose an ARB or a flat JSON file. Follow [the integration guide](CONNECT.md) for the one-time call from your game. The main screens have seven UI languages. Some advanced tools and diagnostics are in Russian.
 * Troubleshooting — `python wordbricks.py doctor` checks the current interpreter and opens a temporary Tk window. For a headless machine use the CLI. In the **source ZIP**, run `Windows.cmd doctor` to test Windows discovery. This launcher looks for installed Python with Tk and skips bare Store redirects. If Tk initialization fails, it can retry once with a temporary copy of the Tcl/Tk scripts shipped with the same interpreter. It does not install software or change system settings. Set WORDBRICKS_PYTHON to an absolute python.exe path for an alternative interpreter. No admin access needed for the SDK.
 * Dictionary — In that folder run `python wordbricks.py check`. A single 4.1 MB ZIP is downloaded from WordBricks and verified against a pinned SHA-256. Keep the ZIP in `.work` for offline use. No account needed.
 
@@ -96,6 +102,8 @@ print(list(book.select("fr", "uz", word="maison")))
 
 Version 2026.11.28.1.1 has 28,392 directed game pairs across English, French, Russian and Uzbek. Multiple senses can share spelling. Keep conceptId with the result. Length counts normalized Unicode code points. A query with no match returns None from pick. Difficulty classes are 1, 2 and 3.
 
+Try `python wordbricks.py lookup ru замок --core --to kk --concept castle` for an offline sense, or `python wordbricks.py phrase en "Save file" --to ja` for an exact interface match. A linked form can return a lemma or an example. Check `match` before using a value. Core data is never substituted into prose automatically.
+
 For full dictionary lookup try `python wordbricks.py lookup ru лодки`. To link a project's word data use `python project.py /path/to/project --words`. See [connection options](CONNECT.md#full-word-lookup).
 
 ### Optional custom packs for private game texts
@@ -106,7 +114,7 @@ python wordbricks.py build examples/ru.arb examples/memory.json .work/packs
 
 The ARB contains original strings. The demo memory contains English, French and Uzbek translations of a Russian account settings screen and a placeholder example. Only exact key and source matches are used. For new text add a reviewed translation to the memory. Missing translations fall back to the original. Plain text and simple {name} placeholders only. ICU plurals, markup and general machine translation are outside this preview. Add locales in languages and the corresponding message entries.
 
-In the development version, private memory packs require at least half of the source keys to have a different translation. Registry pilots are excluded. This demo supports custom locales and individual fallback keys. Use the project UI exporter for complete application catalogs.
+Private memory packs require at least half of the source keys to have a different translation. Registry pilots are excluded. This demo supports custom locales and individual fallback keys. Use the project UI exporter for complete application catalogs.
 
 Bundle the source strings and trusted manifest with the same game build. Host generated language JSON files over HTTPS under a versioned path. Copy [Languages](unity/WordBricks.cs) into a C# project. Pass a downloader limited to that path, 4 MiB and a finite timeout. Select on the UI thread and redraw labels after selection. The SHA-256 keyed cache can work offline. Use Reset for the source language. See [the runnable test](tests/Packs.cs).
 
@@ -118,7 +126,7 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 
 ### Проверка на Windows
 
-1. [Проверьте](SECURITY.md) `WordBricks-Windows-x64.zip` из [v0.27.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0). Выйдите из прежней версии через значок. Распакуйте ZIP в новую папку. Запустите `Install.cmd`, прочтите предупреждение и решите, продолжать ли установку. Повторный запуск через `%LOCALAPPDATA%\WordBricks\SDK\Windows.cmd`. Системный Python не нужен.
+1. [Проверьте](SECURITY.md) `WordBricks-Windows-x64.zip` из [v0.28.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.28.0). Выйдите из прежней версии через значок. Распакуйте ZIP в новую папку. Запустите `Install.cmd`, прочтите предупреждение и решите, продолжать ли установку. Повторный запуск через `%LOCALAPPDATA%\WordBricks\SDK\Windows.cmd`. Системный Python не нужен.
 2. Для пробы создайте пустую папку. В разделе «Локализация» нажмите «Выбрать проект», укажите папку, исходный язык и языки перевода. Нажмите «Подключить» и откройте «Переводы». Для своего проекта один раз [подключите код игры](CONNECT.md). Можно добавить несколько проектов и переключаться между ними. Каждый хранит свои настройки. В разделе «Словарь» кнопка «Подключить к проекту» подключает игровой набор и полный словарь со словоформами. Для проверки откройте «Найти слово» и введите «лодки». Кнопки «?» открывают [пошаговую инструкцию](CONNECT.md#как-подключить-вручную) с примерами кода. По желанию можно скопировать [промпт для агента](CONNECT.md#подключение-с-агентом).
 3. Для диагностики в PowerShell выполните `.\Windows.cmd doctor`. Для проверки словаря выполните `.\runtime\python.exe -B -X utf8 wordbricks.py check`. В первый раз потребуется сеть.
 
@@ -150,7 +158,7 @@ Launch via the same `launch.py`, Windows shortcut or Finder launcher. The runtim
 
 ### [Copy a setup prompt | Скопировать промпт](PROMPT.md)
 
-Optional prompts for [Русский](PROMPT.md#русский), [English](PROMPT.md#english), [Français](PROMPT.md#français) [O‘zbek](PROMPT.md), [Deutsch](PROMPT.md#deutsch) and [日本語](PROMPT.md#日本語) check version 0.27.0 only. Review the evidence and decide whether to install before the agent runs any downloaded code.
+Optional prompts for [Русский](PROMPT.md#русский), [English](PROMPT.md#english), [Français](PROMPT.md#français) [O‘zbek](PROMPT.md), [Deutsch](PROMPT.md#deutsch) and [日本語](PROMPT.md#日本語) check version 0.28.0 only. Review the evidence and decide whether to install before the agent runs any downloaded code.
 
 ### Фоновый режим / Menu bar and tray
 
@@ -216,6 +224,8 @@ For a candidate, check the exact main commit with **Build and verify SDK release
 For an authorized release, wait for desktop checks on the exact main commit. Run **Build and verify SDK release files** for that SHA with `publish_attestations` enabled. Download only the five workflow artifacts. On the signing Mac use `python3 tools/release_assets.py sign DIRECTORY`. The tool checks GitHub attestations, compares a local rebuild, signs the WBU and statement with the existing key and verifies all nine files. Never initialize a replacement key for this channel. Upload all files to a draft on the same commit, verify the draft and repository protection, then publish. Confirm release immutability, re-download, check `python3 tools/release_assets.py verify DIRECTORY` and follow [the independent checks](SECURITY.md). Keep development and live installs separate.
 
 ### Licenses
+
+The offline [Core data](catalog/core.json) includes an index of observed forms, additions and multilingual sense translations. The exported JSON carries attribution, changes, status and source links under `sources`. Credit WordBricks editors and Wiktionary contributors, processed via Wiktextract and Kaikki.org. Preserve the [source notices](https://wordbricks.vet-ka.uz/data/dictionary/2026.11.28.1.1/licenses.json), identify your modifications and share adaptations under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The original UI and expression tables in `catalog/ui.json` and `connect/expressions.json` use this repository’s MIT license.
 
 The task catalogs in `catalog/cloud-v2.json` and `catalog/discovery-v1.json` contain a filtered and reordered selection of spelling, inflection and sense data. © WordBricks editors and [Wiktionary contributors](https://en.wiktionary.org/wiki/Wiktionary:Copyrights), processed with Wiktextract via [Kaikki](https://kaikki.org/dictionary/English/) on 2026-07-20, adapted under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The source hash identifies the English spelling snapshot. Full WordBricks publication and notices are linked below. Candidate words do not ship as approved translations in game packs.
 

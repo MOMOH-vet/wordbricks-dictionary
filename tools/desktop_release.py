@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_BZIP2, ZIP_DEFLATED
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import desktop_update as update
@@ -26,8 +26,16 @@ def archive_bytes(source):
                 continue
             if ("/" not in name and name.endswith(".py") or name in ("CONNECT.md","LICENSE","SECURITY.md","connect/README.md","connect/context.json","connect/expressions.json","connect/games.json")
                     or name.startswith(("brand/","catalog/","web/wordbricks.mjs","dart/","python/","unity/","connect/web/","connect/unity/","connect/flutter/"))):
-                dst.writestr(ZipInfo(name),src.read(key),compress_type=ZIP_DEFLATED)
+                # The private, signed .wbu is read only by Python's zipfile.
+                # BZIP2 is present in the pinned Windows runtime too. Leave
+                # the user-facing ZIP files in ordinary Deflate format.
+                data = src.read(key)
+                table = name.endswith((".json", "/expressions.mjs", "/expressions.dart", "/Expressions.cs"))
+                method = ZIP_BZIP2 if table and len(data) > 65536 else ZIP_DEFLATED
+                dst.writestr(ZipInfo(name),data,compress_type=method)
     archive = buf.getvalue()
+    if len(archive) + 512 > update.MAX:
+        raise ValueError("Desktop update exceeds installed clients' size limit")
     with tempfile.TemporaryDirectory() as tmp:
         update.unpack(SDK, archive, Path(tmp))
     return archive

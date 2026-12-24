@@ -7,6 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from project import EXTENDED_CODES
 from wordbricks import Dictionary, DIGEST, search_key, sha
 
 CATALOG = ROOT / "catalog" / "v1"
@@ -58,10 +59,10 @@ def build(check):
     if DIGEST != REVIEWED:
         raise ValueError("Review the object senses for this dataset before rebuilding")
     # Published dictionary v1 contains four languages. Do not attribute the new
-    # editorial pilot strings to that dataset, or synthesize case.
+    # editorial strings to that dataset, or synthesize case.
     files = [CATALOG / (code + ".json") for code in ("en", "fr", "ru", "uz")]
     languages = json.loads((CATALOG.parent/"languages.json").read_bytes())["languages"]
-    for code in (row["code"] for row in languages if row["ui"] == "pilot"):
+    for code in (row["code"] for row in languages if row["code"] in EXTENDED_CODES):
         new = json.loads((CATALOG / (code + ".json")).read_bytes())
         pairs = {row["id"]: row["value"] for row in new["items"]}
         if (new["locale"] != code or new["wordSource"]["sha256"] != REVIEWED
@@ -71,7 +72,7 @@ def build(check):
                 or len(set(pairs.values())) != len(pairs) - len(OBJECTS)
                 or any(not text.strip() for text in pairs.values())):
             raise ValueError("Check authored labels in " + code)
-        print(code + ".json", len(OBJECTS), "pilot concepts")
+        print(code + ".json", len(OBJECTS), "editorial concepts")
     packs = {path.stem: json.loads(path.read_bytes()) for path in files}
     reserved = {}
     for lang, pack in packs.items():

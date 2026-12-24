@@ -10,11 +10,9 @@ Future<void> main() async {
       await File('.work/game/ui.json').readAsString(),
       cache,
     );
-    assert(complete.locales.join(',') == 'ru,en,fr,uz');
-    for (final lang in ['de', 'ja', 'kk']) {
-      assert(!await complete.select(lang, fetch: (_) => throw StateError('Unexpected download')));
-    }
-    for (final lang in ['en', 'fr', 'uz']) {
+    assert(complete.locales.join(',') == 'ru,en,de,fr,ja,kk,uz');
+    assert(!await complete.select('xx', fetch: (_) => throw StateError('Unexpected download')));
+    for (final lang in ['en', 'de', 'fr', 'ja', 'kk', 'uz']) {
       assert(
         await complete.select(
           lang,
@@ -23,6 +21,13 @@ Future<void> main() async {
       );
       assert(complete.get('level', 'Выбрать уровень') != 'Выбрать уровень');
       assert(complete.get('play', 'Играть') != 'Играть');
+      assert(complete.get('file', 'Сохранить файл') != 'Сохранить файл');
+      assert(complete.get('ask', 'Как туда добраться?') != 'Как туда добраться?');
+      assert(complete.get('ask', 'Как туда добраться?!') == 'Как туда добраться?!');
+      assert(complete.get('greeting', 'Привет, {Name}!').contains('{Name}'));
+      if (lang == 'ja') {
+        assert(complete.get('page', 'Страница {Page} из {TOTAL}') == '全{TOTAL}ページ中{Page}ページ');
+      }
       assert(
         complete.get('balance', 'У вас {count} монет').contains('{count}'),
       );

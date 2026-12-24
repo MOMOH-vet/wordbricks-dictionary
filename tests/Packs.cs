@@ -17,15 +17,18 @@ class Packs {
         };
         try {
             var complete = new Languages(File.ReadAllBytes(".work/game/ui.json"), folder);
-            foreach (var code in new[]{"de","ja","kk"}) {
-                Require(!await complete.Select(code, name => {throw new Exception("Unexpected download");}));
-            }
-            foreach (var code in new[]{"en","fr","uz"}) {
+            Require(!await complete.Select("xx", name => {throw new Exception("Unexpected download");}));
+            foreach (var code in new[]{"en","de","fr","ja","kk","uz"}) {
                 Require(await complete.Select(code, name => {throw new Exception("Unexpected download");}));
                 Require(complete.Get("open","Открыть сундук")!="Открыть сундук");
                 Require(complete.Get("level","Выбрать уровень")!="Выбрать уровень");
                 Require(complete.Get("balance","У вас {count} монет").Contains("{count}"));
                 Require(complete.Get("play","Играть")!="Играть");
+                Require(complete.Get("file","Сохранить файл")!="Сохранить файл");
+                Require(complete.Get("ask","Как туда добраться?")!="Как туда добраться?");
+                Require(complete.Get("ask","Как туда добраться?!")=="Как туда добраться?!");
+                Require(complete.Get("greeting","Привет, {Name}!").Contains("{Name}"));
+                if(code=="ja") Require(complete.Get("page","Страница {Page} из {TOTAL}")=="全{TOTAL}ページ中{Page}ページ");
                 if (code=="en") Require(complete.Get("open","Открыть сундук")=="Unlock chest");
             }
             Require(await client.Select("en", read));

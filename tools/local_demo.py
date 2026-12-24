@@ -58,6 +58,8 @@ def generate(module):
 def build(directory):
     module = code()
     html = generate(module)
+    labels = sum(row["id"].isdigit() for row in json.loads((ROOT/"catalog/v1/en.json").read_bytes())["items"])
+    labels += len(json.loads((ROOT/"catalog/ui.json").read_bytes())["items"])
     page = directory/"WordBricks-Local.html"
     archive = directory/f"WordBricks-Local-{SDK}.zip"
     page.write_bytes(html)
@@ -71,10 +73,11 @@ def build(directory):
 ```js
 import {{label, expression}} from './wordbricks-local.mjs';
 label("10", "ja", "Играть"); // プレイ
+label("file.save_file", "de", "Сохранить файл"); // Datei speichern
 expression("待って！", "ja", "ru"); // Подожди!
 ```
 
-Языков в примере — {len(LANGUAGES)}. Встроено 116 интерфейсных фраз, {len(json.loads((ROOT/"connect/games.json").read_bytes())["ui"])} игровых подписей и {len(json.loads((ROOT/"connect/expressions.json").read_bytes()))} записей для реплик и значений слов.
+Языков в примере — {len(LANGUAGES)}. Встроено {labels} интерфейсных фраз, {len(json.loads((ROOT/"connect/games.json").read_bytes())["ui"])} игровых подписей и {len(json.loads((ROOT/"connect/expressions.json").read_bytes()))} записей для реплик и значений слов.
 Если точного совпадения нет, expression возвращает undefined. Сохраните оригинал.
 Для своего текста передайте одобренный перевод. ID и фразы находятся в uiPhrases.
 Используйте textContent для показа текста. Условия кода и примеров в LICENSE.

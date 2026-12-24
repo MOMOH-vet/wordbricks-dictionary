@@ -718,7 +718,7 @@ def ready(app):
     flag = vector(form,"kk",24,16,tile=True) if tk.TkVersion >= 9 else developer.language_flag(form,"kk",24)
     assert flag.get(0,0)[2] > 160 and flag.get(13,6)[0] > 210
     button(form,"English").invoke()
-    assert any("Пилот" in str(w.cget("text")) for w in descendants(form) if isinstance(w,tk.Label))
+    assert not any("Пилот" in str(w.cget("text")) for w in descendants(form) if isinstance(w,tk.Label))
     models = next(w for w in descendants(form) if isinstance(w, ttk.Checkbutton)
                   and w.cget("text").startswith("Скачать модели"))
     visible(models)
@@ -798,23 +798,27 @@ def ready(app):
             control.invoke()
             browser.assert_called_with(wordbricks.ORIGIN + wordbricks.VERSION + "/" + wordbricks.PUBLICATION[key]["file"])
     assert root.tk.splitlist(app.word_language.cget("values"))[-3:] == (
-        "Deutsch (пилот)", "日本語 (пилот)", "Қазақша (пилот)")
+        "Deutsch", "日本語", "Қазақша")
+    exported = folder / "exported-core.json"
+    with patch.object(developer.filedialog, "asksaveasfilename", return_value=str(exported)):
+        button(root, "Сохранить Core (JSON)").invoke()
+    assert json.loads(exported.read_bytes())["version"] == developer.core_library.bundled().version
     app.quick_word.insert(0, " лодки ")
     fixture = [{"terms": {"en": "boats", "ru": "лодки"}, "sense": "boat"}]
     with patch.object(developer.WordCatalog, "lookup", return_value=(fixture, False)) as lookup, \
             patch.object(developer, "background", lambda window, task, done: done(task(), None)):
         app.search.invoke()
-        lookup.assert_called_once_with("ru", "лодки")
+        lookup.assert_not_called()
         cells = app.translations.winfo_children()
-        assert len(cells) == 1
-        assert any(w.cget("text") == "boats" for w in cells[0].winfo_children())
-        assert any(w.cget("image") for w in cells[0].winfo_children())
+        assert len(cells) == 7 and cells[0].cget("text") == app.t("coreLemma")
+        assert any(w.cget("text") == "boat" for w in cells[1].winfo_children())
+        assert any(w.cget("image") for w in cells[1].winfo_children())
         app.word_language.current(1)
         app.quick_word.delete(0, "end")
         assert not app.translations.winfo_children()
         app.quick_word.insert(0, "boat")
         app.search.invoke()
-        lookup.assert_called_with("en", "boat")
+        lookup.assert_not_called()
         app.word_language.current(0)
     app.quick_word.delete(0, "end")
     app.search_more.invoke()
@@ -831,13 +835,25 @@ def ready(app):
         button(search, "Найти").invoke()
         lookup.assert_called_once_with("en", "boat")
     assert "лодка" in result.get("1.0", "end")
-    button(search, "Қазақша (пилот)").invoke()
+    button(search, "Қазақша").invoke()
     query.delete(0,"end")
     query.insert(0,"Алма")
-    with patch.object(developer.WordCatalog, "lookup", side_effect=AssertionError("Pilot is local")), \
+    with patch.object(developer.WordCatalog, "lookup", side_effect=AssertionError("Core is local")), \
             patch.object(developer, "background", lambda window, task, done: done(task(), None)):
         button(search, "Найти").invoke()
-    assert "яблоко" in result.get("1.0","end") and "Алма" in result.get("1.0","end")
+    assert "яблоко" in result.get("1.0","end") and "алма" in result.get("1.0","end").lower()
+    long_row = max(developer.core_library.bundled().by_id.values(), key=lambda r:len(r["terms"]["fr"]))
+    assert len(long_row["terms"]["fr"]) > 128
+    button(search, "Français").invoke()
+    query.delete(0, "end")
+    query.insert(0, long_row["terms"]["fr"])
+    with patch.object(developer.WordCatalog, "lookup", side_effect=AssertionError("Legacy index limit")), \
+            patch.object(developer, "background", lambda window, task, done: done(task(), None)):
+        button(search, "Найти").invoke()
+    assert long_row["terms"]["ru"] in result.get("1.0","end")
+    query.insert("end", "a"*257)
+    button(search, "Найти").invoke()
+    assert app.t("length") in result.get("1.0","end")
     search.destroy()
     app.select_page("local")
     first = app.guide("phrases")

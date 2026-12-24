@@ -2,7 +2,7 @@
 // Only explicit import and review calls can start an optional OCR worker.
 import {contentSettings,dialogueSegments,draft,format,invalidContent,parameterLayout,revision} from './connect.mjs';
 import {exactDraft,gameTerms,glossaryDraft,recognizer} from './engine.mjs';
-import {expressions} from './expressions.mjs';
+import {contextualTerms,spelling} from './expressions.mjs';
 import {inscriptionPairs,splitInscription} from './inscriptions.mjs';
 import {createPagePreview,readingConflicts,readingGaps,reviewText,sourceMarkers,uncoveredLines,validBox} from './reader.mjs';
 import {reviewMeaning,voiceWarnings} from './scenes.mjs';
@@ -482,10 +482,7 @@ function signIndex(words,segments,{source,languages}) {
   const key=s=>s.normalize('NFC').toLowerCase();
   const labels=new Set(segments.filter(s=>s.kind==='sign' && !s.group && !s.context && single(s.text,source))
     .map(s=>key(s.text)));
-  for(const name of Object.keys(expressions)) {
-    const [from,,sense,word]=name.split('|');
-    if(from===source && sense) labels.delete(word);
-  }
+  for(const word of labels) if(contextualTerms.has(source+'|'+spelling(word))) labels.delete(word);
   const choices=new Map();
   for(const {sourceLanguage,targetLanguage,word,translation,conceptId} of words) {
     if(sourceLanguage!==source || !languages.includes(targetLanguage) || !single(word,source) ||

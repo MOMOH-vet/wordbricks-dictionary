@@ -3,14 +3,19 @@ import assert from 'node:assert/strict';
 import {WordBricks} from '../web/wordbricks.mjs';
 const complete = new WordBricks(JSON.parse(await readFile('.work/game/ui.json')));
 const offline = ()=>{throw Error('Unexpected download');};
-assert.deepEqual(complete.locales,['ru','en','fr','uz']);
-for(const lang of ['de','ja','kk']) assert.equal(await complete.select(lang,offline),false);
-for(const lang of ['en','fr','uz']) {
+assert.deepEqual(complete.locales,['ru','en','de','fr','ja','kk','uz']);
+assert.equal(await complete.select('xx',offline),false);
+for(const lang of ['en','de','fr','ja','kk','uz']) {
   assert(await complete.select(lang,offline));
   assert.notEqual(complete.get('open','Открыть сундук'),'Открыть сундук');
   assert.notEqual(complete.get('level','Выбрать уровень'),'Выбрать уровень');
   assert.match(complete.get('balance','У вас {count} монет'),/\{count\}/);
   assert.notEqual(complete.get('play','Играть'),'Играть');
+  assert.notEqual(complete.get('file','Сохранить файл'),'Сохранить файл');
+  assert.notEqual(complete.get('ask','Как туда добраться?'),'Как туда добраться?');
+  assert.equal(complete.get('ask','Как туда добраться?!'),'Как туда добраться?!');
+  assert.match(complete.get('greeting','Привет, {Name}!'),/\{Name\}/u);
+  if(lang==='ja') assert.equal(complete.get('page','Страница {Page} из {TOTAL}'),'全{TOTAL}ページ中{Page}ページ');
   if(lang==='en') assert.equal(complete.get('open','Открыть сундук'),'Unlock chest');
 }
 assert(await complete.select('ru',offline));
