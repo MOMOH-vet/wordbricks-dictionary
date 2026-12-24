@@ -1282,6 +1282,9 @@ test('engraved signs clean connected reverse shadows only inside the permitted f
     const clean=finish=>restoreSurface({width,height,data},quad,light?'light':'dark',.04,
       light?210:40,protect,undefined,undefined,finish);
     const without=clean(),withFinish=clean('engraved');
+    const outlined=clean('outlined');
+    assert.deepEqual(outlined.patch,without.patch);
+    assert.equal(outlined.rim,light?'rgba(0,0,0,.68)':'rgba(255,255,255,.68)');
     assert.equal(withFinish.reason,undefined);
     assert.deepEqual(data,original);
     const pick=(result,x)=>[...result.patch.slice(4*(3000+x),4*(3001+x))];
@@ -1385,6 +1388,30 @@ test('a glossary name can touch Japanese particles but cannot be a code prefix',
 
 import {typesetSurface} from '../web/surface.mjs';
 
+test('a paragraph on textured paper estimates one line before restoring the entire block',()=>{
+  const width=140,height=70,quad=[[1,1],[139,1],[139,69],[1,69]];
+  const data=new Uint8ClampedArray(width*height*4);
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+    const v=x>8 && x<125 && (x%9)<4 && y>6 && y<60 && y%18<9?22:205+x%3;
+    data.set([v,v-6,v-9,255],4*(y*width+x));
+  }
+  const flow='paragraph';
+  assert.ok(validSurface({quad,flow}));
+  assert.equal(validSurface({quad,flow,protect:[[5,4],[15,4],[10,14]]}),false);
+  assert.equal(validSurface({quad,flow,finish:'engraved'}),false);
+  const restored=restoreSurface({data,width,height},quad,'dark',.04,90,
+    undefined,undefined,undefined,undefined,flow);
+  assert.equal(restored.reason,undefined);
+  assert.equal(restored.flow,flow);
+  assert.ok(restored.letterHeight>=8 && restored.letterHeight<=10);
+  assert.equal(restored.patch[(20*width+19)*4+3],255);
+  const outlined=restoreSurface({data,width,height},quad,'dark',.04,90,
+    undefined,undefined,undefined,'outlined',flow);
+  assert.equal(outlined.flow,flow);
+  assert.equal(outlined.rim,'rgba(255,255,255,.68)');
+  assert.deepEqual(outlined.patch,restored.patch);
+});
+
 test('a small relief allows one pixel for its automatic rim and honours explicit type limits',()=>{
   const oldDocument=globalThis.document,oldImageData=globalThis.ImageData;
   let strokes=0;
@@ -1405,6 +1432,10 @@ test('a small relief allows one pixel for its automatic rim and honours explicit
     assert.equal(strokes,1);
     assert.equal(typesetSurface(region,'FOREST',{minSize:10,stroke:'black'}).reason,'overflow');
     assert.equal(typesetSurface(region,'FOREST',{minSize:11}).reason,'overflow');
+    const paragraph={...region,flow:'paragraph',letterHeight:8,rim:undefined};
+    assert.deepEqual(typesetSurface(paragraph,'PINE\nWOOD').lines.map(l=>l.value),['PINE','WOOD']);
+    assert.equal(typesetSurface(paragraph,'PINE\nWOOD',{lineLimit:1}).reason,'overflow');
+    assert.equal(typesetSurface({...paragraph,flow:undefined},'PINE\nWOOD').reason,'overflow');
   } finally {
     if(oldDocument===undefined) delete globalThis.document; else globalThis.document=oldDocument;
     if(oldImageData===undefined) delete globalThis.ImageData; else globalThis.ImageData=oldImageData;
@@ -1983,6 +2014,19 @@ test('tight OCR boxes may use blank paper, never an adjacent stroke, a neighbour
   globalThis.ImageData=class {};
   const original=[3000,4000,4000,2000],copy=page.data.slice();
   assert.equal(typeset(prepareLettering(page,original),'Test').reason,'overflow');
+  await t.test('the downsampling rim must not repaint the previous or next translated line',()=>{
+    for(const y of [36,63]) for(let x=30;x<70;x++) dot(x,y);
+    const above=[3100,2900,3800,1100],below=[3100,6000,3800,1100];
+    const a=prepareLettering(page,original),b=prepareLettering(page,original,{avoid:[above,original,below]});
+    assert.equal(b.reason,undefined);
+    const alpha=(region,x,y)=>region.patch[4*((y-region.y)*region.patchWidth+x-region.x)+3];
+    for(const y of [36,63]) {
+      assert.ok(Array.from({length:38},(_,i)=>alpha(a,i+31,y)).some(Boolean));
+      for(let x=31;x<69;x++) assert.equal(alpha(b,x,y),0);
+    }
+    for(let y=40;y<60;y++) for(let x=30;x<70;x++) assert.equal(alpha(a,x,y),alpha(b,x,y));
+    page.data.set(copy);
+  });
   const box=suggestLetteringBox(page,original,'Test');
   assert.ok(box && box[2]>=4400 && box[2]<=4800);
   assert.deepEqual(original,[3000,4000,4000,2000]);
@@ -2854,6 +2898,72 @@ test('reviewed two-row signs use a full project phrase on distinct faces',async(
   assert.notEqual(apart.work.drafts.en.entries[0].text,'PROJECT');
 });
 
+test('an isolated dot in prose is a source hint even when OCR agrees with itself',async()=>{
+  const {sourceMarkers}=await import('../web/reader.mjs');
+  const {prepareChapter}=await import('../web/author.mjs');
+  const line={id:'story',text:'• реке рассказывают разные истории.',box:[800,700,7000,900],confidence:100};
+  const expected={region:0,id:'story',reason:'isolated-marker',start:0,end:1,current:'•'};
+  assert.deepEqual(sourceMarkers([line]),[expected]);
+  const {review}=await prepareChapter(sampleBook([{lines:[line]}]),webProject('en'));
+  const issue=review.issues.find(r=>r.reason==='isolated-marker');
+  assert.deepEqual(issue.hint,expected);
+  assert.equal(issue.blocking,false);
+  assert.equal(sourceMarkers([{text:'🗺\n  '+line.text}])[0].start,5);
+  for(const rows of [[line,line],[{text:'Items： '},line],[{text:line.text+'\n▪ далее'}],
+    [{text:'• Title of the first chapter'}],[{text:'• red'}],[{text:'О реке рассказывают разные истории.'}]])
+    assert.deepEqual(sourceMarkers(rows),[]);
+});
+
+test('physical line endings call attention to lost compound hyphens without guessing',async()=>{
+  const {readingConflicts}=await import('../web/reader.mjs');
+  const box=[500,200,7800,2500],prefix='🦊 Ну же, скажите, кто',suffix='нибудь дома?';
+  const check=(text,observed=prefix+'-')=>readingConflicts(
+    [{text:observed,box,confidence:100}],[{text,box}]);
+  const start=prefix.length;
+  for(const current of ['',' ','- ']) {
+    const [hint]=check(prefix+current+suffix);
+    assert.deepEqual(hint,{index:0,region:0,reason:'source-disagreement',start,end:start+current.length,
+      current,observed:'-',digits:false,wrap:true});
+  }
+  assert.deepEqual(check(prefix+'-'+suffix),[]);
+  assert.deepEqual(check(prefix+'‑'+suffix),[]);
+  assert.deepEqual(check(prefix+'!'),[]);
+  assert.deepEqual(check(prefix+suffix+' '+prefix+suffix),[]);
+  const repeated='Лодка плыла далекодалеко';
+  assert.equal(check(repeated,'Лодка плыла далеко-')[0].start,repeated.lastIndexOf('далеко'));
+  assert.deepEqual(check(prefix+suffix,prefix+' —'),[]);
+  assert.deepEqual(check(prefix+suffix,'Сегодня кот-'),[]);
+});
+
+test('covered OCR disagreements are anchored to the selected words, never applied',async()=>{
+  const {readingConflicts}=await import('../web/reader.mjs');
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const box=[800,700,7000,900];
+  const line={id:'gate',text:'🗺 Встреча у входа 3-7 в конце улицы.',box};
+  const scan={text:'У входа З-7 в конце улицы',box:[1200,1080,5100,390],confidence:100};
+  const [change]=readingConflicts([scan],[line]);
+  const start=line.text.indexOf('3');
+  assert.deepEqual(change,{index:0,region:0,id:'gate',reason:'source-disagreement',start,end:start+1,
+    current:'3',observed:'З',digits:true});
+  assert.deepEqual(readingConflicts([scan],[line,{...line,id:'other'}]),[]);
+  assert.deepEqual(readingConflicts([{...scan,box:[0,8000,800,100]}],[line]),[]);
+  assert.deepEqual(readingConflicts([{...scan,text:'У ВХОДА 3 — 7 В КОНЦЕ'}],[line]),[]);
+  const read=(text,other)=>readingConflicts([{text:other,box}],[{text,box}]);
+  assert.equal(read('please bring one coat along','please bring one red coat along')[0].observed,'red');
+  assert.equal(read('空は今日も青くて気持ちがいい','空は今日も白くて気持ちがいい')[0].current,'青');
+  assert.deepEqual(read('abcde7fghij abcde7fghij','abcde9fghij'),[]);
+  assert.deepEqual(read('an entirely different string','there is no match at all'),[]);
+  assert.deepEqual(read('local café around here','Local cafe\u0301 around here'),[]);
+  assert.deepEqual(read('foo',''),[]);
+  const {work}=await prepareChapter(sampleBook([{lines:[line]}]),webProject('en'));
+  const saved=structuredClone(work);
+  const {review}=await reviewChapter(work,{scanPage:()=>({lines:[scan]})});
+  assert.equal(review.summary.warnings['source-disagreement'],1);
+  assert.equal(review.issues.find(r=>r.reason==='source-disagreement').blocking,false);
+  assert.equal(review.pages[0].uncovered,0);
+  assert.deepEqual(saved,work);
+});
+
 test('chapter review can independently scan already translated pages without disturbing their boxes',async()=>{
   const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
   const book=sampleBook([{lines:[greeting]},{lines:[],blank:true}]);
@@ -3065,7 +3175,7 @@ test('format parameters preserve position, precision, padding and multiplicity, 
   const doc=sampleBook([{lines:[{...greeting,text:'Процент %%s '+tokens.join(' ')}]}]);
   for(const missing of [0,1,2,3,4,5,-1]){
     const {work}=await prepareChapter(doc,webProject('en'),{
-      translate:()=> 'Percent '+tokens.filter((_,i)=>i!==missing).reverse().join(' ')
+      translate:()=> 'Percent '+[5,3,1,2,0,4,6].filter(i=>i!==missing).map(i=>tokens[i]).join(' ')
     });
     work.drafts.en.entries[0].approved=true;
     const result=await reviewChapter(work);
@@ -3096,6 +3206,8 @@ test('Web registry is complete, immutable and distinguishes lookup, optional OCR
   assert.equal(languagePair('kk','en').ocr,'optional');
   assert.equal(reg.languages.find(l=>l.code==='kk').nativeName,'Қазақша');
   assert.equal(languagePair('ru','ru'),null);
+  assert.deepEqual(languagesFor('ru',{feature:'ui'}).map(row=>row.code),['en','fr','uz']);
+  assert.equal(languagePair('ru','kk').ui,'pilot');
   assert.deepEqual(languagesFor('xx'),[]);
   assert.deepEqual(languagesFor('ru',{feature:'invalid'}),[]);
 });
@@ -3465,4 +3577,1526 @@ test('bulk preparation is grouped by language, validates formatted text and retr
   assert.equal(renamed.coverage.de.original,1);
   await assert.rejects(prepareTexts(settings,{' ':text}));
   await assert.rejects(prepareTexts(settings,fields,{signal:AbortSignal.abort()}),{name:'AbortError'});
+});
+
+
+test('local comments combine complete matches without inventing a partial translation',async()=>{
+  const {translateText}=await import('../web/connect.mjs');
+  const text='Спасибо за главу! 🌿 Когда продолжение?';
+  assert.equal((await translateText({text,target:'uz'})).text,'Bob uchun rahmat! 🌿 Davomi qachon chiqadi?');
+  assert.equal((await translateText({text,target:'en'})).text,'Thanks for the chapter! 🌿 When will there be more?');
+  for(const input of ['Спасибо за главу! Малоизвестная книга.','Спасибо за главу! Hello!']) {
+    assert.equal((await translateText({text:input,target:'en'})).text,input);
+  }
+  const name='Спасибо за главу!';
+  assert.equal((await translateText({text:name,target:'en',names:['главу']})).text,name);
+});
+
+test('scene provider receives ordered, private context, never OCR notes or other translations',async()=>{
+  const {prepareChapter,reviewChapter,approveTranslation,editTranslation}=await import('../web/author.mjs');
+  const line=(id,scene,text,speaker)=>({id,text,scene,speaker,box:[10,1000*id.length,500,400],notes:'private note'});
+  const doc=sampleBook([
+    {lines:[line('a','shop','Добрый день!','Guest'),line('bb','shop','Ваш заказ?','Clerk')]},
+    {lines:[line('ccc','shop','Чай','Guest'),line('dddd','exit','Спасибо!','Guest')]}
+  ]);
+  const calls=[];
+  const translateScene=({lines,scene,ids,locale})=>{
+    calls.push([scene,lines.map(r=>r.id),[...ids]]);
+    assert.equal(locale,'en');
+    assert(!JSON.stringify(lines).includes('private note'));
+    assert.equal(lines[0].speaker,'Guest');
+    lines[0].text='mutated';
+    return ids.reverse().map(id=>({id,text:'Translated '+id}));
+  };
+  const settings=webProject('en');
+  const {work,coverage}=await prepareChapter(doc,settings,{translateScene,
+    glossary:{en:[{term:'Чай',allowed:['Tea']}]}});
+  assert.deepEqual(calls,[['shop',['a','bb','ccc'],['a','bb']],['exit',['dddd'],['dddd']]]);
+  assert.equal(coverage.en.provider,3);
+  assert.equal(coverage.en.glossary,1);
+  assert.equal(work.book.pages[0].lines[0].text,'Добрый день!');
+  assert.deepEqual(work.drafts.en.entries.map(e=>e.text),['Translated a','Translated bb','Tea','Translated dddd']);
+  editTranslation(work,'en','bb','Your order?');
+  for(const e of work.drafts.en.entries) approveTranslation(work,'en',e.id);
+  const {publication}=await reviewChapter(work);
+  assert(publication.bundles.en);
+  for(const privateValue of ['Guest','shop','sceneHash','private note','Добрый день!'])
+    assert(!JSON.stringify(publication).includes(privateValue));
+  calls.length=0;
+  const previous=JSON.parse(JSON.stringify(work));
+  const repeat=await prepareChapter(doc,settings,{translateScene,previous});
+  assert.deepEqual(calls,[]);
+  assert(repeat.publication.bundles.en);
+  previous.book.pages[1].lines[0].speaker='New guest';
+  const stale=await reviewChapter(previous);
+  assert.deepEqual(stale.review.issues.filter(x=>x.reason==='stale').map(x=>x.id),['a','bb','ccc']);
+  assert(!stale.publication.bundles.en);
+  doc.pages[1].lines[0].text='Кофе';
+  const changed=await prepareChapter(doc,settings,{translateScene,previous:work});
+  assert.equal(changed.work.drafts.en.entries[1].text,'Your order?');
+  assert.equal(changed.work.drafts.en.entries[1].approved,false);
+  assert.deepEqual(calls,[['shop',['a','bb','ccc'],['ccc']]]);
+  assert.equal(changed.work.drafts.en.entries[3].approved,true);
+});
+
+test('scene failures are atomic and resumable without repeating successful work',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const item=(id,y)=>({id,text:'Hello '+id,box:[100,y,300,200]});
+  const doc={documentId:'guided-tour',revision:'1',source:'en',pages:[
+    {lines:[item('start',10)]},{lines:[item('a',10),item('b',500)]},{lines:[item('end',10)]}
+  ]};
+  const settings={...webProject('fr'),source:'en'};
+  const result=id=>({id,text:'Bonjour '+id});
+  for(const invalid of [[result('a')],[result('a'),result('a')],[result('end'),result('b')],
+    [result('a'),{id:'b',text:' '}],null]) {
+    const calls=[];
+    const {work,review,publication}=await prepareChapter(doc,settings,{translateScene:({scene,ids})=>{
+      calls.push(scene);
+      return scene===2?invalid:ids.map(result);
+    }});
+    assert.deepEqual(calls,[1,2]);
+    assert.deepEqual(work.drafts.fr.entries.map(e=>e.text),['Bonjour start','','','']);
+    assert.equal(review.summary.blockers.unavailable,3);
+    assert(!publication.bundles.fr);
+    const retry=await prepareChapter(doc,settings,{previous:work,translateScene:({scene,ids})=>{
+      calls.push(scene);return ids.map(result);
+    }});
+    assert.deepEqual(calls,[1,2,2,3]);
+    assert.equal(retry.coverage.fr.reused,1);
+    assert.equal(retry.coverage.fr.provider,3);
+  }
+  await assert.rejects(prepareChapter(doc,settings,{translateScene:()=>[],translate:()=>''}),TypeError);
+  const controller=new AbortController();
+  await assert.rejects(prepareChapter(doc,settings,{signal:controller.signal,
+    translateScene:()=>{controller.abort();return []}}),{name:'AbortError'});
+});
+
+test('scene changes refresh automatic suggestions and keep page boundaries independent',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const doc=sampleBook([{lines:[{...greeting,id:'a',scene:2}]},
+    {lines:[{...greeting,id:'b'},{...greeting,id:'c',box:[100,2000,2500,350]}]}]);
+  const settings=webProject('ja');
+  const calls=[];
+  const translateScene=({ids})=>{calls.push(ids);return ids.map(id=>({id,text:'こんにちは'}))};
+  const {work}=await prepareChapter(doc,settings,{translateScene});
+  doc.pages[1].lines[0].text='Добрый вечер.';
+  await prepareChapter(doc,settings,{previous:work,translateScene});
+  assert.deepEqual(calls,[['a'],['b','c'],['b','c']]);
+});
+
+test('automatic review flags extreme length, loops and residual source script conservatively',()=>{
+  const flags=(original,translation,locale='uz',source='ru',automatic=true)=>
+    reviewText({original,translation,source,locale,automatic}).map(i=>i.reason);
+  assert(flags('Ура!','Bu juda uzun va mutlaqo keraksiz yangi jumla.').includes('translation-long'));
+  assert(flags('Please select the folder where your files should be stored.','Oui.','fr','en').includes('translation-short'));
+  assert(flags('Выбери файл','Open file open file open file','en').includes('repetition'));
+  assert(flags('Снова три слова','Снова три слова','en').includes('source-script'));
+  assert.deepEqual(flags('Ура!','Ura!'),[]);
+  assert.deepEqual(flags('Доброе утро','Хайрли тонг'),[]);
+  assert.deepEqual(flags('Ха ха ха ха ха ха','Ha ha ha ha ha ha','en'),[]);
+  assert.deepEqual(flags('Ура!','Go go go go go go go go go go go','en','ru',false),[]);
+  assert.deepEqual(flags('風','The wind','en','ja'),[]);
+});
+
+test('review flags mixed OCR alphabets once, and new replacement characters per language',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const doc=sampleBook([{lines:[{...greeting,text:'Экcпорт отчёта'}]}]); // Latin c.
+  const {review}=await prepareChapter(doc,webProject('en','fr'),{
+    translate:(_,from,to)=>to==='fr'?'Exporter le rapport':'Export \ufffd'});
+  assert.equal(review.summary.warnings['mixed-script'],1);
+  assert.equal(review.summary.warnings['broken-text'],1);
+  assert.equal(review.issues.find(i=>i.reason==='broken-text').locale,'en');
+  assert(!reviewText({original:'A ............... B',translation:'C ............... D',automatic:true})
+    .some(i=>i.reason==='repetition'));
+});
+
+test('paragraph recovery is opt-in, bounded and keeps the entire first answer on a failed retry',async()=>{
+  const one='Les visiteurs peuvent emprunter le sentier.',two='Le jardin ferme à six heures.';
+  const full=one+' '+two, first='Visitors can take the path.',second='The garden closes at six.';
+  const calls=[];
+  let last=second;
+  const engine=translator({}, {platform:null,bergamot:{async translate({text}) {
+    calls.push(text);
+    return {target:{text:text===one?first:text===two?last:'Bad\ufffd'}};
+  }}});
+  assert.equal((await engine.draftLine(full,'fr','en')).text,'Bad\ufffd');
+  assert.deepEqual(calls,[full]);
+  const draft=(s,options={})=>engine.draftLine(s,'fr','en',{retrySentences:true,...options});
+  assert.deepEqual(await draft(full),{text:first+' '+second,adjustments:['sentences']});
+  assert.deepEqual(calls.splice(0),[full,full,one,two]);
+  for(const bad of ['','The garden 42.', 'Bad\ufffd','<br>','Go go go go go go.']) {
+    last=bad;
+    assert.deepEqual(await draft(full),{text:'Bad\ufffd',adjustments:[]});
+  }
+  calls.length=0;
+  for(const s of [full+' {name}',full+' <b>!','Une seule phrase.',full.repeat(9).replaceAll('.Les','. Les')]) {
+    assert.equal((await draft(s)).text,'Bad\ufffd');
+    assert.deepEqual(calls.splice(0),[s]);
+  }
+  await assert.rejects(draft(full,{signal:AbortSignal.abort()}),{name:'AbortError'});
+  await engine.close();
+});
+
+test('text-only scene drafts work for an interactive story without pages or image coordinates',async()=>{
+  const {draftScenes}=await import('../web/author.mjs');
+  const doc={documentId:'quest',source:'en',segments:[
+    {id:'one',text:'North or south, {name}?',scene:'crossroads',speaker:'guide'},
+    {id:'two',text:'Left.',scene:'crossroads',speaker:'traveller'},
+    {id:'three',text:'Left.',scene:'inventory'}
+  ]};
+  const calls=[];
+  const translateScene=({ids,lines,scene})=>{
+    calls.push(ids);
+    assert(!JSON.stringify(lines).includes('box'));
+    return ids.map(id=>({id,text:id==='one'?'Nord ou sud ?':scene==='inventory'?'Restant':'À gauche.'}));
+  };
+  const {pack,issues}=await draftScenes(doc,'fr',translateScene);
+  assert.deepEqual(calls,[['one','two'],['three']]);
+  assert.deepEqual(issues,[{id:'one',reason:'placeholders'}]);
+  assert.deepEqual(pack.entries.map(e=>e.text),['Nord ou sud ?','À gauche.','Restant']);
+  assert(pack.entries.every(e=>!e.approved));
+  Object.assign(pack.entries[0],{text:'Nord ou sud, {name} ?',authored:true,approved:true});
+  const previous=JSON.parse(JSON.stringify(pack));
+  const again=await draftScenes(doc,'fr',translateScene,{previous});
+  assert.deepEqual(again.pack,previous);
+  assert.deepEqual(again.issues,[]);
+  doc.segments[1].speaker='merchant';
+  const changed=await draftScenes(doc,'fr',translateScene,{previous});
+  assert.deepEqual(calls,[['one','two'],['three'],['two']]);
+  assert.equal(changed.pack.entries[0].text,previous.entries[0].text);
+  assert.equal(changed.pack.entries[0].approved,false);
+  assert.notEqual(changed.pack.entries[0].revision,previous.entries[0].revision);
+  assert.equal(changed.pack.entries[2].revision,previous.entries[2].revision);
+  assert.equal(read(previous,'quest','fr',{...doc.segments[0],revision:changed.pack.entries[0].revision}),
+    doc.segments[0].text);
+  const broken=await draftScenes(doc,'fr',()=>[]);
+  assert.deepEqual(broken.unavailable,['one','two','three']);
+  await assert.rejects(draftScenes({...doc,segments:[...doc.segments,doc.segments[0]]},'fr',translateScene),/Duplicate/);
+});
+
+test('local scene adapter keeps roles, glossary and bounded context separate from requested IDs',async()=>{
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const calls=[];
+  const translate=createSceneTranslator({model:'test-v1',project:'one',maxLines:2,maxCharacters:25,
+    terms:[{term:'key',source:'en',locale:'fr',allowed:['clé']},
+      {term:'Key',source:'en',locale:'ja',allowed:['鍵']},
+      {term:'sea',source:'en',locale:'fr',allowed:['mer']}],
+    generate:({messages})=>{
+      const data=JSON.parse(messages[1].content);
+      calls.push(data);
+      assert(!JSON.stringify(messages).includes('private'));
+      return data.lines.map(row=>JSON.stringify([row.number,'Traduit '+row.number])).reverse().join('\n');
+    }});
+  const lines=['Previous','A key','Yes','No','After'].map((text,i)=>({
+    id:'private'+i,text,kind:'dialogue',speaker:'Guard',context:'Door',image:'private photo'
+  }));
+  const answer=await translate({source:'en',locale:'fr',lines,ids:lines.slice(1,-1).map(r=>r.id)});
+  assert.deepEqual(answer.map(r=>r.text),['Traduit 1','Traduit 2','Traduit 1']);
+  assert.deepEqual(calls[0].glossary,[{term:'key',allowed:['clé']}]);
+  assert.equal(calls[0].before[0].text,'Previous');
+  assert.equal(calls[0].after[0].text,'No');
+  assert.equal(calls[1].glossary,undefined);
+  assert.equal(calls[1].before[0].text,'Yes');
+  assert.equal(calls[1].after[0].text,'After');
+  assert.equal(calls[1].lines[0].speaker,'Guard');
+  await assert.rejects(translate({source:'en',locale:'fr',lines,ids:['private0','unknown']}));
+  assert.equal(calls.length,2);
+});
+
+test('local generation validates the whole answer including slots, order and response size',async()=>{
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const lines=[{id:'a',text:'Hello {name}'},{id:'b',text:'<b>%s %d</b>'}];
+  const run=value=>createSceneTranslator({model:'test',project:'one',generate:()=>value})({
+    source:'en',locale:'fr',lines,ids:['a','b']
+  });
+  const valid=[[2,'<b>%s %d</b>'],[1,'Salut {name}']];
+  assert.deepEqual((await run(JSON.stringify(valid))).map(r=>r.text),['Salut {name}','<b>%s %d</b>']);
+  for(const bad of [
+    [],[valid[0],valid[0]],[valid[0],['1','Salut {name}']],[valid[0],valid[1],[3,'!']],
+    [valid[0],[1,'No name']],[valid[0],[1,'{other}']],[[2,'<b>%d %s</b>'],valid[1]],
+    [[2,'<b>%s %d</b><br>'],valid[1]],[valid[0],[1,'{name}\u0000']],
+    [valid[0],[1,'{name}\ud800']],[valid[0],[1,'{name}','extra']],
+    [valid[0],[1,'{name}'+'x'.repeat(1200)]]
+  ]) await assert.rejects(run(JSON.stringify(bad)),TypeError);
+  await assert.rejects(run('Here is my response.\n'+JSON.stringify(valid)));
+  await assert.rejects(run('[]'.repeat(5000)));
+});
+
+test('scene checkpoints resume exact private chunks and only changed terminology evicts a draft',async()=>{
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const {draftScenes}=await import('../web/author.mjs');
+  const cache=new Map(),requests=[];
+  let fail=true;
+  const translator=(options={})=>createSceneTranslator({model:'tiny',project:'one',cache,maxLines:1,
+    generate:({messages})=>{
+      const {lines,glossary}=JSON.parse(messages[1].content);
+      const name=lines[0].text;
+      requests.push(name);
+      if(fail && name==='Blue') throw new Error('Private detail');
+      return JSON.stringify([1,glossary?.[0].allowed[0]??'Traduit']);
+    },...options});
+  const doc={source:'en',documentId:'dialogue',segments:[
+    {id:'a',text:'Red',scene:'flags'},{id:'b',text:'Blue',scene:'flags'},{id:'c',text:'Gold',scene:'wallet'}
+  ]};
+  const stopped=await draftScenes(doc,'fr',translator());
+  assert.deepEqual(stopped.unavailable,['a','b','c']);
+  assert(stopped.pack.entries.every(row=>!row.text));
+  assert.equal(cache.size,1);
+  fail=false;
+  const resumed=await draftScenes(doc,'fr',translator(),{previous:stopped.pack});
+  assert.deepEqual(requests,['Red','Blue','Blue','Gold']);
+  assert.equal(resumed.unavailable.length,0);
+  Object.assign(resumed.pack.entries[1],{text:'Azur',authored:true,approved:true});
+  const terms=[{term:'Red',source:'en',locale:'fr',allowed:['Rouge']}];
+  const edited=await draftScenes(doc,'fr',translator({terms}),{previous:resumed.pack});
+  assert.deepEqual(requests.slice(4),['Red']);
+  assert.deepEqual(edited.pack.entries.map(e=>e.text),['Rouge','Azur','Traduit']);
+  const next=await draftScenes(doc,'fr',translator({terms,model:'new'}),{previous:edited.pack});
+  assert.deepEqual(requests.slice(5),['Red','Gold']);
+  assert.equal(next.pack.entries[1].approved,true);
+  await draftScenes(doc,'fr',translator({project:'two'}));
+  assert.deepEqual(requests.slice(7),['Red','Blue','Gold']);
+  assert([...cache.keys()].every(k=>/^[a-f0-9]{64}$/.test(k)));
+});
+
+test('chapter generation refreshes only automatic proposals and hides private model metadata',async()=>{
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const {prepareChapter,approveTranslation,reviewChapter}=await import('../web/author.mjs');
+  const calls=[];
+  const provider=model=>createSceneTranslator({model,project:'private',generate:({messages})=>{
+    const {lines}=JSON.parse(messages[1].content);
+    calls.push(lines.map(row=>row.text));
+    return JSON.stringify(lines.map(row=>[row.number,'Hello '+model]));
+  }});
+  const doc=sampleBook([{lines:[greeting,{...greeting,text:'Мир',id:'world',box:[100,2000,2500,350]}]}]);
+  const settings=webProject('en');
+  const {work}=await prepareChapter(doc,settings,{translateScene:provider('v1')});
+  approveTranslation(work,'en','hello');
+  const repeat=await prepareChapter(doc,settings,{previous:work,translateScene:provider('v1')});
+  assert.equal(repeat.coverage.en.attempted,0);
+  const changed=await prepareChapter(doc,settings,{previous:work,translateScene:provider('v2')});
+  assert.deepEqual(calls[1],['Мир']);
+  assert.equal(changed.work.drafts.en.entries[0].text,'Hello v1');
+  assert.equal(changed.work.drafts.en.entries[0].approved,true);
+  approveTranslation(changed.work,'en','world');
+  const {publication}=await reviewChapter(changed.work);
+  assert(publication.bundles.en);
+  assert(!JSON.stringify(publication).includes('providerHash'));
+});
+
+test('a stuck local scene generator times out once and an explicit abort propagates',async()=>{
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const query={source:'en',locale:'fr',lines:[{id:'a',text:'Hello'}],ids:['a']};
+  let calls=0;
+  const translate=createSceneTranslator({model:'test',project:'one',timeoutMs:10,
+    generate:({signal})=>new Promise(()=>signal.addEventListener('abort',()=>calls++))});
+  await assert.rejects(translate(query),{name:'TimeoutError'});
+  assert.equal(calls,1);
+  const controller=new AbortController();
+  controller.abort();
+  await assert.rejects(translate({...query,signal:controller.signal}),{name:'AbortError'});
+  assert.equal(calls,1);
+});
+
+test('dense pages trade reusable patches for a bounded one-pass overlay',async()=>{
+  const oldDocument=globalThis.document,oldImageData=globalThis.ImageData;
+  const image={width:1600,height:3000};
+  const ctx={drawImage(){},putImageData(){},translate(){},fillText(){},
+    measureText(s){return {width:s.length*8,actualBoundingBoxRight:s.length*8,
+      actualBoundingBoxLeft:0,actualBoundingBoxAscent:10,actualBoundingBoxDescent:2};},
+    getImageData(x,y,width,height){
+      const data=new Uint8ClampedArray(width*height*4).fill(255);
+      for(let j=40;j<56;j++) for(let i=40;i<100;i++) if(i%10<6) {
+        const p=4*(j*width+i);
+        data.fill(0,p,p+3);
+      }
+      return {width,height,data};
+    }};
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  globalThis.ImageData=class {};
+  try {
+    // Each crop including margins costs 1456 x 496 pixels. Three exceed
+    // the former 2 Mi-pixel cache. A fifth would exceed the working budget.
+    const regions=Array.from({length:6},(_,i)=>({id:String(i),revision:'r',page:1,box:[500,i*1650,9000,1600]}));
+    const reader=createPageReader({...chapter,regions,load:locale=>({
+      revision:chapter.revision,pack:{...translation(locale).pack,
+        entries:regions.map(({id,revision})=>({id,revision,text:'Hi',approved:true}))}
+    })});
+    await reader.select('en');
+    const seen=[];
+    const overlay={getContext:()=>({drawImage:canvas=>seen.push(canvas)})};
+    const result=reader.render({image,overlay,page:1,assetRevision:chapter.revision});
+    assert.deepEqual(result.lines.map(r=>r.reason),[undefined,undefined,undefined,undefined,'size','size']);
+    assert.equal(seen.length,4);
+    assert(seen.every(canvas=>canvas.width===0));
+    assert.equal(overlay.width,image.width);
+    reader.close();
+  } finally {globalThis.document=oldDocument;globalThis.ImageData=oldImageData;}
+});
+
+test('a contents row measures the letters instead of the median dot leader',()=>{
+  const width=320,height=44;
+  const raster={width,height,data:new Uint8ClampedArray(width*height*4).fill(255)};
+  function ink(x,y,w,h){
+    for(let i=y;i<y+h;i++)for(let j=x;j<x+w;j++) {
+      const p=4*(i*width+j);
+      raster.data.fill(0,p,p+3);
+    }
+  }
+  for(let i=12;i<98;i+=12) ink(i,11,7,19);
+  for(let i=116;i<266;i+=6) ink(i,26,3,4);
+  ink(285,11,8,19);
+  const region=restoreRegion(raster,[6,5,302,32]);
+  assert(!region.reason);
+  assert.equal(region.lineHeight,19);
+  assert.equal(region.letterHeight,19);
+});
+
+test('handwritten words on two lines are not sized like their ellipses',()=>{
+  const width=200,height=100;
+  const raster={width,height,data:new Uint8ClampedArray(width*height*4).fill(255)};
+  for(const top of [15,55]) for(let y=0;y<18;y++) for(let x=30;x<164;x++){
+    if(x<116 ? x%12>=4 && y!==7 : x<123 || (x-123)%14>=4 || y<14) continue;
+    const p=4*((top+y)*width+x);
+    raster.data.fill(0,p,p+3);
+  }
+  const result=restoreRegion(raster,[5,5,190,90]);
+  assert.equal(result.lineHeight,18);
+  assert.equal(result.letterHeight,18);
+});
+
+test('an additive caption samples only reserved paper and never erases embedded artwork',async()=>{
+  const {prepareCaption,reviewLettering}=await import('../web/visual.mjs');
+  const saved=globalThis.document,oldImageData=globalThis.ImageData;
+  const image={width:1000,height:1000},box=[400,500,3000,700],captionBox=[500,1300,2300,450];
+  let paper=250,occupied=false,alpha=255,samples=0;
+  const ctx={
+    drawImage(source,x,y){assert.equal(source,image);assert.equal(x,-50);assert.equal(y,-130);samples++;},
+    getImageData(x,y,w,h) {
+      assert.deepEqual([w,h],[230,45]);
+      const data=new Uint8ClampedArray(w*h*4).fill(paper);
+      for(let i=3;i<data.length;i+=4) data[i]=alpha;
+      if(occupied) data[1080]=5;
+      return {data};
+    },
+    measureText(s){return {width:s.length*8,actualBoundingBoxRight:s.length*8,
+      actualBoundingBoxLeft:0,actualBoundingBoxAscent:10,actualBoundingBoxDescent:2};},
+    putImageData(p){assert(!p.data.some(Boolean));},translate(){},fillText(){}
+  };
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  globalThis.ImageData=class {constructor(data){this.data=data;}};
+  try {
+    const row={...chapter.regions[0],box,captionBox,transcriptOnly:true};
+    const start=regions=>createPageReader({...chapter,regions,load:locale=>({
+      revision:chapter.revision,pack:{...translation(locale).pack,entries:translation(locale).pack.entries.slice(0,1)}
+    })});
+    for(const wrong of [{captionBox:box},{captionBox:[1,2,3,-1]},{transcriptOnly:false},{group:'a'}])
+      assert.throws(()=>start([{...row,...wrong}]),TypeError);
+    assert.throws(()=>start([row,{...chapter.regions[1],box:captionBox}]),/overlaps/);
+    const reader=start([row]);
+    await reader.select('en');
+    const overlay={getContext:()=>({drawImage(c,x,y){assert.equal(x,50);assert.equal(y,130);}})};
+    const args={page:1,assetRevision:chapter.revision,image,overlay};
+    assert.equal(reader.render(args).status,'translated');
+    assert.equal(samples,1);
+    for(const [y,expected] of [[70,box],[140,captionBox]])
+      assert.deepEqual(reader.pick(1,{x:100,y,width:1000,height:1000}).box,expected);
+    reader.invalidate(image);
+    occupied=true;
+    const result=reader.render(args);
+    assert.equal(result.status,'review');
+    assert.equal(result.lines[0].reason,'occupied');
+    assert.equal(result.lines[0].text,'ena');
+    reader.close();
+    occupied=false;
+    paper=159;
+    assert.deepEqual(prepareCaption(image,captionBox).ink,[15,15,15]);
+    paper=120;
+    assert.equal(prepareCaption(image,captionBox).reason,'no-background');
+    paper=4;
+    const dark=prepareCaption(image,captionBox);
+    assert.deepEqual(dark.ink,[255,255,255]);
+    assert.deepEqual(reviewLettering(dark,{size:20}),[]);
+    alpha=0;
+    assert.equal(prepareCaption(image,captionBox).reason,'transparent');
+  } finally {globalThis.document=saved;globalThis.ImageData=oldImageData;}
+});
+
+test('reviewed memory can propose a partial sheet without a translator, weights or approval',async()=>{
+  const {createProjectMemory}=await import('../web/scenes.mjs');
+  const {prepareScenes,exportReviewSheet,importReviewSheet,editTranslation,reviewScenes}=await import('../web/author.mjs');
+  const doc={documentId:'new',source:'en',segments:[
+    {id:'a',text:'Right.',context:'agreement'}, {id:'b',text:'Right.',context:'direction'},
+    {id:'c',text:'Right.',context:'agreement'}, {id:'d',text:'Right.',context:'agreement'},
+    {id:'e',text:'Right.',context:'agreement'}, {id:'f',text:'Right.',context:'conflict'}]};
+  const config={format:'wordbricks.connect.v1',source:'en',languages:['fr'],platform:'Web'};
+  const base={project:'series',source:'en',locale:'fr',original:'Right.',context:'agreement',text:'Oui.',approved:true};
+  const memory=createProjectMemory({project:'series',entries:[base,{...base,context:'conflict'},
+    {...base,context:'conflict',text:'D’accord.'},{...base,context:'direction',approved:false}]});
+  const {work}=await prepareScenes(doc,config);
+  editTranslation(work,'fr','c','Entendu !');
+  editTranslation(work,'fr','d','À revoir');
+  const sheet=await exportReviewSheet(work,'fr');
+  sheet.rows[3].text='';
+  sheet.rows[4].text='Très bien.';
+  const proposed=memory.suggest(sheet);
+  assert.deepEqual(proposed.rows.map(r=>r.text),['Oui.','','Entendu !','','Très bien.','']);
+  assert.equal(sheet.rows[0].text,'');
+  assert.deepEqual(memory.suggest(proposed),proposed);
+  assert.throws(()=>memory.suggest({rows:[]}));
+  const edits=await importReviewSheet(work,{...proposed,rows:proposed.rows.slice(0,3)});
+  assert.deepEqual(edits.changed,['a']);
+  assert.equal(edits.work.drafts.fr.entries[0].approved,false);
+  assert.equal(work.drafts.fr.entries[0].text,'');
+  assert(!(await reviewScenes(edits.work)).publication.bundles.fr);
+  editTranslation(work,'fr','a','Nouvelle correction');
+  await assert.rejects(importReviewSheet(work,proposed),/Stale review/);
+});
+
+test('reviewed memory never sends accepted wording to the model and never grants approval',async()=>{
+  const {createProjectMemory,createSceneTranslator}=await import('../web/scenes.mjs');
+  const {draftScenes}=await import('../web/author.mjs');
+  const doc={documentId:'private',source:'en',segments:[
+    {id:'one',text:'Right.',speaker:'Guide',context:'direction'},
+    {id:'two',text:'Right.',speaker:'Guide',context:'agreement'},
+    {id:'three',text:'Right.',speaker:'Driver',context:'direction'},
+    {id:'four',text:'Right.',speaker:'Guide',context:'direction'}
+  ]};
+  const approved={project:'game',original:'Right.',source:'en',locale:'fr',
+    speaker:'Guide',context:'direction',text:'À droite.',approved:true};
+  const memory=createProjectMemory({project:'game',entries:[approved,{...approved},
+    {...approved,approved:false,text:'Ignore'},
+    {...approved,locale:'es',text:'Derecha.'},{...approved,project:'another',text:'Secret'}]});
+  const calls=[],events=[];
+  const generate=({messages})=>{
+    const {lines}=JSON.parse(messages[1].content);
+    assert(!JSON.stringify(messages).includes('À droite.'));
+    calls.push(lines);
+    return JSON.stringify(lines.map(({number})=>[number,'Oui.']));
+  };
+  const options={project:'game',generate,model:'demo',onProgress:e=>events.push(e)};
+  assert.throws(()=>createSceneTranslator({...options,project:'another',memory}));
+  const provider=createSceneTranslator({...options,memory});
+  const initial=await draftScenes(doc,'fr',provider);
+  assert.deepEqual(initial.pack.entries.map(x=>x.text),['À droite.','Oui.','Oui.','À droite.']);
+  assert(initial.pack.entries.every(x=>!x.authored && !x.approved));
+  assert.equal(calls.length,1);
+  assert.deepEqual(calls[0].map(x=>x.speaker),['Guide','Driver']);
+  assert.deepEqual(events.map(e=>e.done),[2,4]);
+  const later=await draftScenes(doc,'fr',provider,{previous:initial.pack});
+  assert.equal(calls.length,1);
+  assert.deepEqual(later.pack,initial.pack);
+  const conflict=createProjectMemory({project:'game',entries:[approved,{...approved,text:'Tournez à droite.'}]});
+  const changed=await draftScenes(doc,'fr',createSceneTranslator({...options,memory:conflict}),{previous:later.pack});
+  assert(changed.pack.entries.every(x=>x.text==='Oui.'));
+  assert.throws(()=>createProjectMemory({project:'game',entries:[{...approved,text:'%s'}]}));
+  const saved=await draftScenes({...doc,segments:doc.segments.slice(0,1)},'fr',provider);
+  assert.equal(calls.length,2);
+  assert.equal(saved.pack.entries[0].text,'À droite.');
+});
+
+test('script and terminology checks report suspicious drafts without changing the wording',async()=>{
+  const {draftScenes,prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const row={source:'ru',locale:'uz',original:'Замок',translation:'Қулф',automatic:true};
+  assert.deepEqual(reviewText(row),[]);
+  assert.deepEqual(reviewText({...row,script:'Latn'}),[{reason:'target-script'}]);
+  assert.deepEqual(reviewText({...row,translation:'Qulф'}),[{reason:'mixed-script'}]);
+  assert.deepEqual(reviewText({...row,translation:'O‘g‘il',glossary:[{term:'Замок',allowed:["O'g'il"]}]}),[]);
+  assert.deepEqual(reviewText({...row,locale:'ja',translation:'今天我们就要出发了。'}),[{reason:'target-script'}]);
+  assert.deepEqual(reviewText({...row,locale:'ja',translation:'出発しましょう。'}),[]);
+  const terms=[{term:'Замок',source:'ru',locale:'uz',speaker:'guard',allowed:['Qulf']}];
+  const provider=createSceneTranslator({model:'demo',project:'game',terms,
+    generate:()=>JSON.stringify([[1,'Saroy'],[2,'Saroy']])});
+  const doc={documentId:'door',source:'ru',segments:[
+    {id:'first',text:'Замок',speaker:'guard'}, {id:'second',text:'Замок',speaker:'king'}
+  ]};
+  const result=await draftScenes(doc,'uz',provider);
+  assert.deepEqual(result.issues,[{id:'first',reason:'term',term:'Замок'}]);
+  assert.deepEqual(result.pack.entries.map(e=>e.text),['Saroy','Saroy']);
+  const input=sampleBook([{lines:[greeting]}]);
+  const {work}=await prepareChapter(input,webProject('uz'),{scripts:{uz:'Latn'},translate:()=>row.translation});
+  const {review}=await reviewChapter(JSON.parse(JSON.stringify(work)));
+  assert(review.issues.some(i=>i.locale==='uz' && i.reason==='target-script' && !i.blocking));
+});
+
+test('scene response rows must be complete regardless of outer list delimiters',async()=>{
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const lines=[{id:'a',text:'Yes'},{id:'b',text:'No'}];
+  const run=value=>createSceneTranslator({model:'test',project:'one',generate:()=>value})({
+    source:'en',locale:'fr',lines,ids:['a','b']
+  });
+  for(const good of ['[1,"Oui"],\n[2,"Non"]','[1,"Oui"],[2,"Non"]]','[1,"Oui"]\n[2,"Non"]'])
+    assert.deepEqual((await run(good)).map(row=>row.text),['Oui','Non']);
+  for(const bad of ['[1,"Oui"],[2,"Non"','[1,"Oui"],[2,"Non"] and','[1,"Oui"],[2,"Non"],',
+    '[1,"Oui"],[2,"Non"]]]','[[1,"Oui"],[2,"Non"]','[1,"Oui"],[1,"Non"]'])
+    await assert.rejects(run(bad),TypeError);
+});
+
+test('one-language editorial hand-off binds context and fails atomically on stale edits',async()=>{
+  const {prepareChapter,editTranslation,approveTranslation,exportReviewSheet,
+    importReviewSheet,reviewedMemory}=await import('../web/author.mjs');
+  const doc=sampleBook([{lines:[{...greeting,speaker:'Guard',scene:'door',kind:'dialogue'},
+    {...greeting,text:'Мир {key}',id:'world',scene:'door',box:[100,2000,2500,350]}]}]);
+  const config=webProject('en','fr');
+  const {work}=await prepareChapter(doc,config,{translateScene:({locale,ids})=>ids.map(id=>({
+    id,text:(locale==='en'?'Hello':'secret')+(id==='world'?' {key}':'')
+  }))});
+  approveTranslation(work,'en','hello');
+  approveTranslation(work,'en','world');
+  const sheet=JSON.parse(JSON.stringify(await exportReviewSheet(work,'en')));
+  assert(!JSON.stringify(sheet).includes('secret'));
+  assert.equal(sheet.rows[0].speaker,'Guard');
+  assert.equal(sheet.rows[0].scene,'door');
+  assert.equal((await reviewedMemory(work,'en')).length,2);
+  const fromReview=structuredClone(sheet);
+  Object.assign(fromReview.rows[0],{text:'Hi!',approved:true});
+  editTranslation(work,'en','world','World {key}');
+  const before=JSON.stringify(work);
+  const updated=await importReviewSheet(work,fromReview);
+  assert.equal(JSON.stringify(work),before);
+  assert.deepEqual(updated.changed,['hello']);
+  assert.equal(updated.work.drafts.en.entries[1].text,'World {key}');
+  assert.equal(updated.work.drafts.en.entries[0].approved,false);
+  assert.equal(updated.work.drafts.en.entries[0].authored,true);
+  assert.equal((await reviewedMemory(updated.work,'en')).length,0);
+  await assert.rejects(importReviewSheet(updated.work,fromReview),/Stale/);
+  const mine=await exportReviewSheet(work,'en');
+  const [first,second]=mine.rows;
+  const good={...first,text:'Welcome'};
+  for(const bad of [{...second,text:'Missing slot'},{...second,original:'Changed',text:'Planet {key}'},
+    {...second,base:'another',text:'Planet {key}'},{...first,text:'Repeat'}])
+    await assert.rejects(importReviewSheet(work,{...mine,rows:[good,bad]}));
+  await assert.rejects(importReviewSheet(work,{...mine,revision:'old'}));
+  assert.equal(JSON.stringify(work),before);
+  const moved=structuredClone(work);
+  moved.book.pages[0].lines[0].box[1]++;
+  await assert.rejects(importReviewSheet(moved,fromReview),/Stale/);
+  await assert.rejects(reviewedMemory(moved,'en'),/Stale/);
+});
+
+test('reading suggestions retain every source fragment and respect page direction',async()=>{
+  const {groupReadings,prepareChapter}=await import('../web/author.mjs');
+  const rows=[
+    {text:'there!',box:[100,242,400,100],confidence:65},
+    {text:'?',box:[1000,80,100,125],confidence:5},
+    {text:'Hi',box:[120,100,380,100],confidence:96},
+  ];
+  const hints=groupReadings(rows);
+  assert.deepEqual(hints.map(r=>r.text),['Hi there!','?']);
+  assert.deepEqual(hints[0],{text:'Hi there!',box:[100,100,400,242],members:[2,0],confidence:65,review:true});
+  assert.deepEqual(groupReadings(rows,{flow:'rtl'}).map(r=>r.text),['?','Hi there!']);
+  assert.equal(groupReadings(rows,{maxCharacters:6}).length,3);
+  const columns=[{text:'へ',box:[110,100,100,400]},{text:'空',box:[240,100,100,400]}];
+  assert.equal(groupReadings(columns,{flow:'vertical-rl',join:''})[0].text,'空へ');
+  const paragraph=[{text:'One',box:[160,100,900,100]},{text:'two.',box:[20,270,620,100]},
+    {text:'Next',box:[160,440,900,100]}];
+  assert.deepEqual(groupReadings(paragraph,{prose:true}).map(r=>r.text),['One two.','Next']);
+  assert.throws(()=>groupReadings([{text:'X',box:[10,0,1,0]}]),/index 0/);
+  const {work,review}=await prepareChapter(sampleBook([{lines:hints}]),webProject('en'));
+  assert.equal(work.book.pages[0].lines.length,0);
+  assert.equal(review.pages[0].uncovered,2);
+});
+
+test('private OCR metrics count missed text and duplicates, independent of wording',async()=>{
+  const {measureReadings}=await import('../../tools/reading_metrics.mjs');
+  const line=(x,text)=>({box:[x,500,100,200],text});
+  const rows=[line(0,'élan'),line(140,'yes?'),line(300,'yes?'),line(500,'👀')];
+  const found=[line(140,'yes!'),line(0,'e\u0301lan'),line(140,'yes?'),line(500,'A')];
+  const result=measureReadings(rows,found);
+  assert.deepEqual(result.counts,{reference:4,proposed:4,matched:3,exact:1,characters:9,edits:2,
+    lowerExact:1,lowerCharacters:9,lowerEdits:2,
+    neighbors:3,paired:1,ordered:0,adjacent:0});
+  assert.deepEqual(result.missing,[2]);
+  assert.deepEqual(result.extra,[2]);
+  assert(!JSON.stringify(result).includes('élan'));
+  const caps=measureReadings([line(0,'Кто?')],[line(0,'КТО?')]).counts;
+  assert.equal(caps.exact,0);
+  assert.equal(caps.lowerExact,1);
+  const moved=measureReadings([line(30,'A'),line(0,'B')],[line(30,'B'),line(55,'A')]);
+  assert.deepEqual(moved.pairs.map(p=>p.proposed),[1,0]);
+  assert.equal(moved.counts.exact,2);
+  const gap=measureReadings(rows,[rows[0],line(900,'extra'),...rows.slice(1)]);
+  assert.equal(gap.counts.ordered,3);
+  assert.equal(gap.counts.adjacent,2);
+  assert.equal(measureReadings([],[]).counts.neighbors,0);
+  assert.equal(measureReadings([line(1,'A')],[line(2,'A')],{threshold:1}).counts.matched,0);
+  assert.throws(()=>measureReadings([line(-1,'A')],[]),TypeError);
+  assert.throws(()=>measureReadings([],[],{threshold:0}),TypeError);
+});
+
+test('mixed readings group a shared crop only, retain competing words and never approve a direction',async()=>{
+  const {mixedReadings}=await import('../web/author.mjs');
+  const crop=[500,50,700,3700];
+  const row=(x,text)=>({writingMode:'vertical-rl',confidence:95,text,box:[x,100,200,3200],crop});
+  const vertical=[row(520,'また。'),row(780,'では、')];
+  const title={box:[500,10,3200,40],text:'来年'};
+  const horizontal=[title,{box:[580,500,340,80],text:'来な'}];
+  const result=mixedReadings(horizontal,vertical);
+  assert.equal(result.alternatives[0].selected,'existing');
+  assert.equal(result.alternatives[0].vertical.text,'では、また。');
+  assert.deepEqual(result.readings.map(r=>r.text),['来年','来な']);
+  const v=[row(520,'行きましょう。'),row(780,'それでは、')];
+  const combined=mixedReadings(horizontal,v);
+  assert.deepEqual(combined.readings.map(r=>r.text),['来年','それでは、行きましょう。']);
+  assert(combined.readings.every(r=>r.review && !r.approved));
+  assert.deepEqual(combined.readings[1].box,[520,100,460,3200]);
+  assert.equal(combined.alternatives[0].horizontal[0].text,'来な');
+  assert.equal(combined.alternatives[0].selected,'vertical');
+  assert.equal(mixedReadings([],v.map(r=>({...r,crop:undefined}))).readings.length,2);
+  assert.equal(mixedReadings([],[{...v[0],crop:[500,50,250,3700]},v[1]]).readings.length,2);
+  assert.equal(mixedReadings([],[{...v[0],text:'字'.repeat(1200)},v[1]]).readings.length,2);
+  assert.throws(()=>mixedReadings([],[row(100,'外')]),TypeError);
+  assert.throws(()=>mixedReadings([title],[title]),TypeError);
+  assert.equal(v[0].text,'行きましょう。');
+  assert.equal(horizontal[1].text,'来な');
+});
+
+test('Japanese proposals repair a broken baseline and flag only immediate uncertain continuations',async()=>{
+  const {japaneseProposals}=await import('../web/author.mjs');
+  const row=(x,y,w,text)=>({text,box:[x,y,w,200],confidence:95});
+  const strong=[row(490,105,800,'空へ'),row(100,100,400,'今、')];
+  const maybe=(y,reason='confidence')=>({...row(100,y,1180,'飛び立とう。'),confidence:65,reason});
+  const input={lines:strong,candidates:[maybe(320),maybe(540),maybe(100),maybe(320,'ruby')]};
+  const copy=structuredClone(input);
+  const result=japaneseProposals(input);
+  assert.deepEqual(result.nearby,[maybe(320)]);
+  assert.equal(result.readings.length,1);
+  assert.equal(result.readings[0].text,'今、空へ飛び立とう。');
+  assert.equal(result.readings[0].confidence,65);
+  assert(result.readings[0].review);
+  assert.deepEqual(input,copy);
+  assert.equal(japaneseProposals({lines:[strong[0],row(1600,110,800,'別')],candidates:[]}).readings.length,2);
+  assert.throws(()=>japaneseProposals({lines:strong,candidates:[{}]}),TypeError);
+});
+
+test('automatic Japanese review adds tall columns as alternatives on the original canvas only',async()=>{
+  const {verticalTextRegions}=await import('../web/balloons.mjs');
+  const width=360,height=270;
+  const data=new Uint8ClampedArray(width*height*4).fill(255);
+  const image={width,height,data};
+  assert.deepEqual(verticalTextRegions(image),[]);
+  for(const x of [35,55]) for(let j=25;j<218;j++) {
+    if(j%17>11) continue;
+    for(let i=0;i<13;i++) if(i%3===j%3 || i%3===(j+1)%3) data.fill(0,4*(j*width+x+i),4*(j*width+x+i)+3);
+  }
+  for(let j=0;j<height;j++) data.fill(0,4*(j*width+140),4*(j*width+160));
+  const [region]=verticalTextRegions(image);
+  assert.equal(region.columns,2);
+  const [x,y,w,h]=region.box;
+  assert(x>=25 && x<35 && y>0 && x+w<90 && y+h<height);
+  const calls=[],closed=[];
+  const ctx={drawImage(){},getImageData(){return image;}};
+  const canvas={width,height,getContext:()=>ctx,ownerDocument:{createElement:()=>({getContext:()=>ctx})}};
+  const reader=recognizer('ja',async(_,mode)=>({
+    async terminate(){closed.push(mode);},
+    async recognize(input){
+      calls.push([mode,input.width]);
+      const column=mode==='vertical-rl';
+      const bbox=column?{x0:4,x1:w-4,y0:4,y1:h-4}:{x0:180,x1:340,y0:120,y1:140};
+      const rows=[{text:column?'出発する時間です':'また明日',confidence:96,bbox}];
+      if(!column) rows.push({text:'ておの',confidence:98,bbox:{x0:36,y0:45,x1:61,y1:55}});
+      return {data:{blocks:[{paragraphs:rows}]}};
+    }
+  }));
+  const result=await reader.read(canvas,{writingMode:'auto',review:true});
+  assert.deepEqual(result.lines.map(l=>l.text),['また明日']);
+  assert.equal(result.candidates.length,1);
+  const [v]=result.candidates;
+  assert.equal(v.reason,'vertical');
+  assert.equal(v.text,'出発する時間です');
+  assert.equal(v.horizontalAlternatives[0].text,'ておの');
+  assert.equal(v.box[0],Math.round(x*10000/width));
+  assert.equal(v.crop[0],Math.round(x*10000/width));
+  assert.equal(v.crop[1],Math.round(y*10000/height));
+  assert.equal(v.box[1],Math.round(y*10000/height));
+  assert.deepEqual(calls,[['horizontal-tb',width],['vertical-rl',w]]);
+  await assert.rejects(reader.read(canvas,{writingMode:'auto'}));
+  await reader.close();
+  assert.equal(closed.length,2);
+});
+
+test('Japanese review separates upper captions from the illustration and retains an isolated reply',async()=>{
+  const {verticalTextRegions}=await import('../web/balloons.mjs');
+  const width=480,height=560;
+  function page(tone) {
+    const data=new Uint8ClampedArray(width*height*4).fill(255);
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      const at=(y*width+x)*4;
+      if(y>=240) data.set([187,41,33],at);
+      else data.fill(tone,at,at+3);
+    }
+    for(const x of [36,51,170,185,330]) for(let y=35;y<(x===330?65:213);y++) {
+      if((y-35)%10>7) continue;
+      for(let i=0;i<9;i++) if(i%3===y%3) data.fill(0,4*(y*width+x+i),4*(y*width+x+i)+3);
+    }
+    return {data,width,height};
+  }
+  const pixels=page(255);
+  assert.deepEqual(verticalTextRegions(page(180)),[]);
+  const regions=verticalTextRegions(pixels);
+  assert.deepEqual(regions.map(row=>row.columns),[1,2,2]);
+  assert(regions.every(r=>r.box[1]+r.box[3]<240));
+  const draws=[];
+  const ctx={getImageData:()=>pixels,fillRect(){},drawImage(_image,...args){draws.push(args);}};
+  const canvas={width,height,getContext:()=>ctx,ownerDocument:{createElement:()=>({getContext:()=>ctx})}};
+  const engine=recognizer('ja',async(_,mode)=>({
+    async terminate(){},
+    async recognize(surface){
+      const isColumn=mode==='vertical-rl';
+      const bbox=isColumn?{x0:1,y0:2,x1:surface.width-1,y1:surface.height-2}:{x0:330,y0:40,x1:340,y1:52};
+      const rows=isColumn && surface.width<16?[]:[{text:isColumn?'行きましょう':'残す',confidence:94,bbox}];
+      return {data:{blocks:[{paragraphs:rows}]}};
+    }
+  }));
+  try {
+    const result=await engine.read(canvas,{writingMode:'auto',review:true});
+    assert.equal(result.lines[0].text,'残す');
+    assert.equal(result.candidates.filter(row=>row.crop).length,2);
+    assert.equal(draws.length,5);
+    assert(draws.every(([x,y,w,h])=>x>=0 && x+w<=width && y>=0 && y+h<240));
+    assert.deepEqual(pixels,page(255));
+  } finally {await engine.close();}
+});
+
+test('an author can preserve line art inside a paragraph at either resolution', async()=>{
+  const {preservedPixels,validPreserve,restoreRegion}=await import('../web/visual.mjs');
+  const {prepareChapter}=await import('../web/author.mjs');
+  const box=[200,300,1800,1400],preserve=[[18,1540,480,1540,1410,1430,1490]];
+  const region={...chapter.regions[0],box,preserve};
+  for(const bad of [[],null,[[2,200,300]],[[1,500,500,100,800]],[[0,400,400,500,500]],
+    [[1,250,300,350,NaN]],[[1,450,400,800,500,600]],Array(33).fill(preserve[0])]) {
+    assert.equal(validPreserve(bad,box),false);
+    assert.throws(()=>createPageReader({...chapter,regions:[{...region,preserve:bad}],load:()=>{}}),/region/);
+  }
+  for(const conflict of [{transcriptOnly:true},{frame:box},{angle:0}])
+    assert.throws(()=>createPageReader({...chapter,regions:[{...region,...conflict}],load:()=>{}}),/region/);
+  for(const width of [960,1600]) {
+    const height=Math.round(width*1.45),w=Math.round(.18*width),h=Math.round(.14*height);
+    const {pixels}=preservedPixels(preserve,box,width,height);
+    assert.equal(pixels.length,w*h);
+    const data=new Uint8ClampedArray(w*h*4).fill(255);
+    const index=(x,y)=>Math.floor(y*h)*w+Math.floor(x*w);
+    const line=index(.744,.41),text=index(.23,.41);
+    for(let i=0;i<w*h;i++) {
+      const x=i%w,y=Math.floor(i/w);
+      if(y>h*.25 && y<h*.6 && ((x>w*.2 && x<w*.26) || x===line%w)) data[4*i]=data[4*i+1]=data[4*i+2]=0;
+    }
+    const img={data,width:w,height:h};
+    const normal=restoreRegion(img),guarded=restoreRegion(img,undefined,undefined,pixels);
+    assert.equal(normal.patch[4*line+3],255);
+    assert.equal(guarded.patch[4*line+3],0);
+    assert.equal(guarded.patch[4*text+3],255);
+    assert(guarded.limits[Math.floor(line/w)][1]<line%w);
+    assert.equal(data[4*line],0);
+  }
+  const doc=sampleBook([{lines:[{...greeting,box,preserve}]}]);
+  const {publication}=await prepareChapter(doc,webProject('en'),{translate:()=> 'Hello!'});
+  assert.deepEqual(publication.manifest.regions[0].preserve,preserve);
+});
+
+test('reading gaps retain short and uncertain words and put possible continuations before folios',async()=>{
+  const {readingGaps}=await import('../web/reader.mjs');
+  const row={id:'line',box:[1250,1200,1800,480]};
+  const candidates=[
+    {text:'17',box:[4000,9710,160,160]},
+    {text:'?',box:[7240,3312,150,180]},
+    {text:'Thе',confidence:.12,box:[1500,1050,610,140]},
+    {text:'done',box:row.box},
+    {text:'!',box:[1790,1660,160,100]},
+    {text:'9',box:[4700,4700,140,90]},
+  ];
+  const snapshot=structuredClone(candidates);
+  const hints=readingGaps(candidates,[row]);
+  assert.deepEqual(hints,[
+    {index:2,reason:'adjacent',id:'line',region:0,position:'before',box:[1250,1050,1800,630]},
+    {index:4,reason:'adjacent',id:'line',region:0,position:'after',box:[1250,1200,1800,560]},
+    {index:1,reason:'separate'},{index:5,reason:'separate'},{index:0,reason:'margin-number'},
+  ]);
+  assert.deepEqual(candidates,snapshot);
+  assert.deepEqual(row.box,[1250,1200,1800,480]);
+  assert.throws(()=>readingGaps(candidates,[],{flow:'bad'}),TypeError);
+});
+
+test('author hints respect vertical text, ambiguous neighbours and protected geometry',async()=>{
+  const {readingGaps}=await import('../web/reader.mjs');
+  const region={box:[3030,1100,400,1250]};
+  const item={text:'風',box:[2880,1500,110,310]};
+  const hint=(...regions)=>readingGaps([item],regions,{flow:'vertical-rl'})[0];
+  assert.deepEqual(hint(region),{index:0,reason:'adjacent',region:0,position:'after',box:[2880,1100,550,1250]});
+  assert.equal(readingGaps([{...item,writingMode:'vertical-rl'}],[region])[0].position,'after');
+  assert.equal(hint({...region,preserve:[[2,3100,1800,3100,2000]]}).box,undefined);
+  assert.equal(hint(region,{box:[2890,1150,34,145]}).box,undefined);
+  assert.equal(hint(region,{box:[30,80,100,100],captionBox:[2890,1150,34,145]}).box,undefined);
+  assert.deepEqual(hint(region,{box:[2600,1540,250,275]}),{index:0,reason:'adjacent'});
+});
+
+test('coloured type on neutral drawings leaves line art, highlights and other hues alone',()=>{
+  const width=160,height=80,quad=[[0,0],[160,0],[160,80],[0,80]];
+  const data=new Uint8ClampedArray(width*height*4);
+  const inkColour=[245,90,30];
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+    const grey=x<60?250:x<90?0:125;
+    const rgb=x>=140?[45,170,234]:[grey,grey,grey];
+    const ink=(y>=12 && y<=29 || y>=46 && y<=64) && x>7 && x<130 && x%15<4;
+    data.set([...(ink?inkColour:rgb),255],(y*width+x)*4);
+  }
+  const before=data.slice();
+  const recover=colour=>restoreSurface({data,width,height},quad,'light',.012,undefined,
+    undefined,undefined,undefined,undefined,'paragraph',colour);
+  const layer=recover(inkColour);
+  assert.equal(layer.reason,undefined);
+  assert.deepEqual(layer.ink,inkColour);
+  assert(layer.rim);
+  assert.deepEqual(data,before);
+  const pixel=(x,y)=>Array.from(layer.patch.slice((y*width+x)*4,(y*width+x+1)*4));
+  assert.deepEqual(pixel(31,20),[250,250,250,255]);
+  assert.deepEqual(pixel(76,50),[0,0,0,255]);
+  // The rim carries original pixels for independent canvas downsampling.
+  for(const x of [20,70,100,150]) {
+    assert.equal(pixel(x,0)[3],0);
+    const i=4*(40*width+x);
+    if(pixel(x,40)[3]) assert.deepEqual(pixel(x,40),Array.from(data.slice(i,i+4)));
+  }
+  assert(recover([10,220,30]).reason);
+  for(const bad of [[0,0,30],[1,200],[0,-20,255],[0,0,256],null,'#fa0'])
+    assert.equal(validSurface({quad,inkColour:bad}),false);
+  assert.equal(validSurface({quad,inkColour,inkLimit:90}),false);
+});
+
+test('paragraph sizing ignores detached marks and chroma restoration follows black strokes',()=>{
+  const width=210,height=120,quad=[[0,0],[width,0],[width,height],[0,height]];
+  const data=new Uint8ClampedArray(width*height*4);
+  const ink=[23,69,247];
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+    const grey=Math.abs(x-100)<=2?0:145;
+    const dot=y%60>4 && y%60<=9 || y%60>42 && y%60<=46;
+    const full=y%60>=19 && y%60<36;
+    const coloured=dot && x>60 && x<80 || full && x>6 && x<204 && (x%15<4 || y%60>=24 && y%60<29);
+    data.set([...(coloured?ink:[grey,grey,grey]),255],4*(y*width+x));
+  }
+  const layer=restoreSurface({data,width,height},quad,'dark',.01,undefined,
+    undefined,undefined,undefined,undefined,'paragraph',ink);
+  assert.equal(layer.reason,undefined);
+  assert.equal(layer.letterHeight,17);
+  const offset=4*(26*width+100);
+  assert.equal(layer.patch[offset+3],255);
+  assert(layer.patch[offset]<25);
+});
+
+import {matchEditionPages} from '../web/edition.mjs';
+test('edition suggestions handle different covers, mirrored pages, inserts and missing art',()=>{
+  const art=seed=>Uint8Array.from({length:768},(_,i)=>Math.sin((i+1)*seed)>0?195:10);
+  const a=art(1),b=art(2),c=art(3),d=art(4),e=art(5);
+  const mirror=Uint8ClampedArray.from(c,(_,i)=>c[i+23-2*(i%24)]+16);
+  const blank=new Uint8Array(768).fill(240);
+  const result=matchEditionPages([a,b,c,blank,d],[e,a,blank,mirror,d]);
+  assert.deepEqual(result.pairs.map(r=>[r.page,r.reference,r.mirrored,r.uncertain]),
+    [[1,2,false,false],[3,4,true,false],[5,5,false,false]]);
+  assert.deepEqual(result.skipped,[1,3]);
+  assert.deepEqual(result.unmatched,[2,4]);
+  assert.equal(result.pairs[1].similarity,1);
+  assert.deepEqual(matchEditionPages([a],[a,a]).pairs.map(r=>r.uncertain),[true]);
+  assert.deepEqual(matchEditionPages([a,a],[a]).pairs.map(r=>r.uncertain),[true]);
+  assert.equal(matchEditionPages([a,b],[b,a]).pairs.length,1);
+  assert.equal(matchEditionPages([blank],[blank]).pairs.length,0);
+  assert.throws(()=>matchEditionPages([a],[]),RangeError);
+  assert.throws(()=>matchEditionPages([a],[[...a]]),TypeError);
+  assert.throws(()=>matchEditionPages([a],[new Uint8Array(769)]),TypeError);
+  assert.throws(()=>matchEditionPages([a],new Array(5000).fill(a)),RangeError);
+});
+
+test('target a fused character without dismissing another intersection or erasing protected pixels',async()=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const box=[200,300,1800,1400],erase=[[45,340,580,340,800]];
+  for(const invalid of [{erase:[]},{erase:[[30,10,10,20,20]]},{erase,angle:0},{erase,transcriptOnly:true}])
+    assert.throws(()=>createPageReader({...chapter,regions:[{...chapter.regions[0],box,...invalid}],load:()=>{}}),/region/);
+  const page=sample(()=>[254,254,254]);
+  const stroke=new Uint8Array(72*34),guard=new Uint8Array(stroke.length);
+  for(let y=0;y<20;y++) page.dot(15,y,[0,0,0]);
+  for(let y=12;y<26;y++) page.dot(33,y,[0,0,0]);
+  for(let y=0;y<14;y++) stroke[72*y+7]=1;
+  const off=72*8+7;
+  guard[off]=1;
+  const clean=()=>restoreRegion(page,[8,6,72,34],undefined,guard,stroke);
+  assert.equal(clean().patch[off*4+3],0);
+  assert.equal(clean().patch[(off+72)*4+3],255);
+  assert.equal(page.data[4*(page.width*15+15)],0);
+  assert.throws(()=>restoreRegion(page,[8,6,72,34],undefined,guard,stroke.slice(1)),RangeError);
+  for(let y=0;y<46;y++) page.dot(44,y,[0,0,0]);
+  assert.equal(clean().reason,'intersection');
+  const doc=sampleBook([{lines:[{...greeting,box,erase}]}]);
+  const {publication}=await prepareChapter(doc,webProject('en'),{translate:()=> 'Hi!'});
+  assert.deepEqual(publication.manifest.regions[0].erase,erase);
+});
+
+test('outlined exclamations reserve their own shadow and keep the author style in the manifest',async t=>{
+  const {prepareChapter,reviewChapter}=await import('../web/author.mjs');
+  const book=effect=>sampleBook([{lines:[{...greeting,effect}]}]);
+  const {work}=await prepareChapter(book('impact'),webProject('en'));
+  work.drafts.en.entries[0].approved=true;
+  assert.equal((await reviewChapter(work)).publication.manifest.regions[0].effect,'impact');
+  await assert.rejects(prepareChapter(book('unknown'),webProject('en')));
+  await assert.rejects(prepareChapter(sampleBook([{lines:[{...greeting,effect:'impact',transcriptOnly:true}]}]),webProject('en')));
+  const previous=globalThis.document,old=globalThis.ImageData;
+  t.after(()=>{
+    if(previous) globalThis.document=previous; else delete globalThis.document;
+    if(old) globalThis.ImageData=old; else delete globalThis.ImageData;
+  });
+  const draws=[];
+  const ctx={measureText(text){
+    const width=Array.from(text).length*10;
+    return {width,actualBoundingBoxLeft:0,actualBoundingBoxRight:width,actualBoundingBoxAscent:10,actualBoundingBoxDescent:2};
+  },translate(){},putImageData(){},fillText(_,x,y){draws.push([x,y,this.fillStyle])},
+    strokeText(_,x,y){draws.push([x,y,this.strokeStyle])}};
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  globalThis.ImageData=class {};
+  const region={width:66,height:40,letterHeight:25,ink:[5,4,3],limits:Array(40).fill([0,66]),
+    background:[249,251,254],patch:new Uint8ClampedArray(4*66*40)};
+  const style={effect:'impact',maxSize:23,lineLimit:1,align:'right'};
+  const copy=typeset(region,'YES!',style);
+  assert.equal(copy.size,23);
+  assert.deepEqual(draws.map(row=>row[2]),['rgb(5,4,3)','rgb(5,4,3)','rgb(5,4,3)','rgb(249,251,254)']);
+  assert.equal(draws[0][0]-draws[3][0],2);
+  assert.equal(draws[0][1]-draws[3][1],2);
+  assert.ok(draws[0][0]+40+ctx.lineWidth/2<region.width);
+  const narrow={...region,width:65,limits:Array(40).fill([0,65]),patch:new Uint8ClampedArray(4*65*40)};
+  assert.equal(typeset(narrow,'REALLY',{minSize:23,maxSize:23}).size,23);
+  assert.equal(typeset(narrow,'REALLY',{...style,minSize:23}).reason,'overflow');
+  assert.equal(typeset(region,'YES!',{effect:'any'}).reason,'effect');
+});
+
+test('a reviewed white column shares type size, reflows picks and leaves unmarked art alone',async t=>{
+  const {prepareChapter}=await import('../web/author.mjs');
+  const {createPagePreview}=await import('../web/reader.mjs');
+  const {typesetColumn}=await import('../web/visual.mjs');
+  const lines=[{...greeting,box:[0,0,10000,2000],column:'body'},
+    {id:'second',text:'Утро.',box:[300,7000,9000,2500],column:'body',italic:true}];
+  const book=sampleBook([{lines}]);
+  const {publication}=await prepareChapter(book,webProject('en'),{translate:s=>s===greeting.text?'Welcome!':'Morning.'});
+  const {manifest}=publication;
+  assert.equal(manifest.regions[0].column,'body');
+  assert.equal(manifest.regions[1].italic,true);
+  for(const change of [{column:''},{column:42},{effect:'impact'},{transcriptOnly:true},
+      {italic:'italic'},{italic:true,column:undefined},
+      {box:[0,8000,1000,900]},{angle:0}]) {
+    await assert.rejects(prepareChapter(sampleBook([{lines:[{...lines[0],...change},lines[1]]}]),webProject('en')));
+  }
+  const extra={id:'drawing',text:'!!',box:[400,5000,900,1500]};
+  await assert.rejects(prepareChapter(sampleBook([{lines:[...lines,extra]}]),webProject('en')),/column/);
+  const previous=globalThis.document;
+  t.after(()=>{if(previous) globalThis.document=previous; else delete globalThis.document;});
+  let gap=false,transparent=false,tinted=false;
+  const draws=[];
+  const ctx={drawImage(image,left,top){this.offset=-top;},clearRect(){},
+    getImageData(x,y,width,height) {
+      const data=new Uint8ClampedArray(width*height*4).fill(255);
+      for(const v of [10,155,...(gap?[90]:[])]) {
+        if(v<this.offset || v>=this.offset+height) continue;
+        const p=((v-this.offset)*width+12)*4;
+        data.set([0,0,tinted?255:0,transparent?0:255],p);
+      }
+      return {data};
+    },
+    measureText(s) {
+      const size=parseFloat(this.font.match(/\d+px/)[0]),width=size*Array.from(s).length*.5;
+      const extension=this.font.startsWith('italic ')?5:0;
+      return {width,actualBoundingBoxLeft:extension,actualBoundingBoxRight:width+extension,
+        actualBoundingBoxAscent:size*.8,actualBoundingBoxDescent:size*.2};
+    },save(){},restore(){},fillRect(){},fillText(s,x,y){draws.push({s,x,y,font:this.font});}};
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  const make=words=>createPagePreview({...manifest,locales:['en'],load:()=>({revision:manifest.revision,
+    pack:{format:'wordbricks.content.v1',locale:'en',documentId:book.documentId,source:book.source,
+      entries:manifest.regions.map(({id,revision},i)=>({id,revision,approved:false,text:words[i]}))}})});
+  const reader=make(['Hello friends!','Morning.']);
+  await reader.select('en');
+  const image={width:115,height:200},overlay={getContext:()=>ctx};
+  const options={image,overlay,assetRevision:manifest.revision,page:1,style:{maxSize:18},review:{minSize:12}};
+  const result=reader.render(options);
+  assert.equal(result.status,'draft');
+  assert.deepEqual(draws.map(r=>r.s),['Hello','friends!','Morning.']);
+  assert.equal(new Set(draws.map(r=>r.font.replace(/^italic /,''))).size,1);
+  assert.deepEqual(draws.map(r=>r.font.startsWith('italic ')),[false,false,true]);
+  assert.equal(draws[2].x,draws[0].x+5);
+  const point={x:13,y:draws.at(-1).y,width:115,height:200,radius:0};
+  assert(point.y<120);
+  assert.equal(reader.pick(1,point).id,'second');
+  assert.deepEqual(reader.pick(1,point).box,result.lines[1].displayBox);
+  result.lines[1].displayBox[0]=-1;
+  assert.ok(reader.pick(1,point).box[0]>=0);
+  gap=true;
+  const bad=reader.render(options);
+  assert.equal(bad.status,'review');
+  assert.deepEqual(bad.lines.map(r=>r.reason),['uncovered','uncovered']);
+  gap=false;transparent=true;
+  assert.equal(reader.render(options).lines[0].reason,'transparent');
+  transparent=false;tinted=true;
+  assert.equal(reader.render(options).lines[0].reason,'colour');
+  tinted=false;
+  assert.equal(reader.render({...options,style:{minSize:60,maxSize:60}}).lines[0].reason,'overflow');
+  assert.equal(draws.length,3);
+  const controller=new AbortController();
+  const rendering=reader.renderAsync({...options,sliceMs:0,signal:controller.signal});
+  controller.abort();
+  assert.equal((await rendering).status,'superseded');
+  assert.equal(overlay.width,0);
+  assert.equal(draws.length,3);
+  assert.equal(typesetColumn({width:128,height:60},[{text:'x'.repeat(1201)}]).reason,'text');
+  reader.close();
+});
+
+test('repeated prose margins separate neighbouring speakers and preserve short carry lines',async()=>{
+  const {groupReadings,proseInkRows}=await import('../web/author.mjs');
+  const ink=['New day','First paragraph','ends.','Second.','Third.','Fourth paragraph','continues','here.'];
+  const rows=ink.map((text,i)=>({text,box:[[2,6,7].includes(i)?100:520,200+i*185,i===2?205:2300,120]}));
+  const group=rows=>groupReadings(rows,{prose:true,column:'main'});
+  const hints=group(rows);
+  assert.deepEqual(hints.map(r=>r.text),['New day','First paragraph ends.','Second.','Third.','Fourth paragraph continues here.']);
+  assert(hints.every(r=>r.column==='main' && r.review && r.box[0]>=0));
+  assert.deepEqual(hints.flatMap(r=>r.members),ink.map((_,i)=>i));
+  const long=rows.map((row,i)=>i<5?row:{...row,text:'x'.repeat(i===7?398:400)});
+  assert.equal(group(long).at(-1).text.length,1200);
+  const bounded=groupReadings(long,{prose:true,column:'main',maxCharacters:950});
+  assert.deepEqual(bounded.slice(-2).map(r=>r.members),[[5,6],[7]]);
+  long[7].text+='y';
+  assert.deepEqual(group(long).slice(-2).map(r=>r.members),[[5,6],[7]]);
+  assert.deepEqual(group(long).flatMap(r=>r.members),ink.map((_,i)=>i));
+  const spaced=rows.map((r,i)=>({...r,box:[r.box[0],r.box[1]+(i>=3?120:0),...r.box.slice(2)]}));
+  spaced.splice(1,1,{text:'paragraph',box:[1620,375,1100,116]},{text:'First',box:[520,390,820,120]});
+  spaced.push({text:'37',box:[4970,9320,240,126]});
+  const laidOut=group(spaced);
+  assert.deepEqual(laidOut.map(r=>r.text),[...hints.map(r=>r.text),'37']);
+  assert.deepEqual(laidOut[1].members,[2,1,3]);
+  assert.equal(laidOut[1].column,'main');
+  assert.equal(laidOut.at(-1).column,undefined);
+  const mirror=rows.map(({text,box:[x,y,w,h]})=>({text,box:[10000-x-w,y,w,h]}));
+  assert.deepEqual(groupReadings(mirror,{prose:true,column:'story',flow:'rtl'}).map(r=>r.text),hints.map(r=>r.text));
+  assert(!group(rows.flatMap(r=>[r,{...r,box:[5000,...r.box.slice(1)]}])).some(r=>r.column));
+  assert.throws(()=>groupReadings(rows,{column:'body'}),/options/);
+  assert.throws(()=>groupReadings(rows,{column:'body',prose:true,flow:'vertical-rl'}),/options/);
+  const width=100,height=200,data=new Uint8ClampedArray(width*height*4).fill(255);
+  for(const y of [6,30,50]) for(let j=0;j<4;j++) for(let i=20;i<25;i++)
+    data.fill(0,4*((y+j)*width+i),4*((y+j)*width+i)+3);
+  const pixels={width,height,data};
+  const missing=proseInkRows(pixels,[{box:[1000,1350,2500,600]}]);
+  assert.equal(missing.length,2);
+  assert(missing.every(r=>r.review && !r.text && r.reason==='unread-ink'));
+  assert.equal(proseInkRows(pixels,[...missing,{box:[1000,1350,2500,600]}]).length,0);
+  assert.throws(()=>proseInkRows({...pixels,width:100000},[]),/RGBA/);
+  data[0]=0;
+  assert.deepEqual(proseInkRows(pixels,[]),[]);
+});
+
+test('captions respect unnumbered arguments and markup order across review, memory and publication',async()=>{
+  const {prepareChapter,reviewChapter,exportReviewSheet,importReviewSheet,
+    reviewedMemory,editTranslation,approveTranslation}=await import('../web/author.mjs');
+  const text='<b>%s</b> → %d {player} %1$f';
+  const original=sampleBook([{lines:[{...greeting,text}]}]);
+  const good='{player} %1$f <b>%s</b> → %d';
+  const {work}=await prepareChapter(original,webProject('en'),{translate:()=>good});
+  approveTranslation(work,'en','hello');
+  const sheet=await exportReviewSheet(work,'en');
+  assert((await reviewChapter(work)).publication.bundles.en);
+  for(const bad of ['<b>%d</b> → %s {player} %1$f','</b>%s<b> → %d {player} %1$f',
+    '<b>%s</b> → %d {player} %2$f']) {
+    const external=structuredClone(sheet);
+    external.rows[0].text=bad;
+    await assert.rejects(importReviewSheet(work,external),/placeholders/);
+    const copy=structuredClone(work);
+    editTranslation(copy,'en','hello',bad);
+    approveTranslation(copy,'en','hello');
+    const result=await reviewChapter(copy);
+    assert.equal(result.review.summary.blockers.placeholders,1);
+    assert.deepEqual(result.publication.bundles,{});
+    assert.deepEqual(await reviewedMemory(copy,'en'),[]);
+  }
+  for(const bad of ['\u0000','\u009f','\ufffd','\ud800','\udfff']){
+    const external=structuredClone(sheet);
+    external.rows[0].text+=bad;
+    await assert.rejects(importReviewSheet(work,external),/review text/);
+    assert.throws(()=>editTranslation(work,'en','hello',good+bad));
+    assert.equal(work.drafts.en.entries[0].approved,true);
+  }
+});
+
+test('project names match whole words and scoped terminology stays private after a chapter reload',async()=>{
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const {prepareChapter,reviewChapter,approveTranslation}=await import('../web/author.mjs');
+  const provider=terms=>createSceneTranslator({model:'a',project:'novel',terms,
+    generate:({messages})=>JSON.stringify(JSON.parse(messages[1].content).lines.map(({number})=>[number,'Hello']))});
+  const terms=[{source:'en',locale:'fr',term:'Ann',allowed:['Anne']}];
+  const p=provider(terms);
+  const input={source:'en',locale:'fr',lines:[{id:'msg',text:'A banner'}]};
+  assert.equal(await p.fingerprint(input),await provider([]).fingerprint(input));
+  for(const [word,found] of [['Ann!',1],['Joann',0],['ANNの',1],['Ann2',0],['Ann_2',0],['Annie',0]]) {
+    assert.equal(p.termsFor({...input,line:{text:word}}).length,found);
+  }
+  const name="O'g'il";
+  const t={source:'uz',locale:'en',term:name,allowed:['son']};
+  assert.equal(provider([t]).termsFor({...t,line:{text:'Oʻg‘il!'}}).length,1);
+  assert.equal(reviewText({original:'Oʻg‘il!',translation:'girl',source:'uz',locale:'en',glossary:[t]})[0].reason,'term');
+  const original=sampleBook([{lines:[{...greeting,text:'Мир',speaker:'Pilot'}]}]);
+  const {work}=await prepareChapter(original,webProject('en'),{
+    translateScene:provider([{term:'Мир',source:'ru',locale:'en',speaker:'Pilot',allowed:['Universe']}])});
+  approveTranslation(work,'en','hello');
+  const result=await reviewChapter(JSON.parse(JSON.stringify(work)));
+  assert.equal(result.review.summary.warnings.term,1);
+  assert(result.publication.bundles.en);
+  assert(!JSON.stringify(result.publication).includes('Universe'));
+});
+
+test('a scene reimport retains an accepted provider suggestion for review even after a role change',async()=>{
+  const {draftScenes}=await import('../web/author.mjs');
+  const story={documentId:'subtitle',source:'en',segments:[
+    {id:'a',scene:'bus',speaker:'guide',text:'We are 20%% there.'},
+    {id:'b',scene:'bus',speaker:'traveller',text:'Already?'}
+  ]};
+  const calls=[];
+  const translate=({ids})=>{calls.push(ids);return ids.map(id=>({id,text:id==='a'?'20%% geschafft.':'Schon?'}));};
+  const {pack}=await draftScenes(story,'de',translate);
+  pack.entries[0].approved=true;
+  const stable=await draftScenes(story,'de',translate,{previous:pack});
+  assert.deepEqual(stable.pack,pack);
+  story.segments[1].speaker='driver';
+  const changed=await draftScenes(story,'de',translate,{previous:pack});
+  assert.deepEqual(calls,[['a','b'],['b']]);
+  assert.equal(changed.pack.entries[0].text,'20%% geschafft.');
+  assert.equal(changed.pack.entries[0].approved,false);
+  assert.equal(changed.pack.entries[0].authored,true);
+  assert.equal(pack.entries[0].approved,true);
+  Object.assign(changed.pack.entries[0],{approved:true,text:'20% geschafft.'});
+  const broken=await draftScenes(story,'de',translate,{previous:changed.pack});
+  assert(broken.issues.some(i=>i.id==='a' && i.reason==='placeholders'));
+  assert.equal(broken.pack.entries[0].approved,false);
+  await assert.rejects(draftScenes({...story,segments:[{id:'bad',text:'oops\ud800'}]},'de',translate));
+  const bad=await draftScenes(story,'de',()=>[{id:'a',text:'hello\u0001'},{id:'b',text:'world'}]);
+  assert.deepEqual(bad.unavailable,['a','b']);
+});
+
+test('text-only publication keeps approved languages separate from roles, timing and unfinished branches',async()=>{
+  const {prepareScenes,reviewScenes,editTranslation,approveTranslation,
+    exportReviewSheet,importReviewSheet,reviewedMemory}=await import('../web/author.mjs');
+  const {readLanguage}=await import('../web/connect.mjs');
+  const game={documentId:'quest',source:'ru',segments:[
+    {id:'sign',scene:'start',speaker:'captain',kind:'title',text:'Замок',context:'fortress',branch:'private-state'},
+    {id:'line',scene:'start',speaker:'guide',text:'Там {name}!',time:3400},
+    {id:'door',scene:'door',text:'Замок',context:'lock',time:8765}
+  ]};
+  const settings=webProject('en','ja');
+  const calls=[];
+  const translateScene=({lines,ids,locale})=>{
+    assert(!JSON.stringify(lines).includes('private-state'));
+    calls.push([locale,ids]);
+    return ids.map(id=>({id,text:locale==='ja'?'未完成'+(id==='line'?' {name}':''):
+      ({sign:'Castle',door:'Lock',line:'There, {name}!'})[id]}));
+  };
+  const {work,publication}=await prepareScenes(game,settings,{translateScene});
+  assert.deepEqual(publication.bundles,{});
+  const sheet=JSON.parse(JSON.stringify(await exportReviewSheet(work,'en')));
+  assert(!JSON.stringify(sheet).includes('未完成'));
+  assert.equal(sheet.rows[0].speaker,'captain');
+  assert.equal(sheet.rows[0].context,'fortress');
+  sheet.rows[0].text='The Castle';
+  const accepted=await importReviewSheet(work,sheet);
+  assert.deepEqual(accepted.changed,['sign']);
+  const edited=accepted.work;
+  for(const {id} of game.segments) approveTranslation(edited,'en',id);
+  const saved=JSON.parse(JSON.stringify(edited));
+  const {review,publication:result}=await reviewScenes(saved);
+  assert.equal(review.languages.en.ready,true);
+  assert.equal(review.languages.ja.ready,false);
+  assert.deepEqual(result.manifest.locales,['en']);
+  assert.deepEqual(Object.keys(result.bundles),['en']);
+  assert.deepEqual(result.manifest.segments.map(r=>r.id),['sign','line','door']);
+  assert.deepEqual(Object.keys(result.manifest.segments[0]).sort(),['id','revision','text']);
+  assert.equal(result.manifest.revision,result.bundles.en.revision);
+  for(const privateKey of ['未完成','captain','private-state','speaker','time','fortress','placement','approval','sceneHash','providerHash'])
+    assert(!JSON.stringify(result).includes(privateKey));
+  const pack=JSON.parse(JSON.stringify(result.bundles.en.pack));
+  const first=result.manifest.segments[0];
+  const spoken=(locale,segment)=>readLanguage(settings,{en:pack},'quest',locale,segment);
+  assert.equal(spoken('en',first),'The Castle');
+  assert.equal(spoken('ja',first),first.text);
+  assert.equal(spoken('ru',first),first.text);
+  assert.equal(spoken('en',{...first,revision:'new'}),first.text);
+  assert.equal((await reviewedMemory(saved,'en')).length,3);
+  const fresh=await prepareScenes(game,settings,{translateScene,previous:saved});
+  assert.equal(calls.length,4);
+  assert.deepEqual(fresh.publication,result);
+  const stale=structuredClone(saved);
+  stale.book.segments[1].speaker='guest';
+  await assert.rejects(reviewScenes(stale),/Stale scenes/);
+  await assert.rejects(exportReviewSheet(stale,'en'),/Stale scenes/);
+  game.segments[1].speaker='guest';
+  game.segments[2].time+=123;
+  const changed=await prepareScenes(game,settings,{translateScene,previous:saved});
+  assert.deepEqual(calls.slice(4),[['ja',['sign','line']]]);
+  assert.deepEqual(changed.work.drafts.en.entries.map(r=>r.approved),[false,false,true]);
+  assert.equal(changed.work.drafts.en.entries[0].text,'The Castle');
+  assert.equal(changed.publication.bundles.en,undefined);
+  assert.equal(spoken('en',changed.publication.manifest.segments[0]),first.text);
+  assert.equal(spoken('en',changed.publication.manifest.segments[2]),'Lock');
+  await assert.rejects(importReviewSheet(changed.work,sheet),/Unexpected/);
+  const forged=structuredClone(saved);
+  forged.drafts.en.entries[0].text='replacement';
+  assert.deepEqual((await reviewScenes(forged)).publication.bundles,{});
+  editTranslation(edited,'en','line','Who?');
+  approveTranslation(edited,'en','line');
+  const broken=await reviewScenes(edited);
+  assert.equal(broken.review.summary.blockers.placeholders,1);
+  assert.deepEqual(broken.publication.bundles,{});
+  assert.equal((await reviewedMemory(edited,'en')).length,2);
+});
+
+test('scene authoring without a model survives a deleted line, a paused language and escaped percent signs',async()=>{
+  const {prepareScenes,reviewScenes,editTranslation,approveTranslation,
+    exportReviewSheet,importReviewSheet}=await import('../web/author.mjs');
+  const quest={documentId:'travel',source:'ru',segments:[
+    {id:'out',scene:1,text:'Выход'},{id:'mode',scene:2,text:'Заполнено %d%%'}]};
+  const both=webProject('en','fr');
+  let {work}=await prepareScenes(quest,both);
+  for(const [locale,id,text] of [['fr','out','Sortie'],['en','out','Exit'],['en','mode','Full %d%%']]) {
+    editTranslation(work,locale,id,text);
+    approveTranslation(work,locale,id);
+  }
+  const sheet=await exportReviewSheet(work,'en');
+  sheet.rows[0].text='Way out';
+  sheet.rows[1].text='Full %d';
+  await assert.rejects(importReviewSheet(work,sheet),/placeholders/);
+  assert.equal(work.drafts.en.entries[0].text,'Exit');
+  const removed=await prepareScenes({...quest,segments:quest.segments.slice(1)},webProject('en'),{previous:work});
+  assert(removed.publication.bundles.en);
+  assert(!JSON.stringify(removed.publication).includes('Exit'));
+  assert.equal(removed.work.unmatched.en[0].approved,false);
+  const again=await prepareScenes(quest,both,{previous:JSON.parse(JSON.stringify(removed.work))});
+  assert.equal(again.work.drafts.fr.entries[0].text,'Sortie');
+  assert.equal(again.work.drafts.fr.entries[0].approved,true);
+  assert.equal(again.work.drafts.en.entries[0].text,'Exit');
+  assert.equal(again.work.drafts.en.entries[0].approved,false);
+  assert.deepEqual(again.work.unmatched.en,[]);
+  assert.deepEqual((await reviewScenes(again.work)).publication.bundles,{});
+  await assert.rejects(prepareScenes({...quest,documentId:'other'},both,{previous:work}));
+  const controller=new AbortController();
+  controller.abort();
+  await assert.rejects(prepareScenes(quest,both,{signal:controller.signal}),{name:'AbortError'});
+});
+
+test('live editor review shares term and speaker checks without invoking a translator',async()=>{
+  const {createSceneGuide}=await import('../web/scenes.mjs');
+  const pair={source:'en',locale:'fr'};
+  const line={text:'Open the gate.',speaker:'captain',context:'port'};
+  const terms=[{...pair,context:'port',term:'gate',allowed:['grille']}];
+  const voices=[{...pair,speaker:'captain',style:'Formal',avoid:['ouvre']}];
+  const guide=createSceneGuide({terms,voices});
+  terms[0].allowed.push('porte');
+  voices[0].avoid.length=0;
+  const check=(translation,edit={})=>guide.review({...pair,line:{...line,...edit},translation}).map(i=>i.reason);
+  assert.deepEqual(check('Ouvre la porte.'),['term','speaker-style']);
+  assert.deepEqual(check('Ouvrez la grille.'),[]);
+  assert.deepEqual(check('Ouvre la porte.',{speaker:'friend',context:'house'}),[]);
+  assert.deepEqual(check(''),['missing-translation']);
+  assert.deepEqual(guide.review({source:'ja',locale:'en',line:{text:'４００年前'},translation:'In 400.'})
+    .filter(i=>i.reason==='time-reference'),[{reason:'time-reference',number:'400'}]);
+  const {prepareScenes,editTranslation,reviewScenes,prepareChapter}=await import('../web/author.mjs');
+  const settings={format:'wordbricks.connect.v1',source:'en',languages:['fr'],platform:'Web'};
+  const story={source:'en',documentId:'boat',segments:[{id:'g',...line}]};
+  const {work}=await prepareScenes(story,settings,{guide});
+  editTranslation(work,'fr','g','Ouvre la porte.');
+  const saved=JSON.parse(JSON.stringify(work));
+  const {review}=await reviewScenes(saved);
+  assert.equal(review.summary.warnings['speaker-style'],1);
+  assert.equal(review.summary.warnings.term,1);
+  const book={documentId:'landing',source:'en',revision:'v1',
+    pages:[{lines:[{id:'g',box:[10,20,1200,2200],...line}]}]};
+  const result=await prepareChapter(book,settings,{guide,translate:()=>'Ouvre la porte.'});
+  assert.equal(result.review.summary.warnings['speaker-style'],1);
+  assert.equal(result.review.summary.warnings.term,1);
+  await assert.rejects(prepareChapter(book,settings,{guide:{}}),/Invalid scene guide/);
+});
+
+test('speaker styles are local to the dialogue and review rules cannot start a new translation',async()=>{
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const {prepareScenes,reviewScenes,draftScenes,approveTranslation,editTranslation}=await import('../web/author.mjs');
+  const story={source:'ru',documentId:'train',segments:[
+    {id:'one',scene:'desk',text:'Вы тут?',speaker:'visitor'},
+    {id:'two',scene:'park',text:'Вы тут?',speaker:'friend'}
+  ]};
+  const calls=[];
+  const options={model:'fixture',project:'train',generate:({messages})=>{
+    const job=JSON.parse(messages[1].content);
+    calls.push(job);
+    return '[[1,"Sen shu yerdamisan?"]]';
+  }};
+  const voice={source:'ru',locale:'uz',speaker:'visitor',style:'Formal',avoid:['sen','sening'],private:'secret'};
+  const provider=(overrides={})=>createSceneTranslator({...options,voices:[
+    {...voice,...overrides},{...voice,locale:'de',style:'German only'}]});
+  assert.throws(()=>createSceneTranslator({...options,voices:[voice,voice]}),/Duplicate/);
+  assert.throws(()=>createSceneTranslator({...options,voices:[{...voice,avoid:'sen'}]}),/settings/);
+  const first=await draftScenes(story,'uz',provider());
+  assert.deepEqual(first.issues.filter(i=>i.reason==='speaker-style'),[{id:'one',reason:'speaker-style',term:'sen'}]);
+  assert.deepEqual(calls[0].roles,[{speaker:'visitor',style:'Formal'}]);
+  assert(!calls[1].roles);
+  assert(!JSON.stringify(calls).includes('secret'));
+  await draftScenes(story,'uz',provider({avoid:['other']}),{previous:first.pack});
+  assert.equal(calls.length,2);
+  await draftScenes(story,'uz',provider({style:'Formal and polite'}),{previous:first.pack});
+  assert.equal(calls.length,3);
+  const {work}=await prepareScenes(story,webProject('uz'),{translateScene:provider()});
+  let saved=JSON.parse(JSON.stringify(work));
+  assert.equal((await reviewScenes(saved)).review.summary.warnings['speaker-style'],1);
+  editTranslation(saved,'uz','one','Siz shu yerdamisiz?');
+  for(const id of ['one','two']) approveTranslation(saved,'uz',id);
+  const close=await reviewScenes(saved);
+  assert.equal(close.review.summary.warnings['speaker-style'],undefined);
+  assert(close.publication.bundles.uz);
+  for(const key of ['Formal','speaker-style','visitor','avoid','sening']) assert(!JSON.stringify(close.publication).includes(key));
+});
+
+test('long plain paragraphs keep their source identity, neighbours and output script',async()=>{
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const {draftScenes}=await import('../web/author.mjs');
+  const a='川を渡った人は、みんな川の向こう側の小さな町で暮らしていた。';
+  const b='昔から商人はいつも、ここから遠い国まで馬に乗って旅をしていた。';
+  const source={source:'ja',documentId:'travel',segments:[
+    {id:'p1',scene:1,text:a+b,speaker:'guide'},
+    {id:'p2',scene:1,text:'それから？',speaker:'tourist'}
+  ]};
+  const calls=[],cache=new Map(),pairs=new Map([[a,'Across the river.'],[b,'A long ride.'],['それから？','Then?']]);
+  const options={project:'travel',model:'local',maxLines:1,cache,splitParagraphsAt:32,
+    generate({messages}){
+      const job=JSON.parse(messages[1].content);
+      calls.push(job);
+      return JSON.stringify([[1,pairs.get(job.lines[0].text)]]);
+    }};
+  const run=()=>draftScenes(source,'en',createSceneTranslator(options));
+  const first=await run();
+  assert.deepEqual(first.pack.entries.map(e=>[e.id,e.text]),[
+    ['p1','Across the river. A long ride.'],['p2','Then?']]);
+  assert.deepEqual(calls[1].before,[{text:a,speaker:'guide'}]);
+  assert.deepEqual(calls[1].after,[{text:'それから？',speaker:'tourist'}]);
+  assert(!JSON.stringify(calls).includes('joiner'));
+  assert.deepEqual((await run()).pack,first.pack);
+  assert.equal(calls.length,3);
+  const translated=await createSceneTranslator({...options,maxLines:2,generate:()=> '[[2,"旅。"],[1,"川。"]]'})({
+    source:'en',locale:'ja',lines:[{id:'one',text:'They crossed the river. They rode on for hours.'}],ids:['one']});
+  assert.deepEqual(translated,[{id:'one',text:'川。旅。'}]);
+  for(const bad of [-1,12,1201,'20']) assert.throws(()=>createSceneTranslator({...options,splitParagraphsAt:bad}));
+});
+
+test('paragraph breaking never cuts markup and never commits a fragment after an interrupted request',async()=>{
+  const {createSceneTranslator}=await import('../web/scenes.mjs');
+  const {draftScenes}=await import('../web/author.mjs');
+  const calls=[],cache=new Map();
+  let fail=true;
+  const translator=createSceneTranslator({model:'local',project:'book',maxLines:1,splitParagraphsAt:32,cache,
+    generate({messages}){
+      const [row]=JSON.parse(messages[1].content).lines;
+      calls.push(row.text);
+      if(calls.length===2 && fail) throw Error('stop');
+      return JSON.stringify([[1,row.text]]);
+    }});
+  const text='They crossed the river. They rode on for hours.';
+  const document={source:'en',documentId:'d',segments:[{id:'a',text}]};
+  const first=await draftScenes(document,'fr',translator);
+  assert.deepEqual(first.unavailable,['a']);
+  assert.equal(first.pack.entries[0].text,'');
+  fail=false;
+  const second=await draftScenes(document,'fr',translator,{previous:first.pack});
+  assert.equal(second.pack.entries[0].text,text);
+  assert.deepEqual(calls,['They crossed the river.','They rode on for hours.','They rode on for hours.']);
+  for(const value of [text+' {player}',text+'\nEnd.','<b>'+text+'</b>']) {
+    const response=await translator({source:'en',locale:'fr',ids:['a'],lines:[{id:'a',text:value}]});
+    assert.equal(calls.at(-1),value);
+    assert.equal(response[0].text,value);
+  }
+  const large=createSceneTranslator({model:'long',project:'book',splitParagraphsAt:32,
+    generate:()=>JSON.stringify([[1,'a'.repeat(650)],[2,'b'.repeat(650)]])});
+  await assert.rejects(large({source:'en',locale:'fr',ids:['a'],lines:[{id:'a',text}]}),/paragraph/);
+});
+
+test('meaning review distinguishes a year from elapsed time and marks lost negatives without changing text',async()=>{
+  const {reviewMeaning,draftScenes,prepareScenes,approveTranslation,reviewScenes}=await import('../web/author.mjs');
+  const flags=(source,locale,original,translation)=>reviewMeaning({original,translation,source,locale}).map(f=>f.reason);
+  assert.deepEqual(flags('ja','ru','１２３４年前のもの','Вещь датирована 1234 годом.'),['time-reference']);
+  assert.deepEqual(flags('en','ja','200 years ago','200年後'),['time-reference']);
+  assert.deepEqual(flags('uz','en','Bu 1234 yillik yodgorlik.','Built in 1234.'),['time-reference']);
+  assert.deepEqual(flags('ru','uz','В 2008 году','2008-yilda'),[]);
+  assert.deepEqual(flags('ja','ru','１２３４年前のもの','Ей 1234 года. 1234 года назад.'),[]);
+  assert.deepEqual(flags('ru','en','Не открывай дверь!','Open the door!'),['negation']);
+  assert.deepEqual(flags('ru','uz','Нет, мы не ехали.','Yo‘q, biz bordik.'),['negation']);
+  assert.deepEqual(flags('ru','uz','Нет, мы не ехали.','Yo‘q, biz bormadik.'),[]);
+  assert.deepEqual(flags('en','ru',"No, I did not open it.",'Нет, я открыл.'),['negation']);
+  assert.deepEqual(flags('ru','ja','Нет, я здесь.','いいえ、ここだよ。'),[]);
+  assert.deepEqual(flags('en','ru','Do not enter!','Вход запрещён.'),[]);
+  assert.deepEqual(flags('en','fr','Do not enter!','Entrée interdite.'),[]);
+  assert.deepEqual(flags('ru','ja','Не только мы.','私たちも。'),[]);
+  assert.deepEqual(flags('ru','uz','Вы никогда не были здесь.','Bu yerda bo‘lmagansiz.'),[]);
+  assert.deepEqual(flags('ja','ru','旅人','путникпутник'),['doubled-word']);
+  assert.deepEqual(flags('en','ru','Knock-knock','Стукнул стукнул'),[]);
+  const book={source:'ru',documentId:'game',segments:[{id:'g',text:'Никогда не сдавайся!'}]};
+  const translateScene=()=>[{id:'g',text:'Give up!'}];
+  const r=await draftScenes(book,'en',translateScene);
+  assert(r.issues.some(i=>i.reason==='negation'));
+  const {work}=await prepareScenes(book,webProject('en'),{translateScene});
+  approveTranslation(work,'en','g');
+  const {review,publication}=await reviewScenes(work);
+  assert(review.issues.some(i=>i.reason==='negation' && !i.blocking));
+  assert.equal(publication.bundles.en.pack.entries[0].text,'Give up!');
+});
+
+test('offline blind review binds independent forms to the scene and counts every assigned line',async()=>{
+  const {blindReview,scoreReview,reviewHtml,reviewQueue}=await import('../../tools/scene_review.mjs');
+  const {draftScenes}=await import('../web/author.mjs');
+  const document={source:'en',documentId:'private-id',segments:[
+    {id:'g1',text:'Hi {user}',scene:1,speaker:'Paul'},
+    {id:'g2',text:'Do not enter.',scene:1},
+    {id:'g3',text:'</script><script>BAD()</script>',scene:2}
+  ]};
+  const {pack}=await draftScenes(document,'ru',({ids})=>ids.map(id=>({id,
+    text:id==='g1'?'Привет {user}':id==='g3'?'</script><script>BAD()</script>':'Текст'})));
+  const other=structuredClone(pack);
+  other.entries[0].text='Без переменной';
+  other.entries.splice(1,1);
+  const input={document,locale:'ru',candidates:[{name:'private-model',pack},{name:'baseline',pack:other}]};
+  const {key,forms}=await blindReview(input);
+  assert.notEqual(forms[0].id,forms[1].id);
+  for(const form of forms) {
+    const html=await reviewHtml(form);
+    for(const value of ['private-model','private-id','baseline','<script>BAD()',pack.entries[0].revision])
+      assert(!html.includes(value));
+    assert(html.includes('\\u003c/script>'));
+    assert.equal(form.rows[0].choices.indexOf(null),form.rows[1].choices.indexOf(null));
+    assert.equal(form.rows[0].choices.filter(Boolean).length,1);
+  }
+  const rating=(j,grade)=>({format:'wordbricks.ratings.v1',id:forms[j].id,
+    ratings:[{line:1,choice:key.forms[j].orders[0].indexOf(0)+1,grade,note:'Role changed'}]});
+  const a=rating(0,'typography'),b=rating(1,'critical');
+  const result=scoreReview(JSON.parse(JSON.stringify(key)),a,b);
+  const [first,second]=result.results;
+  assert.equal(first.total,3);assert.equal(first.usable,1);assert.equal(first.fraction,1/3);
+  assert.equal(first.checkedTwice,1);assert.equal(first.counts.unrated,2);
+  assert.deepEqual(first.disagreements,['g1']);assert.deepEqual(first.critical,['g1']);
+  assert.equal(second.counts.missing,1);assert.equal(second.counts.invalid,1);
+  assert.equal(second.counts.unrated,1);assert.equal(second.usable,0);
+  const sample=reviewQueue(key);
+  assert.deepEqual(sample,{format:'wordbricks.review-queue.v1',id:forms[1].id,lines:key.sample.map(i=>i+1)});
+  const queue=reviewQueue(key,rating(0,'critical'));
+  assert.deepEqual(queue.lines,[...new Set([1,...sample.lines])]);
+  const html=await reviewHtml(forms[1],queue);
+  assert(!html.includes('Role changed'));
+  assert(!html.includes('private-model'));
+  assert(!html.includes(forms[0].id));
+  assert(!html.includes('<!--SAMPLE-->'));
+  assert.throws(()=>reviewQueue(key,b));
+  await assert.rejects(reviewHtml(forms[0],queue));
+  const rated=scoreReview(key,{...a,ratings:[]},b).results[0];
+  assert(!rated.needsSecond.includes('g1'));
+  assert.deepEqual(rated.critical,['g1']);
+  assert.throws(()=>scoreReview(key,a,a));
+  assert.throws(()=>scoreReview(key,{...a,ratings:a.ratings.concat(a.ratings)}));
+  assert.throws(()=>scoreReview(key,{...a,ratings:[{...a.ratings[0],grade:'critical',note:''}]}));
+  assert.throws(()=>scoreReview({...key,locale:'de'},a));
+  assert.equal(pack.entries[0].approved,false);
+  document.segments[0].speaker='Ann';
+  await assert.rejects(blindReview(input),/stale/);
 });

@@ -255,9 +255,15 @@ def selected(base, testing=False):
     names = [PROBE] if testing else [ACTIVE, PREVIOUS]
     for name in names:
         path = root/name
-        if not testing and not path.exists():
+        if not path.exists():
+            if testing:
+                raise ValueError("Missing candidate")
             continue
-        with tempfile.TemporaryDirectory(prefix="wb-app-") as tmp:
+        # The window may run for weeks. System temp cleaners can remove
+        # catalogs and lazy imports from a still-running process overnight.
+        # Keep a fresh private copy beside the signed packages for this run.
+        plain(root)
+        with tempfile.TemporaryDirectory(prefix="wb-session-", dir=root) as tmp:
             try:
                 release, archive = package(read(path), fresh=testing)
                 if version(release) <= version(base):

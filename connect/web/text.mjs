@@ -33,7 +33,7 @@ export function languagesFor(source,{feature='text'}={}) {
   if(!['ui','text','ocr'].includes(feature)) return [];
   return languageRegistry.languages.filter(({code})=>{
     const pair=languagePair(source,code);
-    return pair && pair[feature]!=='none';
+    return pair && (feature==='ui' ? pair.ui==='catalog' : pair[feature]!=='none');
   });
 }
 
@@ -54,11 +54,30 @@ function parts(text,names) {
 const cues=Object.entries(languageCues).map(([code,line])=>[code,new Set(line.split(' '))]);
 const uiIds=new Map([...codes].map(code=>[code,
   new Map(Object.entries(uiPhrases[code]).map(([id,s])=>[normalize(s),id]))]));
-function exact(text,from,to) {
+function single(text,from,to) {
   const term=normalize(text);
   const id=uiIds.get(from)?.get(term);
   if(id) return templateValue(text,uiPhrases[to][id]);
   if(!term.includes('|')) return templateValue(text,expressions[[from,to,'',term].join('|')])??quantity(term,from,to);
+}
+
+// Mirror Flutter. Only combine complete library matches and preserve the
+// separators (including emoji). Never produce a partially translated span.
+function exact(text,from,to) {
+  const first=single(text,from,to);
+  if(first!=null || text.length>1024 || !/[.!?。！？\n]/u.test(text) ||
+      /[{}|@<>\/%]/u.test(text)) return first;
+  const input=text.trim();
+  let output='',pos=0,count=0;
+  for(const match of input.matchAll(/[\p{L}\p{N}][^.!?。！？\n]*[.!?。！？]?/gu)) {
+    const sentence=match[0].replace(/[^\p{L}\p{M}\p{N}.!?。！？]+$/u,'');
+    if(sentence===input || ++count>16) return;
+    const value=single(sentence,from,to);
+    if(value==null) return;
+    output+=input.slice(pos,match.index)+value;
+    pos=match.index+sentence.length;
+  }
+  if(count) return output+input.slice(pos);
 }
 
 // Unknown and mixed inputs stay original. Script alone cannot distinguish
@@ -92,12 +111,20 @@ function textEdition(row) {
 }
 
 // Named slots may move. The order of markup and positional arguments matters.
-function formatting(text) {
+function formatting(text,{ignoreLiteralPercent=false}={}) {
   const fixed=[],movable=[];
-  for(const slot of text.match(parameterPattern)??[])
+  for(const slot of text.match(parameterPattern)??[]) {
+    if(ignoreLiteralPercent && slot==='%%') continue;
     (slot.startsWith('{') || /^%[0-9]+\$/.test(slot)?movable:fixed).push(slot);
+  }
   return JSON.stringify([fixed,movable.sort()]);
 }
+export {formatting as parameterLayout};
+
+// Allow tabs and line breaks in prose and subtitles. Reject damaged Unicode
+// before producing revisions, approvals or a request to a local provider.
+export const invalidContent=text=>typeof text!=='string' ||
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\ufffd\p{Cs}]/u.test(text);
 
 export function editText(row,text) {
   if(row?.format!==textFormat || typeof text!=='string' || !row.source || row.source===row.target)

@@ -155,7 +155,7 @@ jobs:
           '@ | & .\runtime\python.exe -B -X utf8 -
           if ($LASTEXITCODE) { throw 'Signed update failed' }
 
-      - name: Check the published signed update from Windows 0.25.0 and preserve settings
+      - name: Check the published signed update from Windows 0.26.0 and preserve settings
         if: runner.os == 'Windows' && inputs.published_desktop_sha256 != ''
         shell: pwsh
         env:
@@ -167,22 +167,29 @@ jobs:
           if ($LASTEXITCODE) { throw 'Cannot read the expected version' }
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WB-signed-upgrade'
           $zip = Join-Path $env:RUNNER_TEMP 'prior-install.zip'
-          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.25.0/WordBricks-Windows-x64.zip' -OutFile $zip
-          if ((Get-FileHash $zip).Hash -ne '3fe14b26b5c1741b80d13926bdf1c33c3059b51b08d02fd677aff9a4bf4a5e3c') { throw 'Wrong prior ZIP' }
+          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.26.0/WordBricks-Windows-x64.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '0f1be4ca46f69f2eb2006e3714fb9d54bd2ac0e8b03a186fc1f2259da41050a7') { throw 'Wrong prior ZIP' }
           Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/prior-install"
-          Set-Location "$env:RUNNER_TEMP/prior-install/WordBricks-0.25.0-Windows-x64"
+          Set-Location "$env:RUNNER_TEMP/prior-install/WordBricks-0.26.0-Windows-x64"
           $env:PATH = "$env:WINDIR\System32"
           'yes' | & .\runtime\python.exe -B -X utf8 install.py
           if ($LASTEXITCODE) { throw 'Prior installation failed' }
           Set-Location "$env:LOCALAPPDATA/WordBricks/SDK"
           @'
           import desktop_update as update, diagnostics, instance, hashlib, os, subprocess
-          assert diagnostics.SDK == '0.25.0'
+          assert diagnostics.SDK == '0.26.0'
           choice = instance.home() / 'desktop-auto-update'
           choice.write_bytes(b'auto\n')
           project = instance.data_folder() / 'project.json'
           project.parent.mkdir(exist_ok=True)
           project.write_bytes(b'[]')
+          import weekly
+          from wordbricks import encode
+          settings = instance.home() / 'help.json'
+          assert not settings.exists()
+          paused = encode(dict(mode='paused', scope=weekly.resume_scope(project.parent / 'weekly'),
+                               login=True, onlyHelp=False, turbo=False, effort=10, ai=None))
+          settings.write_bytes(paused)
           prepared = update.prepare(diagnostics.SDK)
           assert prepared and prepared[0] == os.environ['WB_TARGET'], 'Unexpected latest release'
           assert hashlib.sha256(prepared[1]).hexdigest() == os.environ['WB_EXPECTED']
@@ -190,7 +197,7 @@ jobs:
           output = subprocess.check_output(update.command('doctor'), text=True, timeout=60)
           assert 'SDK ' + prepared[0] + ' Python' in output and 'GUI ready' in output, output
           assert choice.read_bytes() == b'auto\n' and project.read_bytes() == b'[]'
-          assert not (instance.home() / 'help.json').exists()
+          assert settings.read_bytes() == paused
           print('Verified signed update from', diagnostics.SDK, 'to', prepared[0], 'and preserved settings')
           '@ | & .\runtime\python.exe -B -X utf8 -
           if ($LASTEXITCODE) { throw 'Signed update from the previous release failed' }

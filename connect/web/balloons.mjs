@@ -672,3 +672,257 @@ export async function scanBalloons(worker,canvas,sparse,language,dialogue,latin)
   await recoverCaptions(worker,canvas,lines,candidates,Math.min(4,20-scans));
   return {lines:groupCaptions(canvas,lines,candidates).sort(byPosition),candidates:candidates.sort(byPosition)};
 }
+
+// Suggest runs of long printed vertical columns on light paper. Geometry
+// alone can also match a drawing. Use these only as regions for a second
+// OCR pass, never as accepted text, evidence of a blank page or an eraser.
+export function verticalTextRegions({width,height,data}) {
+  if(!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width<48 || height<64 ||
+     width>8192 || height>8192 || width*height>16*1024*1024 || data?.length!==width*height*4) return [];
+  const top=Math.floor(height*.01),bottom=height-top;
+  const dark=new Uint16Array(width),paper=new Uint16Array(width),colour=new Uint16Array(width);
+  const tone=i=>(data[i]+2*data[i+1]+data[i+2])*.25;
+  for(let y=top;y<bottom;y++) for(let x=0,i=4*y*width;x<width;x++,i+=4) {
+    if(data[i+3]<250) continue;
+    const v=tone(i);
+    if(v<172) dark[x]++;
+    if(v>=224) paper[x]++;
+    if(Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2])>12) colour[x]++;
+  }
+  const columns=[];
+  const present=x=>dark[x]>Math.max(2,height*.0018) && paper[x]>height*.47 && colour[x]<height*.04;
+  for(let x=0;x<width;) {
+    if(!present(x)) {x++;continue;}
+    const left=x;
+    while(x<width && present(x)) x++;
+    const w=x-left;
+    if(w<6 || w>Math.min(180,width*.1,height*.14)) continue;
+    // Keep a short section label alongside longer columns. Ignore isolated
+    // specks at a page edge and reject uninterrupted rules or large fills.
+    let first=height,last=-1,previous=-1,start=0,count=0,best=0,strokes=0;
+    for(let y=top;y<bottom;y++) {
+      let ink=0;
+      for(let i=4*(y*width+left);i<4*(y*width+x);i+=4)
+        if(data[i+3]>=250 && tone(i)<178) ink++;
+      if(ink<Math.max(1,w*.04)) continue;
+      if(previous===-1 || y-previous>2*w) {start=y;count=0;strokes=0;}
+      if(ink<w*.85) strokes++;
+      previous=y;
+      count++;
+      if(count>best && strokes>count*.5) {best=count;first=start;last=y;}
+    }
+    if(last-first+1>=w && best>=w*.32)
+      columns.push({left,right:x,w,top:first,bottom:last+1,tall:last-first>=w*6 && best>=w*3});
+  }
+  const groups=[];
+  for(const col of columns) {
+    const group=groups.at(-1),other=group?.at(-1);
+    if(!other || Math.max(other.w,col.w)>2.1*Math.min(other.w,col.w) ||
+        col.left-other.right>1.9*Math.max(col.w,other.w) ||
+        Math.min(other.bottom,col.bottom)<Math.max(other.top,col.top)) groups.push([col]);
+    else group.push(col);
+  }
+  const output=[];
+  for(const group of groups) {
+    const tall=group.filter(c=>c.tall);
+    if(tall.length<2) continue;
+    const margin=Math.ceil(Math.max(...tall.map(c=>c.w))*.3);
+    const box=[Math.max(0,group[0].left-margin), Math.max(0,Math.min(...group.map(c=>c.top))-margin),
+      Math.min(width,group.at(-1).right+margin), Math.min(height,Math.max(...group.map(c=>c.bottom))+margin)];
+    const [l,t,r,b]=box;
+    if((r-l)*(b-t)>4*1024*1024) continue;
+    const bounds=[l,t,r-l,b-t];
+    if(lightPaper({data,width},bounds)) output.push({box:bounds,columns:group.length});
+    if(output.length>=12) break;
+  }
+  return addColumns({width,height,data},output.reverse());
+}
+
+function localColumns({data,width,height}) {
+  // Accumulate per-column ink counts for a sliding horizontal band. Never
+  // require the entire page column to be free of art.
+  if(width<128 || height<128) return [];
+  const step=Math.ceil(Math.max(8,Math.min(width,height)/56));
+  // One byte per pixel. 0 paper, 1 dark strokes, 2 colour or transparency.
+  const ink=new Uint8Array(width*height),dark=new Uint16Array(width),bad=new Uint16Array(width);
+  const runs=[];
+  for(let i=0,p=0;i<data.length;i+=4,p++) {
+    const v=(data[i]+2*data[i+1]+data[i+2])*.25;
+    const chroma=Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2]);
+    ink[p]=data[i+3]<250||chroma>16?2:v<145?1:0;
+  }
+  const bands=(y,inc)=>{
+    for(let i=y*width,x=0;x<width;x++,i++) {
+      if(ink[i]===1)dark[x]+=inc;
+      if(ink[i]===2)bad[x]+=inc;
+    }
+  };
+  const size=step*5;
+  for(let y=0;y<size;y++)bands(y,1);
+  for(let top=0;top+size<=height;top+=step) {
+    if(top) for(let y=top-step;y<top;y++) {bands(y,-1);bands(y+size,1);}
+    const visible=x=>dark[x]>Math.max(1,size*.008)&&bad[x]<size*.06;
+    for(let l=0;l<width;) {
+      if(!visible(l)) {l++;continue;}
+      let r=l+1;
+      while(r<width && visible(r))r++;
+      const w=r-l,x=l;
+      l=r;
+      if(w<6||w>size*.36) continue;
+      let t=-1,b=-1,count=0,dense=0,marked=0;
+      for(let y=top;y<top+size;y++) {
+        let n=0;
+        for(let i=y*width+x;i<y*width+r;i++) if(ink[i]===1)n++;
+        if(n>w*.8)dense++;
+        if(n<Math.max(1,w*.05)) continue;
+        if(t<0)t=y;
+        b=y; count+=n;marked++;
+      }
+      if(b-t<w*1.8||marked<w*1.15 || dense>marked*.22||count<.077*(b-t+1)*w||count>.44*(b-t+1)*w) continue;
+      // Extend a run only when consecutive bands see the same column.
+      let best;
+      for(let j=runs.length-1;j>=0&&j>=runs.length-256;j--) {
+        const run=runs[j],overlap=Math.min(r,run.r)-Math.max(x,run.l);
+        if(run.b>=t && run.t<b && overlap>.66*Math.max(w,run.r-run.l)) {best=run;break;}
+      }
+      if(best) {
+        best.t=Math.min(t,best.t);best.b=Math.max(b,best.b);
+        best.l=Math.min(x,best.l);best.r=Math.max(r,best.r);best.n++;
+      } else if(runs.length<4096) runs.push({l:x,r,t,b,n:1});
+      else return [];
+    }
+  }
+  // Keep long runs with quiet margins and recurring spaces. Avoid
+  // mistaking a balloon outline for the end of a line of characters.
+  const found=[],short=[];
+  for(const {l,r,t,b,n} of runs) {
+    const w=r-l;
+    if(n<2||w<Math.max(6,step*.56)||b-t<w*1.8) continue;
+    const border=Math.ceil(w*.11);
+    if(l<border||r+border>=width) continue;
+    let first=-1,last=-1,marks=0,clean=0,noise=0,gaps=0,solid=0,span;
+    const spans=[];
+    for(let y=t;y<=b;y++) {
+      let edge=0,cover=0;
+      for(let x=l-border,p=y*width+x;x<r+border;x++,p++) {
+        if(x<l||x>=r) { if(ink[p]!==0)edge++;continue; }
+        if(ink[p]===1)cover++;
+        if(ink[p]===2)noise++;
+      }
+      if(!edge)clean++;
+      if(cover<Math.max(1,w*.07)) continue;
+      if(last<0 || y-last>w*.5) {
+        span={y,end:y,rows:0};
+        spans.push(span);
+      }
+      span.end=y;
+      span.rows++;
+      if(cover>=w*.78)solid++;
+      if(last>=0 && y-last>1)gaps++;
+      if(first<0)first=y;
+      last=y;
+      marks++;
+    }
+    if(!marks) continue;
+    const h=last-first+1;
+    for(const {y,end,rows} of spans) {
+      const len=end-y+1;
+      if(short.length<2048 && len>=w*1.8 && len<w*4.7 && rows>len*.53) short.push([l,y,w,len]);
+    }
+    if(clean<h*.93||marks<h*.45||noise>h*w*.015||gaps<h/w*.48||solid>h*.09) continue;
+    const text=spans.filter(s=>s.rows>=w*.5);
+    if(!text.length) continue;
+    first=text[0].y;
+    last=text.at(-1).end;
+    if(last-first>=w*4.7) found.push([l,first,w,last-first+1]);
+    if(found.length>256) return [];
+  }
+  // A two-character reply needs stronger support. Require other print
+  // of the same size and an isolated island of paper in all directions.
+  if(found.length>=4) {
+    const size=found.map(b=>b[2]).sort((a,b)=>a-b)[Math.floor(found.length/2)];
+    for(const box of short) {
+      if(found.length>=256) break;
+      const [l,t,w,h]=box;
+      if(w>size*1.28 || w<size*.8) continue;
+      const k=Math.floor(w*.28);
+      if(l<k||l+w+k>width||t<k||t+h+k>height) continue;
+      let count=0,inner=0;
+      for(let y=t-k;y<t+h+k;y++)for(let x=l-k;x<l+w+k;x++) {
+        const code=ink[y*width+x];
+        if(x<l || x>=l+w || y<t || y>=t+h) {if(code)count++;}
+        else if(code===1)inner++;
+      }
+      if(count<k*(w+h)*.03 && inner>=w*h*.075 && inner<w*h*.38 &&
+         !found.some(other=>overlap(box,other))) found.push(box);
+    }
+  }
+  return found;
+}
+
+function addColumns(image,all) {
+  const {width,height}=image;
+  if(all.length>=12) return all;
+  const separate=localColumns(image).filter(box=>!all.some(r=>overlap(box,r.box)>.48*box[2]*box[3]));
+  const groups=[];
+  for(const box of separate.sort((a,b)=>a[0]-b[0])) {
+    const [x,y,w,h]=box;
+    let best;
+    for(let i=groups.length-1;i>=0;i--) {
+      const [l,t,c,d]=groups[i].at(-1);
+      if(x-l-c>2.2*Math.max(w,c) || x-l<Math.min(w,c)*.8 || Math.max(w,c)>1.4*Math.min(w,c)) continue;
+      if(Math.min(t+d,y+h)-Math.max(t,y)<.5*Math.min(d,h)) continue;
+      best=groups[i];break;
+    }
+    if(best)best.push(box);else groups.push([box]);
+  }
+  const regions=[];
+  for(const group of groups) {
+    if(regions.length+all.length>=12) break;
+    const em=Math.max(...group.map(b=>b[2]));
+    if(group.length===1 && group[0][3]<em*9 && group[0][3]>=em*4.7) continue;
+    const margin=Math.ceil(em*.18);
+    const r=Math.min(width,group.at(-1)[0]+group.at(-1)[2]+margin);
+    const t=Math.max(0,Math.min(...group.map(b=>b[1]))-margin),b=Math.min(height,Math.max(...group.map(b=>b[1]+b[3]))+margin);
+    // Some columns end with a shorter annotation on their left. Keep
+    // that strip only when it has enough marks for a separate glyph.
+    let mark;
+    const marks=[];
+    const x=group[0][0],side=Math.max(0,x-Math.ceil(em*1.63));
+    for(let y=t;group[0][3]>=em*5 && y<b;y++) {
+      let n=0;
+      for(let i=4*(y*width+side);i<4*(y*width+x-margin);i+=4) {
+        const p=image.data;
+        if(p[i+3]>=250 && p[i+1]<145 && Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2])<=16)n++;
+      }
+      if(n<em*.08) continue;
+      if(!mark || y-mark.end>em*.5) {
+        mark={y,end:y,rows:0};
+        marks.push(mark);
+      }
+      mark.end=y;
+      mark.rows++;
+    }
+    const strips=group.map(([x,y,w,h])=>[x-2,y-2,w+4,h+4]);
+    for(const mark of marks) if(mark.rows>=em) strips.push([side,mark.y-2,x-side-2,mark.end-mark.y+5]);
+    const l=strips.length>group.length?side:Math.max(0,x-margin);
+    const box=[l,t,r-l,b-t];
+    if((r-l)*(b-t)>4*1024*1024 || all.some(reg=>overlap(reg.box,box))) continue;
+    if(lightPaper(image,box) && !regions.some(reg=>overlap(reg.box,box)))
+      regions.push({box,columns:strips.length,strips});
+  }
+  return all.concat(regions.sort((a,b)=>b.box[0]-a.box[0]));
+}
+
+// Textures on grey panels can form convincing vertical runs. This opt-in
+// pass only handles dark print on light paper, not white-on-black art.
+function lightPaper({data,width},[x,y,w,h]) {
+  let paper=0,ink=0;
+  for(let j=y;j<y+h;j++) for(let i=4*(j*width+x);i<4*(j*width+x+w);i+=4) {
+    if(data[i+3]<250) continue;
+    const tone=(data[i]+2*data[i+1]+data[i+2])*.25;
+    if(tone>=224) paper++;
+    else if(tone<92) ink++;
+  }
+  return paper>=w*h*.6 && ink>=w*h*.01;
+}

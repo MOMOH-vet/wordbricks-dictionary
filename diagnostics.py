@@ -1,16 +1,43 @@
 """Local, bounded failure report. Never include exception messages or game data."""
+import errno
+from http.client import IncompleteRead
 import json
 import platform
+import socket
+import ssl
 import sys
 import urllib.error
 import urllib.parse
 from instance import data_folder
 
-SDK = "0.26.0"
+SDK = "0.27.0"
 REPO = "MOMOH-vet/wordbricks-dictionary"
-STAGES = ("startup", "check", "lookup", "build", "preview", "contribute", "review", "doctor", "verify")
+STAGES = ("startup", "check", "lookup", "build", "preview", "audit", "catalog", "contribute", "review", "doctor", "verify")
 REVIEW_CODES = ("agent-changed", "review-guard", "cli-exit", "cli-timeout", "cli-reply", "cli-local")
-CODES = ("tk", "network", "access", "file", "input", "unexpected", *REVIEW_CODES)
+CODES = ("tk", "network", "http", "tls", "access", "file", "input", "unexpected", *REVIEW_CODES)
+
+
+def connection_failure(error):
+    """Only a lost transport merits an early reconnect. Never inspect error text."""
+    if isinstance(error, urllib.error.HTTPError):
+        return "http"  # Also a URLError. Includes denials and rate limits.
+    if isinstance(error, urllib.error.URLError):
+        error = error.reason
+        if isinstance(error, str):
+            return "network"
+    if isinstance(error, ssl.SSLEOFError):
+        return "network"
+    if isinstance(error, ssl.SSLError):
+        return "tls"
+    if isinstance(error, ValueError) and isinstance(error.__cause__, IncompleteRead):
+        return "network"
+    if isinstance(error, (TimeoutError, ConnectionError, socket.gaierror, socket.herror, IncompleteRead)):
+        return "network"
+    if isinstance(error, OSError) and (
+            error.errno in (errno.ENETDOWN, errno.ENETUNREACH, errno.ENETRESET, errno.EHOSTUNREACH)
+            or getattr(error, "winerror", None) in (10050, 10051, 10052, 10064, 10065)):
+        return "network"
+    return None
 
 
 class ReviewError(ValueError):
@@ -22,10 +49,12 @@ class ReviewError(ValueError):
 
 def record(stage, error, folder=None):
     folder = folder or data_folder()
-    code = (error.code if stage == "review" and isinstance(error, ReviewError) else
-            "tk" if stage == "startup" and type(error).__name__ in
-            {"ImportError", "ModuleNotFoundError", "TclError"} else
-            "network" if isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError)) else
+    if stage == "review" and isinstance(error, ReviewError):
+        code = error.code
+    elif stage == "startup" and type(error).__name__ in {"ImportError", "ModuleNotFoundError", "TclError"}:
+        code = "tk"
+    else:
+        code = connection_failure(error) or (
             "access" if isinstance(error, PermissionError) else
             "file" if isinstance(error, OSError) else
             "input" if isinstance(error, (ValueError, KeyError, TypeError)) else "unexpected")

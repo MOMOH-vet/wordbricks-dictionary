@@ -1,4 +1,4 @@
-# WordBricks Dictionary SDK 0.26.0
+# WordBricks Dictionary SDK 0.27.0
 
 Бесплатные инструменты для локализации приложений, игр и сайтов. Разработчик — [Ветка](https://project.vet-ka.uz/).
 
@@ -7,10 +7,14 @@
 | Задача | С чего начать |
 | --- | --- |
 | Попробовать без установки | После [проверки](SECURITY.md) откройте `WordBricks-Local.html`. На примере японской страницы можно переключать язык меню и реплик отдельно. Демонстрация работает без сети, доступа к проекту, автозапуска и ИИ. |
-| Взять только веб-модуль | В `WordBricks-Local-0.26.0.zip` лежат пример и модуль JS с готовыми строками. Не требует Python, аккаунта или загрузки моделей. |
+| Взять только веб-модуль | В `WordBricks-Local-0.27.0.zip` лежат пример и модуль JS с готовыми строками. Не требует Python, аккаунта или загрузки моделей. |
 | Перевести проект | В **Локализации** отметьте **Интерфейс**, **Контент** или оба модуля. Выберите проект и языки. Для разных наборов настройте модули по очереди. После сохранения откройте **Код для проекта**. |
 | Найти слово | В разделе **Словарь** введите слово, выберите язык и нажмите Enter. Проект и участие в сборе не нужны. Для первой загрузки словаря нужен интернет. |
 | Помочь добровольно | В браузере используйте отдельный `WordBricks-Volunteer.html` или включите помощь в утилите. [Что получает сервер](WEEKLY.md#хранение-и-удаление). |
+
+**Что изменилось в 0.27.0**
+
+После обрыва связи SDK повторяет сверку с постепенно растущим интервалом. В обновлённом приложении каталог заданий хранится в папке сеанса рядом с проверенным пакетом. [Подробнее о восстановлении](WEEKLY.md).
 
 **Что изменилось в 0.26.0**
 
@@ -21,6 +25,8 @@
 - Возвращены курсоры «Эхо». На Mac улучшено восстановление значка после запуска из Finder и обновления.
 
 **Языки проекта и Connect** — русский, английский, французский и узбекский. Немецкий, японский и казахский доступны в пилотном режиме. В каждом интерфейсном наборе 116 базовых фраз и 80 понятий. Игровой словарь остаётся четырёхъязычным. В [Connect](connect/README.md) есть 64 записи для реплик и значений. Распознавание текста на изображении и перевод новых фраз требуют разных моделей. [Что умеет каждый язык](CONNECT.md#возможности-языков).
+
+В 0.27.0 доступна [проверка языков и повторное использование переводов](CONNECT.md#поставка-интерфейса-и-повторное-использование). Для экспорта интерфейса SDK проверяет стабильность языка, покрытие от 50%, полноту и параметры строк. Flutter может получать готовый автономный каталог при сборке.
 
 **В версии 0.25.0** появился [общий сценарий для Web, Flutter и Unity](CONNECT.md#однократное-подключение). Можно подготовить локальные черновики для меню и новых реплик, проверить их и собрать автономный интерфейс по своим ключам. Приложение вызывает SDK при импорте, а при смене языка читает готовый перевод.
 
@@ -35,14 +41,14 @@
 | Система | Как открыть | Если окно не открылось |
 | --- | --- | --- |
 | Windows x64 | В распакованном `WordBricks-Windows-x64.zip` дважды нажмите `Install.cmd`. Python уже внутри | В PowerShell из этой папки выполните `.\Windows.cmd doctor` |
-| macOS | В папке из `WordBricks-0.26.0.zip` выполните `python3 -E -s launch.py` | `python3 -E -s launch.py doctor`. Для окна нужен Python 3.10+ с Tkinter, для значка в строке меню нужен Tk 9 |
+| macOS | В папке из `WordBricks-0.27.0.zip` выполните `python3 -E -s launch.py` | `python3 -E -s launch.py doctor`. Для окна нужен Python 3.10+ с Tkinter, для значка в строке меню нужен Tk 9 |
 | Linux | В той же поставке выполните `python3 -E -s launch.py` из графического сеанса | Проверьте `python3 -E -s -m tkinter` в той же среде и пакет Tk для выбранного Python |
 
 При первом запуске прочитайте предупреждение. Отказ завершит запуск. Согласие не включает помощь, автозапуск или ИИ. Если диагностика показывает только `CLI ready`, консоль доступна. Для приложения дождитесь `GUI ready` и запускайте SDK тем же интерпретатором. Для пробы подключения используйте пустую папку.
 
 ### Before installing / До установки
 
-[Инструкция проверки](SECURITY.md) относится к [выпуску v0.26.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.26.0). Проверьте архив до распаковки и диагностики. Не устанавливайте рабочую версию из ветки разработки поверх стабильной копии. Отдельного установщика EXE в этой версии нет.
+[Инструкция проверки](SECURITY.md) относится к [выпуску v0.27.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0). Проверьте архив до распаковки и диагностики. Не устанавливайте рабочую версию из ветки разработки поверх стабильной копии. Отдельного установщика EXE в этой версии нет.
 
 Не устанавливайте SDK и не запускайте установочный промпт на устройствах с доступом к банковским системам или клиентским базам. Используйте отдельный личный компьютер без рабочих данных, VPN и учётных записей организации. Приложение работает с правами пользователя. Выбор проекта позволяет читать и изменять его файлы, в том числе при повторном открытии ранее подключённого проекта. Для помощи подключение проекта не нужно. [Сетевой обмен и ограничения](WEEKLY.md#облачная-очередь).
 
@@ -50,7 +56,7 @@ Use a separate personal device without access to confidential data or restricted
 
 ### Помощь в браузере / Browser volunteer
 
-[Файлы v0.26.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.26.0) | [Проверить подпись и SHA-256](SECURITY.md). Выберите `WordBricks-Volunteer.html`. Для этой страницы нужна сеть.
+[Файлы v0.27.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0) | [Проверить подпись и SHA-256](SECURITY.md). Выберите `WordBricks-Volunteer.html`. Для этой страницы нужна сеть.
 
 Для базовой помощи достаточно одного файла. Проверьте файл по инструкции выше, откройте его в современном браузере, нажмите **Проверить связь**, затем **Начать**. Закройте вкладку или нажмите **Остановить** для завершения работы. Свёрнутую вкладку браузер может приостановить. Хранилище браузера должно быть доступно. Не запускайте одновременно несколько копий. На служебном устройстве сначала уточните правила организации.
 
@@ -70,10 +76,10 @@ Download and verify the standalone HTML above. Open it in a modern browser and p
 
 ### First run
 
-Choose a named ZIP from [v0.26.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.26.0). [Verify its signature, commit and build](SECURITY.md) before extraction. Stop if evidence is missing. Quit the old app using **Выйти**. Extract into a fresh folder outside any existing install, development checkout or project. On first launch the SDK asks you to acknowledge the device restrictions. Declining stops installation and diagnosis. Acknowledgment alone grants no participation or AI permission.
+Choose a named ZIP from [v0.27.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0). [Verify its signature, commit and build](SECURITY.md) before extraction. Stop if evidence is missing. Quit the old app using **Выйти**. Extract into a fresh folder outside any existing install, development checkout or project. On first launch the SDK asks you to acknowledge the device restrictions. Declining stops installation and diagnosis. Acknowledgment alone grants no participation or AI permission.
 
 * **Windows x64** — download the ZIP ending in `-Windows-x64.zip` and double-click `Install.cmd`. The installer opens the managed copy. No system Python needed. Test startup with `.\Windows.cmd doctor`. In all commands below replace `python` with `.\runtime\python.exe -B -X utf8`. For example, run `.\runtime\python.exe -B -X utf8 wordbricks.py check`.
-* **macOS, Linux or your own Python** — use `WordBricks-0.26.0.zip`. Run commands from that folder with Python 3.10+ (usually `python3` on macOS and Linux).
+* **macOS, Linux or your own Python** — use `WordBricks-0.27.0.zip`. Run commands from that folder with Python 3.10+ (usually `python3` on macOS and Linux).
 
 * Offline menu demo — `python wordbricks.py build examples/ru.arb examples/memory.json .work/packs`. No dictionary download.
 * Desktop — `python launch.py` or `Windows.cmd`. Select your project folder, source language and target languages. For a preview, optionally choose an ARB or a flat JSON file. Follow [the integration guide](CONNECT.md) for the one-time call from your game. The desktop interface is currently Russian.
@@ -100,6 +106,8 @@ python wordbricks.py build examples/ru.arb examples/memory.json .work/packs
 
 The ARB contains original strings. The demo memory contains English, French and Uzbek translations of a Russian account settings screen and a placeholder example. Only exact key and source matches are used. For new text add a reviewed translation to the memory. Missing translations fall back to the original. Plain text and simple {name} placeholders only. ICU plurals, markup and general machine translation are outside this preview. Add locales in languages and the corresponding message entries.
 
+In the development version, private memory packs require at least half of the source keys to have a different translation. Registry pilots are excluded. This demo supports custom locales and individual fallback keys. Use the project UI exporter for complete application catalogs.
+
 Bundle the source strings and trusted manifest with the same game build. Host generated language JSON files over HTTPS under a versioned path. Copy [Languages](unity/WordBricks.cs) into a C# project. Pass a downloader limited to that path, 4 MiB and a finite timeout. Select on the UI thread and redraw labels after selection. The SHA-256 keyed cache can work offline. Use Reset for the source language. See [the runnable test](tests/Packs.cs).
 
 ```cs
@@ -110,7 +118,7 @@ var title = ui.Get("accountSettings", "Настройки аккаунта");
 
 ### Проверка на Windows
 
-1. [Проверьте](SECURITY.md) `WordBricks-Windows-x64.zip` из [v0.26.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.26.0). Выйдите из прежней версии через значок. Распакуйте ZIP в новую папку. Запустите `Install.cmd`, прочтите предупреждение и решите, продолжать ли установку. Повторный запуск через `%LOCALAPPDATA%\WordBricks\SDK\Windows.cmd`. Системный Python не нужен.
+1. [Проверьте](SECURITY.md) `WordBricks-Windows-x64.zip` из [v0.27.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/v0.27.0). Выйдите из прежней версии через значок. Распакуйте ZIP в новую папку. Запустите `Install.cmd`, прочтите предупреждение и решите, продолжать ли установку. Повторный запуск через `%LOCALAPPDATA%\WordBricks\SDK\Windows.cmd`. Системный Python не нужен.
 2. Для пробы создайте пустую папку. В разделе «Локализация» нажмите «Выбрать проект», укажите папку, исходный язык и языки перевода. Нажмите «Подключить» и откройте «Переводы». Для своего проекта один раз [подключите код игры](CONNECT.md). Можно добавить несколько проектов и переключаться между ними. Каждый хранит свои настройки. В разделе «Словарь» кнопка «Подключить к проекту» подключает игровой набор и полный словарь со словоформами. Для проверки откройте «Найти слово» и введите «лодки». Кнопки «?» открывают [пошаговую инструкцию](CONNECT.md#как-подключить-вручную) с примерами кода. По желанию можно скопировать [промпт для агента](CONNECT.md#подключение-с-агентом).
 3. Для диагностики в PowerShell выполните `.\Windows.cmd doctor`. Для проверки словаря выполните `.\runtime\python.exe -B -X utf8 wordbricks.py check`. В первый раз потребуется сеть.
 
@@ -142,7 +150,7 @@ Launch via the same `launch.py`, Windows shortcut or Finder launcher. The runtim
 
 ### [Copy a setup prompt | Скопировать промпт](PROMPT.md)
 
-Optional prompts for [Русский](PROMPT.md#русский), [English](PROMPT.md#english), [Français](PROMPT.md#français) [O‘zbek](PROMPT.md), [Deutsch](PROMPT.md#deutsch) and [日本語](PROMPT.md#日本語) check version 0.26.0 only. Review the evidence and decide whether to install before the agent runs any downloaded code.
+Optional prompts for [Русский](PROMPT.md#русский), [English](PROMPT.md#english), [Français](PROMPT.md#français) [O‘zbek](PROMPT.md), [Deutsch](PROMPT.md#deutsch) and [日本語](PROMPT.md#日本語) check version 0.27.0 only. Review the evidence and decide whether to install before the agent runs any downloaded code.
 
 ### Фоновый режим / Menu bar and tray
 

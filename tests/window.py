@@ -253,7 +253,23 @@ def ready(app):
             app.check_now()
             recorded.assert_called_once()
         assert app.state == "retry" and app.timer is not None
-        assert "Повтор" in app.status.cget("text")
+        assert app.week_note.cget("text") == app.t("network")
+        assert app.badge.cget("text") != app.t("error")
+        assert app.status.cget("text") == app.t("auditRetry", time=app.next_check.strftime("%H:%M:%S"))
+        root.update_idletasks()
+        assert app.reconnect.winfo_ismapped() and app.reconnect.instate(["!disabled"])
+        assert app.reconnect.winfo_width() >= app.reconnect.winfo_reqwidth()
+        app.pause.invoke()
+        assert app.state == "paused" and not app.reconnect.winfo_manager()
+        with patch.object(developer, "record"), patch.object(
+                developer, "background", lambda root, task, done, **kw: done(None, ConnectionResetError())):
+            app.pause.invoke()
+            assert app.state == "retry" and app.audit_disconnects == 2
+        with patch.object(developer, "record"), patch.object(
+                developer, "background", lambda root, task, done, **kw: done(None, ValueError())):
+            app.reconnect.invoke()
+            assert app.state == "retry" and not app.reconnect.winfo_manager()
+            assert app.badge.cget("text") == app.t("error") and app.week_note.cget("text") == app.t("auditFailed")
         old = app.last_check
         app.guide("audit")
         info = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
@@ -264,6 +280,19 @@ def ready(app):
 
     def checked_again():
         milestone("settings and consent")
+        assert not app.reconnect.winfo_manager() and not app.audit_disconnects
+        app.queue_issue = ("missingCatalog", "11:11:11")
+        app.render()
+        assert app.week_note.cget("text") == app.t("missingCatalog")
+        assert app.status.cget("text") == app.t("restartDesktop")
+        assert app.badge.cget("text") == app.t("error")
+        app.queue_issue = ("network", "11:11:11")
+        app.render()
+        assert app.week_note.cget("text") == app.t("network")
+        assert app.status.cget("text") == app.t("retry", time="11:11:11")
+        assert not app.reconnect.winfo_manager()
+        app.queue_issue = None
+        app.render()
         assert not app.results
         assert not app.login_enabled and not registrations
         app.login_check.invoke()
@@ -582,6 +611,11 @@ def ready(app):
     app.tabs["help"][0].invoke()
     visible(app.ai_check)
     assert app.ai_check.winfo_width() == app.effort_picker.winfo_width()
+    for key, (tab, line) in app.tabs.items():
+        assert tab.cget("image")
+        assert app.ui.style.layout(tab.cget("style"))[0][0] == "Button.padding"
+        assert (line["bg"] == developer.PRIMARY) == (key == "help")
+    assert "МБ" in app.downloads["basic"].cget("text")
     assert tuple(app.rows) == ("ai", "effort", "turbo", "login")
     assert all(a.winfo_rooty() < b.winfo_rooty() for a,b in zip(
         (app.ai_check, app.effort_picker, app.turbo_check), (app.effort_picker, app.turbo_check, app.login_check)))
@@ -771,9 +805,13 @@ def ready(app):
             patch.object(developer, "background", lambda window, task, done: done(task(), None)):
         app.search.invoke()
         lookup.assert_called_once_with("ru", "лодки")
-        assert "boats" in app.search_note.cget("text")
+        cells = app.translations.winfo_children()
+        assert len(cells) == 1
+        assert any(w.cget("text") == "boats" for w in cells[0].winfo_children())
+        assert any(w.cget("image") for w in cells[0].winfo_children())
         app.word_language.current(1)
         app.quick_word.delete(0, "end")
+        assert not app.translations.winfo_children()
         app.quick_word.insert(0, "boat")
         app.search.invoke()
         lookup.assert_called_with("en", "boat")

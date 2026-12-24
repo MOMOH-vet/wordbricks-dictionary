@@ -1,6 +1,6 @@
 import {languageRegistry} from './expressions.mjs';
 import {localTranslator,expression,dialogueSense} from './local.mjs';
-import {contentSettings,prepareText,prepareTexts,readProjectText} from './connect.mjs';
+import {contentSettings,parameterPattern,prepareText,prepareTexts,readProjectText} from './connect.mjs';
 
 const file = name => new URL('./engine/'+name, import.meta.url).href;
 
@@ -151,6 +151,20 @@ export function recognizer(language, create=createReader) {
           vertical ??= await create(language,writingMode);
           return await japaneseScan(vertical,canvas,review,true);
         }
+        if(writingMode==='auto' && language==='ja' && review) {
+          worker ??= await create(language,'horizontal-tb');
+          const result=await japaneseScan(worker,canvas,true,false);
+          const {width,height}=canvas;
+          if(!canvas.ownerDocument || width>8192 || height>8192 || width*height>16*1024*1024)
+            throw new TypeError('Expected a bounded review canvas');
+          const {verticalTextRegions}=await import('./balloons.mjs');
+          const regions=verticalTextRegions(canvas.getContext('2d').getImageData(0,0,width,height));
+          if(regions.length) {
+            vertical ??= await create(language,'vertical-rl');
+            await verticalReadings(vertical,canvas,regions,result);
+          }
+          return result;
+        }
         if(writingMode!=='horizontal-tb') throw new TypeError('Unsupported OCR writing mode');
         worker ??= await create(language,writingMode);
         if(language==='ja') return await japaneseScan(worker,canvas,review,false);
@@ -190,6 +204,62 @@ export function recognizer(language, create=createReader) {
       }
     },
   };
+}
+
+// An opt-in second reading. Crops may contain headings, art or text from
+// the horizontal pass. Keep them as private alternatives, even at 100%.
+async function verticalReadings(worker,canvas,regions,review) {
+  const sample=canvas.ownerDocument.createElement('canvas');
+  const unit=(n,size)=>Math.max(0,Math.min(10000,Math.round(n*10000/size)));
+  try {
+    for(const {box:[x,y,w,h],columns,strips} of regions) {
+      const l=unit(x,canvas.width),t=unit(y,canvas.height);
+      const crop=[l,t,unit(x+w,canvas.width)-l,unit(y+h,canvas.height)-t];
+      sample.width=w;
+      sample.height=h;
+      const ctx=sample.getContext('2d',{willReadFrequently:true});
+      if(!strips) ctx.drawImage(canvas,-x,-y);
+      else {
+        // Isolate print from the artwork between columns on the temporary
+        // OCR sample only. All coordinates stay relative to the source.
+        ctx.fillStyle='#fff';
+        ctx.fillRect(0,0,w,h);
+        for(const [a,b,c,d] of strips) ctx.drawImage(canvas,a,b,c,d,a-x,b-y,c,d);
+      }
+      const result=await japaneseScan(worker,sample,true,true);
+      const readings=[];
+      for(const line of [...result.lines,...result.candidates]) {
+        const [u,v,a,b]=line.box;
+        const left=unit(x+w*u/10000,canvas.width),top=unit(y+h*v/10000,canvas.height);
+        const right=unit(x+w*(u+a)/10000,canvas.width),bottom=unit(y+h*(v+b)/10000,canvas.height);
+        if(right<=left || bottom<=top) continue;
+        readings.push({...line,box:[left,top,right-left,bottom-top],writingMode:'vertical-rl',
+          columns,crop,reason:line.reason??'vertical'});
+      }
+      // A high-confidence horizontal OCR result may be a few unrelated
+      // glyphs from adjacent vertical columns. Preserve the evidence, but
+      // don't pass either interpretation directly to a translator.
+      const conflicts=({box:[u,v,a,b],writingMode})=>{
+        if(writingMode==='vertical-rl') return false;
+        const dx=Math.min(u+a,unit(x+w,canvas.width))-Math.max(u,unit(x,canvas.width));
+        const dy=Math.min(v+b,unit(y+h,canvas.height))-Math.max(v,unit(y,canvas.height));
+        return dx>0 && dy>0 && dx*dy>=a*b*.65;
+      };
+      if(strips && !readings.some(r=>r.confidence>=50 && r.text.length>=2)) {
+        review.candidates.push(...readings);
+        continue;
+      }
+      const competing=review.lines.filter(conflicts);
+      review.lines=review.lines.filter(line=>!conflicts(line));
+      const other=competing.map(line=>({...line,reason:'direction'}));
+      if(readings.some(row=>row.text.length>=8 && row.confidence>=50)) {
+        other.push(...review.candidates.filter(conflicts));
+        review.candidates=review.candidates.filter(row=>!conflicts(row));
+        if(other.length) readings[0].horizontalAlternatives=other;
+      } else review.candidates.push(...other);
+      review.candidates.push(...readings);
+    }
+  } finally {sample.width=sample.height=0;}
 }
 
 export async function recognize(canvas, language, options) {
@@ -597,9 +667,33 @@ export function glossaryDraft(original,glossary=[]) {
   }
 }
 
+// A local model may drop the end of a paragraph or get stuck in a loop.
+// Retry only plain prose. Do not splice fragments into an existing draft.
+async function retryParagraph(input,from,to,retry,reviewText,check,signal) {
+  if(!globalThis.Intl?.Segmenter || input.length>1200 || /[<>&\r\n]/u.test(input) ||
+     input.match(parameterPattern)) return;
+  const parts=Array.from(new Intl.Segmenter(from,{granularity:'sentence'}).segment(input),
+    item=>item.segment.trim()).filter(Boolean);
+  if(parts.length<2 || parts.length>8 || parts.some(s=>!/[\p{L}]/u.test(s))) return;
+  const translated=[];
+  for(const original of parts) {
+    signal?.throwIfAborted();
+    const value=await retry(original);
+    signal?.throwIfAborted();
+    if(!value?.trim() || value.length>1200 || value.trim()===original ||
+       value.match(parameterPattern) || /[<>&\r\n]/u.test(value) ||
+       reviewText({original,translation:value,source:from,locale:to,automatic:true})
+         .some(f=>!['fragment','capitalization'].includes(f.reason))) return;
+    translated.push(value.trim());
+  }
+  const candidate=translated.join(to==='ja'?'':' ');
+  if(candidate.length<=1200 && !check(candidate).some(f=>!['fragment','capitalization'].includes(f.reason)))
+    return candidate;
+}
+
 // This is an opt-in authoring operation. It never changes the source used
 // for revision hashing. The ordinary translate() method still runs once.
-async function localDraft(engine,align,original,from,to,{ocr=false,inscription=false,menuLabel=false,glossary=[],context='',adjacent}={},terms=[]) {
+async function localDraft(engine,align,original,from,to,{ocr=false,inscription=false,menuLabel=false,glossary=[],context='',adjacent,retrySentences=false,signal}={},terms=[]) {
   const {modelInput,reviewText}=await import('./reader.mjs');
   const adjustments=[];
   const pair=from==='ru' && to==='en';
@@ -654,6 +748,17 @@ async function localDraft(engine,align,original,from,to,{ocr=false,inscription=f
   const check=translation=>reviewText({original,translation,glossary,source:from,locale:to,automatic:true});
   const issues=check(text);
   const has=reason=>issues.some(i=>i.reason===reason);
+  if(retrySentences===true && first.provider==='fallback' && !inscription && !menuLabel && !terms.length &&
+     ['translation-short','translation-long','broken-text','repetition','source-script'].some(has)) {
+    try {
+      const candidate=await retryParagraph(input,from,to,first.retry,reviewText,check,signal);
+      if(candidate) return {text:candidate,adjustments:[...adjustments,'sentences']};
+    } catch(error) {
+      signal?.throwIfAborted();
+      if(error?.name==='AbortError') throw error;
+    }
+    return base;
+  }
   const aligned=first.provider==='fallback' && pair && !/[<>&\r\n]/u.test(input);
   const retry=has('term') && gameRetry(input,issues,terms,glossary);
   const names=!retry && has('term') && protectNames(input,glossary,issues,aligned,terms);
@@ -833,6 +938,7 @@ export function translator(catalog={}, {platform,bergamot}={}) {
     translate:engine.translate,
     exactLine,
     async draftLine(text,from,to,options={}) {
+      options.signal?.throwIfAborted();
       const exact=exactLine(text,from,to,options);
       if(exact) return exact;
       if(options.domain==='games' && from==='ru' && to==='en' && !options.context && !options.inscription) {
@@ -884,7 +990,7 @@ export async function openProject() {
     readText:(rows,query)=>readProjectText(settings,rows,query),
     async prepareChapter(book,options={}) {
       const {prepareChapter}=await import('./author.mjs');
-      return prepareChapter(book,settings,{...options,engine});
+      return prepareChapter(book,settings,options.translateScene?options:{...options,engine});
     },
     close:()=>engine.close(),
   };

@@ -273,7 +273,7 @@ class Content(unittest.TestCase):
                     project.connect(root,'ru',['en'],content=platform)
                     self.assertTrue((target/'LICENSE').exists())
                     if platform=='Web':
-                        for module in ('visual.mjs','surface.mjs','reader.mjs','edition.mjs','balloons.mjs','inscriptions.mjs','author.mjs','text.mjs','languages.json'):
+                        for module in ('visual.mjs','surface.mjs','reader.mjs','edition.mjs','balloons.mjs','inscriptions.mjs','author.mjs','scenes.mjs','text.mjs','languages.json'):
                             self.assertEqual((target/module).read_bytes(),
                                              (install.SOURCE/'web'/module).read_bytes())
                     choices = setup_guide.installed_content(root)
@@ -389,3 +389,83 @@ class Content(unittest.TestCase):
             with self.assertRaises(ValueError):
                 project.connect(root,'ru',['en'],content='Flutter')
             self.assertEqual(list(Path(elsewhere).iterdir()),[])
+
+
+class ExistingProjects(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.app = self.root / "app"
+        self.app.mkdir()
+        link = patch.object(project, "LINK", self.root / "local" / "project.json")
+        link.start()
+        self.addCleanup(link.stop)
+
+    def reader(self, folder):
+        folder.mkdir(parents=True)
+        (folder / "reader.mjs").write_text("export function createPageReader(manifest) {}")
+        for name in ("visual.mjs", "surface.mjs"):
+            (folder / name).write_text("export {}")
+
+    def flutter(self):
+        project.connect(self.app, "ru", ["en"])
+        (self.app / "pubspec.yaml").write_text("  wordbricks_connect:\n    path: packages/wordbricks_connect\n")
+        package = self.app / "packages/wordbricks_connect/lib"
+        package.mkdir(parents=True)
+        (package / "wordbricks_connect.dart").write_text("class WordBricksConnect {}")
+        files = self.app / "lib/l10n"
+        files.mkdir(parents=True)
+        (files / "app_ru.arb").write_bytes(project.encode(dict(label="Любимая глава")))
+        (files / "app_en.arb").write_bytes(project.encode(dict(label="Favourite chapter")))
+
+    def test_two_local_links_no_install_or_project_writes(self):
+        self.flutter()
+        self.reader(self.app / "web/assets/js/wordbricks")
+        other = self.root / "pilot"
+        self.reader(other / "vendor/wordbricks")
+        snapshot = lambda: {p: p.read_bytes() for f in (self.app, other) for p in f.rglob("*") if p.is_file()}
+        before = snapshot()
+        with patch.object(project, "connect", side_effect=AssertionError):
+            for root in [self.app, other, self.app]:
+                self.assertTrue(install.link_existing(root))
+        self.assertEqual(snapshot(), before)
+        self.assertEqual(list(install.embedded(self.app)), ["Flutter", "Web"])
+        self.assertEqual(list(install.embedded(other)), ["Web"])
+        ui, reader = project.connections()
+        self.assertFalse(reader["localization"])
+        self.assertEqual(reader["folder"], str(other))
+        self.assertEqual(ui["arb"], str(self.app / "lib/l10n/app_ru.arb"))
+        coverage = install.interface_coverage(self.app, Path(ui["arb"]), project.read_config(self.app))
+        self.assertEqual(coverage, {"en": (1, 1, True)})
+        project.forget(other)
+        self.assertEqual(project.connections(), [ui])
+        self.assertEqual(snapshot(), before)
+
+    def test_ordinary_folder_broken_files_and_links_do_not_guess_a_project(self):
+        self.assertFalse(install.link_existing(self.app))
+        path = self.app / "vendor/wordbricks"
+        self.reader(path)
+        (path / "visual.mjs").unlink()
+        self.assertFalse(install.link_existing(self.app))
+        (self.app / "wordbricks.json").write_text("{}")
+        with self.assertRaises(ValueError):
+            install.link_existing(self.app)
+        self.assertFalse(project.connections())
+
+    def test_symlinked_parent_is_not_followed(self):
+        self.reader(self.root / "outside/wordbricks")
+        try:
+            (self.app / "vendor").symlink_to(self.root / "outside", target_is_directory=True)
+        except OSError:
+            self.skipTest("Directory links unavailable")
+        self.assertFalse(install.link_existing(self.app))
+        self.assertFalse(project.connections())
+
+    def test_managed_settings_are_linked_without_resetting_source(self):
+        target = project.connect(self.app, "ru", ["en"])
+        custom = self.app / "labels_ru.json"
+        custom.write_bytes(project.encode(dict(start="Начать")))
+        project.remember(self.app, target, custom)
+        self.assertTrue(install.link_existing(self.app))
+        self.assertEqual(project.connections()[0]["arb"], str(custom))

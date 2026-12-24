@@ -908,6 +908,60 @@
     "ja": "確認中",
     "kk": "Тексеру жүріп жатыр"
   },
+  "missingCatalog": {
+    "ru": "Нет каталога заданий",
+    "en": "Task catalog missing",
+    "fr": "Catalogue des tâches introuvable",
+    "uz": "Vazifalar katalogi topilmadi",
+    "de": "Aufgabenkatalog fehlt",
+    "ja": "タスク一覧が見つかりません",
+    "kk": "Тапсырмалар каталогы табылмады"
+  },
+  "restartDesktop": {
+    "ru": "Полностью выйдите из SDK и откройте его снова.",
+    "en": "Quit the SDK completely, then open it again.",
+    "fr": "Quittez complètement le SDK, puis rouvrez-le.",
+    "uz": "SDK dasturidan butunlay chiqing va uni qayta oching.",
+    "de": "Beenden Sie das SDK vollständig und öffnen Sie es erneut.",
+    "ja": "SDK を完全に終了し、もう一度開いてください。",
+    "kk": "SDK қолданбасынан толық шығып, қайта ашыңыз."
+  },
+  "taskFailed": {
+    "ru": "Задание временно недоступно",
+    "en": "Task temporarily unavailable",
+    "fr": "Tâche temporairement indisponible",
+    "uz": "Vazifa vaqtincha mavjud emas",
+    "de": "Aufgabe vorübergehend nicht verfügbar",
+    "ja": "現在タスクを利用できません",
+    "kk": "Тапсырма уақытша қолжетімсіз"
+  },
+  "auditFailed": {
+    "ru": "Не удалось проверить словарь",
+    "en": "Couldn’t check the dictionary",
+    "fr": "Vérification du dictionnaire impossible",
+    "uz": "Lug‘atni tekshirib bo‘lmadi",
+    "de": "Wörterbuchprüfung fehlgeschlagen",
+    "ja": "辞書を確認できませんでした",
+    "kk": "Сөздікті тексеру мүмкін болмады"
+  },
+  "auditRetry": {
+    "ru": "Повторим проверку словаря в {time}",
+    "en": "We’ll check the dictionary again at {time}",
+    "fr": "Nouvelle vérification du dictionnaire à {time}",
+    "uz": "Lug‘at {time} da qayta tekshiriladi",
+    "de": "Nächste Wörterbuchprüfung um {time}",
+    "ja": "{time} に辞書を再確認します",
+    "kk": "Сөздікті {time} уақытында қайта тексереміз"
+  },
+  "checkNow": {
+    "ru": "Проверить сейчас",
+    "en": "Check now",
+    "fr": "Vérifier maintenant",
+    "uz": "Hozir tekshirish",
+    "de": "Jetzt prüfen",
+    "ja": "今すぐ確認",
+    "kk": "Қазір тексеру"
+  },
   "retry": {
     "ru": "Повтор после {time}",
     "en": "Retry after {time}",
@@ -1384,5 +1438,41 @@
     "de": "Beispiel nicht verfügbar",
     "ja": "例を表示できません",
     "kk": "Мысал қолжетімсіз"
+  },
+  "embedded": {
+    "ru": "В коде проекта",
+    "en": "In project code",
+    "fr": "Dans le code du projet",
+    "uz": "Loyiha kodida",
+    "de": "Im Projektcode",
+    "ja": "プロジェクト内",
+    "kk": "Жоба кодында"
+  },
+  "readerModule": {
+    "ru": "Читалка",
+    "en": "Reader",
+    "fr": "Lecteur",
+    "uz": "O‘quvchi",
+    "de": "Leseansicht",
+    "ja": "リーダー",
+    "kk": "Оқу модулі"
+  },
+  "externalProject": {
+    "ru": "Файлы SDK уже в проекте. Настройки и обновления остаются в его коде.",
+    "en": "SDK files found. This project manages settings and updates in code.",
+    "fr": "Fichiers SDK détectés. Le projet gère la configuration et les mises à jour dans son code.",
+    "uz": "SDK fayllari mavjud. Sozlamalar va yangilanishlar loyiha kodida boshqariladi.",
+    "de": "SDK-Dateien gefunden. Das Projekt verwaltet Einstellungen und Updates im Code.",
+    "ja": "SDK ファイルがあります。設定と更新はプロジェクト側で管理します。",
+    "kk": "SDK файлдары бар. Баптаулар мен жаңартулар жоба кодында басқарылады."
+  },
+  "unlinkOnly": {
+    "ru": "Убрать проект из списка? Файлы и переводы сохранятся.",
+    "en": "Remove this project from the list? Files and translations will be kept.",
+    "fr": "Retirer ce projet de la liste ? Les fichiers et traductions seront conservés.",
+    "uz": "Loyiha ro‘yxatdan olib tashlansinmi? Fayllar va tarjimalar saqlanadi.",
+    "de": "Projekt aus der Liste entfernen? Dateien und Übersetzungen bleiben erhalten.",
+    "ja": "一覧から削除しますか？ファイルと翻訳は残ります。",
+    "kk": "Жобаны тізімнен алып тастау керек пе? Файлдар мен аудармалар сақталады."
   }
 }

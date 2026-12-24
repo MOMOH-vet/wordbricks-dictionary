@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>WordBricks · Translation review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5ef;color:#192c27;font:16px/1.48 system-ui,sans-serif}
+header,footer{background:#fff;border-block:1px solid #dce3de}
+main,header>div,footer>div{width:min(100% - 32px,900px);margin:auto}
+header>div,footer>div,.bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-block:11px}
+header strong{margin-right:auto;letter-spacing:-.04em;font-size:18px}
+header small{padding:3px 8px;border-radius:8px;color:#11614f;background:#def1e9;letter-spacing:.03em}
+h1{font-size:clamp(22px,4vw,30px);margin:0;letter-spacing:-.04em}
+h2,.tag{font-size:14px;font-weight:700;letter-spacing:.025em;margin:0}
+button,.upload,select,textarea{border:1px solid #cbd6d0;border-radius:9px;background:white;color:inherit;
+ font:inherit;font-size:14px;min-height:42px;padding:8px 12px;cursor:pointer;max-width:100%}
+button:hover,.upload:hover{background:#eef8f4}
+:focus-visible,.upload:focus-within{outline:3px solid #bb7213;outline-offset:2px}
+button:disabled{opacity:.4;cursor:auto}
+button[aria-pressed=true],.save,.save:hover{background:#0a6253;color:white;border-color:#0a6253}
+button.critical[aria-pressed=true]{background:#a03125;border-color:#a03125}
+.upload{position:relative;overflow:hidden}
+.upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+main{padding:14px 0 26px}
+progress{width:100%;display:block;height:9px;accent-color:#0a6253}
+.stats{font-size:14px;color:#3e5d54;margin-left:auto}
+article,.source{border-radius:14px;padding:18px;border:1px solid #dce3de;background:#fff;min-width:0}
+.source{background:#173d34;color:white;margin:16px 0 12px}
+.source small{color:#bcdfd1}
+p{margin:7px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.quote{font-size:clamp(17px,2.5vw,21px);line-height:1.56}
+details{font-size:14px;margin-top:12px}
+summary{cursor:pointer}
+#choices{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr))}
+@media(min-width:1060px){
+ body:has(#choices article:nth-child(3):last-child) :is(main,header>div,footer>div){width:min(100% - 48px,1180px)}
+ #choices:has(article:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+article{display:flex;flex-direction:column}
+article .quote{margin-bottom:auto;padding-bottom:16px}
+article .bar{display:grid;grid-template-columns:1fr 1fr}
+article button{padding:6px;font-weight:500;overflow-wrap:anywhere}
+.tag{color:#0a6253}
+textarea{width:100%;min-height:68px;resize:vertical;cursor:text}
+footer{position:sticky;bottom:0;z-index:1}
+footer button{flex:1}
+#message{flex-basis:100%;font-size:14px;color:#354e45}
+#message:empty{display:none}
+.hint{font-size:14px;color:#50635b}
+@media(max-width:500px){
+ main,header>div,footer>div{width:calc(100% - 20px)}
+ header strong{width:100%}
+ h1{font-size:21px}
+ .source,article{padding:14px}
+ footer button,footer select{min-width:40px;padding:5px 8px}
+ footer button:nth-of-type(2){flex:2}
+}
+</style>
+</head>
+<body>
+<header><div>
+<strong>WordBricks &nbsp;<small id="pair"></small></strong>
+<button id="language"></button>
+<label class="upload"><span id="open"></span><input type="file" id="load" accept=".json,application/json"></label>
+<button class="save" id="save"></button>
+</div></header>
+<main>
+<div class="bar"><h1 id="title"></h1><div class="stats" id="stats"></div></div>
+<progress id="progress" aria-labelledby="stats"></progress>
+<button id="sample" hidden></button>
+<section class="source">
+<h2 id="scene"></h2>
+<p class="quote" id="original" dir="auto"></p>
+<small id="sense" dir="auto"></small>
+<details id="context"><summary id="near"></summary><div id="adjacent"></div></details>
+</section>
+<section id="choices"></section>
+<p class="hint" id="legend"></p>
+<p class="hint" id="privacy"></p>
+</main>
+<footer><div>
+<button id="prev">←</button><select id="line"></select>
+<button id="todo"></button><button id="next">→</button>
+<div id="message" role="status"></div>
+</div></footer>
+<script type="application/json" id="data"><!--FORM--></script>
+<script type="application/json" id="initial"><!--SAMPLE--></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const form=JSON.parse($('data').textContent);
+const {source,locale,rows,scale}=form;
+const all=rows.map((_,n)=>n);
+const initial=JSON.parse($('initial').textContent);
+let sample=(initial||[]).map(n=>n-1);
+let agenda=sample.length?sample:all,total=0;
+let ru=source==='ru'||locale==='ru',i=agenda[0],dirty=false,marks=new Map();
+const t=(r,e)=>ru?r:e;
+const labels=()=>ru?['Годится','Типографика','Нужна правка','Критическая ошибка']:['Usable','Typography','Needs editing','Critical error'];
+const token=(a,b)=>[a,b].join('/');
+const valid=m=>m?.grade && (m.grade!=='critical'||m.note.trim());
+const pending=n=>rows[n].choices.some((v,k)=>v && !valid(marks.get(token(n,k))));
+const button=(label,action)=>{
+  const b=document.createElement('button');
+  b.textContent=label;b.onclick=action;return b;
+};
+let selected;
+function list(){
+  selected=new Set(agenda);
+  total=agenda.reduce((sum,n)=>sum+rows[n].choices.filter(Boolean).length,0);
+  $('line').replaceChildren();
+  for(const n of agenda)$('line').add(new Option((n+1)+' / '+rows.length,n));
+}
+function status(){
+  const done=[...marks.values()].filter(m=>selected.has(m.line-1)&&valid(m)).length;
+  $('progress').max=Math.max(1,total);$('progress').value=done;
+  $('stats').textContent=t('Оценено ','Rated ')+done+' / '+total+(dirty?'  •':'');
+  $('todo').disabled=done===total;
+}
+function update(){
+  const row=rows[i];
+  document.documentElement.lang=ru?'ru':'en';
+  $('title').textContent=t('Проверка перевода','Translation review');
+  document.title='WordBricks · '+$('title').textContent;
+  $('language').textContent=t('English','Русский');
+  $('open').textContent=initial?t('Оценки или список','Load ratings or list'):t('Загрузить оценки','Load ratings');
+  $('sample').hidden=!sample.length;
+  $('sample').setAttribute('aria-pressed',String(agenda===sample));
+  $('sample').textContent=agenda===sample
+    ?t('В выборке '+sample.length+' · Показать все','Sample of '+sample.length+' · Show all')
+    :t('Открыть выборку · ','Open sample · ')+sample.length;
+  $('save').textContent=t('Сохранить','Save ratings');
+  $('pair').textContent=source.toUpperCase()+' → '+locale.toUpperCase();
+  $('scene').textContent=t('Сцена ','Scene ')+row.scene+'  /  '+t('Реплика ','Line ')+(i+1)+(row.speaker?'  ·  '+row.speaker:'');
+  $('original').textContent=row.text;$('original').lang=source;
+  $('near').textContent=t('Соседние реплики','Surrounding lines');
+  $('sense').textContent=row.context||'';
+  $('adjacent').replaceChildren();
+  for(const n of [i-2,i-1,i+1,i+2]) {
+    const other=rows[n];
+    if(other?.scene!==row.scene) continue;
+    const p=document.createElement('p');
+    p.textContent=(n+1)+' · '+(other.speaker?other.speaker+' — ':'')+other.text;
+    p.lang=source;p.dir='auto';$('adjacent').append(p);
+  }
+  $('context').hidden=!$('adjacent').childElementCount;
+  $('line').value=i;$('line').setAttribute('aria-label',t('Реплика','Line number'));
+  $('prev').disabled=i===agenda[0];$('next').disabled=i===agenda.at(-1);
+  $('prev').setAttribute('aria-label',t('Назад','Previous'));
+  $('next').setAttribute('aria-label',t('Дальше','Next'));
+  $('todo').textContent=t('Без оценки','Next unrated');
+  $('legend').textContent=t('Проверьте каждый вариант. Типографика включает только оформление. Правка нужна при ошибке в смысле, стиле или терминах. Потеря отрицания, действующего лица, события, числа или условия критична.',
+    'Rate each version. Use typography for presentation alone. Choose editing for meaning, voice or terminology. Changed negation, actor, event, number or condition is critical.');
+  $('privacy').textContent=t('Оценки остаются в этой вкладке до сохранения. Файл оценок содержит ваши заметки. Оценка не разрешает публикацию.',
+    'Ratings stay in this tab until saved. Your notes are included in the saved file. Ratings do not authorise publication.');
+  $('choices').replaceChildren();
+  row.choices.forEach((text,k)=>{
+    const card=document.createElement('article'),heading=document.createElement('h2'),p=document.createElement('p');
+    heading.className='tag';heading.textContent=t('Вариант ','Version ')+String.fromCharCode(65+k);
+    p.className='quote';p.dir='auto';if(text)p.lang=locale;
+    p.textContent=text||t('Нет допустимого перевода','No valid translation');
+    card.append(heading,p);$('choices').append(card);
+    if(!text)return;
+    const key=token(i,k);
+    const mark=marks.get(key)||{line:i+1,choice:k+1,grade:'',note:''};
+    const bar=document.createElement('div');bar.className='bar';
+    const note=document.createElement('textarea');note.maxLength=800;
+    note.value=mark.note;note.setAttribute('aria-label',heading.textContent+' · '+t('Заметка','Note'));
+    function paint(){
+      [...bar.children].forEach((el,j)=>el.setAttribute('aria-pressed',String(mark.grade===scale[j])));
+      note.required=mark.grade==='critical';
+      note.placeholder=note.required?t('Объясните критическую ошибку','Explain the critical error'):t('Заметка','Optional note');
+      note.setAttribute('aria-invalid',String(note.required&&!mark.note.trim()));
+    }
+    function changed(){dirty=true;$('message').textContent='';marks.set(key,mark);paint();status()}
+    for(const [j,label] of labels().entries()){
+      const b=button(label,()=>{mark.grade=mark.grade===scale[j]?'':scale[j];changed()});
+      b.className=scale[j];bar.append(b);
+    }
+    note.oninput=()=>{mark.note=note.value;changed()};
+    paint();card.append(bar,note);
+  });
+  status();
+}
+function visit(n){
+  if(!selected.has(n))return;
+  i=n;update();$('message').textContent='';scrollTo(0,0);
+}
+function show(lines){
+  agenda=lines;list();visit(agenda.find(pending)??agenda[0]);
+}
+$('sample').onclick=()=>show(agenda===sample?all:sample);
+$('language').onclick=()=>{ru=!ru;update()};
+$('line').onchange=()=>visit(Number($('line').value));
+$('prev').onclick=()=>visit(agenda[agenda.indexOf(i)-1]);$('next').onclick=()=>visit(agenda[agenda.indexOf(i)+1]);
+$('todo').onclick=()=>{
+  const start=agenda.indexOf(i);
+  for(let n=1;n<=agenda.length;n++){const to=agenda[(start+n)%agenda.length];if(pending(to))return visit(to)}
+};
+$('save').onclick=()=>{
+  const ratings=[];
+  for(const m of marks.values()){
+    if(!m.grade&&!m.note.trim())continue;
+    if(!valid(m)){
+      if(!selected.has(m.line-1))show(all);
+      visit(m.line-1);$('message').textContent=t('Выберите оценку и поясните критическую ошибку.','Add a rating and explain any critical error.');return;
+    }
+    ratings.push(m);
+  }
+  const blob=new Blob([JSON.stringify({format:'wordbricks.ratings.v1',id:form.id,ratings},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ratings-'+form.id.slice(0,10)+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  dirty=false;status();
+  $('message').textContent=t('Проверьте файл в загрузках перед выходом.','Check the downloaded file before leaving.');
+};
+$('load').onchange=async()=>{
+  const file=$('load').files[0];$('load').value='';
+  if(!file)return;
+  try {
+    const report=JSON.parse(await file.text());
+    if(report.id!==form.id)throw Error();
+    if(report.format==='wordbricks.review-queue.v1' && initial){
+      const q=report.lines;
+      if(!Array.isArray(q)||!q.length||q.length>rows.length||new Set(q).size!==q.length||initial.some(n=>!q.includes(n))||
+        q.some(n=>!Number.isSafeInteger(n)||n<1||n>rows.length))throw Error();
+      sample=q.map(n=>n-1);show(sample);return;
+    }
+    if(report.format!=='wordbricks.ratings.v1'||!Array.isArray(report.ratings))throw Error();
+    const loaded=new Map();
+    for(const {line,choice,grade,note=''} of report.ratings) {
+      const key=token(line-1,choice-1);
+      if(!Number.isSafeInteger(line)||!Number.isSafeInteger(choice)||!rows[line-1]?.choices[choice-1]||
+        loaded.has(key)||!scale.includes(grade)||typeof note!=='string'||note.length>800||!valid({grade,note}))throw Error();
+      loaded.set(key,{line,choice,grade,note});
+    }
+    if(dirty&&!confirm(t('Заменить несохранённые оценки?','Replace unsaved ratings?')))return;
+    marks=loaded;dirty=false;show(agenda);
+  } catch {
+    $('message').textContent=t('Оценки не подходят для этой формы.','Invalid ratings for this form.');
+  }
+};
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}});
+list();update();
+</script>
+</body>
+</html>

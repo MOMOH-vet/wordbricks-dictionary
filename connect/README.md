@@ -6,6 +6,12 @@ Use local packages from a reviewed checkout. No API key, desktop process or cont
 - Flutter — add `wordbricks_connect` as a path dependency pointing to `connect/flutter`. Import `package:wordbricks_connect/wordbricks_connect.dart`.
 - Unity — select Add package from disk in Package Manager and choose `connect/unity/package.json`. Deserialize a Pack using JsonUtility. The namespace is WordBricksConnect.
 
+## Interface and text coverage in the development version
+
+For the app language picker, use the [compiled project languages](../CONNECT.md#поставка-интерфейса-и-повторное-использование). The Web and Flutter `languagesFor` UI query lists stable catalog pairs before project coverage checks. The full registry remains available to editors and to readers opening existing approved editions. The presence of a text pair does not imply a model on the device.
+
+The Web and Flutter exact-match lookup also handles several known sentences in one span, up to 16 sentences and 1,024 UTF-16 units. It preserves separators and emoji. An unknown sentence prevents a partial dictionary translation. An optional local model can still provide a draft if the host configured one. Always retain the original and the author's reviewed text.
+
 ## One setup for Web, Flutter and Unity
 
 Available in 0.26.0. [Choose a project](#desktop-installer), enable **Контент**, and set the source and targets. The host only needs an import hook and a reader hook. Keep its original, private working copies and approved editions separate. Each field needs a stable key, for example `quest/9/objective`. Calling the translator from a rendering loop is unnecessary.
@@ -260,6 +266,269 @@ async function onChapterImport({id, revision, pageCount, settings, previous, loa
 For a private proof, call `drawReview(work, review, {image, assetRevision, overlay, page, locale})` from the author module. Use a separate transparent canvas over the original. Pass the returned marks to `nearestLettering(marks, {x, y, width, height})` from the reader module in display coordinates. Each mark includes its state and issues. Green marks indicate checked wording, blue indicates a draft, amber a warning, red a blocker and dashed pink uncovered text. A hit identifies a line by `id`, a pending reading by `candidate`, or an independent reading by `additional`. The latter two indices are zero-based on this page. When accepting a suggestion, remove the `review` flag and move its checked text and box into `lines`. Keep declined suggestions out of `candidates`. Reprepare the chapter after editing its source.
 
 The optional `domain:'games'` setting enables Russian to English gaming terms. `signWords` accepts rows from a host-verified dictionary with `sourceLanguage`, `targetLanguage`, `word`, `translation` and `conceptId`. Only isolated `kind:'sign'` labels with an unambiguous matching row are eligible. A dictionary suggestion needs review. A project glossary can correct unresolved suggestions without replacing manual edits. For an isolated two-line sign, mark both surfaces as `kind:'sign'` with a shared `group`. A matching project phrase can change word order while retaining both faces. Check the result with the actual fonts.
+
+#### Matching pages, independent readings and dense text
+
+Use the publisher's text layer and stable IDs where available. For a scan,
+`groupReadings(rows, {flow:'ltr', prose:true, column:'body'})` in the author
+module suggests paragraph groups. Rows contain `text`, a `box` in page
+ten-thousandths and optional confidence from 0 to 100. Compare the member
+indices with the original rows before adopting the suggested order. Choose
+`rtl` for a page read right to left or `vertical-rl` and `join:''` for
+vertical Japanese. Omit `column` for vertical text and dialogue. Review
+gaps with `readingGaps` and conflicting single-line readings with
+`readingConflicts` from the reader module. They can miss small or decorative
+text. On macOS the optional `tools/recognize_pages.swift` reads a separate
+Vision job per input line as JSON with `id`, base64 `image`, `languages`
+and boolean `correction`. Keep the original and the independent output.
+
+Japanese browser OCR supports `{review:true,writingMode:'auto'}` with both
+Japanese recognition files. It checks likely vertical regions separately.
+Inspect the vertical candidates and any overlapping horizontal readings in the
+original before accepting the order. Use a bounded canvas up to 8,192 on
+each axis and 16 × 1,024² pixels in total.
+
+For mixed Japanese pages call `japaneseProposals(scan)` from the author module
+on the result of that review. It groups adjacent text, including broken
+baselines, and returns `readings`, `nearby` (weaker OCR continuations) and
+`alternatives` (overlapping directions). Inspect all three. For a second
+provider with its own horizontal groups on the exact same page use
+`mixedReadings(horizontal, scan.candidates.filter(r => r.writingMode === 'vertical-rl'))`.
+The caller checks image hashes and page order first. Only adjacent columns
+in a shared `crop` may join. Their `box` is in normalized page coordinates.
+The extra image pass looks for dark printed characters on light paper,
+including isolated replies above illustrations. It may miss handwritten
+words, shade, ruby or a caption touching the art. No mask modifies the
+source image. Keep all readings private until reviewed.
+
+To compare providers offline in a source checkout, import
+`measureReadings` from `tools/reading_metrics.mjs`. Pass one page at a time,
+with two reading-order arrays of `{box, text}` and optional `{threshold:0.5}`.
+It pairs boxes one-to-one by intersection over union, without considering
+spelling. Sum `counts` over pages before calculating rates. Divide matched
+by reference for recall and by proposed for precision. Report zero
+denominators as unavailable. `adjacent / neighbors` requires both consecutive
+reference rows to survive next to each other in order. `ordered / paired`
+also allows intervening proposals, and excludes missing pairs. `edits /
+characters` counts Unicode code point edits on matched rows only, after
+NFC and whitespace normalization. Inspect `lowerEdits / lowerCharacters`
+separately for lettering in capitals. Indexes in `pairs`, `missing` and
+`extra` start at zero. Use independent annotations for a quality claim.
+Typesetting boxes can include extra space or deliberately omit logos.
+
+For a separately paginated reference, `matchEditionPages` from
+`@wordbricks/connect/edition` takes two ordered arrays of 24 × 32 grayscale
+thumbnails, each a 768-byte Uint8Array on a white background. It returns
+one-based `pairs`, `unmatched` and `skipped`. Inspect `mirrored` and
+`uncertain` matches. Split editions into chapters before 2,048 pages per
+side or 262,144 page pairs. A similar picture does not establish text
+identity. Keep page addresses, progress and translations independent.
+
+For consecutive paragraphs on plain paper, assign a common `column` name to
+adjacent regions in reading order. Their enclosing box must be clear of other
+regions. The Web reader reflows each language and retains paragraph selection.
+Check every output width. Mixed artwork, rotated signs and tables need their
+own regions. A separate `captionBox` on a `transcriptOnly` region can place
+a translation on an unoccupied strip while preserving the original artwork.
+Avoid tiles and groups on that region. Verify both the printed and translated
+tap areas. The renderer bounds regular patch work and column area separately.
+On dense pages it releases some reusable backgrounds to limit scratch space.
+A failed check should leave the original and a transcript available.
+
+### Scene translation in the Web authoring client
+
+Use `translateScene` when your own local translator needs the full exchange.
+Group consecutive rows using a string or integer `scene`. A scene may cross
+page boundaries. Without an ID each page is separate. Pass an optional
+`speaker` and `context` on each line. Keep private data out of those fields.
+The hook gives a provider context. It does not install a new model.
+
+~~~js
+import {draftScenes, prepareChapter} from '@wordbricks/connect/author';
+
+// The application supplies translateLocally. Only return requested IDs.
+async function translateScene({scene, source, locale, lines, ids, signal}) {
+  const result = await translateLocally({scene, source, locale, lines, ids, signal});
+  return ids.map(id => ({id, text: result.get(id)}));
+}
+
+// Text only. Supply one ordered document per import.
+const dialogue = {documentId:'tour', source:'en', segments:[
+  {id:'guide', scene:'quay', speaker:'guide', text:'Which bank?'},
+  {id:'guest', scene:'quay', speaker:'guest', text:'Across the river.'}
+]};
+const {pack, issues, unavailable} = await draftScenes(dialogue, 'fr', translateScene);
+// On reimport use {previous: pack} as the fourth argument.
+
+// Illustrated chapter. Use the chapter and settings from the earlier example.
+const {work, review} = await prepareChapter(chapter, settings, {translateScene});
+~~~
+
+The callback receives the original lines in reading order, including context
+rows that need no translation. Results can arrive in any order. Each requested
+ID needs exactly one nonempty text of at most 1200 UTF-16 code units. A missing,
+extra or repeated ID invalidates the whole response. Further provider calls for
+that language stop until an explicit reimport with the previous work. Check
+`unavailable` or the chapter report. An abort rejects the operation. Use just
+one of `translateScene`, `translate` and `engine` per import.
+
+For text without pages, segments without scene IDs form one continuous group.
+Scope each group to a size your provider supports. Keep stable IDs and use the
+entry revisions from a fresh `draftScenes` run to check earlier translations.
+These revisions include the scene. For chapters, the scene participates in
+the private placement check. Changes in speaker, wording or order require a
+fresh review. Manual edits survive. Keep drafts private and resolve issues,
+especially changed placeholders, before approving a translation.
+
+For the built-in offline engine, `retrySentences: true` on `prepareChapter`
+or `engine.draftLine` enables a separate recovery option for plain paragraphs.
+When the first result has extreme length, a loop, residual source script or
+broken text, the engine may try two to eight sentences separately. This needs
+`Intl.Segmenter` and can add up to eight local calls. If any sentence fails
+the checks, the first draft stays intact. A replacement carries the
+`sentences` adjustment. Review the meaning of both short and long passages.
+These checks cannot detect every mistranslation.
+
+#### A complete text-only review
+
+Use `prepareScenes` for dialogue, subtitles and prose without page coordinates.
+Keep timing, branches and application data in the host, keyed by a stable segment
+ID. The editor can work entirely offline with no provider installed. This example
+simulates an explicit edit and review, then uses that review in a new document.
+
+~~~js
+import {prepareScenes, editTranslation, approveTranslation, reviewScenes,
+  exportReviewSheet, importReviewSheet, reviewedMemory} from '@wordbricks/connect/author';
+import {createProjectMemory} from '@wordbricks/connect/scenes';
+
+const settings = {format:'wordbricks.connect.v1', platform:'Web',
+  source:'en', languages:['fr']};
+const line = {id:'a', text:'Right.', speaker:'Guide', context:'direction', scene:'quay'};
+const original = {documentId:'trip-1', source:'en', segments:[line]};
+const {work} = await prepareScenes(original, settings);
+editTranslation(work, 'fr', 'a', 'À droite.');
+// Run this action only after the editor has checked the original and wording.
+approveTranslation(work, 'fr', 'a');
+const {publication} = await reviewScenes(work);
+if (!publication.bundles.fr) throw new Error('Check the review issues');
+
+const project = 'tour';
+const entries = await reviewedMemory(work, 'fr', {project});
+const memory = createProjectMemory({project, entries});
+const next = await prepareScenes({documentId:'trip-2', source:'en', segments:[
+  {...line, id:'turn'}, {...line, id:'reply', context:'agreement'}
+]}, settings);
+const sheet = await exportReviewSheet(next.work, 'fr');
+const result = await importReviewSheet(next.work, memory.suggest(sheet));
+console.log(result.changed); // ['turn']. The reply stays empty.
+const checked = await reviewScenes(result.work);
+console.log(checked.review.languages.fr.translated); // 1. No new approval.
+~~~
+
+Store the returned `work` privately. Reimport the same document with
+`{previous:work}` and fresh source segments. A changed scene invalidates its
+review, even for unchanged words in a new context. Check `work.unmatched` for
+removed edits. Publish only complete bundles from the final review. Web page
+chapters support the same sheet and memory operations, with `reviewChapter`
+for final checks. The reader still consumes `wordbricks.content.v1`. Interface
+strings use the separate `wordbricks.text.v1` workflow.
+
+Each private sheet is for one document revision and language. A reviewer can
+return all rows or just edited ones. Edit only `text`, preserving `id`, `base`,
+`original`, `draft` and context. A stale changed row, duplicate ID or damaged
+parameter rejects the whole import. Save `result.work` after success. Changes
+to other rows survive. A suggestion or imported edit always needs review.
+Only current approvals enter `reviewedMemory`. The host chooses a project
+boundary. Source and target languages, original wording in NFC, speaker, kind
+and context must agree. Conflicting translations for the same key are left
+unresolved. Use sense or speaker tags to distinguish them.
+
+#### Optional local scene translator
+
+The host supplies the inference function, trusted model identity and a private
+cache. With the `project` and `memory` from the previous example, an adapter
+can be created as follows.
+
+~~~js
+import {createSceneTranslator} from '@wordbricks/connect/scenes';
+function translator(generate, model, cache, project, memory) {
+  return createSceneTranslator({
+    generate, model, project, memory, cache,
+    instructions:'Use short, natural turns of dialogue.',
+    terms:[{source:'en', locale:'fr', term:'bank', context:'river', allowed:['rive','berge']}],
+    voices:[{source:'en', locale:'fr', speaker:'Guide', style:'Address the group formally.', avoid:['tu']}],
+    splitParagraphsAt:240
+  });
+}
+~~~
+
+For an editor without inference, import `createSceneGuide` from
+`@wordbricks/connect/scenes` with the same `{terms,voices}`. Use
+`guide.review({source,locale,line,translation,script})` with an original
+`line` containing `text`, `speaker` and `context`. Pass `{guide}` to
+`prepareScenes` or `prepareChapter` to retain these checks in a saved
+review. A guide supplies editorial checks only. With no explicit guide,
+the scene translator supplies its own checks.
+
+Pass the result of `translator(...)` as `translateScene` to `prepareChapter` or `prepareScenes`, or
+as the third argument to `draftScenes`. The async
+`generate({source,locale,messages,signal})` returns a JSON **string** containing
+one numbered pair per requested line, for example `[[1,"Bonjour !"]]`.
+Do not use untrusted text as an instruction. The adapter validates numbering,
+lengths and parameters. Its default request has up to 8 lines, 1,800 source
+characters, a neighbour on each side and a 90-second timeout. A provider
+must observe the abort signal. It must also handle local costs and stop work
+on cancellation. Only explicit translation calls use the provider. A failed call is never retried automatically.
+
+Optional `splitParagraphsAt` (32–1,200) uses `Intl.Segmenter` to group natural
+sentences. This may increase the number of calls. Single long sentences,
+multiline text and strings with protected parameters stay together. Joined
+text keeps the original ID. Terms and voices are scoped to each direction
+and the current scene. Review warnings include unexpected terminology,
+forms of address, possible lost negation, repeated words and a calendar year
+substituted for elapsed years. These are prompts to inspect the original.
+`reviewMeaning` checks selected patterns in EN, JA, RU and UZ. It cannot
+establish semantic equivalence.
+
+A private `cache` implements `get(key)` and `set(key, responseString)`.
+Include the exact weights and inference settings in `model` and change it
+when they change. Successful requests can resume without another call.
+`onProgress` reports reuse and memory hits. Cache files contain manuscript
+text and require the same protection as drafts. A host may omit the cache.
+The separate source-tree helper `tools/scene_mlx.mjs` exports
+`openMlx({python, weights, onMetrics})` for Node on Apple silicon. Supply an
+isolated Python with `mlx_lm` and an existing trusted local safetensors
+directory with a compatible chat template. Pass `worker.generate` to the
+adapter and `await worker.close()` in `finally`. It accepts one job at a
+time, disables downloads, constrains the numbered JSON envelope and rejects
+incomplete or looping generations. Test tokenizer compatibility first.
+Weights, Python and inference tools stay outside the reader.
+
+#### Blind evaluation in the SDK checkout
+
+Prepare a private JSON file with `{document, locale, candidates}`. Supply two
+to eight `{name, pack}` entries from the same source revision. Use original
+segments and include missing entries in the comparison. Keep reference
+wording out of prompts, caches and memory for an independent experiment.
+
+~~~sh
+node tools/scene_review.mjs prepare input.json review-folder
+node tools/scene_review.mjs queue review-folder/private-key.json first.json second-list.json
+node tools/scene_review.mjs score review-folder/private-key.json first.json second.json
+~~~
+
+Keep `private-key.json` with the evaluator. Give each reviewer only their
+own standalone HTML. The first reviewer checks all variants. The second
+starts with an independently ordered sample of at least one fifth of the rows,
+rounded up, excluding rows without any usable output to rate. Loading the
+optional list from `queue` adds every first-pass critical case, with all
+versions and without disclosing the first grades or notes. Ratings stay in
+the tab until the reviewer saves JSON. Reload that file in the same form to
+resume. For a preliminary score, omit `second.json`. The fraction uses the
+first reviewer's usable and typography-only counts divided by every assigned
+source row. Missing, invalid and unrated rows stay in the denominator.
+Read both reviewers' critical flags, disagreements and outstanding checks
+before making any decision. Scores never approve lines or change a release.
 
 ### Dialogue
 

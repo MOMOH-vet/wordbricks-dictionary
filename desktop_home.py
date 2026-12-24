@@ -10,7 +10,7 @@ import project
 import reviewer
 from desktop_reader import Comparison
 from desktop_style import (HomeViewport, language_flag, vector, BORDER, CLOUD, DIALOG_BORDER,
-                           INK, MUTED, PAGE, PAPER, PRIMARY, SOFT)
+                           INK, MUTED, PAGE, PAPER, PRIMARY, SOFT, compact_name)
 from diagnostics import SDK
 from wordbricks import ORIGIN, PUBLICATION, save_result
 
@@ -56,6 +56,12 @@ class Home:
     def action(self, parent, key, command, kind="Light", suffix=""):
         return self.bind_text(self.ui.button(parent, "", command, kind), key, suffix)
 
+    def icon(self, widget, name, size):
+        side = self.ui.px(size)
+        widget.icon = vector(widget, name, side, side)
+        widget.configure(image=widget.icon, compound="left")
+        return widget
+
     def build_home(self):
         ui, root, p = self.ui, self.root, self.ui.px
         self.captions, self.tabs, self.pages = [], {}, {}
@@ -63,7 +69,7 @@ class Home:
         ui.cancel_title = self.t("cancel")
         self.flags = {code: language_flag(root, code, p(20)) for code in LABELS["local"]}
         self.styles()
-        header = tk.Frame(root, bg=PAGE, padx=p(24), pady=p(9))
+        header = tk.Frame(root, bg=PAGE, padx=p(28), pady=p(15))
         header.pack(fill="x")
         ui.label(header, image=ui.logo).pack(side="left")
         identity = tk.Frame(header, bg=PAGE)
@@ -77,7 +83,7 @@ class Home:
         update = tk.Frame(header, bg=PAGE)
         update.pack(side="right")
         self.update_button = self.action(update, "update", self.update_guide, "Quiet")
-        self.update_button.pack(fill="x")
+        self.icon(self.update_button, "refresh", 16).pack(fill="x")
         self.auto_check = self.bind_text(tk.Checkbutton(
             update, cursor=ui.select, font=ui.font(13), command=self.toggle_updates,
             variable=self.auto_updates, takefocus=1, bg=PAGE, fg=PAPER, selectcolor=PAGE,
@@ -90,14 +96,14 @@ class Home:
             for i, (key, icon) in enumerate((("local", "phrases"), ("dictionary", "words"), ("help", "audit"))):
                 bar.columnconfigure(i, weight=1, uniform="tabs")
                 btn = self.action(bar, key, lambda k=key: self.select_page(k), "Tab")
-                btn.icon = vector(root, icon, p(23), p(23))
+                btn.icon = vector(root, icon, p(19), p(19))
                 btn.configure(image=btn.icon, compound="left")
-                btn.grid(row=0, column=i, sticky="ew", pady=p(4))
+                btn.grid(row=0, column=i, sticky="ew", pady=p(7))
                 underline = tk.Frame(bar, bg=PAPER, height=p(3))
                 underline.grid(row=1, column=i, sticky="ew")
                 self.tabs[key] = btn, underline
             tk.Frame(root, height=1, bg=BORDER).pack(fill="x")
-        footer = tk.Frame(root, bg=CLOUD, padx=p(24), pady=p(10))
+        footer = tk.Frame(root, bg=CLOUD, padx=p(28), pady=p(12))
         footer.pack(side="bottom", fill="x")
         tk.Frame(root, height=1, bg=BORDER).pack(side="bottom", fill="x")
         actions = tk.Frame(footer, bg=CLOUD)
@@ -111,7 +117,7 @@ class Home:
         ui.label(footer, image=ui.small).pack(side="left", padx=(0, p(9)))
         self.close_note = ui.label(footer, size=13, color=MUTED, justify="left", wraplength=p(488))
         self.close_note.pack(side="left")
-        self.viewport = HomeViewport(root, ui, 16)
+        self.viewport = HomeViewport(root, ui, 20)
         if not self.only_help:
             self.build_local(self.new_page("local"))
             self.build_dictionary(self.new_page("dictionary"))
@@ -127,14 +133,21 @@ class Home:
         ui.switch_style()
         ui.style.configure("Credit.TButton", padding=(p(1), p(2)), anchor="w")
         for name, base, size, color in (("Tab", "Link", 15, MUTED), ("Active", "Link", 15, PRIMARY),
-                                         ("Choice", "Link", 13, INK), ("Selected", "Light", 13, PRIMARY)):
+                                         ("Choice", "Link", 13, INK), ("Selected", "Language", 13, PRIMARY)):
             target = name + ".TButton"
-            ui.style.layout(target, ui.style.layout(base+".TButton"))
+            if name in ("Active", "Tab"):
+                # Selection is already indicated by the bar. Keep focus visible
+                # for keyboard navigation without drawing a second border.
+                ui.style.layout(target, [("Button.padding", {"sticky": "nswe", "children": [
+                    ("Button.label", {"sticky": "nswe"})]})])
+                ui.style.map(target, foreground=[("focus", "#1644a6"), ("active", PRIMARY)])
+            else:
+                ui.style.layout(target, ui.style.layout(base+".TButton"))
             ui.style.configure(target, padding=(p(7), p(8)), anchor="center", width=0,
-                               foreground=color, font=ui.font(size, True))
+                               foreground=color, background=PAPER, font=ui.font(size, True))
         ui.style.configure("Row.SDK.TCheckbutton", font=ui.font(16, True), foreground=INK,
                            background=PAPER, padding=p(4))
-        ui.style.map("Row.SDK.TCheckbutton", background=[("active", CLOUD), ("disabled", PAPER)],
+        ui.style.map("Row.SDK.TCheckbutton", background=[("active", PAPER), ("disabled", PAPER)],
                      foreground=[("disabled", MUTED)])
 
     def new_page(self, key):
@@ -233,6 +246,10 @@ class Home:
         self.effort_picker.configure(values=[f"×{e}" if e else self.t("automatic") for e in self.efforts])
         self.agent_menu()
         if not self.only_help:
+            for key, button in self.downloads.items():
+                size = f"{PUBLICATION[key]['byteCount']/1e6:.1f}"
+                amount = size.replace(".", ",")+" МБ" if self.language == "ru" else size+" MB"
+                button.configure(text=self.t("download")+" "+amount)
             self.reader.draw()
             if not self.folder:
                 self.local.configure(text=self.t("all"))
@@ -268,11 +285,12 @@ class Home:
                                           (2, "content", self.content_module, "content", "#f6f3ff")):
             host = tk.Frame(cards, bg=PAPER)
             host.grid(row=0, column=col, sticky="nsew")
-            box = ui.card(host, 0, inset=(16, 10), radius=12, fill=tint, expand=True)
+            box = ui.card(host, 0, inset=(16, 15), radius=12, fill=tint, expand=True,
+                          stroke="#b5c9f2" if key == "ui" else "#cfc4f7")
             style = key + ".SDK.TCheckbutton"
             if tk.TkVersion >= 9:
                 ui.style.layout(style, [("Checkbutton.padding", {"sticky":"nswe", "children":[
-                    ("SDK.indicator", {"side":"right", "sticky":""}),
+                    ("SDK.indicator" if key == "ui" else "Content.indicator", {"side":"right", "sticky":""}),
                     ("Checkbutton.focus", {"side":"left", "sticky":"w", "children":[
                         ("Checkbutton.label", {"sticky":"nswe"})]})]})])
             ui.style.configure(style, font=ui.font(16, True), foreground=INK, background=tint, padding=p(2))
@@ -296,6 +314,7 @@ class Home:
         actions.columnconfigure(1, minsize=p(9))
         actions.rowconfigure(0, minsize=p(38))
         self.change = self.action(actions, "choose", self.connect, "Action")
+        self.icon(self.change, "folder", 18)
         self.settings = self.action(actions, "config", self.configure, "Action")
         self.local = self.action(actions, "all", self.preview, "Link")
         self.local.grid(row=0, column=0, sticky="nsew")
@@ -322,6 +341,26 @@ class Home:
         self.resize()
 
 
+    def show_words(self, words=None, source=None, message=""):
+        self.search_more.configure(text=self.t("details"))
+        grid, ui, p = self.translations, self.ui, self.ui.px
+        for child in grid.winfo_children():
+            child.destroy()
+        self.result_panel.pack_forget()
+        self.search_note.pack_forget()
+        self.search_note.configure(text=message)
+        if not words:
+            self.search_note.pack(side="left")
+            return
+        self.result_panel.pack(side="left", fill="both", expand=True)
+        for i, code in enumerate(k for k in project.NAMES if k in words and k != source):
+            cell = tk.Frame(grid, bg=grid["bg"], padx=p(6), pady=p(7))
+            cell.grid(row=i//3, column=i%3, sticky="nsew")
+            ui.label(cell, image=self.flags[code]).pack(side="left", padx=(0, p(9)))
+            ui.label(cell, project.NAMES[code], 12, MUTED).pack(anchor="w")
+            ui.label(cell, compact_name(words[code], 27), 15, INK, True,
+                     wraplength=p(185), justify="left").pack(anchor="w")
+
     def build_dictionary(self, page):
         ui, p = self.ui, self.ui.px
         heading = tk.Frame(page, bg=PAPER)
@@ -339,21 +378,27 @@ class Home:
         self.word_language.current(0)
         self.word_language.pack(side="right", fill="y", padx=p(9))
         self.word_language.bind("<<ComboboxSelected>>", lambda _: self.quick_word.focus_set())
-        self.word_language.bind("<<ComboboxSelected>>", lambda _: self.search_note.configure(text=""), add="+")
-        field = ui.card(row, gap=0, fill=CLOUD, inset=(12, 9), radius=9, expand=True)
-        self.quick_word = tk.Entry(field, relief="flat", font=ui.font(15), bg=CLOUD, fg=INK,
+        self.word_language.bind("<<ComboboxSelected>>", lambda _: self.show_words(), add="+")
+        field = ui.card(row, gap=0, inset=(12, 9), radius=9, expand=True, stroke=BORDER)
+        self.icon(ui.label(field), "search", 19).pack(side="left", padx=(0, p(8)))
+        self.quick_word = tk.Entry(field, relief="flat", font=ui.font(15), bg=PAPER, fg=INK,
                                    insertbackground=INK, bd=0, width=22, highlightthickness=0)
         self.quick_word.pack(fill="both", expand=True)
         self.prompt = ui.label(field, size=14, color=MUTED, cursor="xterm")
-        self.prompt.place(x=0, rely=.5, anchor="w")
+        self.prompt.place(in_=self.quick_word, x=0, rely=.5, anchor="w")
         self.prompt.bind("<Button-1>", lambda _: self.quick_word.focus_set())
         self.quick_word.bind("<FocusIn>", lambda _: self.prompt.place_forget())
         self.quick_word.bind("<FocusOut>", lambda _: None if self.quick_word.get() else
-                             self.prompt.place(x=0, rely=.5, anchor="w"))
+                             self.prompt.place(in_=self.quick_word, x=0, rely=.5, anchor="w"))
         self.quick_word.bind("<Return>", lambda _: self.quick_search())
-        self.quick_word.bind("<KeyPress>", lambda _: self.search_note.configure(text=""))
+        self.quick_query = tk.StringVar(self.root)
+        self.quick_word.configure(textvariable=self.quick_query)
+        self.quick_query.trace_add("write", lambda *_: self.show_words())
         self.results_box = tk.Frame(page, bg=PAPER)
         self.results_box.pack(fill="x")
+        self.result_panel = tk.Frame(self.results_box, bg=PAPER)
+        self.translations = ui.card(self.result_panel, gap=0, fill="#f3f7fd", inset=(12, 6), radius=12)
+        self.translations.columnconfigure((0, 1, 2), weight=1, uniform="terms")
         self.search_note = ui.label(self.results_box, size=14, color=PRIMARY, wraplength=p(690), justify="left")
         self.search_note.pack(side="left")
         self.search_more = self.action(self.results_box, "details", self.search_details, "Link")
@@ -365,9 +410,14 @@ class Home:
         for key, name in (("basic", "basic"), ("detailed", "full")):
             info = PUBLICATION[key]
             url = ORIGIN + PUBLICATION["version"] + "/" + info["file"]
-            box = ui.card(page, 8, fill=CLOUD, inset=(15, 11), radius=12)
-            link = self.action(box, "download", lambda u=url: webbrowser.open(u), "Footer",
-                               f"   {info['byteCount']/1e6:.1f} MB")
+            if key == "detailed":
+                ui.divider(page, 8)
+            box = tk.Frame(page, bg=PAPER)
+            box.pack(fill="x")
+            self.icon(ui.label(box), "package" if key == "basic" else "stack", 42).pack(
+                side="left", padx=(0, p(14)))
+            link = ui.button(box, "", lambda u=url: webbrowser.open(u), "Outline")
+            self.icon(link, "download", 18)
             link.configure(width=21)
             link.pack(side="right", padx=(p(8), 0))
             self.downloads[key] = link
@@ -379,7 +429,7 @@ class Home:
         ui.label(meta, PUBLICATION["version"], 13, MUTED).pack(side="left")
         self.license = ui.button(meta, "WordBricks / Wiktionary / CC BY-SA 4.0",
                                  lambda: webbrowser.open("https://wordbricks.vet-ka.uz/dictionary"), "Link")
-        self.license.pack(side="right")
+        self.license.pack(side="left", padx=p(6))
         ui.divider(page, 13)
         attach = tk.Frame(page, bg=PAPER)
         attach.pack(fill="x")
@@ -399,12 +449,14 @@ class Home:
         if self.only_help:
             self.caption(page, "help", 20, INK, True).pack(anchor="w", pady=(0, p(10)))
         card = ui.card(page, 2, fill=CLOUD, inset=(16, 15), radius=13)
+        self.icon(ui.label(card), "status", 42).pack(side="left", padx=(0, p(15)))
         controls = tk.Frame(card, bg=card["bg"])
         controls.pack(side="right", padx=(p(9), 0))
         controls.columnconfigure((0, 2), weight=1, uniform="actions")
         controls.columnconfigure(1, minsize=p(8))
         self.toggle = ui.button(controls, "", self.toggle_job, "Footer")
         self.pause = ui.button(controls, "", self.pause_job, "Start")
+        self.reconnect = self.action(controls, "checkNow", self.check_now, "Start")
         for button in (self.toggle, self.pause):
             button.configure(width=11)
         box = tk.Frame(card, bg=card["bg"])
@@ -416,19 +468,25 @@ class Home:
         self.badge.pack(side="right", padx=p(7))
         self.week_note = ui.label(line, size=17, color=INK, wraplength=p(355), justify="left")
         self.week_note.pack(side="left")
-        self.status = ui.label(box, size=14, color=MUTED, wraplength=p(518), justify="left")
-        self.status.pack(anchor="w", pady=(p(6), p(4)))
+        self.status = ui.label(box, size=13, color=MUTED, wraplength=p(645), justify="left")
+
+        def wrap_status(event):
+            if event.width > 1 and event.width != int(self.status["wraplength"]):
+                self.status.configure(wraplength=event.width)
+        self.status.bind("<Configure>", wrap_status)
+        self.status.pack(fill="x", pady=(p(5), 0))
         self.progress = tk.Canvas(box, bg=box["bg"], width=1, height=p(4), bd=0, highlightthickness=0)
         self.progress.bind("<Configure>", self.draw_progress)
         self.progress.pack(fill="x")
         self.rows = {}
 
-        def row(key):
-            host = tk.Frame(page, bg=PAPER, padx=p(12), pady=p(14))
+        def row(key, icon):
+            host = tk.Frame(page, bg=PAPER, padx=p(4), pady=p(19))
             self.rows[key] = host
             if key != "ai" or not self.only_help:
                 host.pack(fill="x")
                 tk.Frame(page, bg=BORDER, height=1).pack(fill="x")
+            self.icon(ui.label(host), icon, 22).pack(side="left", padx=(0, p(16)))
             text = tk.Frame(host, bg=PAPER)
             text.pack(side="left", expand=True, fill="x", padx=(0, p(12)))
             self.caption(text, key, 16, INK, True).pack(anchor="w")
@@ -443,21 +501,21 @@ class Home:
             combo.bind("<<ComboboxSelected>>", callback)
             return combo
 
-        host, self.ai_status = row("ai")
+        host, self.ai_status = row("ai", "spark")
         self.ai_check = picker(host, self.change_ai)
         self.ai_check.configure(postcommand=self.refresh_agents)
-        host, self.effort_note = row("effort")
+        host, self.effort_note = row("effort", "meter")
         self.effort_picker = picker(host, self.change_effort)
-        host, hint = row("turbo")
+        host, hint = row("turbo", "bolt")
         self.bind_text(hint, "turboHint")
         self.turbo_check = self.switch(host, self.turbo, self.change_turbo)
-        host, self.login_hint = row("login")
+        host, self.login_hint = row("login", "power")
         self.login_check = self.switch(host, self.login_choice, self.change_login)
 
         links = tk.Frame(page, bg=PAPER)
         links.pack(fill="x", pady=(p(9), 0))
         self.disclosure = self.action(links, "data", self.show_limits, "Link")
-        self.disclosure.pack(side="left")
+        self.icon(self.disclosure, "shield", 21).pack(side="left")
         self.data_action = self.action(links, "pending", self.help_data, "Link")
         self.ai_info = self.action(links, "ai", self.ai_guide, "Link")
         self.help_info = self.action(links, "details", lambda: self.guide("audit"), "Link")
@@ -480,7 +538,7 @@ class Home:
             self.viewport.reveal(self.limits)
 
     def update_limits(self):
-        self.disclosure.configure(text=self.t("data") + ("  −" if self.disclosure_open else "  +"))
+        self.disclosure.configure(text=self.t("data") + ("  ⌃" if self.disclosure_open else "  ⌄"))
         n, k = reviewer.limits(self.effort)
         text = self.t("privacy")
         if not self.only_help:
@@ -492,9 +550,14 @@ class Home:
         control = ttk.Checkbutton(parent, cursor=ui.select, style="Row.SDK.TCheckbutton",
                                   variable=variable, takefocus=True, command=command)
         control.pack(side="right")
-        for widget in [parent, *parent.winfo_children()[0].winfo_children()]:
+        def bind_row(widget):
+            if widget == control:
+                return
             widget.configure(cursor=ui.select)
             widget.bind("<Button-1>", lambda _: control.invoke())
+            for child in widget.winfo_children():
+                bind_row(child)
+        bind_row(parent)
         return control
 
     def agent_menu(self):

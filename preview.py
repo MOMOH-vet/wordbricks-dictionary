@@ -652,8 +652,12 @@ def edit_project(app, folder, source, *, background):
                                         expected_revision=report["revision"])
             summary = check()
             if not summary["ready"]:
-                code, issues = next((lang, row) for lang, row in summary["languages"].items()
-                                    if row["missing"] or row["invalid"])
+                blocked = [(lang, row) for lang, row in summary["languages"].items()
+                           if row["invalid"] or (row["eligible"] and row["missing"])]
+                if not blocked:
+                    note.configure(text="Для экспорта нужен стабильный язык с переводом хотя бы половины строк.", fg=RED)
+                    return
+                code, issues = blocked[0]
                 picker.current(report["languages"].index(code))
                 mode.current(1)
                 query.set("")
@@ -661,12 +665,12 @@ def edit_project(app, folder, source, *, background):
                 note.configure(text=f"До экспорта проверьте {code.upper()}. Пропуски — {len(issues['missing'])}. "
                                     f"Ошибки формата — {len(issues['invalid'])}. Первый ключ — {first[:60]}", fg=RED)
                 return
-            path = app.ask(filedialog.asksaveasfilename, parent=win, title="Сохранить все языки интерфейса",
+            path = app.ask(filedialog.asksaveasfilename, parent=win, title="Сохранить готовые языки интерфейса",
                            initialfile="wordbricks-ui.json", filetypes=[("JSON", "*.json")], defaultextension=".json")
             if path:
                 check(Path(path))
                 note.configure(text=f"Сохранено в {compact_name(Path(path).name,32)}. "
-                                    f"Строк — {summary['total']}. Языков перевода — {len(summary['languages'])}.", fg=PRIMARY)
+                                    f"Строк — {summary['total']}. Языки перевода — {', '.join(summary['distributed'])}.", fg=PRIMARY)
         except ValueError as exc:
             note.configure(text=str(exc), fg=RED)
         except OSError:

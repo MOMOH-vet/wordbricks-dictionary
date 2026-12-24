@@ -5,13 +5,13 @@ import tkinter as tk
 from tkinter import ttk
 
 # Shared with WordBricks PearlControlMaterial and sapphire background.
-PAGE = "#14264b"
-PAPER = "#feffff"
+PAGE = "#15284d"
+PAPER = "#ffffff"
 INK = "#122d62"
-MUTED = "#425d8d"
-PRIMARY = "#3155aa"
+MUTED = "#516784"
+PRIMARY = "#2d57af"
 SOFT = "#dcefff"
-CLOUD = "#edf4ff"
+CLOUD = "#edf3fc"
 BORDER = "#c7d6ed"
 DIALOG_BORDER = "#748db5"
 RED = "#a12136"
@@ -20,16 +20,14 @@ AMBER = "#854709"
 BRAND = Path(__file__).resolve().parent / "brand"
 
 
-def rounded_edges(n, radius):
-    """Return the coverage of edge pixels for a rounded square control."""
-    for y in range(radius):
-        for x in range(radius):
-            inside = sum((radius-x-(i+.5)/8)**2 + (radius-y-(j+.5)/8)**2 <= radius**2
-                         for i in range(8) for j in range(8))
-            if inside != 64:
-                for u in (x, n-1-x):
-                    for v in (y, n-1-y):
-                        yield u, v, inside / 64
+def blend(color, background, coverage):
+    front, back = bytes.fromhex(color[1:]), bytes.fromhex(background[1:])
+    return "#" + bytes(round(a*coverage + b*(1-coverage)) for a, b in zip(front, back)).hex()
+
+
+def coverage(distance):
+    """Smooth the last logical pixel on both 1x and Retina Tk surfaces."""
+    return max(0, min(1, .5 + distance))
 
 
 def vector(master, name, width, height, *, tile=False):
@@ -128,7 +126,7 @@ class HomeViewport(tk.Canvas):
         root.update_idletasks()
         chrome = root.winfo_reqheight() - self.winfo_reqheight()
         self.configure(width=min(max(p(924), self.body.winfo_reqwidth()), root.winfo_screenwidth() - p(32)),
-                       height=min(max(p(554), self.body.winfo_reqheight()), max(p(140), root.winfo_screenheight() - p(96) - chrome)))
+                       height=min(max(p(574), self.body.winfo_reqheight()), max(p(140), root.winfo_screenheight() - p(96) - chrome)))
         self.layout()
         root.update_idletasks()
 
@@ -170,7 +168,7 @@ class Theme:
         self.icon = tk.PhotoImage(master=root, file=str(BRAND / "wordbricks.png"))
         if tk.TkVersion >= 9 and "nsimage" in root.tk.call("image", "types"):
             self.logo = tk.Image("nsimage", master=root, **{
-                "as": "file", "source": str(BRAND / "sdk.png"), "width": 44, "height": 44})
+                "as": "file", "source": str(BRAND / "sdk.png"), "width": 54, "height": 54})
         elif self.scale > 1.2:
             # Tk's SVG renderer ignores the logo's clipping mask and gradients.
             self.logo = tk.PhotoImage(master=root, file=str(BRAND / "ui" / "sdk-64.png"))
@@ -179,6 +177,10 @@ class Theme:
         if tk.TkVersion >= 9:
             off, on = [vector(root, name, self.px(20), self.px(16), tile=True) for name in ("box", "checked")]
             self.images.extend((off, on))
+            purple = vector(root, "checked-content", self.px(20), self.px(16), tile=True)
+            self.images.append(purple)
+            self.style.element_create("Content.indicator", "image", off, ("selected", purple),
+                                      width=self.px(20), height=self.px(16), sticky="")
             self.style.element_create("SDK.indicator", "image", off, ("selected", on),
                                       width=self.px(20), height=self.px(16), sticky="")
             self.style.layout("SDK.TCheckbutton", [("Checkbutton.padding", {"sticky": "nswe", "children": [
@@ -187,6 +189,8 @@ class Theme:
                     ("Checkbutton.label", {"sticky": "nswe"})]})]})])
         for name, background, color, hover, pressed in (
                 ("Action", PRIMARY, PAPER, "#26488f", "#1f3674"),
+                ("Outline", PAPER, PRIMARY, CLOUD, SOFT),
+                ("Language", "#f1f6ff", PRIMARY, CLOUD, SOFT),
                 ("Light", CLOUD, INK, "#dceaff", "#c8ddff"),
                 ("Soft", SOFT, INK, BORDER, "#b4cff7"),
                 ("Help", CLOUD, INK, SOFT, BORDER),
@@ -218,8 +222,8 @@ class Theme:
 
     def _selector(self, style, surround):
         element = style + ".selector"
-        field = PAPER if surround == CLOUD else CLOUD
-        self.style.element_create(element, "image", self.tile(field, 9, surround),
+        field = PAPER
+        self.style.element_create(element, "image", self.tile(field, 9, surround, BORDER),
                                   ("disabled", self.tile("#e7edf5", 9, surround)),
                                   ("pressed", self.tile(BORDER, 9, surround)),
                                   ("focus", self.tile(SOFT, 9, surround, PRIMARY, 2)),
@@ -252,21 +256,23 @@ class Theme:
         # A 1px center can require thousands of image draws for a single button.
         n = 2*r + 32
         pic = tk.PhotoImage(master=self.root, width=n, height=n)
-        # Blend edge pixels with the actual parent instead of the gray OS theme.
-        def edges(color, under, inset):
-            front = bytes.fromhex(color[1:])
-            back = bytes.fromhex(under[1:])
-            for x, y, coverage in rounded_edges(n-2*inset, r-inset):
-                shade = bytes(round(a*coverage + b*(1-coverage)) for a, b in zip(front, back))
-                pic.put("#" + shade.hex(), (x+inset, y+inset))
-
+        inset = self.px(thickness) if stroke else 0
         pic.put(stroke or fill, to=(0, 0, n, n))
-        if stroke:
-            inset = self.px(thickness)
+        if inset:
             pic.put(fill, to=(inset, inset, n-inset, n-inset))
-            edges(fill, stroke, inset)
-        # Paint the outer mask last so the inner stroke cannot square off its corners.
-        edges(stroke or fill, surround, 0)
+        # Use concentric arcs for the inner and outer edges. Painting separate
+        # masks can overwrite the antialiasing on one-pixel outlines.
+        for y in range(r):
+            for x in range(r):
+                distance = r - ((r-x-.5)**2 + (r-y-.5)**2)**.5
+                if distance >= inset + .5:
+                    continue
+                shade = blend(stroke or fill, surround, coverage(distance))
+                if inset:
+                    shade = blend(fill, shade, coverage(distance-inset))
+                for u in (x, n-1-x):
+                    for v in (y, n-1-y):
+                        pic.put(shade, (u, v))
         self.images.append(pic)
         return pic
 
@@ -274,9 +280,9 @@ class Theme:
         style = self.style
         small = name in ("Quiet", "Link", "Credit")
         help_icon = name in ("Help", "Info")
-        radius = 14 if help_icon else 8
+        radius = 14 if help_icon else 10
         surround = {"Quiet": PAGE, "Credit": PAGE, "Update": PAGE, "Footer": CLOUD, "Start": CLOUD, "Info": CLOUD}.get(name, PAPER)
-        edge = {"Quiet": "#8aabdb", "Light": BORDER, "Footer": "#adbfdf"}.get(name)
+        edge = {"Quiet": "#8aabdb", "Light": BORDER, "Outline": BORDER, "Language": "#668ad6", "Footer": "#adbfdf"}.get(name)
         focus = "#94eeff" if name in ("Quiet", "Update", "Credit") else "#10285b" if name in ("Action", "Start") else PRIMARY
         style.element_create(name, "image", self.tile(bg, radius, surround, edge),
                              ("disabled", self.tile("#e7edf5", radius, surround)),
@@ -298,28 +304,37 @@ class Theme:
     def switch_style(self):
         """A native focusable checkbutton with a sliding indicator on all Tk versions."""
         p = self.px
-        def thumb(enabled, track):
-            w, h = p(40), p(22)
-            image = tk.PhotoImage(master=self.root, width=w, height=h)
+        def thumb(enabled, track, focus=False):
+            w, h = p(42), p(24)
+            margin = p(3)
+            image = tk.PhotoImage(master=self.root, width=w+2*margin, height=h+2*margin)
             center = w-h/2 if enabled else h/2
             rows = []
-            for y in range(h):
+            for y in range(-margin, h+margin):
                 dy = y+.5-h/2
                 row = []
-                for x in range(w):
+                for x in range(-margin, w+margin):
                     dx = max(h/2-x-.5, 0, x+.5-w+h/2)
                     dot = (x+.5-center)**2 + dy**2
-                    row.append(PAPER if dx*dx+dy*dy > h*h/4 or dot <= (h/2-p(3))**2 else track)
+                    # One pixel of coverage on both the capsule and the moving thumb.
+                    outer = h/2 - (dx*dx + dy*dy)**.5
+                    inner = dot**.5 - (h/2-p(3))
+                    if focus and outer < -.5:
+                        ring = min(outer + margin, -outer - p(1))
+                        row.append(blend(PRIMARY, PAPER, coverage(ring)))
+                    else:
+                        row.append(blend(track, PAPER, coverage(min(outer, inner))))
                 rows.append("{"+" ".join(row)+"}")
             image.put(" ".join(rows))
             self.images.append(image)
             return image
         self.style.element_create("Switch.track", "image", thumb(False, "#859bbc"),
-                                  ("disabled", thumb(False, BORDER)), ("selected", "active", thumb(True, INK)),
+                                  ("disabled", thumb(False, BORDER)),
+                                  ("selected", "focus", thumb(True, PRIMARY, focus=True)),
+                                  ("focus", thumb(False, "#859bbc", focus=True)),
+                                  ("selected", "active", thumb(True, INK)),
                                   ("selected", thumb(True, PRIMARY)), ("active", thumb(False, MUTED)))
-        self.style.layout("Row.SDK.TCheckbutton", [("Checkbutton.focus", {"sticky":"nswe", "children":[
-            ("Checkbutton.padding", {"sticky":"nswe", "children":[
-                ("Switch.track", {"sticky":""})]})]})])
+        self.style.layout("Row.SDK.TCheckbutton", [("Switch.track", {"sticky": ""})])
 
     def module_styles(self):
         """Whole-card checkboxes share native mouse, Space and tab behaviour."""
@@ -333,7 +348,7 @@ class Theme:
                              ("selected", "focus", self.tile("#e8f0ff", radius, PAPER, PRIMARY, 2)),
                              ("focus", self.tile(PAPER, radius, PAPER, PRIMARY, 2)),
                              ("selected", "active", self.tile("#dfebff", radius, PAPER, PRIMARY)),
-                             ("selected", self.tile("#edf4ff", radius, PAPER, "#6488cf")),
+                             ("selected", self.tile("#edf3fc", radius, PAPER, "#6488cf")),
                              ("active", self.tile("#f5f8ff", radius, PAPER, "#88a6d8")),
                              padding=0, **self.tile_options(radius))
         indicator = "SDK.indicator" if tk.TkVersion >= 9 else "Checkbutton.indicator"
@@ -424,23 +439,17 @@ class Theme:
         return tk.Label(parent, text=text, font=self.font(size, bold), fg=color, bg=parent["bg"],
                         padx=0, pady=0, bd=0, anchor="w", **kw)
 
-    def card(self, parent, gap=14, *, fill=PAPER, inset=(22, 18), radius=17, expand=False):
-        radius = self.px(radius)
+    def card(self, parent, gap=14, *, fill=PAPER, inset=(22, 18), radius=17, expand=False, stroke=None):
         shell = tk.Frame(parent, bg=parent["bg"])
         shell.pack(fill="both" if expand else "x", expand=expand, pady=(0, self.px(gap)))
-        background = tk.Canvas(shell, bg=parent["bg"], highlightthickness=0, bd=0)
-        background.place(relwidth=1, relheight=1)
-
-        def draw(event):
-            w, h = event.width, event.height
-            background.delete("all")
-            for x in (0, w-2*radius):
-                for y in (0, h-2*radius):
-                    background.create_oval(x, y, x+2*radius, y+2*radius, outline="", fill=fill)
-            background.create_rectangle(radius, 0, w-radius, h, outline="", fill=fill)
-            background.create_rectangle(0, radius, w, h-radius, outline="", fill=fill)
-
-        background.bind("<Configure>", draw)
+        # Share the button mask and its antialiasing across resizable panels.
+        name = f"Card{radius}{fill}{stroke or ''}{parent['bg']}"
+        style = name + ".TFrame"
+        if name not in self.style.element_names():
+            self.style.element_create(name, "image", self.tile(fill, radius, parent["bg"], stroke),
+                                      padding=0, **self.tile_options(radius))
+            self.style.layout(style, [(name, {"sticky": "nswe"})])
+        ttk.Frame(shell, style=style).place(relwidth=1, relheight=1)
         body = tk.Frame(shell, bg=fill)
         body.pack(fill="both", expand=True, padx=self.px(inset[0]), pady=self.px(inset[1]))
         return body

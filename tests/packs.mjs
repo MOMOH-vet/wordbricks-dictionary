@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {WordBricks} from '../web/wordbricks.mjs';
 const complete = new WordBricks(JSON.parse(await readFile('.work/game/ui.json')));
 const offline = ()=>{throw Error('Unexpected download');};
-for(const lang of ['en','de','fr','ja','kk','uz']) {
+assert.deepEqual(complete.locales,['ru','en','fr','uz']);
+for(const lang of ['de','ja','kk']) assert.equal(await complete.select(lang,offline),false);
+for(const lang of ['en','fr','uz']) {
   assert(await complete.select(lang,offline));
   assert.notEqual(complete.get('open','Открыть сундук'),'Открыть сундук');
   assert.notEqual(complete.get('level','Выбрать уровень'),'Выбрать уровень');

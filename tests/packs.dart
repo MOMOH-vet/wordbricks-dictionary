@@ -10,7 +10,11 @@ Future<void> main() async {
       await File('.work/game/ui.json').readAsString(),
       cache,
     );
-    for (final lang in ['en', 'de', 'fr', 'ja', 'kk', 'uz']) {
+    assert(complete.locales.join(',') == 'ru,en,fr,uz');
+    for (final lang in ['de', 'ja', 'kk']) {
+      assert(!await complete.select(lang, fetch: (_) => throw StateError('Unexpected download')));
+    }
+    for (final lang in ['en', 'fr', 'uz']) {
       assert(
         await complete.select(
           lang,

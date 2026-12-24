@@ -5,7 +5,7 @@ from pathlib import Path
 import stat
 import sys
 
-RELEASE = "0.26.0"
+RELEASE = "0.27.0"
 TITLE = f"WordBricks SDK {RELEASE}   /   Ветка (Vetka)"
 NOTICE = (
     "До запуска проверьте архив по SECURITY.md. Программа получит права вашей учётной записи. "

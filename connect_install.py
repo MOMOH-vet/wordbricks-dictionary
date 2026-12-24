@@ -10,7 +10,7 @@ PATHS = {"Flutter": "lib/wordbricks_connect", "Unity": "Packages/uz.vet-ka.wordb
 FILES = {
     "Flutter": ("lib/wordbricks_connect.dart", "lib/expressions.dart", "lib/text.dart", "lib/desktop.dart", "lib/lettering.dart", "lib/surface.dart", "LICENSE"),
     "Unity": ("Connect.cs", "Expressions.cs", "Text.cs", "DesktopTranslator.cs", "WordBricks.Connect.asmdef", "package.json", "LICENSE"),
-    "Web": ("local.mjs", "connect.mjs", "text.mjs", "languages.json", "author.mjs", "engine.mjs", "balloons.mjs", "inscriptions.mjs", "visual.mjs", "surface.mjs", "reader.mjs", "edition.mjs", "expressions.mjs", "install-models.mjs",
+    "Web": ("local.mjs", "connect.mjs", "text.mjs", "languages.json", "author.mjs", "scenes.mjs", "engine.mjs", "balloons.mjs", "inscriptions.mjs", "visual.mjs", "surface.mjs", "reader.mjs", "edition.mjs", "expressions.mjs", "install-models.mjs",
             "package.json", "LICENSE", "engine/NOTICE.txt", "engine/Apache-2.0.txt",
             "engine/MPL-2.0.txt", "engine/models.json")
 }
@@ -100,3 +100,79 @@ def install(root, platform):
             if matches(dest, files):
                 dest.rename(stage)
             raise
+
+
+def _local_file(root, relative, limit=4 * 1024 * 1024):
+    """Only inspect known files within the selected folder, never project code."""
+    path = root
+    if not safe(root) or not root.is_dir():
+        return None
+    for part in Path(relative).parts:
+        if part in ("", ".", "..") or Path(part).anchor:
+            return None
+        path = path / part
+        if not safe(path):
+            return None
+    if path.is_file() and path.stat().st_size <= limit:
+        return path
+    return None
+
+
+def embedded(root):
+    """Identify vendored modules. Files alone cannot establish runtime use or locales."""
+    result = {}
+    package = Path("packages/wordbricks_connect")
+    dart = _local_file(root, package / "lib/wordbricks_connect.dart")
+    spec = _local_file(root, "pubspec.yaml", 256 * 1024)
+    if (dart and spec and b"class WordBricksConnect" in dart.read_bytes()
+            and package.as_posix().encode() in spec.read_bytes()):
+        result["Flutter"] = dart
+    for directory in ("vendor/wordbricks", "web/assets/js/wordbricks", "assets/js/wordbricks"):
+        path = Path(directory)
+        reader = _local_file(root, path / "reader.mjs")
+        if (reader and _local_file(root, path / "visual.mjs") and _local_file(root, path / "surface.mjs")
+                and b"export function createPageReader(" in reader.read_bytes()):
+            result["Web"] = reader
+            break
+    return result
+
+
+def flutter_strings(root, locale):
+    import project
+    if locale not in project.NAMES:
+        return None
+    return _local_file(root, f"lib/l10n/app_{locale}.arb")
+
+
+def link_existing(root):
+    """Register a recognized project locally. Do not install, build or write into it."""
+    import project
+    root = root.resolve()
+    modules = embedded(root)
+    config = project.read_config(root)
+    content = project.read_content(root)
+    if not modules and not content and not (config and "source" in config):
+        return False
+    if content and not modules and not present(root, content["platform"]):
+        return False  # A partial managed install still needs the normal repair flow.
+    previous = next((r for r in project.connections() if Path(r["folder"]) == root), {})
+    if config and "source" in config:
+        source = previous.get("arb") or flutter_strings(root, config["source"])
+        project.remember(root, project.project_path(root), source)
+    else:
+        target = project.content_path(root) if content else next(iter(modules.values()))
+        project.remember(root, target, content_only=True)
+    return True
+
+
+def interface_coverage(root, source, config):
+    """Count compiled translations with the same authored ARBs as the Flutter build."""
+    import project
+    if source and source == flutter_strings(root, config["source"]):
+        authored = [path for row in config["languages"]
+                    if (path := flutter_strings(root, row["locale"]))]
+        if authored:
+            summary = project.build_ui(root, source, authored=authored)
+            return {code: (sum(item["kinds"].values()), summary["total"], code in summary["distributed"])
+                    for code, item in summary["languages"].items()}
+    return {}

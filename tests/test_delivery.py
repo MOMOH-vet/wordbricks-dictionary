@@ -133,7 +133,11 @@ class Delivery(unittest.TestCase):
                    "brand/echo-mac.cur", "brand/echo-select-mac.cur"}
         layers = {f"brand/reader/{code}{suffix}.png" for code in ("ja","ru","en","de","fr","kk","uz","scene")
                   for suffix in ("", "-hd")}
-        expected = cursors | layers | {"catalog/desktop.json", "desktop_reader.py", "desktop_home.py"}
+        icons = {f"brand/ui/{name}.{ext}" for ext in ("svg", "png")
+                 for name in ("phrases", "words", "audit", "status", "shield", "spark", "meter",
+                              "power", "bolt", "package", "stack", "download", "search", "refresh", "folder")}
+        icons.add("brand/ui/checked-content.svg")
+        expected = cursors | layers | icons | {"catalog/desktop.json", "desktop_reader.py", "desktop_home.py"}
         with zipfile.ZipFile(self.source, "w") as z:
             for name in sorted(desktop_update.REQUIRED | expected):
                 z.write(root / name, self.source.stem + "/" + name)

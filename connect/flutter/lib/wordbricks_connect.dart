@@ -15,6 +15,26 @@ export 'text.dart'
 
 export 'lettering.dart';
 
+/// Compiled application labels only. Lookup is synchronous and never invokes a
+/// translation model. Interpolate once so argument text cannot become a slot.
+class WordBricksInterface {
+  final String localeName;
+  final Map<String, String> _rows;
+
+  WordBricksInterface(String code, Map<String, Map<String, String>> tables)
+    : localeName = tables.containsKey(code) ? code : tables.keys.first,
+      _rows = tables[code] ?? tables.values.first;
+
+  static final _slot = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}');
+
+  String message(String key, [Map<String, Object>? arguments]) {
+    final text = _rows[key];
+    if (text == null) throw ArgumentError.value(key, 'key');
+    if (arguments == null) return text;
+    return text.replaceAllMapped(_slot, (m) => arguments[m[1]]!.toString());
+  }
+}
+
 typedef LocalTranslator = Future<String?> Function(
   String text,
   String from,

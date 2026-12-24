@@ -1,4 +1,5 @@
 """Strict bounded HTTP/1.1 response handling, including older CPython releases."""
+from http.client import IncompleteRead
 import re
 
 
@@ -25,6 +26,10 @@ def framing(headers, limit):
 def checked_body(response, limit):
     size = framing(response.headers, limit)
     data = response.read(limit + 1)
+    if size is not None and len(data) < size:
+        # Bounded reads can silently return a prefix at EOF. Preserve the
+        # ValueError contract for senders, without retaining partial payloads.
+        raise ValueError("Truncated HTTP body") from IncompleteRead(b"", size - len(data))
     if len(data) > limit or size is not None and len(data) != size:
         raise ValueError("Wrong HTTP body size")
     return data

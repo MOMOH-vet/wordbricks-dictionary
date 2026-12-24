@@ -32,9 +32,10 @@ function inside(points,x,y) {
 
 export function validSurface(surface,box=[0,0,10000,10000]) {
   if(!surface) return false;
-  const {quad,polarity='dark',fringe=0,inkLimit,protect}=surface;
-  if(surface.finish!==undefined && surface.finish!=='engraved') return false;
-  if(surface.flow!==undefined && surface.flow!=='stacked') return false;
+  const {quad,polarity='dark',fringe=0,inkLimit,inkColour,protect}=surface;
+  if(surface.finish!==undefined && !['engraved','outlined'].includes(surface.finish)) return false;
+  if(surface.flow!==undefined && !['stacked','paragraph'].includes(surface.flow)) return false;
+  if(surface.flow==='paragraph' && (surface.protect!==undefined || surface.finish==='engraved')) return false;
   if(surface.grain!==undefined && !['vertical','horizontal'].includes(surface.grain)) return false;
   const {curve}=surface;
   if(curve!==undefined && (surface.flow || !Array.isArray(curve) || curve.length<3 || curve.length>17 ||
@@ -42,6 +43,10 @@ export function validSurface(surface,box=[0,0,10000,10000]) {
     return false;
   if(protect!==undefined && !polygon(protect,0,10000)) return false;
   if(inkLimit!==undefined && (!Number.isInteger(inkLimit) || inkLimit<0 || inkLimit>255)) return false;
+  if(inkColour!==undefined && (inkLimit!==undefined || surface.finish==='engraved' ||
+    !Array.isArray(inkColour) || inkColour.length!==3 ||
+    !inkColour.every(n=>Number.isInteger(n) && n>=0 && n<=255) ||
+    !(Math.max(...inkColour)-Math.min(...inkColour)>=80))) return false;
   if(!Number.isFinite(fringe) || fringe<0 || fringe>.2) return false;
   if(!['dark','light'].includes(polarity) || !Array.isArray(quad) || quad.length!==4) return false;
   const [x,y,w,h]=box;
@@ -377,11 +382,117 @@ function inkMetrics(points,mask,w,vs,width,height,core) {
   return {capHeight,weight:ratio>=.15 && stem>=.17 || ratio>=.12 && stem>=.22 ? 700 : 400};
 }
 
-export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect,grain,curve,finish) {
+// Estimate a line in the rectified space before growing the halo. Stems
+// and connected shadows on adjacent lines otherwise become one tall glyph.
+function paragraphHeight(points,mask,vs,width,height) {
+  const rows=new Uint32Array(height),runs=[];
+  for(const p of points) if(mask[p]===2) rows[Math.min(height-1,Math.floor(vs[p]*height))]++;
+  const threshold=Math.max(2,width*.012);
+  let run=0,area=0;
+  for(let j=0;j<=height;j++) {
+    if(rows[j]>=threshold) {run++;area+=rows[j];}
+    else {
+      if(run>=3) runs.push({run,area});
+      run=area=0;
+    }
+  }
+  // Detached diacritics and dots can outnumber the full lines. Weight the
+  // estimate by printed area instead of counting every short run as a line.
+  let target=runs.reduce((sum,r)=>sum+r.area,0)*.6;
+  for(const line of runs.sort((a,b)=>a.run-b.run)) if((target-=line.area)<=0) return line.run;
+  return height*.68;
+}
+
+// A selected coloured ink over nearly neutral art. Project away the grey
+// component so dark outlines, highlights and paper grain don't become ink.
+// The strength falls off towards other hues and desaturated details.
+function chromaSignal([red,green,blue]) {
+  const mean=(red+green+blue)/3;
+  const r=red-mean,g=green-mean,b=blue-mean;
+  const length=Math.hypot(r,g,b);
+  return (x,y,z)=>{
+    const u=(x+y+z)/3;
+    x-=u;y-=u;z-=u;
+    const value=(x*r+y*g+z*b)/length;
+    const deviation=Math.sqrt(Math.max(0,x*x+y*y+z*z-value*value));
+    return Math.max(0,value-deviation*1.5-length*.10);
+  };
+}
+
+// Keep a thin border of the original paper on the overlay. When a page and
+// its transparent layer are scaled separately, sampling at an alpha boundary
+// can otherwise bring back colour from the hidden stroke underneath.
+function chromaRim(data,patch,w,mask,queue,tail) {
+  let head=0;
+  for(let round=1;round<=5 && head<tail;round++) {
+    const end=tail;
+    while(head<end) {
+      const p=queue[head++],x=p%w;
+      for(let dy=-w;dy<=w;dy+=w) for(let dx=-1;dx<=1;dx++) {
+        const q=p+dy+dx;
+        if(x+dx<0 || x+dx>=w || mask[q]!==1) continue;
+        mask[q]=3;
+        queue[tail++]=q;
+        for(let k=0;k<4;k++) patch[4*q+k]=data[4*q+k];
+      }
+    }
+  }
+}
+
+// Look for a dominant edge on both sides of a coloured stroke. Carry the
+// drawing along that edge only when the two ends agree. Else keep the
+// smooth repair. Summed gradients keep the work bounded on dense pages.
+function followEdges(data,patch,w,h,mask,points,radius) {
+  const stride=w+1,n=stride*(h+1);
+  const xx=new Float64Array(n),xy=new Float64Array(n),yy=new Float64Array(n);
+  for(let y=0;y<h;y++) {
+    let a=0,b=0,c=0;
+    for(let x=0;x<w;x++) {
+      const p=y*w+x,j=(y+1)*stride+x+1;
+      if(x && x<w-1 && mask[p]===1 && mask[p-1]===1 && mask[p+1]===1 &&
+         mask[p-w]===1 && mask[p+w]===1) {
+        const dx=data[4*p+4]-data[4*p-4],dy=data[4*(p+w)]-data[4*(p-w)];
+        a+=dx*dx;b+=dx*dy;c+=dy*dy;
+      }
+      xx[j]=xx[j-stride]+a;xy[j]=xy[j-stride]+b;yy[j]=yy[j-stride]+c;
+    }
+  }
+  for(const p of points) if(mask[p]===2) {
+    const x=p%w,y=p/w|0;
+    const l=Math.max(0,x-radius),r=Math.min(w,x+radius+1);
+    const t=Math.max(0,y-radius)*stride,d=Math.min(h,y+radius+1)*stride;
+    const sum=field=>field[d+r]+field[t+l]-field[d+l]-field[t+r];
+    const a=sum(xx),b=sum(xy),c=sum(yy);
+    if(a+c<4000 || Math.hypot(a-c,2*b)<.42*(a+c)) continue;
+    const angle=.5*Math.atan2(2*b,a-c);
+    const dx=-Math.sin(angle),dy=Math.cos(angle);
+    let i=0,j=0,first,last;
+    for(let k=1;k<=2*radius && (!i || !j);k++) {
+      const u=Math.round(dx*k),v=Math.round(dy*k),step=v*w+u;
+      if(!i) {
+        if(x-u<0 || x-u>=w || !mask[p-step]) break;
+        if(mask[p-step]===1) {first=4*(p-step);i=k;}
+      }
+      if(!j) {
+        if(x+u<0 || x+u>=w || !mask[p+step]) break;
+        if(mask[p+step]===1) {last=4*(p+step);j=k;}
+      }
+    }
+    if(!i || !j) continue;
+    const weight=.9*clamp(1-Math.abs(data[first]-data[last])/85,0,1);
+    for(let k=0;k<3;k++) {
+      const bridged=(data[first+k]*j+data[last+k]*i)/(i+j);
+      patch[4*p+k]+=weight*(bridged-patch[4*p+k]);
+    }
+  }
+}
+
+export function restoreSurface({data,width:w,height:h},quad,polarity='dark',fringe=0,inkLimit,protect,grain,curve,finish,flow,inkColour) {
   if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
     !Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w<4 || h<4 ||
     w*h>cropLimit(curve) || data.length!==4*w*h ||
-    !validSurface({quad,polarity,fringe,inkLimit,grain,curve,finish},[0,0,w,h])) throw new RangeError('Invalid surface');
+    !validSurface({quad,polarity,fringe,inkLimit,grain,curve,finish,flow,inkColour},[0,0,w,h]) ||
+    (flow==='paragraph' && protect!==undefined)) throw new RangeError('Invalid surface');
   const [a,b,c,d]=quad;
   if(protect!==undefined && !polygon(protect,-1048576,1048576)) return {reason:'box'};
   const width=Math.round((size(a,b)+size(d,c))/2);
@@ -393,6 +504,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
     return {reason:'size'};
   const project=homography(quad),n=w*h,us=new Float32Array(n),vs=new Float32Array(n);
   const sign=polarity==='light'?-1:1;
+  const signal=inkColour && chromaSignal(inkColour);
   const tone=new Float32Array(n),delta=new Float32Array(n),mask=new Uint8Array(n);
   // Local percentiles follow slow changes in illumination. Only samples from
   // this side of the sign are allowed, including when a rule runs just below.
@@ -411,7 +523,8 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
     if(points.length>=maxPixels) return {reason:'size'};
     if(data[4*p+3]!==255) return {reason:'transparent'};
     us[p]=u;vs[p]=v;
-    tone[p]=sign*(data[4*p]+2*data[4*p+1]+data[4*p+2])/4;
+    tone[p]=signal ? -signal(data[4*p],data[4*p+1],data[4*p+2])
+      : sign*(data[4*p]+2*data[4*p+1]+data[4*p+2])/4;
     bands[Math.min(count-1,Math.floor(u*count))][v<.5?0:1].push(tone[p]);
     points.push(p);
   }
@@ -434,7 +547,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
   }
   residual.sort();
   const peak=quantile(residual,.975),noise=Math.max(1,-quantile(residual,.06));
-  if(peak<6 || peak<noise*2.6) return {reason:'uncertain'};
+  if(peak<(signal?18:6) || peak<noise*2.6) return {reason:'uncertain'};
   const strong=Math.max(peak*.43,noise*1.9);
   // On uniform material even a faint antialiased edge contaminates the
   // nearest donor. Extend only the connected rim, never an isolated mark.
@@ -461,8 +574,11 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
   // shadow. Grow only within the reviewed face, never into the next line.
   const shortSide=Math.min(width,height);
   const softness=inkSoftness(points,delta,mask,w,peak,shortSide);
-  const metrics=inkMetrics(points,mask,w,vs,width,height,core);
-  const extra=clamp(Math.round(shortSide*fringe),1,16);
+  const paragraph=flow==='paragraph';
+  const metrics=paragraph?{}:inkMetrics(points,mask,w,vs,width,height,core);
+  const letterHeight=paragraph?paragraphHeight(points,mask,vs,width,height):height*.68;
+  // Chroma subsampling can leave a small coloured rim outside the core.
+  const extra=clamp(Math.round(shortSide*fringe),signal?2:1,16);
   // Grow one ring at a time. A pixel rejected after the unconditional
   // fringe cannot qualify on a later ring. Visit each accepted pixel once.
   const queue=new Int32Array(points.length);
@@ -482,7 +598,7 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
     }
   }
   if(fringe && finish==='engraved') cleanRelief(points,w,mask,queue,tail,tone,peak,fringe,extra);
-  else if(fringe && extra<=3 && inkLimit===undefined) cleanHalo(points,w,mask,queue,tail,delta,peak,noise);
+  else if(!signal && fringe && extra<=3 && inkLimit===undefined) cleanHalo(points,w,mask,queue,tail,delta,peak,noise);
   const patch=new Uint8ClampedArray(4*n);
   const profile=grain==='vertical' ? grainProfile(data,mask,points,us,width)
     : grain==='horizontal' ? grainProfile(data,mask,points,vs,height) : null;
@@ -516,10 +632,14 @@ export function restoreSurface({data,width:w,height:h},quad,polarity='dark',frin
     for(let c=0;c<3;c++) patch[4*p+c]=data[4*left+c]*(1-alpha)+data[4*right+c]*alpha;
     patch[4*p+3]=255;covered++;
   }
+  if(signal) {
+    followEdges(data,patch,w,h,mask,points,clamp(Math.round(letterHeight*.65),8,24));
+    chromaRim(data,patch,w,mask,queue,tail);
+  }
   return {width,height,patchWidth:w,patchHeight:h,patch,us,vs,points,softness,...metrics,
-    ...(finish==='engraved'?{rim:sign<0?'rgba(0,0,0,.68)':'rgba(255,255,255,.68)'}:{}),
+    ...(finish || inkColour ? {rim:sign<0?'rgba(0,0,0,.68)':'rgba(255,255,255,.68)'}:{}),
     ...(band?{lean:band.lean(width,height)}:{}),coverage:covered/points.length,
-    letterHeight:height*.68,ink:inks.map(values=>quantile(sort(values),.5))};
+    ...(flow?{flow}:{}),letterHeight,ink:inkColour?.slice()??inks.map(values=>quantile(sort(values),.5))};
 }
 
 export function prepareSurface(image,surface) {
@@ -539,7 +659,7 @@ export function prepareSurface(image,surface) {
   try {
     ctx.drawImage(image,-left,-top);
     return {...restoreSurface(ctx.getImageData(0,0,w,h),local,surface.polarity,
-      surface.fringe,surface.inkLimit,protect,surface.grain,surface.curve,surface.finish),flow:surface.flow,x:left,y:top};
+      surface.fringe,surface.inkLimit,protect,surface.grain,surface.curve,surface.finish,surface.flow,surface.inkColour),x:left,y:top};
   } catch(error) {
     if(error.name==='SecurityError') return {reason:'unreadable'};
     throw error;
@@ -625,7 +745,7 @@ function softenInk(pixels,w,h,ink,sigma) {
 export function typesetSurface(region,text,style={}) {
   if(region.reason) return region;
   const {width,height,patchWidth:w,patchHeight:h,ink,us,vs,points,lean}=region;
-  const column=region.flow==='stacked';
+  const column=region.flow==='stacked',paragraph=region.flow==='paragraph';
   const auto=style.matchInk!==false;
   const autoRim=auto && region.rim && style.stroke===undefined && !style.colour;
   // Allow one pixel for the inferred outline on a small sign. An explicit
@@ -642,10 +762,10 @@ export function typesetSurface(region,text,style={}) {
     ? Math.ceil(Math.max(region.capHeight*1.48,region.letterHeight*.58,style.minSize??5)) : height;
   const copy=column?stacked(region,text,style):typeset({width,height,letterHeight:region.letterHeight,ink,
     limits:Array(height).fill([0,width]),patch:new Uint8ClampedArray(4*width*height)},text,
-    {...style,weight:style.weight??weight,maxSize:style.maxSize??maxSize,lineLimit:1});
+    {...style,weight:style.weight??weight,maxSize:style.maxSize??maxSize,lineLimit:paragraph?style.lineLimit:1});
   if(autoRim && copy.reason==='overflow') return typesetSurface(region,text,{...style,stroke:null});
   if(copy.reason) return copy;
-  if(!column && copy.lines.length!==1) return {reason:'overflow'};
+  if(!column && !paragraph && copy.lines.length!==1) return {reason:'overflow'};
   const ctx=copy.canvas.getContext('2d');
   const letters=ctx.getImageData(0,0,width,height).data;
   if(region.softness && !style.stroke && !style.colour && style.matchInk!==false && copy.size>=12)

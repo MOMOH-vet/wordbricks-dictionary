@@ -163,12 +163,14 @@ function splitFusedInk(mask,distance,queue,pixels,width,box,size) {
 
 // Components crossing the selection belong to the surrounding drawing. Retain
 // their silhouettes to constrain the line widths, including at the top of an oval.
-export function restoreRegion({data,width,height},box=[0,0,width,height],edits) {
+export function restoreRegion({data,width,height},box=[0,0,width,height],edits,preserved,erased) {
   const [x,y,w,h]=box, n=width*height;
   if(!(data instanceof Uint8ClampedArray || data instanceof Uint8Array) ||
       ![width,height,x,y,w,h].every(Number.isSafeInteger) || n>MAX_AREA ||
       x<0 || y<0 || w<4 || h<4 || x+w>width || y+h>height || data.length!==4*n ||
-      (edits && edits.length!==w*h)) throw new RangeError('Invalid visual region');
+      (edits && edits.length!==w*h) || (preserved && preserved.length!==w*h) ||
+      (erased && erased.length!==w*h))
+    throw new RangeError('Invalid visual region');
   const bg=background(data,width,box);
   const mask=new Uint8Array(n), distance=new Uint8Array(n), queue=new Int32Array(n);
   const inside=(i,j)=>i>=x && i<x+w && j>=y && j<y+h;
@@ -231,7 +233,10 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
   }
   if(!edits?.some(value=>value!==0)) {
     for(let j=Math.floor(h*.28)+1;j<h*.72;j++) for(let i=Math.floor(w*.22)+1;i<w*.78;i++) {
-      if(mask[(j+y)*width+i+x]===3) return {reason:'intersection'};
+      // Painting over one joined glyph does not authorize clearing any
+      // other intersection. Protected artwork always wins at a crossing.
+      const pos=j*w+i;
+      if(mask[(j+y)*width+i+x]===3 && (!erased?.[pos] || preserved?.[pos])) return {reason:'intersection'};
     }
   }
   // Include the soft antialiased fringe. Keep protected components untouched.
@@ -254,8 +259,9 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
     for(let i=x;i<x+w;i++) {
       const p=j*width+i, local=(j-y)*w+i-x;
       if(mask[p]===0 && distance[p]>2 && touchesInk(mask,p,i,width)) expanded[p]=2;
-      if(edits?.[local]===1) expanded[p]=2;
+      if(edits?.[local]===1 || erased?.[local]) expanded[p]=2;
       if(edits?.[local]===-1) expanded[p]=3;
+      if(preserved?.[local]) expanded[p]=3;
       if(expanded[p]===2) covered++;
       if(expanded[p]===3) {
         if(i<x+w/2) a=i+1;
@@ -357,12 +363,22 @@ export function restoreRegion({data,width,height},box=[0,0,width,height],edits) 
   // A word may be a single connected stroke with dots above and below.
   // Ignore marks much shorter than the ink band, unless rows have merged.
   const letters=sizes.filter(value=>value>=lineHeight*.44);
-  const letterHeight=letters.length && (sizes.length<=6 || lineHeight<=typical*2.15)?
+  // Leaders and repeated ellipses can outnumber the actual letters, e.g.
+  // two handwritten words with connected strokes on separate lines.
+  // Require a consistent band and tall components across the selection.
+  const leaders=runs.length>0 && runs.length<=3 && typical<lineHeight*.4 &&
+    runs.every(value=>value>=lineHeight*.75 && value<=lineHeight*1.25) &&
+    letters.filter(value=>value>=lineHeight*.7 && value<=lineHeight*1.25).length>=
+      (runs.length===1?3:runs.length);
+  const letterHeight=letters.length && (leaders || sizes.length<=6 || lineHeight<=typical*2.15)?
     median(letters):typical;
   const edgeInk=unresolved || clipped.some(([u,v])=>u<=letterHeight*1.5 && v>=letterHeight*.44 && v<=letterHeight*1.45);
   return {patch,width:w,height:h,limits,repeat,ink,ramp:inkRamp(data,mask,width,box),background:bg,coverage:covered/(w*h),
     letterHeight,lineHeight,edgeInk};
 }
+
+const linear=n=>n<=10 ? n/3294.6 : ((n/255+.055)/1.055)**2.4;
+const light=(p,i=0)=>.2126*linear(p[i])+.7152*linear(p[i+1])+.0722*linear(p[i+2])+.05;
 
 // Optional author-side check, independent of rendering and OCR. Sample the
 // reconstructed paper, including sign surfaces, before adding replacement
@@ -387,9 +403,7 @@ export function reviewLettering(region,layout,{scale=1,minSize=10,minContrast=3,
   const issues=[];
   const size=layout.size*scale;
   if(size<minSize) issues.push({reason:'small-type',size});
-  const linear=n=>n<=10 ? n/3294.6 : ((n/255+.055)/1.055)**2.4;
-  const light=(p,i=0)=>.2126*linear(p[i])+.7152*linear(p[i+1])+.0722*linear(p[i+2])+.05;
-  const {patch}=region;
+  const patch=region.caption?[...region.background,255]:region.patch;
   const foreground=light(ink),ratios=[];
   const step=4*Math.max(1,Math.ceil(patch.length/8192));
   for(let i=0;i<patch.length;i+=step) {
@@ -451,8 +465,94 @@ function extendPaper(image,region,outline) {
   return {...region,x:ox,y:oy,dx:px-ox,dy:py-oy,width,height,patch,patchWidth:sw,patchHeight:sh,limits};
 }
 
+// An author may place a caption beside lettering that is part of a drawing.
+// Sample only the nominated blank area. The overlay is transparent except
+// for the new glyphs. Reject lines, texture, translucent or ambiguous paper.
+export function prepareCaption(image,box) {
+  const sourceWidth=image.naturalWidth||image.width,sourceHeight=image.naturalHeight||image.height;
+  if(!Number.isSafeInteger(sourceWidth) || !Number.isSafeInteger(sourceHeight) ||
+     !Array.isArray(box) || box.length!==4 || !box.every(v=>Number.isInteger(v) && v>=0) ||
+     box[0]+box[2]>10000 || box[1]+box[3]>10000) return {reason:'box'};
+  const [x,y,width,height]=box.map((v,i)=>Math.round(v*(i%2?sourceHeight:sourceWidth)/10000));
+  if(width<4 || height<4 || Math.max(width,height)>8192 || (width+16)*(height+16)>MAX_AREA)
+    return {reason:'size'};
+  const crop=document.createElement('canvas');
+  crop.width=width;crop.height=height;
+  try {
+    const ctx=crop.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(image,-x,-y);
+    const {data}=ctx.getImageData(0,0,width,height);
+    const background=Array.from(data.slice(0,3));
+    const lowest=[...background],highest=[...background];
+    for(let i=0;i<data.length;i+=4) {
+      if(data[i+3]!==255) return {reason:'transparent'};
+      for(let c=0;c<3;c++) {
+        lowest[c]=Math.min(lowest[c],data[i+c]);
+        highest[c]=Math.max(highest[c],data[i+c]);
+        if(highest[c]-lowest[c]>16) return {reason:'occupied'};
+      }
+    }
+    // Bound contrast against every sampled pixel, including the darkest
+    // and brightest possible combination of channels on coloured paper.
+    const dark=[15,15,15],white=[255,255,255];
+    const ink=light(lowest)/light(dark)>=7 ? dark : light(white)/light(highest)>=7 ? white : null;
+    if(!ink) return {reason:'no-background'};
+    return {x,y,width,height,background,ink,patch:new Uint8ClampedArray(width*height*4),
+      letterHeight:height*.6,limits:Array(height).fill([0,width]),caption:true};
+  } catch(error) {
+    if(error.name==='SecurityError') return {reason:'unreadable'};
+    throw error;
+  } finally {crop.width=crop.height=0;}
+}
+
+// Author-drawn strokes keep the actual source pixels where narrow lines
+// intersect a glyph. Each stroke is [radius, x1, y1, x2, y2, ...] in page
+// units (radius measured along the width). No executable mask or image data.
+export function validPreserve(strokes,[x,y,w,h]) {
+  if(!Array.isArray(strokes) || !strokes.length || strokes.length>32) return false;
+  let count=0;
+  for(const path of strokes) {
+    if(!Array.isArray(path) || path.length<5 || path.length>513 || !(path.length%2) ||
+       !Number.isInteger(path[0]) || path[0]<1 || path[0]>120) return false;
+    count+=(path.length-1)/2;
+    if(count>1024) return false;
+    for(let i=1;i<path.length;i+=2) {
+      if(!Number.isInteger(path[i]) || !Number.isInteger(path[i+1]) || path[i]<x || path[i]>x+w ||
+         path[i+1]<y || path[i+1]>y+h) return false;
+    }
+  }
+  return true;
+}
+
+export function preservedPixels(strokes,box,width,height) {
+  if(!validPreserve(strokes,box)) return {reason:'box'};
+  const [x,y,w,h]=box.map((v,i)=>Math.round(v*(i%2?height:width)/10000));
+  if(![width,height,w,h].every(v=>Number.isSafeInteger(v) && v>0) || w*h>MAX_AREA)
+    return {reason:'size'};
+  const pixels=new Uint8Array(w*h);
+  let budget=6*MAX_AREA;
+  for(const path of strokes) {
+    const r=Math.max(.75,path[0]*width/10000);
+    let a=path[1]*width/10000-x,b=path[2]*height/10000-y;
+    for(let k=3;k<path.length;k+=2) {
+      const u=path[k]*width/10000-x,v=path[k+1]*height/10000-y;
+      const l=Math.max(0,Math.floor(Math.min(a,u)-r)),t=Math.max(0,Math.floor(Math.min(b,v)-r));
+      const right=Math.min(w,Math.ceil(Math.max(a,u)+r)),bottom=Math.min(h,Math.ceil(Math.max(b,v)+r));
+      budget-=(right-l)*(bottom-t);
+      if(budget<0) return {reason:'size'};
+      const dx=u-a,dy=v-b,d=dx*dx+dy*dy || 1;
+      for(let j=t;j<bottom;j++) for(let i=l;i<right;i++) {
+        const f=Math.max(0,Math.min(1,((i+.5-a)*dx+(j+.5-b)*dy)/d));
+        if((i+.5-a-dx*f)**2+(j+.5-b-dy*f)**2<=r*r) pixels[j*w+i]=1;
+      }
+      a=u;b=v;
+    }
+  }
+  return pixels.some(Boolean)?{pixels}:{reason:'box'};
+}
+
 // A host may cache the returned background independently of the destination text.
-export function prepareLettering(image,box,{edits,outline}={}) {
+export function prepareLettering(image,box,{edits,outline,preserve,erase,avoid=[]}={}) {
   const width=image.naturalWidth||image.width, height=image.naturalHeight||image.height;
   if(!width || !height || !Array.isArray(box) || box.length!==4 || !box.every(v=>Number.isInteger(v)&&v>=0) ||
       box[0]+box[2]>10000 || box[1]+box[3]>10000) return {reason:'box'};
@@ -465,7 +565,11 @@ export function prepareLettering(image,box,{edits,outline}={}) {
   try {
     ctx.drawImage(image,-a,-b);
     const pixels=ctx.getImageData(0,0,surface.width,surface.height);
-    const result=restoreRegion(pixels,[x-a,y-b,w,h],edits);
+    const kept=preserve===undefined?null:preservedPixels(preserve,box,width,height);
+    if(kept?.reason) return kept;
+    const removed=erase===undefined?null:preservedPixels(erase,box,width,height);
+    if(removed?.reason) return removed;
+    const result=restoreRegion(pixels,[x-a,y-b,w,h],edits,kept?.pixels,removed?.pixels);
     if(result.reason) return result;
     // Extend only the antialiasing rim outside the OCR rectangle. Keep the
     // actual text layout and all erase operations inside the selection.
@@ -476,6 +580,28 @@ export function prepareLettering(image,box,{edits,outline}={}) {
       if(i===u+dx && j===v+dy) {
         for(let c=0;c<4;c++) pixels.data[pos+c]=result.patch[original+c];
       } else if(!result.patch[original+3]) pixels.data[pos+3]=0;
+    }
+    // The rim carries unchanged pixels for downsampling. A neighbouring line
+    // may have already replaced them. Never put the source back on its ink.
+    // Bound work on unusually dense pages by omitting the optional rim.
+    const mask=(l,t,r,bottom)=>{
+      for(let j=Math.max(0,t);j<Math.min(bottom,sh);j++) {
+        const end=Math.min(r,sw),start=Math.max(0,l);
+        if(j<dy || j>=dy+h) {
+          for(let i=start;i<end;i++) pixels.data[4*(j*sw+i)+3]=0;
+        } else {
+          for(let i=start;i<Math.min(end,dx);i++) pixels.data[4*(j*sw+i)+3]=0;
+          for(let i=Math.max(start,dx+w);i<end;i++) pixels.data[4*(j*sw+i)+3]=0;
+        }
+      }
+    };
+    if(avoid.length>512) mask(0,0,sw,sh);
+    else for(const peer of avoid) {
+      if(peer===box || peer===outline) continue;
+      const [l,t,u,v]=peer.map((n,i)=>Math.round(n*(i%2?height:width)/10000));
+      const right=l+u-a,bottom=t+v-b;
+      if(right<=0 || bottom<=0 || l-a>=sw || t-b>=sh) continue;
+      mask(l-a,t-b,right,bottom);
     }
     const region={...result,patch:pixels.data,patchWidth:sw,patchHeight:sh,dx,dy,x:a,y:b,
       sourceWidth:width,sourceHeight:height};
@@ -616,10 +742,13 @@ export function letteringFont(text,faces) {
 
 // Find the largest block with a safe interval for every line. Respect
 // explicit line breaks. Refuse illegible output instead of clipping the text.
-export function typeset(region,text,{font='Arial, sans-serif',faces,hyphenation,weight=600,colour,lineLimit=24,stroke,
-  align='center',balance=align==='center',maxSize=region.height,minSize=Math.max(5,Math.round((region.letterHeight||0)*.58))}={}) {
+export function typeset(region,text,{effect,font='Arial, sans-serif',faces,hyphenation,weight=effect==='impact'?900:600,colour,lineLimit=24,stroke,
+  align='center',balance=align==='center',maxSize=region.height,
+  minSize=Math.max(5,Math.round((region.letterHeight||0)*(effect==='impact' ? .25 : .58)))}={}) {
   if(region.reason) return {reason:region.reason};
   const {width:w,height:h,ink,limits}=region;
+  const impact=effect==='impact';
+  if(effect!==undefined && (!impact || !region.background)) return {reason:'effect'};
   if(!Number.isFinite(maxSize) || !Number.isFinite(minSize)) return {reason:'size'};
   if(!['left','center','right'].includes(align)) return {reason:'alignment'};
   if(typeof text!=='string' || !text.trim() || text.length>1200) return {reason:'text'};
@@ -638,8 +767,11 @@ export function typeset(region,text,{font='Arial, sans-serif',faces,hyphenation,
   const optional=words.some(word=>word.hyphen);
   function arrange(size,fixedCount) {
     ctx.font=weight+' '+size+'px '+font;
-    const rim=stroke?Math.ceil(size*.115):0;
-    const leading=Math.ceil(size*1.1);
+    // Outlined display lettering can have an offset block shadow. Reserve
+    // that space in every line before fitting, including in rotated frames.
+    const shadow=impact?Math.ceil(size*.067):0;
+    const rim=impact?Math.ceil(size*.066):stroke?Math.ceil(size*.115):0;
+    const leading=Math.ceil(size*1.1)+shadow;
     const measured=words.map(s=>ctx.measureText(s.text).width);
     const space=ctx.measureText(' ').width;
     const dash=optional?ctx.measureText('-').width:0;
@@ -653,7 +785,7 @@ export function typeset(region,text,{font='Arial, sans-serif',faces,hyphenation,
         for(let row=y;row<y+leading;row++) {
           a=Math.max(a,limits[row][0]);b=Math.min(b,limits[row][1]);
         }
-        return [a+rim/2,b-rim/2,y];
+        return [a+rim/2,b-rim/2-shadow,y];
       };
       const ends=fixedCount?balancedBreaks(words,measured,space,Array.from({length:count},(_,i)=>{
         const [a,b]=bounds(i);return b-a-2;
@@ -674,13 +806,13 @@ export function typeset(region,text,{font='Arial, sans-serif',faces,hyphenation,
           (words[next-1].hyphen?'-':'');
         const m=ctx.measureText(value);
         const ascent=m.actualBoundingBoxAscent, descent=m.actualBoundingBoxDescent;
-        if(ascent+descent+rim>leading || m.actualBoundingBoxLeft+m.actualBoundingBoxRight>b-a-2) break;
+        if(ascent+descent+rim+shadow>leading || m.actualBoundingBoxLeft+m.actualBoundingBoxRight>b-a-2) break;
         // Use the painted bounds, including italic overhang. Preserve the
         // same single pixel inset as the width check above on either side.
         const x=align==='left'?a+1+m.actualBoundingBoxLeft:
           align==='right'?b-1-m.actualBoundingBoxRight:
           (a+b+m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;
-        lines.push({value,x,y:y+(leading+ascent-descent)/2});
+        lines.push({value,x,y:y+(leading-shadow+ascent-descent)/2});
         if(words[next]?.text==='\n') next++;
       }
       if(next===words.length && lines.length===count) return lines;
@@ -744,15 +876,26 @@ export function typeset(region,text,{font='Arial, sans-serif',faces,hyphenation,
   ctx.putImageData(new ImageData(region.patch,canvas.width,canvas.height),0,0);
   ctx.translate(region.dx||0,region.dy||0);
   ctx.font=fit.font;
-  ctx.fillStyle=colour || 'rgb('+ink.join(',')+')';
+  ctx.fillStyle=colour || 'rgb('+(impact?region.background:ink).join(',')+')';
   for(const line of fit.lines) {
-    if(region.ramp && !colour) {
+    if(region.ramp && !colour && !impact) {
       const m=ctx.measureText(line.value);
       const gradient=ctx.createLinearGradient(0,line.y-m.actualBoundingBoxAscent,0,line.y+m.actualBoundingBoxDescent);
       region.ramp.forEach((rgb,i)=>gradient.addColorStop(i/(region.ramp.length-1),'rgb('+rgb.join(',')+')'));
       ctx.fillStyle=gradient;
     }
-    if(stroke) {
+    if(impact) {
+      ctx.lineJoin='round';
+      ctx.lineWidth=Math.ceil(fit.size*.066);
+      ctx.strokeStyle=stroke || 'rgb('+ink.join(',')+')';
+      const offset=Math.ceil(fit.size*.067);
+      const front=ctx.fillStyle;
+      ctx.fillStyle=ctx.strokeStyle;
+      ctx.strokeText(line.value,line.x+offset,line.y+offset);
+      ctx.fillText(line.value,line.x+offset,line.y+offset);
+      ctx.fillStyle=front;
+      ctx.strokeText(line.value,line.x,line.y);
+    } else if(stroke) {
       ctx.lineJoin='round';
       ctx.lineWidth=Math.ceil(fit.size*.115);
       ctx.strokeStyle=stroke;
@@ -761,4 +904,195 @@ export function typeset(region,text,{font='Arial, sans-serif',faces,hyphenation,
     ctx.fillText(line.value,line.x,line.y);
   }
   return {...fit,canvas};
+}
+
+// Reflow is opt-in for a reviewed column of black type on plain white paper.
+// Scan small strips. Reject ink outside the individual author boxes and on
+// the outer edge, colour, big solids, transparency and decoration. A failed
+// check leaves the entire column on the source image, never half a paragraph.
+export function* prepareColumn(image,boxes) {
+  const sw=image.naturalWidth||image.width,sh=image.naturalHeight||image.height;
+  if(!Number.isSafeInteger(sw) || !Number.isSafeInteger(sh) || sw<1 || sh<1 ||
+     !Array.isArray(boxes) || !boxes.length || boxes.length>128 ||
+     boxes.some(b=>!Array.isArray(b)||b.length!==4||b.some(v=>!Number.isInteger(v)||v<0)||
+       !b[2]||!b[3]||b[0]+b[2]>10000||b[1]+b[3]>10000)) return {reason:'box'};
+  const spans=boxes.map(([x,y,w,h])=>[x,y,x+w,y+h].map((v,i)=>Math.round(v*(i%2?sh:sw)/10000)));
+  const x=Math.min(...spans.map(r=>r[0])),y=Math.min(...spans.map(r=>r[1]));
+  const width=Math.max(...spans.map(r=>r[2]))-x,height=Math.max(...spans.map(r=>r[3]))-y;
+  if(width<8 || height<8 || Math.max(width,height)>8192 || width*height>4*MAX_AREA) return {reason:'size'};
+  const canvas=document.createElement('canvas');
+  const strip=Math.min(128,height);
+  canvas.width=width;canvas.height=strip;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const visible=new Uint8Array(spans.length);
+  let dark=0,white=0;
+  try {
+    for(let j=0;j<height;j+=strip) {
+      if(j) yield;
+      const n=Math.min(strip,height-j);
+      ctx.clearRect(0,0,width,strip);
+      ctx.drawImage(image,-x,-y-j);
+      const {data}=ctx.getImageData(0,0,width,n);
+      for(let k=0;k<n;k++) {
+        const v=y+j+k;
+        const active=[];
+        for(let i=0;i<spans.length;i++) if(spans[i][1]<=v && v<spans[i][3]) active.push(i);
+        let run=0;
+        for(let u=0,p=k*width*4;u<width;u++,p+=4) {
+          if(data[p+3]!==255) return {reason:'transparent'};
+          const a=data[p],b=data[p+1],c=data[p+2],low=Math.min(a,b,c);
+          if(Math.max(a,b,c)-low>27) return {reason:'colour'};
+          if(low>=249) white++;
+          if(low>=215) {run=0;continue;}
+          if(u<1 || u>=width-1 || j+k<1 || j+k>=height-1) return {reason:'edge-ink'};
+          if(++run>Math.max(64,width*.3)) return {reason:'artwork'};
+          let covered=false;
+          for(const i of active) if(spans[i][0]<=x+u && x+u<spans[i][2]) {
+            covered=true;
+            if(low<140) visible[i]=1;
+          }
+          if(!covered) return {reason:'uncovered'};
+          dark++;
+        }
+      }
+    }
+    if(white<width*height*.58 || dark>width*height*.32) return {reason:'paper'};
+    if(visible.includes(0)) return {reason:'empty'};
+    return {x,y,width,height,sourceWidth:sw,sourceHeight:sh,caption:true,background:[255,255,255],ink:[20,20,20]};
+  } catch(error) {
+    if(error.name==='SecurityError') return {reason:'unreadable'};
+    throw error;
+  } finally {canvas.width=canvas.height=0;}
+}
+
+// All paragraphs share a type size. Each keeps its own face, role, ID and
+// explicit breaks. The layout owns no bitmap; commit draws it once. Report
+// actual paragraph bounds for touch selection after a change of language.
+export function typesetColumn(region,rows) {
+  if(region.reason) return {reason:region.reason};
+  const {x,y,width,height,sourceWidth,sourceHeight}=region;
+  if(!Array.isArray(rows)||!rows.length||rows.length>128||
+     rows.some(r=>typeof r?.text!=='string'||!r.text.trim()||r.text.length>1200)||
+     rows.reduce((n,r)=>n+r.text.length,0)>16384) return {reason:'text'};
+  const copy=[];
+  let min=5,max=Math.min(256,Math.floor(height/rows.length));
+  for(const {text,italic=false,style={}} of rows) {
+    const {align='left',faces,hyphenation,weight=400,indent=0,minSize=5,maxSize=Math.max(12,width/38)}=style;
+    if(typeof italic!=='boolean'||!['left','right','center'].includes(align)||![minSize,maxSize,indent].every(Number.isFinite)||
+       minSize<=0||maxSize<=0||indent<0||indent>6) return {reason:'style'};
+    min=Math.max(min,Math.ceil(minSize));max=Math.min(max,Math.floor(maxSize));
+    const marked=markBreaks(text,hyphenation);
+    const face=faces===undefined?{font:style.font||'Georgia, serif'}:letteringFont(marked,faces);
+    if(face.reason) return face;
+    copy.push({words:layoutTokens(marked),font:face.font,weight,italic,align,indent});
+  }
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=1;
+  const ctx=canvas.getContext('2d');
+  ctx.textBaseline='alphabetic';
+  function arrange(size) {
+    const paragraphs=[];
+    let count=0;
+    // Paragraph gaps are smaller than the baseline interval. Indentation
+    // applies to first lines only, including after intentional hard breaks.
+    const gap=Math.round(size*.31),leading=Math.ceil(size*1.24);
+    for(const {words,font,weight,italic,align,indent} of copy) {
+      ctx.font=(italic?'italic ':'')+weight+' '+size+'px '+font;
+      const space=ctx.measureText(' ').width,dash=ctx.measureText('-').width;
+      const lines=[];
+      let i=0,first=true;
+      while(i<words.length) {
+        if(++count*leading+(copy.length-1)*gap>height) return;
+        const inset=first && align!=='center'?Math.round(indent*size):0;
+        const limit=width-4-inset;
+        let end=i,w=0;
+        for(let k=i;k<words.length && words[k].text!=='\n';k++) {
+          const word=words[k];
+          w+=ctx.measureText(word.text).width+(k>i&&word.gap?space:0);
+          if(w>limit) break;
+          if(!word.hyphen || w+dash<=limit) end=k+1;
+        }
+        // A lone word or a couple of ideographs at a paragraph end look
+        // like a new speaker. Pull a few tokens over, only when the last
+        // two lines still fit. Keep embedded line breaks and names intact.
+        if(end>i+1 && end<words.length && words[end].text!=='\n') {
+          let tail=0,k=end;
+          const goal=Math.min(width*.27,size*9);
+          while(k<words.length && words[k].text!=='\n' && tail<goal) {
+            tail+=ctx.measureText(words[k].text).width+(k>end&&words[k].gap?space:0);
+            k++;
+          }
+          if((k===words.length || words[k].text==='\n') && tail<goal) {
+            const cap=end;
+            while(end>i+1 && end>cap-14 && !words[end-1].hyphen &&
+                (tail<goal || splitsKana(words[end-1].text,words[end].text))) {
+              const length=ctx.measureText(words[end-1].text).width+(words[end].gap?space:0);
+              if(tail+length>width*.62 || w-length<limit*.52) break;
+              tail+=length;w-=length;end--;
+            }
+          } else if(splitsKana(words[end-1].text,words[end].text)) {
+            let start=end;
+            while(start>i && splitsKana(words[start-1].text,words[start].text)) start--;
+            if(start>i && end-start<=6 && end-start<(end-i)/3) end=start;
+          }
+        }
+        let accepted;
+        while(end>i) {
+          const value=words.slice(i,end).map((s,j)=>(j&&s.gap?' ':'')+s.text).join('')+
+            (words[end-1].hyphen?'-':'');
+          const m=ctx.measureText(value);
+          const a=m.actualBoundingBoxLeft,b=m.actualBoundingBoxRight;
+          const up=m.actualBoundingBoxAscent,down=m.actualBoundingBoxDescent;
+          if(![a,b,up,down].every(Number.isFinite)||up+down>leading) return;
+          if(a+b<=limit) {
+            const left=align==='right'?width-2-inset-b:align==='left'?2+inset+a:(width+a-b)/2;
+            accepted={value,left,up,down};
+            break;
+          }
+          end--;
+        }
+        if(!accepted) return;
+        lines.push(accepted);
+        i=end;
+        first=words[i]?.text==='\n';
+        if(first) i++;
+      }
+      if(!lines.length) return;
+      paragraphs.push({lines,font:ctx.font});
+    }
+    const pitch=Math.min(size*1.64,(height-gap*(copy.length-1))/count);
+    let pos=y+Math.min(size*.6,(height-pitch*count-gap*(copy.length-1))/2);
+    const boxes=[];
+    for(const p of paragraphs) {
+      const top=pos;
+      for(const l of p.lines) {
+        l.x=x+l.left;
+        l.y=pos+Math.max(l.up,Math.min(pitch-l.down,pitch/2+size*.34));
+        pos+=pitch;
+      }
+      const b=[x,top,x+width,pos].map((v,i)=>Math.round(v*10000/(i%2?sourceHeight:sourceWidth)));
+      boxes.push([b[0],b[1],b[2]-b[0],b[3]-b[1]]);
+      pos+=gap;
+    }
+    return {size,boxes,paint(target) {
+      target.save();
+      target.fillStyle='#fff';
+      target.fillRect(x,y,width,height);
+      target.fillStyle='#141414';
+      target.textBaseline='alphabetic';
+      for(const p of paragraphs) {
+        target.font=p.font;
+        for(const l of p.lines) target.fillText(l.value,l.x,l.y);
+      }
+      target.restore();
+    }};
+  }
+  try {
+    let fit;
+    while(min<=max) {
+      const size=Math.floor((min+max)/2),result=arrange(size);
+      if(result) {fit=result;min=size+1;} else max=size-1;
+    }
+    return fit||{reason:'overflow'};
+  } finally {canvas.width=canvas.height=0;}
 }

@@ -359,6 +359,11 @@ def validate_message(source, target):
         raise ValueError("Placeholder mismatch")
 
 
+def enough_translations(translated, total):
+    """Keep the distribution threshold identical for local and product packs."""
+    return 0 < total and 0 <= translated <= total and 2 * translated >= total
+
+
 def build(source, memory, output):
     """Match stable keys AND exact source text. Unknown strings fall back to source."""
     if not LANG.fullmatch(source["@@locale"]):
@@ -373,6 +378,8 @@ def build(source, memory, output):
     missing = {}
     if source["@@locale"] != memory["source"]:
         raise ValueError("Unexpected source locale")
+    registry = json.loads((Path(__file__).resolve().parent / "catalog/languages.json").read_bytes())
+    pilot = {row["code"] for row in registry["languages"] if row["ui"] == "pilot"}
     locales = {memory["source"].casefold()}
     for lang in memory["languages"]:
         if not LANG.fullmatch(lang) or lang.casefold() in locales or lang.lower() in {"con", "prn", "aux", "nul"}:
@@ -387,7 +394,11 @@ def build(source, memory, output):
                 continue
             validate_message(text, entry[lang])
             items.append({"id": k, "value": entry[lang]})
-        packs[lang] = encode({"locale": lang, "revision": revision, "items": items})
+        translated = sum(row["value"].strip() != strings[row["id"]].strip() for row in items)
+        if lang.split("-")[0] not in pilot and enough_translations(translated, len(strings)):
+            packs[lang] = encode({"locale": lang, "revision": revision, "items": items})
+    if not packs:
+        raise ValueError("Нет готовых языков для распространения")
     manifest = {"revision": revision, "languages": [
         {"locale": lang, "sha256": sha(data)} for lang, data in packs.items()]}
     output.mkdir(parents=True, exist_ok=True)

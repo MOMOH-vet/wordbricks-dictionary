@@ -71,6 +71,21 @@ class Pilot(unittest.TestCase):
             with self.assertRaises(ValueError):
                 w.build(source,memory,target)
 
+    def test_minimum_coverage_for_local_packs(self):
+        source = {"@@locale":"ru","menu":"Меню","logo":"X"}
+        memory = {"source":"ru","languages":["en","fr","ja-JP"],"messages":{
+            "menu":{"original":"Меню","en":"Menu","ja-JP":"メニュー"},
+            "logo":{"original":"X","fr":"X"}}}
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp)
+            w.build(source,memory,target)
+            self.assertEqual({f.name for f in target.iterdir()}, {"manifest.json", "en.json"})
+            before = (target/"manifest.json").read_bytes()
+            source["newKey"] = "Главная"
+            with self.assertRaises(ValueError):
+                w.build(source,memory,target)
+            self.assertEqual((target/"manifest.json").read_bytes(), before)
+
     def test_live_pack_cache(self):
         from preview import selected
         with tempfile.TemporaryDirectory() as folder:

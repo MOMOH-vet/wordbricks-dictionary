@@ -1,4 +1,6 @@
 """Connect projects to word data and UI translations. Independently watch for new public dictionary releases."""
+import atexit
+from contextlib import ExitStack
 from datetime import datetime, timedelta
 import json
 import math
@@ -13,16 +15,23 @@ import tkinter as tk
 import webbrowser
 from tkinter import filedialog, ttk
 
+from diagnostics import SDK, connection_failure, record
+import desktop_releases
+
+# Bind the session before importing modules that locate catalogs from __file__.
+# A doctor probe creates Desktop directly and never calls main().
+_files = ExitStack()
+if _files.enter_context(desktop_releases.session_files(Path(__file__), SDK)):
+    atexit.register(_files.close)
+
 from desktop_home import Home, LABELS, SEARCH_LANGUAGES
 from desktop_style import (Theme, language_flag, window_text, compact_name,
                            PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK, BORDER, SOFT, TEAL, AMBER)
-from diagnostics import SDK, record
 import connect_install
 import offline_models
 import setup_guide
 import instance
 import login_start
-import desktop_releases
 import desktop_update
 import preview
 import project
@@ -39,6 +48,10 @@ from wordbricks import (BLOCKS, CACHE, PUBLICATION, WordCatalog, display_sense, 
 
 # Only the replacement process receives this hint. It never grants permission.
 AI_REMINDER = "WORDBRICKS_UPDATE_AI_REMINDER"
+
+# Applies only to the public dictionary GET. Queue deliveries and paid reviews
+# have independent schedules and must never be replayed by a connectivity check.
+AUDIT_RECONNECT = (15, 30, 60, 120, 300)
 
 
 def review_stamp(worker, scope):
@@ -104,7 +117,9 @@ class Desktop(Home):
     pulse_busy = False
     pulse_timer = None
     queue_stage = "waiting"
+    queue_issue = None
     failures = 0
+    audit_disconnects = 0
     update_window = None
     ai_reminder = None
     ai_notice = None
@@ -137,6 +152,7 @@ class Desktop(Home):
         self.ui_module = tk.BooleanVar(root, True)
         self.content_module = tk.BooleanVar(root, True)
         self.projects, self.word_folders = [], []
+        self.embedded = {}
         self.login_choice = tk.BooleanVar(root, False)
         self.last_check = self.next_check = None
         self.week_status = ""
@@ -200,6 +216,8 @@ class Desktop(Home):
             button.configure(state=state)
         if not self.folder:
             self.note.configure(text=self.t("empty" if interface or content else "none"), fg=MUTED)
+        elif self.folder in self.embedded:
+            self.embedded_status()
         elif self.config or self.content:
             self.module_status()
             if not interface and not content and self.note.cget("fg") != RED:
@@ -226,6 +244,7 @@ class Desktop(Home):
         current_words = old_words[pos] if 0 <= pos < len(old_words) else None
         self.projects, self.word_folders, self.missing_words = [], [], set()
         self.content_configs = {}
+        self.embedded = {}
         self.incomplete = {}
         try:
             links = project.connections()
@@ -239,6 +258,12 @@ class Desktop(Home):
                 config = project.read_config(folder)
             except (OSError, ValueError, TypeError):
                 config = None
+            try:
+                modules = connect_install.embedded(folder)
+                if modules:
+                    self.embedded[folder] = modules
+            except OSError:
+                pass
             if link.get("content"):
                 try:
                     connected = project.read_content(folder)
@@ -246,13 +271,13 @@ class Desktop(Home):
                         self.content_configs[folder] = connected
                 except (OSError, ValueError, TypeError):
                     pass
-            if link.get("content") and folder not in self.content_configs:
+            if link.get("content") and folder not in self.content_configs and folder not in self.embedded:
                 self.incomplete[folder] = "checkContent"
             elif link.get("localization") and not (config and "source" in config):
                 self.incomplete[folder] = "checkUI"
             if config and "source" in config:
                 self.projects.append((folder, source, config))
-            elif link.get("localization") or source or link.get("content"):
+            elif link.get("localization") or source or link.get("content") or folder in self.embedded:
                 self.projects.append((folder, source, None))
             if config and "detailed" in config["dictionary"]:
                 self.word_folders.append(folder)
@@ -332,10 +357,10 @@ class Desktop(Home):
         word = self.quick_word.get().strip()
         language = tuple(SEARCH_LANGUAGES)[self.word_language.current()]
         if not 1 <= len(word) <= 128:
-            self.search_note.configure(text=self.t("length"))
+            self.show_words(message=self.t("length"))
             self.quick_word.focus_set()
             return
-        self.search_note.configure(text="…")
+        self.show_words(message="…")
         for button in (self.search, self.quick_word, self.word_language, self.search_more):
             button.configure(state="disabled")
 
@@ -344,7 +369,7 @@ class Desktop(Home):
                 button.configure(state="normal")
             self.word_language.configure(state="readonly")
             if error:
-                message = self.t("offline")
+                self.show_words(message=self.t("offline"))
             else:
                 rows, more = result
                 words = {}
@@ -352,11 +377,12 @@ class Desktop(Home):
                     for code, text in row["terms"].items():
                         if text:
                             words.setdefault(code, text)
-                message = "      ".join(code.upper()+"  "+compact_name(text, 27) for code, text in words.items())
+                if any(k != language and k in words for k in project.NAMES):
+                    self.show_words(words, language)
+                else:
+                    self.show_words(message=compact_name(words.get(language, ""), 27) or self.t("missing"))
                 if more or len(rows) > 1:
-                    message += "   …"
-                message = message or self.t("missing")
-            self.search_note.configure(text=message)
+                    self.search_more.configure(text=self.t("details")+" …")
             self.resize()
         background(self.root, lambda: self.lookup(WordCatalog(), language, word), show)
 
@@ -373,14 +399,44 @@ class Desktop(Home):
         previous = self.folder
         self.folder, self.source, self.config = self.projects[self.project_list.current()]
         self.content = self.content_configs.get(self.folder)
+        linked = self.folder in self.embedded
+        self.settings.configure(text=self.t("details" if linked else "config"))
         if self.folder != previous or event or reset:
-            self.ui_module.set(bool(self.config or not self.content))
-            self.content_module.set(bool(self.content))
-        if not self.config and not self.content:
+            self.ui_module.set(bool(self.config or not (self.content or linked)))
+            self.content_module.set(bool(self.content or linked))
+        if not self.config and not self.content and not linked:
             self.snippets.grid(row=0, column=1)
             self.local.configure(text=self.t("translations"), state="disabled")
             self.note.configure(text=self.t("check"), fg=RED)
         self.selection_changed()
+
+    def embedded_status(self, details=False):
+        modules = self.embedded[self.folder]
+        platforms = [self.t("readerModule") + " Web" if k == "Web" else k for k in modules]
+        rows = [self.t("embedded") + " · " + " + ".join(platforms)]
+        self.settings.configure(text=self.t("details"))
+        self.local.configure(text=self.t("detach"), state="normal")
+        self.snippets.grid_remove()
+        warning = self.incomplete.get(self.folder)
+        if self.config:
+            src = self.config["source"].upper()
+            targets = [r["locale"].upper() for r in self.config["languages"]]
+            rows.insert(0, self.t("ui") + " · " + src + " → " + ", ".join(targets))
+        if warning:
+            rows.append(self.t(warning))
+        self.note.configure(text="\n".join(rows), fg=RED if warning else PRIMARY, justify="left")
+        if not details:
+            return
+        from tkinter import messagebox
+        if self.config and self.source:
+            try:
+                coverage = connect_install.interface_coverage(self.folder, self.source, self.config)
+                for lang, (count, total, eligible) in coverage.items():
+                    rows.append(f"{lang.upper()} · {count}/{total}" + ("" if eligible else " · " + self.t("checkUI")))
+            except (OSError, ValueError, TypeError):
+                rows.append(self.t("noSource"))
+        rows += ["", self.t("externalProject"), "", *(str(p.relative_to(self.folder)) for p in modules.values())]
+        self.ask(messagebox.showinfo, self.folder.name, "\n".join(rows), parent=self.root)
 
     def module_status(self):
         def pair(src, targets):
@@ -437,11 +493,13 @@ class Desktop(Home):
         path = self.ask(filedialog.askdirectory, parent=self.root, title=self.t("folder"), mustexist=True)
         if path:
             folder = Path(path).resolve()
-            for i, row in enumerate(self.projects):
-                if folder == row[0]:
-                    self.project_list.current(i)
-                    self.display_project()
-                    break
+            try:
+                if connect_install.link_existing(folder):
+                    self.restore_project(active=folder)
+                    return True
+            except (OSError, ValueError, TypeError):
+                self.problem(self.t("check"))
+                return
             return self.configure(folder, completed)
 
     def choose_words(self):
@@ -646,7 +704,7 @@ class Desktop(Home):
                 self.problem("Не удалось сохранить режим помощи")
         roles.bind("<<ComboboxSelected>>", choose_role)
         information = line("", True)
-        check = ui.button(body, "Проверить сейчас", self.check_now, "Action")
+        check = ui.button(body, self.t("checkNow"), self.check_now, "Action")
         check.pack(anchor="e")
         refresh_timer = None
         def on_close(event):
@@ -786,8 +844,16 @@ class Desktop(Home):
         try:
             current = project.read_config(folder) or {}
             connected = project.read_content(folder) or {}
+            modules = connect_install.embedded(folder)
         except (OSError, ValueError, TypeError):
             self.problem("Проверьте папку проекта, wordbricks.json и wordbricks.connect.json")
+            return
+        # Configuration can also be opened directly by the guide. Re-probe
+        # before offering an install in case the developer just added a package.
+        if modules:
+            self.restore_project(active=folder)
+            if folder == self.folder and folder in self.embedded:
+                self.embedded_status(details=True)
             return
         same = "source" in current
         source = self.source if folder == self.folder else None
@@ -816,7 +882,13 @@ class Desktop(Home):
         ui.label(line, self.t("source"), 17, INK, True).pack(side="left")
         picker = ttk.Combobox(line, width=13, font=ui.font(14), state="readonly",
                               style="W.TCombobox", values=list(project.NAMES.values()))
-        picker.current(choices.index(initial.get("source", choices[0])))
+        original = initial.get("source", choices[0])
+        if not initial:
+            found = [lang for lang in choices if connect_install.flutter_strings(folder, lang)]
+            if len(found) == 1:
+                original = found[0]
+            source = connect_install.flutter_strings(folder, original)
+        picker.current(choices.index(original))
         picker.pack(side="right")
         flag = ui.label(line)
         flag.pack(side="right", padx=p(8))
@@ -914,7 +986,8 @@ class Desktop(Home):
                         return
                 project.connections()
                 languages = [code for code in choices if selected[code].get()]
-                if (interface.get() and project.read_config(folder) != (current or None)
+                if (connect_install.embedded(folder)
+                        or interface.get() and project.read_config(folder) != (current or None)
                         or content.get() and project.read_content(folder) != (connected or None)):
                     error("Настройки изменились. Откройте проект заново")
                     return
@@ -965,9 +1038,9 @@ class Desktop(Home):
                     picker.current(choices.index(lang))
                     for code, option in selected.items():
                         option.set(code in (content_targets if editing_content else ui_targets))
-            if event and interface.get():
-                source = None
             original = choices[picker.current()]
+            if event and interface.get():
+                source = connect_install.flutter_strings(folder, original)
             flag.configure(image=flags[original])
             selected[original].set(False)
             column = 0
@@ -1068,6 +1141,16 @@ class Desktop(Home):
         return win
 
     def preview(self):
+        if self.folder in self.embedded:
+            from tkinter import messagebox
+            folder = self.folder
+            if self.ask(messagebox.askyesno, folder.name, self.t("unlinkOnly"), default="no", parent=self.root):
+                try:
+                    project.forget(folder)
+                    self.restore_project()
+                except (OSError, ValueError):
+                    self.problem(self.t("check"))
+            return
         if self.content_only():
             return self.guide("phrases", page=1)
         if self.folder:
@@ -1245,11 +1328,12 @@ class Desktop(Home):
 
     def check_now(self):
         if self.state in ("waiting", "retry") and not self.week_busy:
-            self.cancel_timer()
+            self.cancel_timer(keep_queue=True)
             self.poll_release()
 
-    def cancel_timer(self):
-        self.cancel_week()
+    def cancel_timer(self, *, keep_queue=False):
+        if not keep_queue:
+            self.cancel_week()
         self.next_check = None
         if self.timer is not None:
             self.root.after_cancel(self.timer)
@@ -1334,7 +1418,8 @@ class Desktop(Home):
             left, room = worker.remaining()
             status = ("running" if worker.running else "onHold" if self.state == "paused"
                       else "daily" if not worker.allocation() else "busy" if self.capacity.busy
-                      else "network" if self.queue_stage == "retry"
+                      else "network" if self.state == "retry" and self.audit_disconnects
+                      else self.queue_issue[0] if self.state == "waiting" and self.queue_issue
                       else "peer" if self.queue_stage == "peer" else "waitTitle")
             reason = self.t(status)
             color = TEAL if worker.running else MUTED
@@ -1461,6 +1546,7 @@ class Desktop(Home):
         else:
             self.save_help()
             if self.state == "waiting" and not self.week_busy:
+                self.cancel_week()  # The user explicitly started this agent.
                 self.check_now()
 
     def change_ai(self, event=None):
@@ -1481,6 +1567,8 @@ class Desktop(Home):
     def toggle_job(self):
         self.stop_load()
         self.week_status = ""
+        self.queue_issue = None
+        self.queue_stage, self.failures, self.audit_disconnects = "waiting", 0, 0
         self.session += 1
         self.cancel_timer()
         self.book, self.results, self.resume_state = None, [], None
@@ -1513,7 +1601,7 @@ class Desktop(Home):
 
     def poll_release(self):
         self.timer = None
-        self.cancel_week()
+        self.next_check = None
         session = self.session
         self.state = "loading"
         self.render()
@@ -1524,8 +1612,12 @@ class Desktop(Home):
             if self.session != session:
                 return
             self.book = book
+            if connection_failure(error) == "network":
+                self.audit_disconnects = min(self.audit_disconnects + 1, len(AUDIT_RECONNECT))
+            else:
+                self.audit_disconnects = 0
             if error:
-                record("contribute", error)
+                record("audit", error)
             else:
                 self.last_check = datetime.now()
             after = "retry" if error else "waiting" if book is None else "running"
@@ -1541,7 +1633,7 @@ class Desktop(Home):
 
     def pause_job(self):
         if self.state == "paused":
-            if self.resume_state == "restart":
+            if self.resume_state == "restart" or self.resume_state == "retry" and self.audit_disconnects:
                 self.poll_release()
             else:
                 self.resume(self.resume_state)
@@ -1557,12 +1649,29 @@ class Desktop(Home):
             self.step()
             return
         if state == "waiting":
-            self.run_week()
-        if state in ("waiting", "retry"):
-            delay = 6 * 3600 if state == "waiting" else 1800
-            self.next_check = datetime.now() + timedelta(seconds=delay)
-            self.timer = self.root.after(delay * 1000, self.poll_release)
+            self.schedule_check(6 * 3600)
+            # Preserve an existing queue deadline. If it elapsed while the
+            # dictionary was unavailable run_week cleared it without doing work.
+            if self.week_retry is None:
+                self.run_week()
+        elif state == "retry":
+            self.schedule_check(AUDIT_RECONNECT[self.audit_disconnects - 1] if self.audit_disconnects else 1800)
         self.render()
+
+    def schedule_check(self, delay):
+        state = self.state
+
+        def due():
+            if self.timer != timer or self.state != state:
+                return
+            if self.week_busy:
+                # Don't suspend an active delivery or review at its checkpoint.
+                self.schedule_check(15)
+            else:
+                self.poll_release()
+
+        self.next_check = datetime.now() + timedelta(seconds=delay)
+        self.timer = timer = self.root.after(delay * 1000, due)
 
     def report_presence(self):
         # Only the real primary instance schedules this. No ping on manual
@@ -1583,14 +1692,20 @@ class Desktop(Home):
         else:
             stage = self.queue_stage
         gate, scope = self.capacity, self.help_scope
+        reconnect = self.timer if self.state == "retry" and self.audit_disconnects else None
         self.pulse_busy = True
         def ping():
             if not gate.stopped and self.state not in ("paused", "off"):
-                cloud.pulse(CACHE/"weekly", scope, stage)
+                return cloud.pulse(CACHE/"weekly", scope, stage)
         def done(value,error):
             self.pulse_busy = False
             if self.state == "off":
                 self.render()
+            elif (value is True and error is None and reconnect is not None and self.timer == reconnect
+                  and self.state == "retry" and self.capacity is gate and self.help_scope == scope):
+                # Only an acknowledged heartbeat from this same wait can bring
+                # the public check forward. It cannot grant or renew AI consent.
+                self.check_now()
         background(self.root, ping, done)
 
     def run_week(self, retry=False):
@@ -1599,6 +1714,7 @@ class Desktop(Home):
         folder = CACHE/"weekly"
         if self.state != "waiting" or self.week_busy or not (folder/"slot.json").is_file():
             return
+        self.queue_issue = None
         try:
             if weekly.read(folder/"slot.json",128) is None:
                 return
@@ -1626,7 +1742,9 @@ class Desktop(Home):
                 return
             if error:
                 review_error = isinstance(error, reviewer.ReviewError)
-                record("review" if review_error else "contribute", error)
+                missing = (isinstance(error, FileNotFoundError) and isinstance(error.filename, (str, Path))
+                           and Path(error.filename).parent == weekly.SCHEDULE.parent)
+                record("review" if review_error else "catalog" if missing else "contribute", error)
                 try:
                     coordinated = weekly.enabled(folder) in (weekly.POOL,weekly.CLOUD)
                 except (OSError, ValueError):
@@ -1655,7 +1773,10 @@ class Desktop(Home):
                     self.queue_stage = "retry"
                     self.failures = min(self.failures + 1, 4)
                     minutes = (1, 2, 5, 15)[self.failures-1]
-                    self.week_status = f"Партия недоступна. Повтор через {minutes} мин"
+                    issue = ("missingCatalog" if missing else
+                             "network" if connection_failure(error) == "network" else "taskFailed")
+                    self.queue_issue = issue, (datetime.now() + timedelta(minutes=minutes)).strftime("%H:%M:%S")
+                    self.week_status = self.t(issue)
                     self.week_retry = self.root.after(minutes*60_000, lambda: self.run_week(True))
                 else:
                     self.week_status = "Партия недоступна. Повтор при следующей сверке"
@@ -1752,7 +1873,7 @@ class Desktop(Home):
                 return
             self.timer = self.root.after(self.capacity.delay, self.step)
         except Exception as exc:
-            record("contribute", exc)
+            record("audit", exc)
             self.book = None
             self.resume("retry")
             return
@@ -1761,6 +1882,7 @@ class Desktop(Home):
     def render(self):
         self.watch_load()
         active = self.state != "off"
+        reconnecting = self.state == "retry" and self.audit_disconnects > 0
         folder = CACHE/"weekly"
         try:
             role = weekly.enabled(folder) if (folder/"slot.json").exists() else weekly.CLOUD
@@ -1788,21 +1910,27 @@ class Desktop(Home):
                               style="Footer.TButton" if active else "Start.TButton")
         if active:
             self.data_action.pack_forget()
-            self.pause.configure(text=self.t("resume" if self.state == "paused" else "pause"))
+            self.pause.configure(text=self.t("resume" if self.state == "paused" else "pause"),
+                                 style="Footer.TButton" if reconnecting else "Start.TButton")
             self.pause.grid(row=0, column=2, sticky="nsew")
         else:
             self.pause.grid_remove()
             self.data_action.pack(side="right")
             self.data_action.configure(state="disabled" if self.week_busy or self.pulse_busy else "normal")
-        self.toggle.grid(row=0, column=0 if active else 2, sticky="nsew")
+        self.toggle.grid(row=0, column=0, columnspan=1 if active else 3, sticky="nsew")
+        if reconnecting:
+            self.reconnect.configure(state="disabled" if self.week_busy else "normal")
+            self.reconnect.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(self.ui.px(7), 0))
+        else:
+            self.reconnect.grid_remove()
 
         progress = f"{len(self.results)} из {BLOCKS}"
-        when = self.next_check.strftime("%H:%M") if self.next_check else ""
+        when = self.next_check.strftime("%H:%M:%S" if reconnecting else "%H:%M") if self.next_check else ""
         done = f" {BLOCKS}/{BLOCKS}" if self.saved else ""
         caption = {"off": "До выхода из SDK. Автозапуск можно включить отдельно.",
                    "loading": "Проверяем версию словаря…", "running": "Проверено " + progress,
                    "paused": "Пауза сохранится после перезапуска." if self.login_enabled else "Пауза до продолжения или выхода.",
-                   "retry": "Проверка недоступна. Повтор в " + when,
+                   "retry": self.t("auditRetry", time=when),
                    "waiting": f"Сверено{done} на ПК. Следующая проверка словаря в {when}"}[self.state]
         enabled = "Включена" if self.login_enabled else "До выхода"
         badge, color, fill = (enabled, TEAL, "#dbf6f0") if active else ("Выключена", MUTED, CLOUD)
@@ -1812,9 +1940,6 @@ class Desktop(Home):
         if self.state == "paused":
             badge, color, fill = "На паузе", AMBER, "#fff1d7"
             headline = "Сверено " + progress if self.resume_state == "running" else "Новые задания не запрашиваются"
-        elif self.state == "retry":
-            badge, color, fill = "Ошибка", RED, "#ffeaee"
-            headline = "Не удалось проверить словарь"
         elif self.state == "waiting":
             headline = window_text(self.week_status) if self.week_status else "Локальная сверка завершена"
             if self.week_busy:
@@ -1833,19 +1958,30 @@ class Desktop(Home):
             badge = self.t("enabled" if self.login_enabled else "session") if active else self.t("aiOff")
             if self.state == "paused":
                 badge, headline, caption = self.t("onHold"), self.t("pausedTitle"), self.t("pausedText")
-            elif self.state == "retry":
-                badge, headline, caption = self.t("error"), self.t("offline"), self.t("retry", time=when)
-            elif active:
+            elif active and self.state != "retry":
                 headline = self.t("loading" if self.state == "loading" else "running")
                 caption = f"{len(self.results)}/{BLOCKS}"
                 if self.state == "waiting":
-                    headline = self.t("running" if self.week_busy else {"peer":"peer", "retry":"network"}.get(
-                        self.queue_stage, "waitTitle"))
+                    headline = self.t("running" if self.week_busy else
+                                      "peer" if self.queue_stage == "peer" else "waitTitle")
                     caption = self.t("waiting", time=when) if when else self.t("waitText")
                 if self.capacity.busy:
                     badge, headline = self.t("onHold"), self.t("busy")
-            else:
+            elif not active:
                 headline, caption = self.t("offTitle"), self.t("offText")
+        if reconnecting:
+            headline, color, fill = self.t("network"), AMBER, "#fff1d7"
+        elif self.state == "retry":
+            badge, headline, color, fill = self.t("error"), self.t("auditFailed"), RED, "#ffeaee"
+        elif self.state == "waiting" and self.queue_issue and not self.capacity.reason:
+            issue, retry = self.queue_issue
+            headline = self.t(issue)
+            if issue == "missingCatalog":
+                badge, color, fill = self.t("error"), RED, "#ffeaee"
+                caption = self.t("restartDesktop")
+            else:
+                color, fill = AMBER, "#fff1d7"
+                caption = self.t("retry", time=retry)
         if not active and self.stopped_notice:
             caption = "Завершаем текущую операцию…" if self.week_busy or self.pulse_busy else self.stopped_notice
         if self.login_warning:
@@ -1857,7 +1993,7 @@ class Desktop(Home):
             self.badge.pack_forget()
         self.badge.configure(text=badge, fg=color, bg=fill)
         self.week_note.configure(text=headline, fg=color if active else INK, font=self.ui.font(17, True))
-        self.status.configure(text=caption, fg=RED if self.state == "retry" or self.login_warning else MUTED)
+        self.status.configure(text=caption, fg=RED if color == RED else MUTED)
         self.draw_progress()
         if self.state != "running" or len(self.results) == 1 or self.capacity.busy:
             self.resize()
@@ -1954,7 +2090,7 @@ class Desktop(Home):
 def main(on_ready=None, *, root=None, only_help=False, at_login=False):
     state = instance.home()
     signal_path = state / "show"
-    with instance.exclusive(state / "desktop.lock") as acquired:
+    with _files, instance.exclusive(state / "desktop.lock") as acquired:
         if not acquired:
             if at_login:
                 if root is not None:

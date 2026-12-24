@@ -1,4 +1,5 @@
 """Desktop release notifications. Only the trusted bootstrap installs code."""
+from contextlib import contextmanager
 from dataclasses import dataclass
 from http_body import checked_body
 from datetime import datetime, timezone
@@ -8,18 +9,72 @@ import re
 import ssl
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 import urllib.request
 
 import desktop_update
-from install import version
+from install import plain, version
 
 LATEST = "https://api.github.com/repos/MOMOH-vet/wordbricks-dictionary/releases/latest"
 LIMIT = 256 * 1024
 CHECK_MS = 6 * 60 * 60 * 1000
 RETRY_MS = 15 * 60 * 1000
 NOTICE_MS = 30_000
+
+
+@contextmanager
+def session_files(script, current):
+    """Keep older installed launchers working after their temp directory expires."""
+    original = script.resolve().parent
+    if not original.name.startswith("wb-app-") or original == desktop_update.ENTRY.parent:
+        yield
+        return
+
+    # The old launcher is not replaced by a desktop update. Re-verify the
+    # same package before redirecting imports, including a rollback or probe.
+    first = sys.path[0]
+    if Path(first).resolve() != original:
+        raise ValueError("Unexpected desktop import path")
+    store = desktop_update.folder()
+    plain(store)
+    testing = "--probe-update" in sys.argv[1:]
+    names = (desktop_update.PROBE,) if testing else (desktop_update.ACTIVE, desktop_update.PREVIOUS)
+    for name in names:
+        try:
+            release, archive = desktop_update.package(desktop_update.read(store / name), fresh=testing)
+        except (OSError, ValueError):
+            continue
+        if release == current:
+            break
+    else:
+        raise ValueError("The running release is no longer installed")
+
+    with tempfile.TemporaryDirectory(prefix="wb-session-", dir=store) as tmp:
+        target = Path(tmp)
+        desktop_update.unpack(release, archive, target)
+        for file in target.rglob("*"):
+            other = original / file.relative_to(target)
+            plain(other)
+            if file.is_dir():
+                if not other.is_dir():
+                    raise ValueError("Unexpected application directory")
+            elif (not other.is_file() or file.stat().st_size != other.stat().st_size
+                  or file.read_bytes() != other.read_bytes()):
+                raise ValueError("Running application does not match the signed release")
+        sys.path[0] = str(target)
+        # Launchers from 0.23 import the HTTP reader before selecting the
+        # desktop. Keep their bound updater functions, but let the application
+        # load its own reader (including interrupted response handling).
+        prior_reader = sys.modules.pop("http_body", None) if (target / "http_body.py").is_file() else None
+        try:
+            yield target
+        finally:
+            if prior_reader is not None:
+                sys.modules["http_body"] = prior_reader
+            if sys.path and sys.path[0] == str(target):
+                sys.path[0] = first
 
 
 @dataclass(frozen=True)

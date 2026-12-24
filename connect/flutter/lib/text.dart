@@ -30,7 +30,8 @@ List<Map<String, dynamic>> languagesFor(
   return _languages
       .where((lang) {
         final pair = languagePair(source, lang['code']);
-        return pair != null && pair[feature] != 'none';
+        if (pair == null) return false;
+        return feature == 'ui' ? pair['ui'] == 'catalog' : pair[feature] != 'none';
       })
       .toList(growable: false);
 }
@@ -123,7 +124,7 @@ String? templateValue(String text, String? value) {
   return value.replaceFirst(slot.toLowerCase(), slot);
 }
 
-String? _exact(String text, String from, String to) {
+String? _single(String text, String from, String to) {
   final term = _normalize(text);
   final id = _uiIds[from]?[term];
   if (id != null) return templateValue(text, uiPhrases[to]?[id]);
@@ -131,6 +132,39 @@ String? _exact(String text, String from, String to) {
       ? null
       : templateValue(text, expressions[[from, to, '', term].join('|')]) ??
             gameQuantity(term, from, to);
+}
+
+// A post can contain several known sentences. Translate the entire span or
+// leave it alone. Do not mix translated fragments with an unknown sentence.
+final _sentence = RegExp(r'[\p{L}\p{N}][^.!?。！？\n]*[.!?。！？]?', unicode: true);
+final _tail = RegExp(r'[^\p{L}\p{M}\p{N}.!?。！？]+$', unicode: true);
+
+final _separator = RegExp(r'[.!?。！？\n]');
+final _literal = RegExp(r'[{}|@<>/%]');
+
+String? _exact(String text, String from, String to) {
+  final single = _single(text, from, to);
+  if (single != null ||
+      text.length > 1024 ||
+      !_separator.hasMatch(text) ||
+      _literal.hasMatch(text)) {
+    return single;
+  }
+  final input = text.trim();
+  final output = StringBuffer();
+  var pos = 0, count = 0;
+  for (final m in _sentence.allMatches(input)) {
+    final sentence = m[0]!.replaceFirst(_tail, '');
+    if (sentence == input || ++count > 16) return null;
+    final value = _single(sentence, from, to);
+    if (value == null) return null;
+    output
+      ..write(input.substring(pos, m.start))
+      ..write(value);
+    pos = m.start + sentence.length;
+  }
+  if (count == 0) return null;
+  return (output..write(input.substring(pos))).toString();
 }
 
 final _cues = languageCues.map((k, v) => MapEntry(k, v.split(' ').toSet()));

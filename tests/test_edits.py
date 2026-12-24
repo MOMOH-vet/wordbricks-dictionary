@@ -78,6 +78,7 @@ class Edits(unittest.TestCase):
                 result = p.build_ui(self.folder,self.arb,destination=target)
                 self.assertTrue(result["ready"])
                 self.assertEqual(list(result["languages"]),locales)
+                self.assertEqual(result["languages"]["en"]["libraryMatches"], 4)
                 for row in json.loads(target.read_bytes())["languages"]:
                     self.assertEqual(p.sha(row["bundled"].encode()),row["sha256"])
                 first = p.snapshot(self.folder, self.arb)
@@ -98,16 +99,96 @@ class Edits(unittest.TestCase):
         self.assertEqual(len(report["languages"]), 6)
         self.assertTrue(all(row["kinds"] == {"game":3} for row in report["languages"].values()))
         data = json.loads(output.read_bytes())
-        for to, expected in (("en","Collect 3 keys!"), ("uz","3 ta kalit to‘pla!"),
-                             ("kk","3 кілт жина!"), ("ja","鍵を3個集める！")):
+        self.assertEqual(set(report["distributed"]), {"en", "fr", "uz"})
+        self.assertEqual({v["locale"] for v in data["languages"]}, set(report["distributed"]))
+        self.assertTrue(all(v["locale"] in report["distributed"] for v in data["overrides"]))
+        for to, expected in (("en","Collect 3 keys!"), ("uz","3 ta kalit to‘pla!")):
             self.assertEqual(p.lookup(data, to)("task", labels["task"]), (expected, "key"))
-        self.assertEqual(p.lookup(data, "de")("money", labels["money"])[0], "Münzen: {Count}")
+        # Pilot labels remain available for review even though they are not shipped.
+        for to, expected in (("kk","3 кілт жина!"), ("ja","鍵を3個集める！")):
+            self.assertEqual(p.translated(src, p.read_config(self.folder), to)["task"], expected)
+        self.assertEqual(p.translated(src, p.read_config(self.folder), "de")["money"], "Münzen: {Count}")
         lookup = p.lookup(p.manifest("en", ["ru"]), "ru", for_export=True)
         self.assertEqual(lookup("count","You have 112 coins")[0], "У вас 112 монет")
         self.assertEqual(lookup("count","You have 21 coins")[0], "У вас 21 монета")
         for text in ("Collect 09 keys", "Collect # keys", "Collect 2 keys at home", "Collect 1000000000 keys"):
             self.assertEqual(lookup("key",text), (text,"original"))
         self.assertEqual(lookup("name_speaker","Collect 2 keys")[1], "original")
+
+    def test_reusable_labels_require_same_key_and_source_and_preserve_host(self):
+        old = self.folder/"old.json"
+        self.arb.write_bytes(p.encode(dict(refresh="Обновить", unlocked="Замок", name_author="Лена")))
+        en = self.folder/"en.arb"
+        en.write_bytes(p.encode(dict(refresh="Refresh", unlocked="Lock", name_author="Lena")))
+        p.connect(self.folder, "ru", ["en"])
+        self.assertTrue(p.build_ui(self.folder,self.arb,authored=[en],destination=old)["ready"])
+        other = self.folder/"next"
+        other.mkdir()
+        p.connect(other, "ru", ["en"])
+        src = other/"ru.arb"
+        src.write_bytes(p.encode(dict(refresh="Обновить", unlocked="Замок", newKey="Замок", name_author="Лена")))
+        result = p.build_ui(other, src, reuse=old)
+        self.assertFalse(result["ready"])
+        self.assertEqual(result["languages"]["en"]["kinds"], {"reused":2})
+        self.assertEqual(set(result["languages"]["en"]["missing"]), {"name_author","newKey"})
+        src.write_bytes(p.encode(dict(refresh="Обновить",unlocked="Заперто навсегда")))
+        self.assertEqual(p.build_ui(other, src, reuse=old)["languages"]["en"]["missing"], ["unlocked"])
+        en.write_bytes(p.encode(dict(unlocked="Locked forever")))
+        self.assertEqual(p.application_ui(other,src,reuse=old,authored=[en])["en"],
+                         {"unlocked":"Locked forever","refresh":"Refresh"})
+        self.assertIn("Refresh",p.flutter_ui(other,src,reuse=old,authored=[en])[1])
+        current = other/"new.json"
+        with patch.object(p, "_reusable_ui", side_effect=[p._reusable_ui(old, "ru"),{}]):
+            with self.assertRaises(ValueError):
+                p.build_ui(other,src,reuse=old,authored=[en],destination=current)
+        self.assertFalse(current.exists())
+        for field, value in (("source","fr"),("format","other"),("languages",[])):
+            bad = other/"bad.json"
+            bad.write_bytes(p.encode({**json.loads(old.read_bytes()),field:value}))
+            with self.assertRaises(ValueError):
+                p.build_ui(other,src,reuse=bad,authored=[en])
+
+    def test_distribution_threshold_and_flutter_labels(self):
+        self.assertFalse(p.distribution_language("en", 49, 100))
+        self.assertTrue(p.distribution_language("en", 50, 100))
+        self.assertFalse(p.distribution_language("fr", 1, 3))
+        self.assertFalse(p.distribution_language("ja", 100, 100))
+        self.assertFalse(p.distribution_language("xx", 1, 1))
+        self.assertFalse(p.distribution_language("uz", 0, 0))
+        self.arb.write_bytes(p.encode(dict(item="Цена {price}", logo="ABC")))
+        target = self.folder/"empty.json"
+        summary = p.build_ui(self.folder, self.arb, destination=target)
+        self.assertFalse(summary["ready"])
+        self.assertEqual(summary["distributed"], [])
+        self.assertFalse(target.exists())
+        author, other = self.folder/"en.arb", self.folder/"fr.arb"
+        author.write_bytes(p.encode(dict(item="Cost $ {price}", logo="ABC")))
+        other.write_bytes(self.arb.read_bytes())
+        args = dict(authored=[author, other])
+        result = p.build_ui(self.folder, self.arb, **args)
+        self.assertEqual(result["distributed"], ["en"])
+        self.assertEqual(result["languages"]["fr"]["translated"], 0)
+        locales, code = p.flutter_ui(self.folder, self.arb, **args)
+        self.assertEqual(locales, ["ru", "en"])
+        self.assertIn('supportedCodes = ["ru", "en"]', code)
+        self.assertIn('item(Object price)', code)
+        self.assertIn(r'Cost \$ {price}', code)
+        other.write_bytes(p.encode(dict(logo="ABC")))
+        self.assertEqual(p.build_ui(self.folder, self.arb, **args)["distributed"], ["en"])
+        self.assertEqual(list(p.application_ui(self.folder, self.arb, **args)), ["ru", "en"])
+        for kind in ("int", "int) { throw Error(); } //"):
+            source = dict(item="Цена {price}", logo="ABC")
+            source["@item"] = {"placeholders":{"price":{"type":kind}}}
+            self.arb.write_bytes(p.encode(source))
+            if kind == "int":
+                self.assertIn("item(int price)", p.flutter_ui(self.folder, self.arb, **args)[1])
+            else:
+                with self.assertRaisesRegex(ValueError, "тип параметра"):
+                    p.flutter_ui(self.folder, self.arb, **args)
+        self.arb.write_bytes(p.encode(dict(item="Цена {price}", logo="ABC")))
+        author.write_bytes(p.encode(dict(item="No amount", logo="ABC")))
+        with self.assertRaises(ValueError):
+            p.flutter_ui(self.folder, self.arb, **args)
 
     def test_support_export_excludes_paths_source_keys_and_revisions(self):
         self.apply(change("doorLock", "Lock"))

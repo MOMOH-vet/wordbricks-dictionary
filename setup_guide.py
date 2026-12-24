@@ -269,6 +269,14 @@ def open_guide(app, topic, initial=0):
                 render(1)
         else:
             form = app.choose(lambda: render(1))
+            if form is True:
+                if app.folder in app.embedded:
+                    win.destroy()
+                    app.embedded_status(details=True)
+                else:
+                    win.deiconify()
+                    render(1)
+                return
             if form is None:
                 win.deiconify()
                 return

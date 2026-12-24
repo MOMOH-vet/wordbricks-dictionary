@@ -11,7 +11,7 @@ import json
 import re
 import stat
 
-from wordbricks import CACHE, DIGEST, SLOTS, dictionary_config, encode, save_result, search_key, sha, staged_result, validate_message
+from wordbricks import CACHE, DIGEST, SLOTS, dictionary_config, encode, enough_translations, save_result, search_key, sha, staged_result, validate_message
 
 CATALOG = Path(__file__).resolve().parent / "catalog" / "v1"
 PHRASES_ONLY = "153582b156525eedff3b3db7af40c1f8635ad7d5"
@@ -681,17 +681,66 @@ def review(folder, source=None, *, authored=()):
     return dict(revision=revision, **report(config, source, labels, raw, host))
 
 
-def build_ui(folder, source, *, authored=(), destination=None, expected_revision=None):
+def distribution_language(code, translated, total):
+    """Only stable SDK locales with at least half of this project's UI translated."""
+    return (any(row["code"] == code and row["ui"] == "catalog" for row in LANGUAGES)
+            and enough_translations(translated, total))
+
+
+def _reusable_ui(path, source):
+    """Only take exact, keyed UI rows from an explicitly trusted local export."""
+    if not path:
+        return {}
+    if not regular(path, 16 * 1024 * 1024):
+        raise ValueError("Нужен локальный экспорт интерфейса до 16 МБ")
+    pack = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+    if (not isinstance(pack, dict) or pack.get("format") != "wordbricks.phrases.v1"
+            or pack.get("source") != source or not isinstance(pack.get("languages"), list)
+            or not pack["languages"]):
+        raise ValueError("Укажите экспорт интерфейса с тем же исходным языком")
+    languages = set()
+    for item in pack["languages"]:
+        if (not isinstance(item, dict) or not isinstance(item.get("locale"), str)
+                or item["locale"] not in NAMES or item["locale"] in languages
+                or not isinstance(item.get("bundled"), str)
+                or sha(item["bundled"].encode()) != item.get("sha256")):
+            raise ValueError("Проверьте комплект языков экспорта")
+        languages.add(item["locale"])
+    return {(lang, key, text): value for (lang, key, text), value in overrides(pack).items()
+            if lang in languages and key and not key.startswith("name_")}
+
+
+def application_ui(folder, source, *, authored=(), reuse=None):
+    """Resolve the same reviewed keys as --export-ui for native build adapters."""
+    return _application_tables(folder, source, authored, reuse)[0]
+
+
+def _application_tables(folder, source, authored, reuse):
+    summary, tables, metadata = _compile_ui(folder, source, authored=authored, reuse=reuse)
+    if not summary["ready"]:
+        raise ValueError("Проверьте готовность языков, пропуски и параметры интерфейса")
+    return tables, metadata
+
+
+def build_ui(folder, source, *, authored=(), reuse=None, destination=None, expected_revision=None):
+    result, _, _ = _compile_ui(folder, source, authored=authored, reuse=reuse,
+                               destination=destination, expected_revision=expected_revision)
+    return result
+
+
+def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, expected_revision=None):
     """Compile only the product's current keys. Never write a partial set or edit the project."""
     if not source:
         raise ValueError("Укажите исходные строки проекта")
-    config, labels, _, host, revision = snapshot(folder, source, authored)
+    config, labels, raw, host, revision = snapshot(folder, source, authored)
     if expected_revision is not None and revision != expected_revision:
         raise ValueError("Проект изменился. Обновите переводы перед экспортом")
     src = config["source"]
+    memory = _reusable_ui(reuse, src)
     if any(not k.strip() or k != k.strip() or len(k)>256 or not k.isprintable() for k in labels):
         raise ValueError("Проверьте ключи строк проекта")
-    result = dict(source=src, total=len(labels), languages={}, ready=True)
+    result = dict(source=src, total=len(labels), languages={}, ready=True, distributed=[])
+    tables = {src: labels}
     # Do not ship stale edits, source descriptions or an author's private name list.
     output = {k:v for k,v in config.items() if k not in ("names", "languages", "overrides")}
     output["languages"], output["overrides"] = [], []
@@ -701,13 +750,18 @@ def build_ui(folder, source, *, authored=(), destination=None, expected_revision
         _, data = _phrase_data(lang, config["catalog"] != PHRASES_ONLY)
         if sha(data) != pack["sha256"]:
             raise ValueError("Изменился базовый набор языка")
-        output["languages"].append(dict(locale=lang, sha256=pack["sha256"], bundled=data.decode("utf-8")))
+        resolved, changes = {}, []
+        library_matches = 0
         counts, missing, invalid = Counter(), [], []
         for key, original in labels.items():
             value, kind = get(key, original)
+            if kind in ("catalog", "game"):
+                library_matches += 1
             if key in host.get(lang, {}):
                 value, kind = host[lang][key], "authored"
-            if kind=="original":
+            elif kind in ("original", "catalog", "game") and (lang, key, original) in memory:
+                value, kind = memory[lang, key, original], "reused"
+            if kind == "original":
                 missing.append(key)
                 continue
             try:
@@ -716,11 +770,26 @@ def build_ui(folder, source, *, authored=(), destination=None, expected_revision
                 invalid.append(key)
                 continue
             counts[kind] += 1
+            resolved[key] = value
             if kind != "catalog":
-                output["overrides"].append(dict(source=src, locale=lang, id=key, original=original, value=value))
-        result["languages"][lang] = dict(kinds=dict(counts), missing=missing, invalid=invalid)
-        if missing or invalid:
+                changes.append(dict(source=src, locale=lang, id=key, original=original, value=value))
+        translated = sum(value.strip() != labels[key].strip() for key, value in resolved.items())
+        eligible = distribution_language(lang, translated, len(labels))
+        result["languages"][lang] = dict(kinds=dict(counts), missing=missing, invalid=invalid,
+                                          translated=translated, eligible=eligible, libraryMatches=library_matches)
+        # An incomplete build must never replace an installed catalog. Pilot
+        # languages are still available for local review and individual editions.
+        # Unfinished languages below the threshold do not hold up the other
+        # locales. A malformed authored value always requires correction.
+        if invalid or (eligible and missing):
             result["ready"] = False
+        elif eligible:
+            tables[lang] = resolved
+            result["distributed"].append(lang)
+            output["languages"].append(dict(locale=lang, sha256=pack["sha256"], bundled=data.decode("utf-8")))
+            output["overrides"].extend(changes)
+    if not result["distributed"]:
+        result["ready"] = False
     if result["ready"] and destination is not None:
         overrides(output)
         payload = encode(output)
@@ -729,10 +798,59 @@ def build_ui(folder, source, *, authored=(), destination=None, expected_revision
         if destination.suffix.lower() != ".json" or destination.is_symlink() or destination.exists():
             raise ValueError("Выберите новый файл JSON")
         with staged_result(destination, payload) as temp:
-            if snapshot(folder, source, authored)[-1] != revision:
+            if snapshot(folder, source, authored)[-1] != revision or _reusable_ui(reuse, src) != memory:
                 raise ValueError("Строки изменились во время подготовки")
             destination.hardlink_to(temp)
-    return result
+    return result, tables, raw
+
+
+def flutter_ui(folder, source, *, authored=(), reuse=None):
+    """Return eligible locales and typed offline Dart labels from the same snapshot."""
+    tables, metadata = _application_tables(folder, source, authored, reuse)
+    original = next(iter(tables.values()))
+    # Keep UI keys separate from translated values, including homonyms.
+    reserved = set(("abstract as assert async await base break case catch class const continue "
+                    "covariant default deferred do dynamic else enum export extends extension "
+                    "external factory false final finally for Function get hide if implements "
+                    "import in interface is late library mixin new null of on operator part "
+                    "required rethrow return sealed set show static super switch sync this throw "
+                    "true try type typedef var void when while with yield hashCode noSuchMethod "
+                    "runtimeType toString WordBricksLabels localeName message supportedCodes String Object").split())
+
+    def identifier(value):
+        if value in reserved or not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*", value):
+            raise ValueError("Недопустимое имя Dart в интерфейсе: " + value)
+        return value
+
+    def literal(value):
+        return json.dumps(value, ensure_ascii=False, indent=2 if isinstance(value, dict) else None).replace("$", r"\$")
+
+    lines = ["// Generated by WordBricks project.flutter_ui. Do not edit.",
+             "import 'package:wordbricks_connect/wordbricks_connect.dart';", "",
+             "class WordBricksLabels extends WordBricksInterface {",
+             "  WordBricksLabels(String code) : super(code, _translations);",
+             "  static const supportedCodes = " + literal(list(tables)) + ";", ""]
+    for key, text in original.items():
+        name = identifier(key)
+        params = list(dict.fromkeys(identifier(slot[1:-1]) for slot in SLOTS.findall(text)))
+        if params:
+            attributes = metadata.get("@" + name, {})
+            slots = attributes.get("placeholders", {}) if isinstance(attributes, dict) else {}
+
+            def parameter(p):
+                info = slots.get(p, {}) if isinstance(slots, dict) else {}
+                kind = info.get("type", "Object") if isinstance(info, dict) else "Object"
+                if kind not in ("Object", "String", "num", "double", "int", "bool"):
+                    raise ValueError("Неподдерживаемый тип параметра Dart: " + name + "." + p)
+                return kind + " " + p
+
+            args = ", ".join(map(parameter, params))
+            values = ", ".join(literal(p)+": "+p for p in params)
+            lines.append(f"  String {name}({args}) => message({literal(key)}, {{{values}}});")
+        else:
+            lines.append(f"  String get {name} => message({literal(key)});")
+    lines += ["}", "", "const _translations = <String, Map<String, String>>" + literal(tables) + ";"]
+    return list(tables), "\n".join(lines) + "\n"
 
 
 def support_report(folder, source=None, *, authored=()):
@@ -925,6 +1043,7 @@ if __name__ == "__main__":
     inputs.add_argument("--json", type=Path, help="Flat source strings, e.g. game_ru.json")
     inputs.add_argument("--python", type=Path, help="Literal UI_TEXT resource module, e.g. game_ru.py")
     parser.add_argument("--authored", type=Path, action="append", default=[], help="Existing target ARB, JSON or UI_TEXT module")
+    parser.add_argument("--reuse-ui", type=Path, help="Reuse exact keyed labels from a trusted local --export-ui file")
     parser.add_argument("--since", type=Path, help="Compare with a saved --review report")
     args = parser.parse_args()
     strings = args.arb or args.python or args.json
@@ -932,6 +1051,8 @@ if __name__ == "__main__":
             (args.python and args.python.suffix.lower() != ".py") or
             (args.arb and args.arb.suffix.lower() != ".arb")):
         parser.error("Check the extension of --arb, --json or --python")
+    if args.reuse_ui and not (args.check_ui or args.export_ui):
+        parser.error("--reuse-ui requires --check-ui or --export-ui")
     if args.since and not args.review:
         parser.error("--since requires --review")
     if args.plan or args.review or args.support or args.apply or args.export_arb or args.check_ui or args.export_ui:
@@ -947,7 +1068,8 @@ if __name__ == "__main__":
             elif args.support:
                 print(json.dumps(support_report(args.folder, strings, authored=args.authored)))
             elif args.check_ui or args.export_ui:
-                result = build_ui(args.folder, strings, authored=args.authored, destination=args.export_ui)
+                result = build_ui(args.folder, strings, authored=args.authored, reuse=args.reuse_ui,
+                                  destination=args.export_ui)
                 print(json.dumps(result, ensure_ascii=False))
                 if not result["ready"]:
                     raise SystemExit(1)

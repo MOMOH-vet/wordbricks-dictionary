@@ -5,6 +5,34 @@ import '../flutter/lib/wordbricks_connect.dart';
 
 Future<void> main() async {
   const wb = WordBricksConnect();
+  const social = 'Спасибо за главу! 🌿 Когда продолжение?';
+  assert(
+    (await wb.translateText(text: social, target: 'uz'))['text'] ==
+        'Bob uchun rahmat! 🌿 Davomi qachon chiqadi?',
+  );
+  assert(
+    (await wb.translateText(text: social, target: 'en'))['text'] ==
+        'Thanks for the chapter! 🌿 When will there be more?',
+  );
+  const mixed = 'Спасибо за главу! Малоизвестная книга.';
+  assert((await wb.translateText(text: mixed, target: 'en'))['text'] == mixed);
+  assert(
+    (await wb.translateText(
+          text: 'Спасибо за главу!',
+          names: ['главу'],
+          target: 'en',
+        ))['text'] ==
+        'Спасибо за главу!',
+  );
+  const tables = {
+    'ru': {'n': '{a} + {b}'},
+    'uz': {'n': '{b} va {a}'},
+  };
+  assert(
+    WordBricksInterface('uz', tables).message('n', {'a': 'y', 'b': '{a}'}) ==
+        '{a} va y',
+  );
+  assert(WordBricksInterface('missing', tables).localeName == 'ru');
   assert(await wb.translate('危ない！', 'ja', 'en') == 'Watch out!');
   assert(await wb.translate('はし', 'ja', 'ru', before: '川を渡ろう。') == 'Мост');
   assert(
@@ -68,6 +96,8 @@ Future<void> main() async {
       feature: 'text',
     ).any((l) => l['nativeName'] == 'Қазақша'),
   );
+  assert(languagesFor('ru', feature: 'ui').map((l) => l['code']).join(',') == 'en,fr,uz');
+  assert(languagePair('ru', 'kk')!['ui'] == 'pilot');
   assert(languagesFor('xx').isEmpty);
   assert(
     ContentSettings.fromJson({
