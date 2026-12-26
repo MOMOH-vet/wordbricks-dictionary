@@ -40,7 +40,9 @@ function send(id, text) {
 }
 async function command(id, action, data) {
   try {
-    if (action === 'start') {
+    if (action === 'reset') {
+      reset();
+    } else if (action === 'start') {
       const script = bytes => URL.createObjectURL(new Blob([bytes], {type:'text/javascript'}));
       const entry = script(files.worker);
       glue = script(files.glue);
@@ -62,6 +64,28 @@ async function command(id, action, data) {
       await invoke('loadTranslationModel', [pair,buffers],
         [buffers.model,buffers.shortlist,...buffers.vocabs]);
       route.push(pair);
+    } else if (action === 'discard') {
+      if (!/^[a-z]{4}$/.test(data)) throw new Error();
+      const pair = {from:data.slice(0,2), to:data.slice(2)};
+      await invoke('freeTranslationModel', [pair]);
+      route = route.filter(p => p.from !== pair.from || p.to !== pair.to);
+    } else if (action === 'select') {
+      if (!/^(?:[a-z]{4}){1,2}$/.test(data)) throw new Error();
+      const legs = data.match(/.{4}/g).map(key => ({from:key.slice(0,2),to:key.slice(2)}));
+      for (const pair of legs) {
+        if (!await invoke('hasTranslationModel', [pair])) throw new Error();
+      }
+      route = legs;
+    } else if (action === 'batch') {
+      const lines = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(binary(data)));
+      if (!Array.isArray(lines) || !lines.length || lines.length > 32 ||
+          lines.some(line => typeof line !== 'string' || !line.trim()) ||
+          lines.join('').length > 8192) throw new RangeError();
+      const texts = lines.map(text => ({text,html:false,qualityScores:false}));
+      const rows = await invoke('translate', [{models:route,texts}]);
+      if (rows.length !== texts.length) throw new Error();
+      send(id,JSON.stringify(rows.map(row => row.target.text)));
+      return;
     } else if (action === 'translate') {
       const text = new TextDecoder('utf-8',{fatal:true}).decode(binary(data));
       const rows = await invoke('translate', [{models:route,texts:[{text,html:false,qualityScores:false}]}]);

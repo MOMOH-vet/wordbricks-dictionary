@@ -142,6 +142,11 @@ class Delivery(unittest.TestCase):
         icons.add("brand/ui/checked-content.svg")
         expected = cursors | layers | icons | {"catalog/desktop.json", "desktop_reader.py", "desktop_home.py",
                                               "catalog/core.json", "catalog/ui.json", "connect/expressions.json"}
+        expected.update({"android_project.py", "desktop_android.py", "android_connect.py",
+                         "connect/android/assets.py", "connect/android/build.gradle.kts",
+                         "connect/android/interface.tsv", "connect/android/src/main/AndroidManifest.xml",
+                         "connect/flutter/offline/bridge.html"})
+        expected.update(path.relative_to(root).as_posix() for path in (root / "connect/android/src").rglob("*.kt"))
         with zipfile.ZipFile(self.source, "w") as z:
             for name in sorted(desktop_update.REQUIRED | expected):
                 z.write(root / name, self.source.stem + "/" + name)

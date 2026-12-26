@@ -704,6 +704,72 @@ def ready(app):
         browser.assert_called_once_with("https://wordbricks.vet-ka.uz/support")
     data.destroy()
     app.select_page("local")
+    # Exercise the native Android path without a network, a project script or a real phone.
+    saved_modes = app.ui_module.get(), app.content_module.get()
+    android = folder / "Android проект"
+    (android / "app").mkdir(parents=True)
+    (android / "settings.gradle.kts").write_bytes(b'include(":app")\n')
+    (android / "app/build.gradle.kts").write_bytes(b'plugins { id("com.android.application") }\n')
+    def choose_android():
+        with patch.object(developer.filedialog, "askdirectory", return_value=str(android)):
+            app.change.invoke()
+        return dialog()
+
+    def prepare(pairs, preload, cancelled):
+        assert preload and not cancelled.is_set()
+        files = {path: b'{}' for path in ("build.gradle.kts", "assets.py", "models.json",
+                                          "src/main/assets/wordbricks/routes.json")}
+        files["wordbricks.lock.json"] = developer.encode(dict(
+            format="wordbricks.android.v1", models=sorted(pairs),
+            files={key:developer.sha(data) for key, data in files.items()}))
+        return files
+
+    def ready_now(win, task, callback):
+        assert button(win, "Подключить").instate(["disabled"])
+        callback(task(), None)
+
+    for code in ("en", "de", "fr", "ja", "kk", "uz", "ru"):
+        app.set_language(code)
+        android_form = choose_android()
+        visible(button(android_form, app.t("connect")))
+        assert button(android_form, "EN → RU").instate(["selected"])
+        assert android_form.winfo_reqwidth() < app.ui.px(670)
+        assert android_form.winfo_reqheight() < app.ui.px(660)
+        button(android_form, app.t("cancel")).invoke()
+        assert not (android / "wordbricks").exists()
+    with patch.object(developer, "background", ready_now):
+        android_form = choose_android()
+    check_actions(android_form, "Подключить")
+    button(android_form, "EN → RU").invoke()
+    assert button(android_form, "Подключить").instate(["disabled"])
+    button(android_form, "EN → RU").invoke()
+    button(android_form, "DE → EN").invoke()
+    button(android_form, app.t("models")).invoke()
+    with patch.object(developer.android_project, "prepare", prepare):
+        button(android_form, "Подключить").invoke()
+    example_code = dialog()
+    assert example_code is not android_form
+    with patch.object(example_code, "clipboard_clear"), patch.object(example_code, "clipboard_append") as write:
+        button(example_code, "Скопировать код").invoke()
+        assert "WordBricksTranslator" in write.call_args.args[0]
+        assert '"en", "ru"' in write.call_args.args[0]
+    example_code.destroy()
+    assert app.folder == android.resolve() and "Android" in app.note.cget("text")
+    app.settings.invoke()
+    existing = dialog()
+    check_actions(existing, "Обновить")
+    assert button(existing, "DE → EN").instate(["selected"])
+    assert button(existing, "EN → DE").instate(["!selected"])
+    existing.destroy()
+    app.snippets.invoke()
+    visible(button(dialog(), "Скопировать код"))
+    dialog().destroy()
+    developer.project.forget(app.folder)
+    app.restore_project()
+    assert (android / "wordbricks/wordbricks.lock.json").is_file()
+    app.ui_module.set(saved_modes[0])
+    app.content_module.set(saved_modes[1])
+    app.selection_changed()
     book = folder / "Reader"
     book.mkdir()
     with patch.object(developer.filedialog, "askdirectory", return_value=str(book)):

@@ -121,6 +121,11 @@ def _local_file(root, relative, limit=4 * 1024 * 1024):
 def embedded(root):
     """Identify vendored modules. Files alone cannot establish runtime use or locales."""
     result = {}
+    if _local_file(root, "wordbricks/wordbricks.lock.json", 128 * 1024):
+        from android_project import installed
+        android = installed(root)
+        if android:
+            result["Android"] = android
     package = Path("packages/wordbricks_connect")
     dart = _local_file(root, package / "lib/wordbricks_connect.dart")
     spec = _local_file(root, "pubspec.yaml", 256 * 1024)

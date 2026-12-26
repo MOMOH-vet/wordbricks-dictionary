@@ -5,6 +5,66 @@ Use local packages from a reviewed checkout. No API key, desktop process or cont
 - Web — install the local path to `connect/web` with npm. Import `draft`, `read` and `phrase` from `@wordbricks/connect`. For a browser translator use `localTranslator` from `@wordbricks/connect/local`. Check device and language support at runtime.
 - Flutter — add `wordbricks_connect` as a path dependency pointing to `connect/flutter`. Import `package:wordbricks_connect/wordbricks_connect.dart`.
 - Unity — select Add package from disk in Package Manager and choose `connect/unity/package.json`. Deserialize a Pack using JsonUtility. The namespace is WordBricksConnect.
+- [Native Android](#native-android) — generate a local Kotlin module for an Android application.
+
+## Native Android
+
+In the desktop SDK, open **Localization → Choose project** and select the Android Studio
+root with a settings script and an `app` module. The wizard understands standard
+Kotlin DSL and Groovy layouts. Select the translation directions, review the model
+size and file paths, and click **Connect**. Check the changes before syncing Gradle.
+**Project code** gives you a Kotlin example with your language pair.
+
+~~~kotlin
+import uz.vetka.wordbricks.connect.WordBricksTranslator
+
+val translator = WordBricksTranslator(context)
+// In a coroutine
+val label = translator.translate("Claim all", "en", "ru", interfaceText = true)
+// On the main thread when the session ends
+translator.close()
+~~~
+
+Keep one instance for the session. The translator uses local catalog entries before
+the selected models and returns the input when no translation is available.
+Use **Configure → Update** to refresh an unmodified module. **Unlink** only removes
+the desktop reference. For a nonstandard project use this command in a full SDK
+checkout with a new module path under an existing project directory.
+
+~~~sh
+python3.12 -B android_connect.py /path/to/app/wordbricks --models enru deen fren
+python3.12 -B android_connect.py /path/to/app/wordbricks --check --offline
+~~~
+
+Include `":wordbricks"` in Gradle settings and add `implementation(project(":wordbricks"))`
+to the host. The root build must supply Android library and Kotlin Android plugins.
+Use JDK 21, compile SDK 36, min SDK 26 or higher and Python 3 on the build machine.
+Set the Gradle property `wordbricks.python` for a specific interpreter. On Windows the
+default is the managed SDK runtime if installed, otherwise `python`. Other platforms
+use `python3`. Tested with AGP 8.11.1, Kotlin 2.2.20 and Gradle 8.14.5.
+The build verifies and packages the selected model assets. A fully cached build
+can run with Gradle `--offline`. The phone needs no network for translation.
+
+Import `WordBricksCatalog` and `WordBricksOffline` from `uz.vetka.wordbricks.connect`.
+Open `WordBricksCatalog.open(context.assets)` off the main thread. Try
+`catalog.lookup(text, "en", "ru")` first. For misses, keep one
+`WordBricksOffline(context)` per session and call the suspending
+`engine.translate(listOf(text), "en", "ru", interfaceText = true)`.
+Omit `interfaceText` for ordinary prose. Keep the original on a null result.
+The offline worker requires a working Android System WebView. It keeps at most
+two model pairs loaded. Call the suspending `engine.unload()` during inactivity
+to free model memory. The next request reloads its route. Close the engine
+on the main thread at the end of the session. The host owns text extraction,
+consent and display. Set `gameContext = true` or `businessCards = true` in
+`catalog.lookup` for contextual labels. `engine.translate` processes a batch of up to
+32 strings with a combined limit of 8,192 UTF-16 code units.
+
+Keep the generated module, lock file and notices together. Update from a
+reviewed SDK checkout with `android_connect.py /path/to/app/wordbricks --update`
+and review the diff before rebuilding. The command retains the selected model
+set unless `--models` is supplied and rejects local edits to managed files.
+Model pairs through English need both legs. New SDK content reaches installed
+apps in a new build.
 
 ## Interface and text coverage in the development version
 
@@ -152,7 +212,7 @@ Future<void> checkLanguages() async {
 
 For an installed Flutter source folder use `import 'wordbricks_connect/wordbricks_connect.dart';` from `lib/main.dart` and add `crypto: ^3.0.0` to the host dependencies. A local package dependency already declares it. Updating a client means updating the complete set of files. The desktop installer refuses to replace a different folder. Preserve any changes and compare the new client in a clean directory first.
 
-- The three features are `ui`, `text` and `ocr`. All seven languages have UI status `catalog` in 0.28.0. The `pilot` value is reserved for editor-only experiments. The text field lists optional model routes. `direct` links EN with RU, DE, FR and JA in either direction. `via-en` uses two of those models. `lookup` covers local expressions and templates unless the host provides another translator. `ocr: optional` refers to the original language's Web recognition files. Flutter relies on its host for OCR. No entry asserts the model is installed on this device.
+- The three features are `ui`, `text` and `ocr`. All seven languages have UI status `catalog` in 0.29.0. The `pilot` value is reserved for editor-only experiments. The text field lists optional model routes. `direct` links EN with RU, DE, FR and JA in either direction. `via-en` uses two of those models. `lookup` covers local expressions and templates unless the host provides another translator. `ocr: optional` refers to the original language's Web recognition files. Flutter relies on its host for OCR. No entry asserts the model is installed on this device.
 - Pass `source` when the original language is known. Otherwise `detectSource` uses exact entries, script and keyword clues. It may return null for short, mixed or ambiguous input. Use the original on `unknown`, `source` and `unavailable`. An unavailable provider, a missing phrase or partial output never produces a partially translated field.
 - The built-in lookup runs offline. Optional local providers are `translate(text,from,to,context)` on Web and `WordBricksConnect(device: ...)` in Dart. Pass literal names in `names`. The helper splits around them, common emails, URLs, handles, phone numbers and template fields before calling the provider. This is a best-effort text rule. It cannot discover every name or secret. Do not connect it to a remote provider for private material.
 - Store `wordbricks.text.v1` results by stable field `key` and target. `revision` covers source language, input, target and key. Pass the result back as `previous`. A machine draft starts unapproved. Only a reviewed version of the current input should reach a reader. `editText` and `approveText` return new objects. The app owns author authentication and write permissions. A private approval record is not a digital signature.

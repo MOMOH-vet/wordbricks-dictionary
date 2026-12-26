@@ -1,0 +1,512 @@
+Tap	Нажать
+Tap here	Нажмите здесь		Hier tippen	Touchez ici
+Tap to start	Нажмите, чтобы начать		Zum Starten tippen	Touchez pour commencer
+Tap to continue	Нажмите, чтобы продолжить		Zum Fortfahren tippen	Touchez pour continuer
+Tap to close	Нажмите, чтобы закрыть		Zum Schließen tippen	Touchez pour fermer
+Tap anywhere	Нажмите в любом месте
+Tap anywhere to continue	Коснитесь экрана, чтобы продолжить
+Press and hold	Нажмите и удерживайте		Gedrückt halten	Appui prolongé
+Long press	Удержание
+Drag	Перетащить
+Drag here	Перетащите сюда
+Swipe	Смахните
+Swipe left	Смахните влево		Nach links wischen	Balayez vers la gauche
+Swipe right	Смахните вправо		Nach rechts wischen	Balayez vers la droite
+Swipe up	Смахните вверх
+Swipe down	Смахните вниз
+Scroll	Прокрутить
+Scroll down	Прокрутите вниз
+Scroll up	Прокрутите вверх
+View	Посмотреть
+Try again	Повторить		Erneut versuchen	Réessayer
+Go back	Назад		Zurück	Retour
+Next page	Дальше		Nächste Seite	Page suivante
+Previous page	Назад		Vorherige Seite	Page précédente
+Got it	Понятно		Verstanden	Compris
+I understand	Понятно
+Yes, continue	Да, продолжить
+Not now	Не сейчас		Jetzt nicht	Pas maintenant
+No thanks	Нет, спасибо		Nein, danke	Non merci
+Later	Позже
+More	Ещё
+More info	Подробнее
+Learn more	Подробнее
+Show more	Показать ещё
+Details	Подробнее
+See all	Показать все
+View all	Показать все
+View details	Подробнее		Details ansehen	Voir les détails
+Choose	Выбрать
+Okay	ОК
+Decline	Отклонить
+Allow	Разрешить
+Accept all	Принять все		Alle akzeptieren	Tout accepter
+Reject all	Отклонить все		Alle ablehnen	Tout refuser
+Save changes	Сохранить изменения		Änderungen speichern	Enregistrer les modifications
+Privacy policy	Политика конфиденциальности		Datenschutzerklärung	Politique de confidentialité
+Terms and conditions	Условия использования		Allgemeine Geschäftsbedingungen	Conditions générales
+Terms of use	Условия использования
+Terms of service	Условия обслуживания		Nutzungsbedingungen	Conditions d’utilisation
+Are you sure?	Подтвердить действие?
+Enable	Включить
+Disable	Отключить
+Enabled	Включено		Aktiviert	Activé
+Disabled	Выключено		Deaktiviert	Désactivé
+On	Вкл.
+Off	Выкл.
+Status	Статус
+Account	Аккаунт
+Account details	Данные аккаунта		Kontodaten	Informations du compte
+Sign in	Войти		Anmelden	Se connecter
+Sign up	Регистрация		Registrieren	S’inscrire
+Sign out	Выйти		Abmelden	Se déconnecter
+Log in	Войти
+Log out	Выйти
+Continue as guest	Продолжить как гость		Als Gast fortfahren	Continuer en tant qu’invité
+Guest	Гость
+Language	Язык
+Connect	Подключить
+Connected	Подключено
+Offline	Без сети
+Online	В сети
+No connection	Нет связи		Keine Verbindung	Aucune connexion
+Connection error	Ошибка подключения		Verbindungsfehler	Erreur de connexion
+Loading	Загрузка
+Connecting	Подключение
+Downloading	Скачивание
+Initializing	Запуск
+Please wait	Подождите		Bitte warten	Veuillez patienter
+Coming soon	Скоро		Demnächst	Prochainement
+Available now	Уже доступно
+Recommended	Рекомендуем
+New	Новинка
+Ready	Готово
+Claim all	Забрать всё		Alle abholen	Tout récupérer
+Claim now	Забрать		Jetzt abholen	Récupérer
+Claim rewards	Забрать награды		Belohnungen abholen	Récupérer les récompenses
+Claim reward	Забрать награду		Belohnung abholen	Récupérer la récompense
+Claimed	Получено		Abgeholt	Récupéré
+Collected	Собрано
+Collect	Собрать
+Collect all	Собрать всё		Alle einsammeln	Tout collecter
+Redeem	Получить
+Redeem code	Ввести код
+Receive	Получить
+Reward	Награда
+Reward details	Состав награды
+Daily rewards	Награды дня		Tägliche Belohnungen	Récompenses du jour
+Daily reward	Награда дня
+Daily bonus	Бонус дня
+Daily login	Ежедневный вход
+Login rewards	Награды за вход
+Daily quests	Задания дня
+Daily missions	Задания дня
+Daily tasks	Задания дня
+Weekly quests	Задания недели
+Weekly	Еженедельно
+Completed	Выполнено
+In progress	В процессе
+Progress	Прогресс
+Congratulations	Поздравляем
+Congrats	Поздравляем
+Congratulations!	Поздравляем!
+Congratulate & Claim	Поздравить и забрать
+Congrats & Claim	Поздравить и забрать
+Challenge	Испытание
+Challenges	Испытания
+Battle	Бой
+Battle rewards	Награды за бой
+Battle pass	Боевой пропуск		Kampfpass	Passe de combat
+Battlepass	Боевой пропуск
+Pass	Пропуск	game
+Season pass	Пропуск сезона		Saisonpass	Passe de saison
+Pass rewards	Награды пропуска
+Season	Сезон
+Season {number}	Сезон {number}
+Season coins	Монеты сезона
+End of season	Конец сезона
+Season ends in	До конца сезона
+Ends in	Осталось
+Time left	Осталось
+Remaining time	Осталось времени
+Remaining	Осталось
+Refreshes in	Обновление через
+Resets in	Сброс через
+Limited time	Временно
+Limited offer	Особое предложение
+Special offer	Спецпредложение
+Special offers	Спецпредложения
+Premium	Премиум
+Unlock premium	Открыть премиум
+Activate premium	Включить премиум
+Premium pass	Премиум-пропуск
+Free rewards	Бесплатные награды
+Premium rewards	Премиум-награды
+Free	Бесплатно
+Free trial	Пробный период
+Free chest	Бесплатный сундук
+Free gift	Подарок
+Premium chest	Премиум-сундук
+Open chest	Открыть сундук
+Chest	Сундук
+Chests	Сундуки
+Key	Ключ
+Keys	Ключи
+Store	Магазин
+Market	Рынок
+Black market	Чёрный рынок
+Daily deals	Скидки дня
+Special	Особое
+Popular	Популярное
+Best value	Выгодно
+Value	Выгода	game
+Sale	Скидка
+Sold out	Распродано
+Purchase	Купить
+Restore purchases	Вернуть покупки		Käufe wiederherstellen	Restaurer les achats
+Shop now	В магазин
+Purchase successful	Покупка совершена
+Buy now	Купить
+Buy all	Купить всё
+Cost	Цена
+Price	Цена
+Quantity	Количество
+Owned	Есть
+Owned: {count}	Есть: {count}
+Obtain	Получить
+Get	Получить
+Get more	Получить ещё
+Watch	Смотреть
+Watch ad	Смотреть рекламу
+Watch ads	Смотреть рекламу
+Watch video	Смотреть видео
+Remove ads	Убрать рекламу
+No ads	Без рекламы
+Ad free	Без рекламы
+Ads	Реклама
+Bundle	Набор
+Pack	Набор	game
+Starter pack	Набор новичка
+Welcome pack	Приветственный набор
+Daily pack	Набор дня
+Cards	Карты
+Business card	Визитка
+Business cards	Визитки
+Card	Визитка	business
+Cards	Визитки	business
+My cards	Мои визитки	business
+Create card	Создать визитку	business
+New card	Новая визитка	business
+Edit card	Изменить визитку	business
+Share card	Поделиться визиткой	business
+Add card	Добавить визитку	business
+My cards	Мои карты
+Create business card	Создать визитку
+Contacts	Контакты
+Contact details	Контактные данные
+Saved contacts	Сохранённые контакты
+Send message	Отправить сообщение
+Messages	Сообщения
+Scan QR code	Сканировать QR-код
+QR code	QR-код
+Choose language	Выбрать язык		Sprache auswählen	Choisir la langue
+Select language	Выбрать язык
+Language settings	Выбор языка		Spracheinstellungen	Paramètres de langue
+Language guide	Как выбрать язык
+Card	Карта	game
+Deck	Колода
+Decks	Колоды
+Deck guides	Справка по колодам
+Build deck	Собрать колоду
+Edit deck	Изменить колоду
+Guides	Советы
+Guide	Подсказки
+Tutorial	Обучение
+Summon	Призыв
+Summon scroll	Свиток призыва		Beschwörungsrolle	Parchemin d’invocation
+Summon scrolls	Свитки призыва		Beschwörungsrollen	Parchemins d’invocation
+Scroll	Свиток	game
+Summon {count}	Призвать {count}
+Free summon	Бесплатный призыв
+Hero	Герой
+Heroes	Герои
+All heroes	Все герои
+Hero level	Уровень героя
+Hero details	Обзор героя
+Hero shards	Осколки героя
+Shards	Осколки
+Legendary hero	Легендарный герой
+Rare hero	Редкий герой
+Epic hero	Эпический герой
+Common	Обычный	game
+Uncommon	Необычный
+Rare	Редкий
+Epic	Эпический
+Legendary	Легендарный
+Mythic	Мифический
+Mythical	Мифический
+Rarity	Редкость
+Normal	Обычный
+Elite	Элитный
+Hard	Сложно
+Easy	Легко
+Difficulty	Сложность
+Random	Случайно
+Random hero	Случайный герой
+Treasure	Сокровища
+Treasures	Сокровища
+Treasure chest	Сундук сокровищ
+Gold	Золото
+Gems	Самоцветы
+Diamonds	Алмазы
+Stones	Камни
+Coins	Монеты
+Tokens	Жетоны
+Energy	Энергия
+Stamina	Выносливость
+Lucky draw	Розыгрыш
+Draw	Розыгрыш	game
+Daily draw	Ежедневный розыгрыш
+Free draw	Бесплатная попытка
+Daily challenge	Испытание дня
+Ranked rewards	Награды за рейтинг
+Available rewards	Доступные награды
+Remaining attempts	Осталось попыток
+Tap to claim	Нажмите, чтобы забрать
+Clear	Пройти	game
+Today's special rewards	Особые награды дня		Heutige Sonderbelohnungen	Récompenses spéciales du jour
+Today's rewards	Награды дня
+Instant rewards	Мгновенные награды
+Lucky wheel	Колесо удачи
+Spin	Крутить	game
+Odds	Шансы	game
+Drop rates	Шансы выпадения
+Prize pool	Список призов
+Summon rates	Шансы призыва
+Experience	Опыт
+Points	Очки
+Points: {count}	Очки: {count}
+Level {number}	Уровень {number}
+Level {number} rewards	Награды уровня {number}
+Wave {number}	Волна {number}
+Stage {number}	Этап {number}
+Day {number}	День {number}
+Level up	Поднять уровень
+Upgrade	Улучшить
+Upgrades	Улучшения
+Upgrade all	Улучшить всё
+Enhance	Усилить
+Max level	Макс. уровень
+Level	Уровень
+Unlock	Открыть
+Unlocked	Открыто
+Locked	Закрыто
+Tap to unlock	Нажмите, чтобы открыть
+Required	Требуется
+Equip	Надеть
+Unequip	Снять
+Equipped	Надето
+Equipment	Снаряжение
+Gear	Снаряжение	game
+Item	Предмет
+Items	Предметы
+Bag	Сумка
+Weapons	Оружие
+Weapon	Оружие
+Armor	Броня
+Power	Сила
+Battle power	Боевая мощь
+Skills	Умения
+Skill	Умение
+Abilities	Способности
+Damage	Урон
+Defense	Защита
+Speed	Скорость
+Attack speed	Скорость атаки
+Critical chance	Шанс крита
+Critical damage	Крит. урон
+Stats	Параметры
+Statistics	Статистика
+Clan	Клан
+Clans	Кланы
+Guild	Гильдия
+Arena	Арена
+Team	Команда
+Party	Отряд	game
+Join	Вступить
+Join clan	Вступить в клан
+Members	Участники
+Friends	Друзья
+Leaderboard	Рейтинг
+Leaderboards	Рейтинги
+Rank	Ранг
+Ranking	Рейтинг
+Rankings	Рейтинг
+Rank up	Поднять ранг
+Top players	Лучшие игроки
+Victory	Победа
+Defeat	Поражение
+Game over	Игра окончена
+Start battle	Начать бой
+Fight	В бой
+Play again	Сыграть ещё
+Adventure	Приключение
+Campaign	Кампания
+Stage	Этап
+Boss	Босс
+Enemies	Враги
+Enemy	Враг
+Dungeon	Подземелье
+Dungeons	Подземелья
+Quests	Задания
+Quest	Задание
+Missions	Задания
+Tasks	Задачи
+Event	Событие
+Events	События
+Achievements	Достижения
+Collection	Коллекция
+Mail	Почта
+My mail	Моя почта
+Mailbox	Почта
+Inbox	Входящие
+News	Новости
+Notices	Уведомления
+Notifications	Уведомления
+Announcements	Объявления
+Community	Сообщество
+Chat	Чат
+World	Мир
+Server	Сервер
+Customer support	Поддержка
+Help and support	Помощь
+Contact us	Написать нам
+Feedback	Обратная связь
+Invite	Пригласить
+Share	Поделиться
+Music	Музыка
+Sound	Звук
+Sound effects	Звуковые эффекты
+Vibration	Вибрация
+Graphics	Графика
+Graphics quality	Качество графики
+Auto	Авто
+Reset	Сбросить
+Exit	Выйти
+Exit game	Выйти из игры
+Pause	Пауза
+Paused	Пауза
+Resume	Продолжить
+Restart	Заново
+Dashboard	Обзор
+Developer account	Аккаунт разработчика		Entwicklerkonto	Compte développeur
+All apps	Все приложения
+Create app	Создать приложение
+App content	Контент приложения
+App integrity	Целостность приложения
+App signing	Подпись приложения
+Internal testing	Внутреннее тестирование
+Closed testing	Закрытое тестирование
+Open testing	Открытое тестирование
+Production	Рабочая версия
+Releases	Выпуски
+Release	Выпуск
+Release notes	Что нового
+Create new release	Создать выпуск
+Publishing overview	Публикация
+Send for review	На проверку
+Submit for review	Отправить на проверку
+In review	На проверке		Wird geprüft	En cours d’examen
+Under review	На проверке
+Identity in review	Личность проверяется		Identität wird geprüft	Vérification d’identité en cours
+Verify your identity	Подтвердите личность		Identität bestätigen	Confirmer votre identité
+Verification required	Нужна проверка		Überprüfung erforderlich	Vérification requise
+Action required	Требуется действие		Handlung erforderlich	Action requise
+Auto-reload is OFF	Автопополнение выключено		Automatisches Aufladen aus	Recharge automatique désactivée
+Auto-reload is ON	Автопополнение включено		Automatisches Aufladen an	Recharge automatique activée
+Balance	Баланс
+Available balance	Доступно		Verfügbares Guthaben	Solde disponible
+Current balance	Текущий баланс		Aktuelles Guthaben	Solde actuel
+Outstanding balance	Остаток к оплате		Offener Betrag	Solde restant dû
+Account balance	Баланс счёта
+Top up	Пополнить		Aufladen	Recharger
+Add funds	Пополнить счёт		Guthaben hinzufügen	Ajouter des fonds
+Auto-reload	Автопополнение		Automatisches Aufladen	Recharge automatique
+Auto-reload amount	Сумма автопополнения
+Amount due	К оплате		Fälliger Betrag	Montant dû
+Payment history	История платежей		Zahlungsverlauf	Historique des paiements
+Payment details	Сведения о платеже		Zahlungsdetails	Détails du paiement
+Payment successful	Оплата прошла успешно		Zahlung erfolgreich	Paiement réussi
+Payment failed	Ошибка оплаты		Zahlung fehlgeschlagen	Échec du paiement
+Payment pending	Платёж обрабатывается		Zahlung ausstehend	Paiement en attente
+Payment declined	Платёж отклонён		Zahlung abgelehnt	Paiement refusé
+Payment required	Требуется оплата		Zahlung erforderlich	Paiement requis
+Add payment method	Добавить способ оплаты		Zahlungsmethode hinzufügen	Ajouter un moyen de paiement
+Change payment method	Изменить способ оплаты		Zahlungsmethode ändern	Modifier le moyen de paiement
+Update payment method	Обновить способ оплаты
+Billing address	Платёжный адрес		Rechnungsadresse	Adresse de facturation
+Billing history	История начислений
+Billing period	Расчётный период
+Invoice	Счёт
+Invoices	Счета
+Invoice number	Номер счёта		Rechnungsnummer	Numéro de facture
+Invoice date	Дата счёта		Rechnungsdatum	Date de facture
+Download invoice	Скачать счёт		Rechnung herunterladen	Télécharger la facture
+View invoice	Открыть счёт		Rechnung ansehen	Afficher la facture
+Pay invoice	Оплатить счёт		Rechnung bezahlen	Payer la facture
+Receipt	Чек
+Receipts	Чеки
+Download receipt	Скачать чек		Beleg herunterladen	Télécharger le reçu
+View receipt	Открыть чек		Beleg ansehen	Afficher le reçu
+Purchase history	История покупок		Kaufverlauf	Historique des achats
+Restore purchase	Восстановить покупку
+Request a refund	Запросить возврат		Erstattung beantragen	Demander un remboursement
+Refund issued	Возврат выполнен
+Pay now	Оплатить		Jetzt bezahlen	Payer maintenant
+Confirm payment	Подтвердить оплату		Zahlung bestätigen	Confirmer le paiement
+Confirm purchase	Подтвердить покупку
+Next payment	Следующий платёж
+Trial ends	Пробный период заканчивается
+Start free trial	Попробовать бесплатно
+Renew subscription	Продлить подписку
+Subscription expired	Подписка истекла
+Payment method	Способ оплаты		Zahlungsmethode	Moyen de paiement
+Payment methods	Способы оплаты		Zahlungsmethoden	Moyens de paiement
+Billing	Оплата
+Security	Безопасность
+Privacy	Конфиденциальность
+Permissions	Разрешения
+Overview	Обзор
+Documentation	Документация
+Getting started	Начало работы
+Quick start	Быстрый старт
+Open in browser	Открыть в браузере
+New tab	Новая вкладка
+Close tab	Закрыть вкладку		Tab schließen	Fermer l’onglet
+Search	Поиск
+Search results	Результаты поиска
+Refresh	Обновить
+Copy link	Скопировать ссылку
+Download	Скачать
+Upload	Загрузить
+Required fields	Обязательные поля
+Read more	Читать дальше
+Terms	Условия
+Version	Версия
+Submit	Отправить
+Delete account	Удалить аккаунт
+Delete permanently	Удалить навсегда
+Cancel subscription	Отменить подписку
+Unsubscribe	Отписаться
+Subscribe	Подписаться
+Manage subscription	Управление подпиской
+Change password	Сменить пароль
+Forgot password?	Забыли пароль?
+Reset password	Сбросить пароль
+No results	Нет результатов
+Check for updates	Проверить обновления
+Update available	Есть обновление
+Something went wrong	Что-то пошло не так
+An error occurred	Произошла ошибка
+Page not found	Страница не найдена
+Account settings	Настройки аккаунта		Kontoeinstellungen	Paramètres du compte

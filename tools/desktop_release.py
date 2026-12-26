@@ -25,7 +25,7 @@ def archive_bytes(source):
             if not name or key == name or key.endswith("/"):
                 continue
             if ("/" not in name and name.endswith(".py") or name in ("CONNECT.md","LICENSE","SECURITY.md","connect/README.md","connect/context.json","connect/expressions.json","connect/games.json")
-                    or name.startswith(("brand/","catalog/","web/wordbricks.mjs","dart/","python/","unity/","connect/web/","connect/unity/","connect/flutter/"))):
+                    or name.startswith(("brand/","catalog/","web/wordbricks.mjs","dart/","python/","unity/","connect/web/","connect/unity/","connect/flutter/","connect/android/"))):
                 # The private, signed .wbu is read only by Python's zipfile.
                 # BZIP2 is present in the pinned Windows runtime too. Leave
                 # the user-facing ZIP files in ordinary Deflate format.

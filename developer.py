@@ -28,6 +28,8 @@ from desktop_home import Home, LABELS, SEARCH_LANGUAGES
 from desktop_style import (Theme, language_flag, window_text, compact_name,
                            PAGE, PAPER, PRIMARY, MUTED, RED, CLOUD, INK, BORDER, SOFT, TEAL, AMBER)
 import connect_install
+import android_project
+import desktop_android
 import core_library
 import offline_models
 import setup_guide
@@ -434,11 +436,15 @@ class Desktop(Home):
 
     def embedded_status(self, details=False):
         modules = self.embedded[self.folder]
+        native = "Android" in modules
         platforms = [self.t("readerModule") + " Web" if k == "Web" else k for k in modules]
         rows = [self.t("embedded") + " · " + " + ".join(platforms)]
-        self.settings.configure(text=self.t("details"))
+        self.settings.configure(text=self.t("config" if native else "details"))
         self.local.configure(text=self.t("detach"), state="normal")
-        self.snippets.grid_remove()
+        if native:
+            self.snippets.grid(row=0, column=1, padx=(0, self.ui.px(6)))
+        else:
+            self.snippets.grid_remove()
         warning = self.incomplete.get(self.folder)
         if self.config:
             src = self.config["source"].upper()
@@ -449,6 +455,8 @@ class Desktop(Home):
         self.note.configure(text="\n".join(rows), fg=RED if warning else PRIMARY, justify="left")
         if not details:
             return
+        if native:
+            return desktop_android.wizard(self, self.folder, background)
         from tkinter import messagebox
         if self.config and self.source:
             try:
@@ -662,6 +670,8 @@ class Desktop(Home):
         ui.button(body, "Закрыть", win.destroy, "Soft").pack(anchor="e")
 
     def guide(self, topic, *, page=0):
+        if topic == "phrases" and page == 1 and "Android" in self.embedded.get(self.folder, {}):
+            return desktop_android.show_code(self, self.folder)
         if topic != "audit":
             return setup_guide.open_guide(self, topic, page)
         ui, p = self.ui, self.ui.px
@@ -876,10 +886,12 @@ class Desktop(Home):
             return
         # Configuration can also be opened directly by the guide. Re-probe
         # before offering an install in case the developer just added a package.
+        if not modules and not connected and "source" not in current and android_project.candidate(folder):
+            return desktop_android.wizard(self, folder, background)
         if modules:
             self.restore_project(active=folder)
             if folder == self.folder and folder in self.embedded:
-                self.embedded_status(details=True)
+                return self.embedded_status(details=True)
             return
         same = "source" in current
         source = self.source if folder == self.folder else None

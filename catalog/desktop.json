@@ -1564,5 +1564,122 @@
     "de": "Lokale Ergänzung",
     "ja": "ローカルの補足",
     "kk": "Жергілікті толықтыру"
+  },
+  "androidSetup": {
+    "ru": "Перевод для Android",
+    "en": "Android translation",
+    "fr": "Traduction pour Android",
+    "uz": "Android uchun tarjima",
+    "de": "Übersetzung für Android",
+    "ja": "Android 向け翻訳",
+    "kk": "Android үшін аударма"
+  },
+  "androidFrom": {
+    "ru": "С английского",
+    "en": "From English",
+    "fr": "Depuis l’anglais",
+    "uz": "Ingliz tilidan",
+    "de": "Aus Englisch",
+    "ja": "英語から",
+    "kk": "Ағылшын тілінен"
+  },
+  "androidTo": {
+    "ru": "На английский",
+    "en": "To English",
+    "fr": "Vers l’anglais",
+    "uz": "Ingliz tiliga",
+    "de": "Ins Englische",
+    "ja": "英語へ",
+    "kk": "Ағылшын тіліне"
+  },
+  "androidPivot": {
+    "ru": "Выберите направления. Для перевода с немецкого на русский отметьте DE → EN и EN → RU.",
+    "en": "Choose directions. For German to Russian, select DE → EN and EN → RU.",
+    "fr": "Choisissez les langues. Pour traduire de l’allemand vers le russe, cochez DE → EN et EN → RU.",
+    "uz": "Yo‘nalishlarni tanlang. Nemischadan ruschaga tarjima qilish uchun DE → EN va EN → RU ni belgilang.",
+    "de": "Richtungen wählen. Für Deutsch nach Russisch DE → EN und EN → RU auswählen.",
+    "ja": "翻訳の方向を選択します。ドイツ語からロシア語へ訳すには DE → EN と EN → RU を選びます。",
+    "kk": "Аударма бағыттарын таңдаңыз. Неміс тілінен орыс тіліне аудару үшін DE → EN және EN → RU бағыттарын белгілеңіз."
+  },
+  "androidSize": {
+    "ru": "Модели в приложении ≈ {size} МБ до сжатия",
+    "en": "Models in the app ≈ {size} MB before compression",
+    "fr": "Modèles dans l’application ≈ {size} Mo avant compression",
+    "uz": "Ilovadagi modellar siqilishdan oldin ≈ {size} MB",
+    "de": "Modelle in der App ≈ {size} MB vor Komprimierung",
+    "ja": "アプリに含むモデルは圧縮前で約 {size} MB",
+    "kk": "Қолданбадағы модельдер сығылғанға дейін ≈ {size} МБ"
+  },
+  "androidBuild": {
+    "ru": "SDK загрузит движок из npm, если его нет на компьютере. Gradle скачает модели Mozilla при сборке. На телефоне перевод работает без сети.",
+    "en": "The SDK gets the engine from npm if missing. Gradle downloads Mozilla models at build time. Translation works offline on the phone.",
+    "fr": "Le SDK récupère le moteur sur npm si nécessaire. Gradle télécharge les modèles Mozilla à la compilation. Le téléphone traduit hors ligne.",
+    "uz": "Dvigatel bo‘lmasa, SDK uni npm’dan yuklaydi. Gradle ilovani yig‘ishda Mozilla modellarini yuklaydi. Tarjima telefonda oflayn ishlaydi.",
+    "de": "Das SDK lädt die Engine bei Bedarf von npm. Gradle lädt die Mozilla-Modelle beim Build. Die Übersetzung auf dem Gerät funktioniert offline.",
+    "ja": "必要に応じて SDK が npm からエンジンを、ビルド時に Gradle が Mozilla のモデルを取得します。端末ではオフラインで翻訳できます。",
+    "kk": "Қозғалтқыш болмаса, SDK оны npm-нен жүктейді. Құрастыру кезінде Gradle Mozilla модельдерін жүктейді. Телефонда аударма желісіз жұмыс істейді."
+  },
+  "androidLink": {
+    "ru": "SDK добавит модуль и зависимость в Gradle. Код проекта не запускается.",
+    "en": "The SDK adds the Gradle module and dependency without running project code.",
+    "fr": "Le SDK ajoute le module et la dépendance Gradle sans exécuter le code du projet.",
+    "uz": "SDK Gradle moduli va bog‘liqligini qo‘shadi. Loyiha kodi ishga tushirilmaydi.",
+    "de": "Das SDK trägt Modul und Abhängigkeit in Gradle ein, ohne Projektcode auszuführen.",
+    "ja": "SDK は Gradle にモジュールと依存関係を追加します。プロジェクトのコードは実行しません。",
+    "kk": "SDK Gradle модулі мен тәуелділігін қосады. Жоба коды іске қосылмайды."
+  },
+  "androidCheck": {
+    "ru": "Проверьте файлы Gradle и папку wordbricks. SDK сохраняет ручные правки. После проверки откройте проект заново.",
+    "en": "Check the Gradle files and the wordbricks folder. The SDK preserves local edits. Reopen the project after checking.",
+    "fr": "Vérifiez les fichiers Gradle et le dossier wordbricks. Le SDK préserve vos modifications. Rouvrez ensuite le projet.",
+    "uz": "Gradle fayllari va wordbricks jildini tekshiring. SDK qo‘lda kiritilgan o‘zgarishlarni saqlaydi. Loyihani qayta oching.",
+    "de": "Gradle-Dateien und Ordner wordbricks prüfen. Lokale Änderungen bleiben erhalten. Danach das Projekt erneut öffnen.",
+    "ja": "Gradle ファイルと wordbricks フォルダーを確認し、プロジェクトを開き直してください。手動の変更は保持されます。",
+    "kk": "Gradle файлдары мен wordbricks қалтасын тексеріп, жобаны қайта ашыңыз. Қолмен енгізілген өзгерістер сақталады."
+  },
+  "androidRetry": {
+    "ru": "Не удалось подготовить модуль. Проверьте подключение и свободное место, затем повторите.",
+    "en": "Could not prepare the module. Check your connection and disk space, then retry.",
+    "fr": "Échec de la préparation du module. Vérifiez votre connexion et l’espace libre, puis réessayez.",
+    "uz": "Modulni tayyorlab bo‘lmadi. Ulanish va bo‘sh joyni tekshirib, qayta urinib ko‘ring.",
+    "de": "Modul konnte nicht vorbereitet werden. Verbindung und Speicherplatz prüfen und erneut versuchen.",
+    "ja": "モジュールを準備できませんでした。接続と空き容量を確認して再試行してください。",
+    "kk": "Модуль дайындалмады. Байланыс пен бос орынды тексеріп, қайталап көріңіз."
+  },
+  "androidUse": {
+    "ru": "Синхронизируйте проект с Gradle. Создайте один экземпляр Labels на сеанс. Вызывайте translate из корутины, а close в главном потоке в конце сеанса.",
+    "en": "Sync the project with Gradle. Reuse one Labels instance per session. Call translate from a coroutine and close on the main thread at the end.",
+    "fr": "Synchronisez le projet avec Gradle. Réutilisez une instance de Labels par session. Appelez translate dans une coroutine et close sur le thread principal à la fin.",
+    "uz": "Loyihani Gradle bilan sinxronlang. Har seansda bitta Labels nusxasidan foydalaning. translate ni korutinada, close ni esa seans oxirida asosiy oqimda chaqiring.",
+    "de": "Projekt mit Gradle synchronisieren. Pro Sitzung eine Labels-Instanz verwenden. translate in einer Coroutine aufrufen, close am Ende im Hauptthread.",
+    "ja": "Gradle と同期し、セッションごとに Labels を 1 つ作成します。コルーチンで translate を呼び、終了時にメインスレッドで close を呼びます。",
+    "kk": "Жобаны Gradle-мен синхрондаңыз. Әр сеансқа бір Labels данасын пайдаланыңыз. translate әдісін корутинада, ал close әдісін сеанс соңында негізгі ағыннан шақырыңыз."
+  },
+  "androidTools": {
+    "ru": "Для сборки нужны JDK 21, Python 3, Android SDK 36 и плагины Android Library и Kotlin Android. Минимальный API приложения — 26.",
+    "en": "Build with JDK 21, Python 3, Android SDK 36 and the Android Library and Kotlin Android plugins. Minimum API 26.",
+    "fr": "Compilation avec JDK 21, Python 3, Android SDK 36 et les plugins Android Library et Kotlin Android. API minimale 26.",
+    "uz": "Yig‘ish uchun JDK 21, Python 3, Android SDK 36, Android Library va Kotlin Android plaginlari kerak. Eng past API 26.",
+    "de": "Für den Build sind JDK 21, Python 3, Android SDK 36 sowie Android Library und Kotlin Android erforderlich. Mindest-API 26.",
+    "ja": "ビルドには JDK 21、Python 3、Android SDK 36、Android Library と Kotlin Android プラグインが必要です。最小 API は 26 です。",
+    "kk": "Құрастыру үшін JDK 21, Python 3, Android SDK 36 және Android Library мен Kotlin Android плагиндері қажет. Ең төменгі API 26."
+  },
+  "androidCopy": {
+    "ru": "Скопировать код",
+    "en": "Copy code",
+    "fr": "Copier le code",
+    "uz": "Kodni nusxalash",
+    "de": "Code kopieren",
+    "ja": "コードをコピー",
+    "kk": "Кодты көшіру"
+  },
+  "androidCopied": {
+    "ru": "Скопировано",
+    "en": "Copied",
+    "fr": "Copié",
+    "uz": "Nusxalandi",
+    "de": "Kopiert",
+    "ja": "コピーしました",
+    "kk": "Көшірілді"
   }
 }
