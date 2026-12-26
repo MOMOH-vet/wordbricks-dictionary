@@ -1,0 +1,1263 @@
+{
+  "schemaVersion": 1,
+  "datasetLicenses": [
+    "Creative Commons Attribution-ShareAlike 4.0 International"
+  ],
+  "licenseId": "CC-BY-SA-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "WordBricks dictionary; WordBricks editors and Wiktionary contributors, processed via Wiktextract and Kaikki.org.",
+  "attributionUrl": "https://wordbricks-87497.web.app/dictionary",
+  "conditions": {
+    "attribution": true,
+    "indicateChanges": true,
+    "shareAlike": true,
+    "commercialUse": true,
+    "additionalRestrictions": false
+  },
+  "sources": [
+    {
+      "name": "Russian Wiktionary via Wiktextract and Kaikki.org",
+      "url": "https://kaikki.org/dictionary/downloads/ru/ru-extract.jsonl.gz",
+      "sha256": "8d13661ba146a7cd7a7177c898eb22812a006840a3401a0af0e10a252a9818b7",
+      "retrievedOn": "2026-10-09",
+      "licenseURL": "https://ru.wiktionary.org/wiki/Викисловарь:Авторские_права",
+      "attribution": "Russian Wiktionary contributors; CC BY-SA and GFDL terms as published by the source. Selected senses and grammatical forms are preserved with attribution; educational references were separately reviewed."
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 3 references",
+      "url": "https://en.wiktionary.org/wiki/%D0%B0%D1%81%D1%84%D0%B0%D0%BB%D1%8C%D1%82%D0%B8%D1%80%D1%83%D0%B5%D0%BC%D1%8B%D0%B9",
+      "sha256": "5e0047f0dab3e434475388252647aee4d3167cd0e0a5e9b1b6c187c873bf6f87",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00001-00000.json",
+          "sha256": "22d7f4b1bc2adac6be3611e76073092f31be37627d92945892f8fec12263bcbd",
+          "byteCount": 19736,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00001-00001.json",
+          "sha256": "99a6df1141141aae96aa86ea3bbe9bd20912bf5d4eb351a5f36f8ae914948d2f",
+          "byteCount": 19503,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00001-00002.json",
+          "sha256": "232377ff985cf5f218ac5b46589c57039bb03976b66885d25b32d77b9d9c115b",
+          "byteCount": 12382,
+          "referenceCount": 76
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 3 references",
+      "url": "https://fr.wiktionary.org/wiki/Afghan",
+      "sha256": "eafe31b98fef25a0048bb301421642a95e6ccfb795bf99454d62787feeb32a59",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00002-00000.json",
+          "sha256": "d703794143fd06457565e3fd81af46f36056bb9a9f1c633d07302792bb41a846",
+          "byteCount": 21328,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00002-00001.json",
+          "sha256": "ced3b30c2c99198105dd4760ebb55a0f5dd43fa143ecec652262b61116ec7992",
+          "byteCount": 19644,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00002-00002.json",
+          "sha256": "80401fa1749ba15427f87bddd913662ea49c2b19be3c2bd8d7af91fdf3ea3e64",
+          "byteCount": 18876,
+          "referenceCount": 123
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 3 references",
+      "url": "https://ru.wiktionary.org/wiki/Arxangelsk",
+      "sha256": "9f5d608fea5aea5565a450b94ef7b6ed0960d82c456bd7299455f6fd9522787c",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00003-00000.json",
+          "sha256": "f6b45cdd5edad64c105feeafded6b24fa5fccb9a0c07935f22723201d42872bb",
+          "byteCount": 20998,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00003-00001.json",
+          "sha256": "9024ef7ddf662785a58e062ecfc68f04eff8e9d1d3b1fa9b65b5b4e075d775ca",
+          "byteCount": 20728,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00003-00002.json",
+          "sha256": "03baf59b3058cf1f5a51367cdae6cba1a42e73e2bd3fb6c670526c9c044f415a",
+          "byteCount": 17600,
+          "referenceCount": 108
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 3 references",
+      "url": "https://uz.wiktionary.org/wiki/%D0%BA%D0%BE%D0%BD%D0%B5%D1%86",
+      "sha256": "e6d5ad0a5dea9b1de64f6728fe18a44f28cc955beb69e52b6c379fae691c5da8",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00004-00000.json",
+          "sha256": "ecd8e3791a1efb91cdef3aded3fc3948a353c1e3acb8ef7b701a0b97ad3668c1",
+          "byteCount": 20681,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00004-00001.json",
+          "sha256": "3008d4e6acdb1797edd64f9a488939f604ebf8b874ef588a4223406451401760",
+          "byteCount": 20684,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00004-00002.json",
+          "sha256": "d7038d4b08e0703418d2fc39a8f066f977751542ef106a451efed14259a533b5",
+          "byteCount": 10242,
+          "referenceCount": 63
+        }
+      ]
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 4 references",
+      "url": "https://en.wiktionary.org/wiki/acclimatize",
+      "sha256": "23b08a7e9326bc0abcfd832aee90d13ab5b0057d58e089b66fdcf3fb6dd47ab6",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00005-00000.json",
+          "sha256": "da0291dd0c99f8c5e3d84094c57ed4af17ec15b9cf52a0245dd143cb3554981d",
+          "byteCount": 19329,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00005-00001.json",
+          "sha256": "3f0a14dcb8bc3f625a63f5caeff07208592c6466d12d8b37ffdc3805117456c6",
+          "byteCount": 1724,
+          "referenceCount": 11
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 4 references",
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/acclimater",
+      "sha256": "8a4f01c03126a4d8839e0be297a319417c49c7a0cdf02253f4d5018ea3cf91f8",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00006-00000.json",
+          "sha256": "e28be77151a94468b443b5235cc7513c90560179f7911dbd004b80b0274bfe7e",
+          "byteCount": 22365,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00006-00001.json",
+          "sha256": "dbd7c5d96629f1369cc908ac29809354976a677ce730dbc296d9e1fb007e1806",
+          "byteCount": 19667,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00006-00002.json",
+          "sha256": "c17206438a4602d3b157b3836df3fed1de362c58f91b8dd69ac263efb086367f",
+          "byteCount": 4479,
+          "referenceCount": 29
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 4 references",
+      "url": "https://ru.wiktionary.org/wiki/адресовать",
+      "sha256": "e0cace77fa167c12deef784a2fe53084a65e4d86ad9a68d18d61493ef0838514",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00007-00000.json",
+          "sha256": "e0ac3d7877fde9795677621b94b9a274423d030485cfa0744525bf37e05b85c5",
+          "byteCount": 20744,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00007-00001.json",
+          "sha256": "72c86246659e8ccc511d7f9b06c40d9c52837dcdb59c2a92c96d52ea359a10ff",
+          "byteCount": 19090,
+          "referenceCount": 117
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 4 references",
+      "url": "https://uz.wiktionary.org/wiki/адресовать",
+      "sha256": "d42c16534bae21f77b60c88f9680858383d379266e9aeb6ff85f7be014f23e55",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00008-00000.json",
+          "sha256": "23ad7f9a93e14c5ecf382da2470ffd1367bb54b5446b94c493c96e2cc90950ef",
+          "byteCount": 20750,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00008-00001.json",
+          "sha256": "8f8711690e49b34d9fb9c2e8cd2abb30aa1747719c4406cfaf79af1419c15b3b",
+          "byteCount": 18260,
+          "referenceCount": 112
+        }
+      ]
+    },
+    {
+      "name": "wordfreq 3.1.1 — class proposals independently reviewed",
+      "url": "https://github.com/rspeer/wordfreq/tree/v3.1.1",
+      "sha256": "fab1698966706a4b5fbfc9e50f7b4eafd96d78b21f75d491235b477bc26081e1",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Robyn Speer, wordfreq 3.1.1 (code Apache 2.0; frequency data CC BY-SA 4.0). Frequency suggestions only for English, French and Russian; no Uzbek frequency is claimed. Final familiarity classes were edited and independently reviewed by WordBricks. Credits retained: Google Books Ngrams and Syntactic Ngrams; Leeds Internet Corpus; Wikipedia contributors; ParaCrawl; OPUS OpenSubtitles 2018 / OpenSubtitles; SUBTLEX authors Marc Brysbaert et al. SUBTLEX is freely available data: http://crr.ugent.be/programs-data/subtitle-frequencies. Original documentation: https://github.com/rspeer/wordfreq/blob/v3.1.1/README.md#license"
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 5 references",
+      "url": "https://en.wiktionary.org/wiki/admit",
+      "sha256": "0213b9090037a21ca6199be8ba25cc91e77602dad6cca6bef42789063be86c5a",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00010-00000.json",
+          "sha256": "b67e027c33e81cc53644799648d89032b088ff978223fff1a990c9b6147200aa",
+          "byteCount": 19302,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00010-00001.json",
+          "sha256": "e6abbfaaf81ec1542d98c8d887dfcc2c7ce0f74ef0770bca9592ce4f1ada8eeb",
+          "byteCount": 977,
+          "referenceCount": 6
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 5 references",
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/assouplir",
+      "sha256": "2375580d925fc4587c37634fd947638a244372a0c6021de4d43ad008b8509a54",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00011-00000.json",
+          "sha256": "3ef814fa6b3a93182badc9e16a991872f67b52866e3e018d1caeb6d7f6b56054",
+          "byteCount": 22353,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00011-00001.json",
+          "sha256": "054205371b0b5c34889ae52b9853956414aa8aa7ae7b17e83e870243ccfa842a",
+          "byteCount": 19990,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00011-00002.json",
+          "sha256": "db0d5e2b6bc194ff122934ef346565c4fdba6ba87d7cfc68c88c1597d4a3949a",
+          "byteCount": 6947,
+          "referenceCount": 45
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 5 references",
+      "url": "https://ru.wiktionary.org/wiki/атаковать",
+      "sha256": "083366141f3c42ecbf230fa18c9d2039448eea88286c2de579f2e605254fa452",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00012-00000.json",
+          "sha256": "9922819265865e01a8cf3a9586a8cac9104ba5729ad1859740b85d8b82e6be6d",
+          "byteCount": 20838,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00012-00001.json",
+          "sha256": "cb06afd9c6245da6eaa619dde999b9bfddac14c8d17fe9ef87d41b2d3d5cd6fc",
+          "byteCount": 20914,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00012-00002.json",
+          "sha256": "b0871649c51bd58e8136ba65359d42079b70f7e5c852882ab51a3df5a9bf7132",
+          "byteCount": 872,
+          "referenceCount": 5
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 5 references",
+      "url": "https://uz.wiktionary.org/wiki/атаковать",
+      "sha256": "8cb7e022b47a7039c281d017ebc1a92445951e10b162cd473ee5909ce6d71919",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00013-00000.json",
+          "sha256": "9cfb94155eac51ca4e51424d9396398a2c90fe6b9c665eeaac5593a21d3f2e00",
+          "byteCount": 20830,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00013-00001.json",
+          "sha256": "1b40db7480593d82091b1f230472f0003ce980573a059ad7f023e43f814dfc26",
+          "byteCount": 20888,
+          "referenceCount": 128
+        }
+      ]
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 6 references",
+      "url": "https://en.wiktionary.org/wiki/abacus",
+      "sha256": "4444c6ed3297eb4a15c81d1a69a3f8fcf7fe61a0794fc5847ac486b3f4218a8d",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00014-00000.json",
+          "sha256": "ac3409c939a4d94175f698ce5db77ef6531fff73e7cab9e99525191956767e23",
+          "byteCount": 18233,
+          "referenceCount": 121
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 6 references",
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/danser",
+      "sha256": "864c3d208de52386f8393e2cd79017cadfba796a31782ee5cf2541b3d231b4f7",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00015-00000.json",
+          "sha256": "081c41d1d5b3f590b40d0a019fd89f79d8f51ba3ec41da57185eb0a7e4f6dd57",
+          "byteCount": 22383,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00015-00001.json",
+          "sha256": "2c0aab7d3108a8cc3218ff5eb42b6903596a9afad51a98f7cec093b15ab8151c",
+          "byteCount": 19986,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00015-00002.json",
+          "sha256": "4f3dc64ca21cfe07e4aa2b5b8f7cc89865fa5e6c642849363bf1b93cea7e5caf",
+          "byteCount": 6277,
+          "referenceCount": 41
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 6 references",
+      "url": "https://ru.wiktionary.org/wiki/абак",
+      "sha256": "417f1233f440b63c2fd77cce9709c7e0a1eb41b2ce18cb1c1764e2878bdbf67b",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00016-00000.json",
+          "sha256": "3b7690654bfe2a70281b3af01797685a02bfd16ef0f709ea53f5afba766efab9",
+          "byteCount": 20730,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00016-00001.json",
+          "sha256": "13751652f043704328adb8b5b9e79bda5368a12cd19be460321f1a8ce4fd14a3",
+          "byteCount": 14834,
+          "referenceCount": 91
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wikipedia contributors — reviewed Volume 6 references",
+      "url": "https://uz.wikipedia.org/wiki/Abak",
+      "sha256": "9a867864ec23f60e92d0487cb35fb496f800bb64713a858b08eada3cc36b1a65",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wikipedia contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00017-00000.json",
+          "sha256": "24f74721e8131a417c8fede5feede3698c259d478a89a1ad0ef0cd5c8290175d",
+          "byteCount": 225,
+          "referenceCount": 1
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 6 references",
+      "url": "https://uz.wiktionary.org/wiki/багажник",
+      "sha256": "8fa65aa6e6ef0837c0a667161f08ec286bcd330a08c7c4e98a4bfb677a2fcc02",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00018-00000.json",
+          "sha256": "3841b7097b224c55256a8ef3b1e866ae394da81cc66ab774901a0d83cf33b2c9",
+          "byteCount": 20738,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00018-00001.json",
+          "sha256": "31761565b393878d028cb0eaa97db5aadae61de2410584cac60d222cbadd23dd",
+          "byteCount": 14498,
+          "referenceCount": 89
+        }
+      ]
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 7 references",
+      "url": "https://en.wiktionary.org/wiki/accustom",
+      "sha256": "74fca4364454051c007b9c2e4f98ace08d6f3ea26650405535bc3c4ae763f25e",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00019-00000.json",
+          "sha256": "e83f2fdf0915d3c6d68771159de5197df531e4abcc4cb818cd652b88383cedc0",
+          "byteCount": 17602,
+          "referenceCount": 117
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 7 references",
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/garder",
+      "sha256": "9c6f988718b4b7fc18cdfaeea0c5bf4a096f60e1a13a793ac4da2c7e4d14ad76",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00020-00000.json",
+          "sha256": "bedd070d5dcf9d1a3d36fd609c3d627d1a3d73ea70d02196965351a6fc35a09a",
+          "byteCount": 22272,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00020-00001.json",
+          "sha256": "a7def5e3843b8af4924777ddd498c9190a496ccd58e60df518deb8a90f1b116d",
+          "byteCount": 19839,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00020-00002.json",
+          "sha256": "9d3e0cc1e4152e7d1ab8bc5d69e879d1ce95a29357f84bc3dcbe14cb4f22324e",
+          "byteCount": 5541,
+          "referenceCount": 36
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 7 references",
+      "url": "https://ru.wiktionary.org/wiki/арендовать",
+      "sha256": "973f26f9f405262bbdffb7911941ce3f29a3beddf2ad4b3a2d28cd3b7e590415",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00021-00000.json",
+          "sha256": "89ddc88f1e8c9610c9eca4ff6e6966f35f67c236ebf5fa784ae55bb8bfca7afc",
+          "byteCount": 20790,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00021-00001.json",
+          "sha256": "b2a49777364164587ea8a8bf7a97878bb7538d1e53a8197ee2282a3a0b86cd7b",
+          "byteCount": 11274,
+          "referenceCount": 69
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 7 references",
+      "url": "https://uz.wiktionary.org/wiki/арендовать",
+      "sha256": "ba6ea3c20a86789a80247409c979b358a87803eb9911c99ed1ea20ddef75f950",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00022-00000.json",
+          "sha256": "d1b88b642baacc64bdfa6b561fa939ed4e42ffeb782ac1825ce0a695db6d5c45",
+          "byteCount": 20792,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00022-00001.json",
+          "sha256": "c2f97a27ae27d9ebc0c6ffcf9e597e9db7a59f1ae9894b106faf732f0ba8ec82",
+          "byteCount": 11114,
+          "referenceCount": 68
+        }
+      ]
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 8 references",
+      "url": "https://en.wiktionary.org/wiki/accommodate",
+      "sha256": "642b0e7e9537d385d0fab649c5ff35b4a37283dba86cee368c5fbe3ccf0b9e1f",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00023-00000.json",
+          "sha256": "8798fda02c21ad2c2780ede02999259458c47d1fbe9ada34b2ddd41cec35f949",
+          "byteCount": 17528,
+          "referenceCount": 116
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 8 references",
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/assainir",
+      "sha256": "103ea0fe10a593dad365bf2618c36d5d73512f6745a5ecf11c82fb57affe37e7",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00024-00000.json",
+          "sha256": "5c06fb1a5e91f8a657aeb1b4fc46d8a0e64db8e7a965c77c62a7e2a80da76037",
+          "byteCount": 22422,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00024-00001.json",
+          "sha256": "b51fa97db28b1359bcb1a707fd4f7b6384963d2feee0b8224f45ab657f62416d",
+          "byteCount": 20116,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00024-00002.json",
+          "sha256": "e82b8a86263d1cdbd40ff4679bff7253a6cc56ff646a60acd5879be5c2c1afeb",
+          "byteCount": 6756,
+          "referenceCount": 44
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 8 references",
+      "url": "https://ru.wiktionary.org/wiki/беспокоить",
+      "sha256": "ea618264498fd5f4a09f701978014aff88aabe427fe3e154cb8268ae5ca08d94",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00025-00000.json",
+          "sha256": "279df86da0dbc72d7065f14c724168d385c143f700a15432e53534b9f7b2e360",
+          "byteCount": 20958,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00025-00001.json",
+          "sha256": "f984a2a300675bc217e40ff45d0c30381a99dfd1cdccfc8c6391dff2422dd9db",
+          "byteCount": 12834,
+          "referenceCount": 78
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 8 references",
+      "url": "https://uz.wiktionary.org/wiki/беспокоить",
+      "sha256": "81e40101de02832210e22216f5aad02dbbc0cdee6f2f3ef4f0dda22e09513745",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00026-00000.json",
+          "sha256": "b37d118d068a4ef622b2ff23eb64036553bd38dc0f418c888f7f4957c12290e7",
+          "byteCount": 20944,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00026-00001.json",
+          "sha256": "6cf9dcd4bea631e384d1544088cafb2602ada048eff02182c2f8db579a9da716",
+          "byteCount": 11996,
+          "referenceCount": 73
+        }
+      ]
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 9 references",
+      "url": "https://en.wiktionary.org/wiki/aim",
+      "sha256": "d05010c62bfb64117c89c7e25aa031da32846e870eb0ee0c0af05bb640c14438",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00027-00000.json",
+          "sha256": "5918de0fa7d801ebcd970f04814b462f20166f57f6a63b0c55a239486d675d2f",
+          "byteCount": 17543,
+          "referenceCount": 116
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 9 references",
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/quantifier",
+      "sha256": "259cf635c6cec209127c99b676792d3b7b55f040f2cc1f4107f5c9ed179561e7",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00028-00000.json",
+          "sha256": "43c41d580a459b977bb91ff4bac3bb3fa22b89157bb5a108d631e97aeb69da71",
+          "byteCount": 22476,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00028-00001.json",
+          "sha256": "962d7b245077cd72a8c4f7cbea836e35455bca3d3e9dcf4be90c005e199f43c2",
+          "byteCount": 20173,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00028-00002.json",
+          "sha256": "30ca11b554c329dd9a7fff930f8410d2951af3e58fe96bb69087a04b840d1406",
+          "byteCount": 7719,
+          "referenceCount": 50
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 9 references",
+      "url": "https://ru.wiktionary.org/wiki/благодарить",
+      "sha256": "cef0f8c6c195fe07ac0c07a7572d12d9d658906fb3b8c08ff5a5e9dd639eac52",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00029-00000.json",
+          "sha256": "08afb59c5b65c2be4c076907837c2e719348e5dcce1c48e5afb2d7c71ad732b6",
+          "byteCount": 21030,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00029-00001.json",
+          "sha256": "7f57d93474ad64fa4280234088a2e19dd68c363ab45de06bc3314ecd371c2fe7",
+          "byteCount": 9324,
+          "referenceCount": 56
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 9 references",
+      "url": "https://uz.wiktionary.org/wiki/благодарить",
+      "sha256": "2f654e2074f72e5c41d15ec50f7791f718b779d94d545b1553e85904b1308ba8",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00030-00000.json",
+          "sha256": "3af46c5cb5fda78a9ff0cceabf0e1187d8d317506aa30f32261644059e971609",
+          "byteCount": 21026,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00030-00001.json",
+          "sha256": "92d3b93f63f84b1dabdef8c30b30998ad97fc9922c9997ee55ec59d028d1ab7c",
+          "byteCount": 8628,
+          "referenceCount": 52
+        }
+      ]
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 10 references",
+      "url": "https://en.wiktionary.org/wiki/April",
+      "sha256": "20217a4ac0239858ef78cc1ecee0b8e1f3a121aa63703fc068c90429e1cd4009",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00031-00000.json",
+          "sha256": "d2a6de1162bb7b811c520e72af3431c96e9fbdcf975a751fd75a2d44e2955cd1",
+          "byteCount": 19281,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00031-00001.json",
+          "sha256": "afb726f07fa2e7d8ea4e667072ab00d7158e80159dcd94062dd30e27a26516c8",
+          "byteCount": 16596,
+          "referenceCount": 110
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 10 references",
+      "url": "https://fr.wiktionary.org/wiki/%C3%89tat",
+      "sha256": "41ed378d309738b61747e86b40b48fa8fa54d9495757f15226cc87929d7370b0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00032-00000.json",
+          "sha256": "4e55f2d6f5aa548278a365acb7477a7802288d6d4fb0faa02019edafa1f023b5",
+          "byteCount": 19915,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00032-00001.json",
+          "sha256": "189754eb04b41b0f07191f76d02444129bbc27d5656cdd7b323193d112988ae5",
+          "byteCount": 19161,
+          "referenceCount": 126
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 10 references",
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%B2%D1%82%D0%BE%D1%80",
+      "sha256": "0c84e8461ad59d7adea808befe02c1550d8f8d7b6707bd26012724e9b1b68ca9",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00033-00000.json",
+          "sha256": "9a165bdbabf37f73946939bf46a82697a868b6e076ceed1fb2cd899474634c2d",
+          "byteCount": 23082,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00033-00001.json",
+          "sha256": "d7ffa173b423341a7a1a757b8f49f507ee42ffa5f479b9b4714fe2b7fb89a873",
+          "byteCount": 22141,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00033-00002.json",
+          "sha256": "6a8a2491f602ca8c97326dd3e2f028c660e256e2ff488d9e616a7efee8300118",
+          "byteCount": 19186,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00033-00003.json",
+          "sha256": "7f63a89d50e2f1d8929782916bdb771e25c94f877b40893e1457d9fe64ad01c4",
+          "byteCount": 12872,
+          "referenceCount": 84
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 10 references",
+      "url": "https://uz.wiktionary.org/wiki/буксировать",
+      "sha256": "704fe1803cbc21f5109d679edd241c89a427659fc5810606b50e3ae64faf82a7",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00034-00000.json",
+          "sha256": "09cf28e31192b6e468e287e8546c8b244e15f02f57420b0f439a6cfc7c727b36",
+          "byteCount": 3294,
+          "referenceCount": 20
+        }
+      ]
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 11 references",
+      "url": "https://en.wiktionary.org/wiki/Christian",
+      "sha256": "23c9c4be787aeccb2b067c4e15be129b6a90ca2b87f8e5cc372d3ccb73637fca",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00035-00000.json",
+          "sha256": "9879548da88745d1b3e1ddc46feba9238ed2171483bb661e93c7e78345bc2c76",
+          "byteCount": 19363,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00035-00001.json",
+          "sha256": "775498b1a9c298a86359c315cad061175c27d582ad45019f8da44cd040bccca3",
+          "byteCount": 19392,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00035-00002.json",
+          "sha256": "2a1072e14d275bcd42126f656395d1383bd05b813be8fa66c44d28cb38c20df6",
+          "byteCount": 10578,
+          "referenceCount": 70
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 11 references",
+      "url": "https://fr.wiktionary.org/wiki/%C3%89tat",
+      "sha256": "41ed378d309738b61747e86b40b48fa8fa54d9495757f15226cc87929d7370b0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00036-00000.json",
+          "sha256": "09a747151bb201e38206061a8f5b207dc9c99cf3366548c755309df8f7ccc459",
+          "byteCount": 19815,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00036-00001.json",
+          "sha256": "3ec1c0dda1bba7b155de037a1204179f425175b16ea323673d09e01ce473441c",
+          "byteCount": 19569,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00036-00002.json",
+          "sha256": "2a45d6c7c2a4b4a0c6ea0d7ad8c1222f1009ddaed692c3e615278c0fe8ba2f81",
+          "byteCount": 8853,
+          "referenceCount": 58
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 11 references",
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%BA%D0%BA%D1%83%D1%80%D0%B0%D1%82%D0%BD%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9",
+      "sha256": "364efcc1db5a31ce9e35cd0ca64716f473e2104a8651e0c69f1c6772c3580f33",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00037-00000.json",
+          "sha256": "89e216a18bb3dc6fbe3f75321e711176c8b7f0e41c38951bfd5c36ea442dd5bf",
+          "byteCount": 24264,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00037-00001.json",
+          "sha256": "a52d83980f086ffc903cc063b9692a1992b793ca36311b3e6b8fca08e2950477",
+          "byteCount": 24918,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00037-00002.json",
+          "sha256": "5b2d63bdbef6e136b5a798b1fcc8f4e75d8987f052fb3d0a1bf20768ed9e2ffa",
+          "byteCount": 23180,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00037-00003.json",
+          "sha256": "4d7165e4229ae20bc066f84ed0c8ef194958c8b51fb299a5dc04ceafd47f28e1",
+          "byteCount": 13598,
+          "referenceCount": 89
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 11 references",
+      "url": "https://uz.wiktionary.org/wiki/qasam",
+      "sha256": "f57cc92f6e6d90df6dba7d971333bf6f8b88c254d16dad447aaad547c41c6199",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00038-00000.json",
+          "sha256": "d604cdb808eef867183ff41af338fb3d1ad92f93d40a7611ff622f72de858bb9",
+          "byteCount": 242,
+          "referenceCount": 1
+        }
+      ]
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 12 references",
+      "url": "https://en.wiktionary.org/wiki/February",
+      "sha256": "2c9d355f4b2f69cc0214c46051fc1046c8d5658acb43599b6a258bfd49aebf6b",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00039-00000.json",
+          "sha256": "8b10843500f92b87e74a320d23f747343d5f15c2402f01dbc25a0a06ace16e81",
+          "byteCount": 19354,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00039-00001.json",
+          "sha256": "7cf7da6ba89d2df24ccd0d735bd87ca69455fac60e46a9810e90aa38ee792426",
+          "byteCount": 19374,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00039-00002.json",
+          "sha256": "604164af80c23acd61c88b4268f7cdb9d964d517b28d2f589bf5df65ce3faad2",
+          "byteCount": 7727,
+          "referenceCount": 51
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 12 references",
+      "url": "https://fr.wiktionary.org/wiki/%C3%89tat",
+      "sha256": "41ed378d309738b61747e86b40b48fa8fa54d9495757f15226cc87929d7370b0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00040-00000.json",
+          "sha256": "0264f7cf6cd172f44501fc98eadf7953558fd11083b4baf06a403e2f20da460f",
+          "byteCount": 12991,
+          "referenceCount": 85
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 12 references",
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%B9%D0%B2%D0%B0",
+      "sha256": "2d6c6f77a83c6eb8cb00413cb3b36fb91139a7902e2f19a07f604de341e381a3",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00041-00000.json",
+          "sha256": "549a4b4b2763b41b209a7102f7d2d070e3e02c4faea30943263514f63d8a4407",
+          "byteCount": 18636,
+          "referenceCount": 105
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 12 references",
+      "url": "https://uz.wiktionary.org/wiki/бронировать",
+      "sha256": "eec88575e45b2f0af0b1fdb63496e0264bc21a6c45e87b0153ff3b687e0b08ec",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferences": []
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 13 references",
+      "url": "https://en.wiktionary.org/wiki/%D0%BF%D1%80%D1%83%D0%B4",
+      "sha256": "5d566d0d2a79604321935c6ae7233617ea7ac9ce38a31b843b3b40df19c6e2da",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00043-00000.json",
+          "sha256": "e8a5c71ebaeb2750aaff7c871fecbc3a07f70621b092b2e7e40a1875c480e6c4",
+          "byteCount": 19456,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00043-00001.json",
+          "sha256": "30e8b1b32de4c506dcb9b41f8d37cd7e2bf2b116cbfd2a7cb9d78eec1bbd3360",
+          "byteCount": 19384,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00043-00002.json",
+          "sha256": "ee337b4145694dca091b2d476a3046f529d688eaac757306f3133355ed13bfc0",
+          "byteCount": 19352,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00043-00003.json",
+          "sha256": "61df31cb1309db71af65dd66fb579c7154bfee8acd481ce554bdf99e72dec9fb",
+          "byteCount": 16040,
+          "referenceCount": 106
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 13 references",
+      "url": "https://fr.wiktionary.org/wiki/%C3%A2ne",
+      "sha256": "92d3e0f47c95481fe71a487c6d4787434b07f9ade2bbb79b69e2b45211737b01",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00044-00000.json",
+          "sha256": "464b31a7c68af9a5500515dc5c85b21de390fe41a6c82763bd0ab8c67224b0b4",
+          "byteCount": 21232,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00044-00001.json",
+          "sha256": "61bb120061a42c44555eb816ffb36b7a4bde6e29bd2e50b007c47a4a92a94144",
+          "byteCount": 19686,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00044-00002.json",
+          "sha256": "1e4afd80f0c843b0cc89c0ee047effcba1072f98a7fe0d1baf5791ff73a372d4",
+          "byteCount": 2357,
+          "referenceCount": 15
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 13 references",
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%B2%D1%82%D0%BE%D0%B1%D1%83%D1%81",
+      "sha256": "a85a30021b33536dd210c7a849e58e2707e2c961c4b14dc59089707f5a46ddb7",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00045-00000.json",
+          "sha256": "43d479628e0e107f78c069e2f6675aa055ccaf2be56da342e0cafc74ba89a060",
+          "byteCount": 24276,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00045-00001.json",
+          "sha256": "6ec29fbc18d79f7efbe44e8a948d804857b4b23bf183b10ed7cbf63a2883c83b",
+          "byteCount": 22703,
+          "referenceCount": 120
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 13 references",
+      "url": "https://uz.wiktionary.org/wiki/bajarmoq",
+      "sha256": "a1fbf5a775529d554929065b0601c474ee543812e2d28cac69767f68759d0ba7",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00046-00000.json",
+          "sha256": "e0852de07b693713d072f36a4adf9f2c2211eb882d58eebabf3f4e34fb1cff38",
+          "byteCount": 981,
+          "referenceCount": 6
+        }
+      ]
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 14 references",
+      "url": "https://en.wiktionary.org/wiki/Muslim",
+      "sha256": "ab8912ad405cb504a3606e7da1118fc65cf6e63afbde44a99a5a7c81eed97cba",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00047-00000.json",
+          "sha256": "face758d8c02e03eed05440c1d7b6554097bdf09e0892f4103efb4db9a022eba",
+          "byteCount": 19434,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00047-00001.json",
+          "sha256": "9ecd269e8ea5e2b771b3c69fe226f87b73524d826f096f91a58d0c5415363682",
+          "byteCount": 19401,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00047-00002.json",
+          "sha256": "a962084155cb83ce56a9d201de352de44e9eac86deacc1ee2bfda0db92b0399c",
+          "byteCount": 4010,
+          "referenceCount": 26
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 14 references",
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9crire",
+      "sha256": "afeae8c955eb4af2193f939708d632ad9111f8100e5083bc82e0ba5af85f1d78",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00048-00000.json",
+          "sha256": "75235ff413438e284100cc89f46cd99c9022e26b0511a3404c22134477f1e969",
+          "byteCount": 8165,
+          "referenceCount": 50
+        }
+      ]
+    },
+    {
+      "name": "Wiktionary contributors via Wiktextract and Kaikki.org — reviewed Volume 14 references",
+      "url": "https://kaikki.org/dictionary/English/meaning/E/Eg/Egyptology.html",
+      "sha256": "0d1e08dc48ec3fe129fed9bc459c2d2f5703e61a20ffd431f696adc19c5b6f8f",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Wiktionary contributors via Wiktextract and Kaikki.org, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00049-00000.json",
+          "sha256": "cee79a54d94833d8843d6b8dc39f61280500ab54c61603d8d0f4faa78f53fb48",
+          "byteCount": 22599,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00049-00001.json",
+          "sha256": "9a4a7bed47e3836b28cfdb0c3528696c63034a2c9df0e5c475150bec9774fd86",
+          "byteCount": 22551,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00049-00002.json",
+          "sha256": "34eed1765fb0814557f801c1e1f0146db17ecc864281cc67afd585b5ab9cfbd0",
+          "byteCount": 22540,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00049-00003.json",
+          "sha256": "87ac6ba393d1d5b9af880c286d082509bd2fc6967c441fdb9c51b12d1dc14a0c",
+          "byteCount": 22521,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00049-00004.json",
+          "sha256": "c706c6ef5f19d4f3a3f005507717b2526722e42306788ea0a33f55c82dc463b8",
+          "byteCount": 22500,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00049-00005.json",
+          "sha256": "4c263d2beebf54f66cf3f4fed7e76fedee9cca3ed449a2be727cf760783efe02",
+          "byteCount": 4623,
+          "referenceCount": 26
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 14 references",
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%B9%D0%B2%D0%B0",
+      "sha256": "2d6c6f77a83c6eb8cb00413cb3b36fb91139a7902e2f19a07f604de341e381a3",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00050-00000.json",
+          "sha256": "df30e9d57310c6ecc3aab798ed17acc81c434dc724111af648966eea553bf5a5",
+          "byteCount": 24456,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00050-00001.json",
+          "sha256": "a248c7b03d9230668f7474aa4b4be9d5a6923bb84540076583cba5a0314863be",
+          "byteCount": 2960,
+          "referenceCount": 17
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 14 references",
+      "url": "https://uz.wiktionary.org/wiki/asramoq",
+      "sha256": "2da2f3af61a480057fb9873c68968314ac602172be71a747239b7ecfe08a91b0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00051-00000.json",
+          "sha256": "2c33105f7e3f069d6584a7d81954cb26bc0b35a624ea6dcab67763e6ed3d0c36",
+          "byteCount": 2836,
+          "referenceCount": 18
+        }
+      ]
+    },
+    {
+      "name": "German Wiktionary contributors — reviewed Volume 15 references",
+      "url": "https://de.wiktionary.org/wiki/karam",
+      "sha256": "63b2f37055433538ebec7fd4411f8889919e15684d9569616200a57e96c9081f",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "German Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00052-00000.json",
+          "sha256": "fc3b51ce73435567d2192dd04bcc658b480ab70fb36b2ba4e3b06dc8e2dba200",
+          "byteCount": 227,
+          "referenceCount": 1
+        }
+      ]
+    },
+    {
+      "name": "English Wiktionary contributors — reviewed Volume 15 references",
+      "url": "https://en.wiktionary.org/wiki/accompany",
+      "sha256": "e5e37a9925d0a357bc02ca7961188731276e9aa5a68432e258f642e00da9beb1",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "English Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00053-00000.json",
+          "sha256": "5b4c87c6474ed76d5811c32ce4ac68ee6f71b0afb621c04ba5467536e8f7de6a",
+          "byteCount": 19312,
+          "referenceCount": 128
+        },
+        {
+          "file": "license-references/source-00053-00001.json",
+          "sha256": "3248d3ca9ddde60dc068adc3b45f91e116fde78e71fe00b78dcda33aee626f43",
+          "byteCount": 18301,
+          "referenceCount": 121
+        }
+      ]
+    },
+    {
+      "name": "French Wiktionary contributors — reviewed Volume 15 references",
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9crire",
+      "sha256": "afeae8c955eb4af2193f939708d632ad9111f8100e5083bc82e0ba5af85f1d78",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "French Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00054-00000.json",
+          "sha256": "2f04b1c96e989481684c15d8cfd5aa8e2a82f1740331ad0e0a80dfbcdd4a8388",
+          "byteCount": 5576,
+          "referenceCount": 36
+        }
+      ]
+    },
+    {
+      "name": "Wiktionary contributors via Wiktextract and Kaikki.org — reviewed Volume 15 references",
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/cabinet.html",
+      "sha256": "72044f2111e92d224fd909713cc52beefc3fd699afb09ecbee4e0901c40b8f62",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Wiktionary contributors via Wiktextract and Kaikki.org, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00055-00000.json",
+          "sha256": "18c853d1c1eb3b5d2f83caeeca0560edf9789ff3e1096645ba956e5ecc5780cb",
+          "byteCount": 1505,
+          "referenceCount": 8
+        }
+      ]
+    },
+    {
+      "name": "Russian Wiktionary contributors — reviewed Volume 15 references",
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%B2%D1%82%D0%BE%D0%B1%D1%83%D1%81",
+      "sha256": "a85a30021b33536dd210c7a849e58e2707e2c961c4b14dc59089707f5a46ddb7",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Russian Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00056-00000.json",
+          "sha256": "1eb5355e6f3347a65448e601b90b8f80367eb2defbf74e3066015854bfedfb17",
+          "byteCount": 22909,
+          "referenceCount": 119
+        }
+      ]
+    },
+    {
+      "name": "Uzbek Wiktionary contributors — reviewed Volume 15 references",
+      "url": "https://uz.wiktionary.org/wiki/%D1%81%D0%BB%D0%B5%D0%B7%D0%B0",
+      "sha256": "78e0eecb0651d76295a355a1b78f514e7a56d6398bf2d0109a6c404d79ec99dc",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Uzbek Wiktionary contributors, CC BY-SA 4.0. Exact source URLs and captured SHA-256 are retained for the selected meanings and attested forms; translations and grammar notes were edited by WordBricks.",
+      "sourceReferenceChunks": [
+        {
+          "file": "license-references/source-00057-00000.json",
+          "sha256": "bf13a0c9db137b76d1b7f43aae0b3d14ebcc6ce81ae4a971b08bd181a102dd48",
+          "byteCount": 565,
+          "referenceCount": 3
+        }
+      ]
+    }
+  ],
+  "notice": "Selected meanings, spellings and attested grammatical forms retain source attribution. Educational references are separately reviewed. Source texts may also be available under GFDL as indicated by their source; this export uses the CC BY-SA option. This license applies to the dictionary data, not to an application merely using it. References marked factual-reference-only in each entry are factual citations; their source documents, prose and media are not redistributed or relicensed by this export.",
+  "version": "2026.11.28.1.1",
+  "editorialSources": [
+    {
+      "name": "Russian Wiktionary via Wiktextract and Kaikki.org",
+      "url": "https://kaikki.org/dictionary/downloads/ru/ru-extract.jsonl.gz",
+      "sha256": "8d13661ba146a7cd7a7177c898eb22812a006840a3401a0af0e10a252a9818b7",
+      "retrievedOn": "2026-10-09",
+      "licenseURL": "https://ru.wiktionary.org/wiki/Викисловарь:Авторские_права",
+      "attribution": "Russian Wiktionary contributors; CC BY-SA and GFDL terms as published by the source. Selected senses and grammatical forms are preserved with attribution; educational references were separately reviewed."
+    }
+  ]
+}

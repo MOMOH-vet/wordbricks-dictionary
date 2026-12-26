@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/confondre",
+      "sha256": "221fe2ce9abe101a7d2be7daf454f7091ac93f38defa3d506f43927c725219be"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/confronter",
+      "sha256": "2d1e93ea5b9fb7b91860e43ebbd5ad071c0a318472ca4970b44d41ea6d4f8899"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/conférer",
+      "sha256": "0f9892f1da10d4a69dded59e73504a25231f212dd5194885547de92868dd29dd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/congeler",
+      "sha256": "be7d5d780686048461de94c9bd5c0a21f21cd809a9fa38afe5738e6c788ef6b4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/conjuguer",
+      "sha256": "33f5a20504a30764aaaf5c314aca742e2fe4b7408bb470314d68dbfdb2aadc61"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/conjurer",
+      "sha256": "2f75b6ab992c8d9ea6ec3b8e65a74b955431b1e578667c1f9a41c91cb9f0f8c8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/connecter",
+      "sha256": "d0964580c47af4be0c8d175f0256540df195e1fb5d63cc70d46b6299c385a441"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/conquérir",
+      "sha256": "c176d242fbc9b8bcfcbdeb892070796bd79dfb1f0b36175dd3958be8e2bba7b3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/conseiller",
+      "sha256": "cdc664e57cfb22b5b25f7773119564efdd95aabe04173c1f918260e0c14db9c1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/conserver",
+      "sha256": "ecaddcb562f09a31cedf67984ccbaa16282fd537a2c19dee936147303b056c3f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/considérer",
+      "sha256": "eafc29e3ef199e1f3bc6a5a238cc7c137786ea2ba3e7bc41a64ab8299ca072fe"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/consigner",
+      "sha256": "a5b843b0d9e5db8da3d1057feed474f3f7ea69b47df922eac67e1b9acdf199de"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/consoler",
+      "sha256": "30b3bf0c8c1dd43029067ad675adb84ec95448a61b845458a780d2498107a8f6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/consolider",
+      "sha256": "51e410cafdfb9beefa8909902f9d21660a585c11380c53c1d2a82762273c5731"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/consommer",
+      "sha256": "03ff846e167855ed875ad41c4e4a141ebd86c20a85d6e8ab24f4a18346f54f6e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/constater",
+      "sha256": "fc212f61582f277c75e03129c45f87f26cdd17d116fee7e25f3583078941bc79"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/construire",
+      "sha256": "54ca6f1a68777cb2fabf481d28ba3e6a23748a45bcde0701cb6b9f8f5134b040"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/consulter",
+      "sha256": "66f3008537f44cc6352ccd5d7f8b06a6f041ed91ed32c951013c9631fdf24336"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/contacter",
+      "sha256": "6a667a2a9fd89988f7c16aa58590f7dc2713cd9c3b1fb768764a982ac0393c74"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/contaminer",
+      "sha256": "0e0a6ce945f15dca88282f0f29e9d985418220698a71224eac15b6ae8c9d9a4d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/contester",
+      "sha256": "405fbef0f86a70396b3a0b81f5c0517d989a978656d95a127393b4b7de97c7d8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/continuer",
+      "sha256": "d1eca7e03c34d9a58894102ffef3a630f4b6427e142a4f63e29fc6d401e44e4f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/contourner",
+      "sha256": "1d98b28056a6903bce4b6ef442b73c26e2a5a14caaf551aa27c8e8fb2543cfa6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/contracter",
+      "sha256": "411a85a3bd522ca1d251bcf53c1c6c28a4d8e26172852774cdddad8d25235105"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/contribuer",
+      "sha256": "a0b83f8787fdcb9ce8e698946bfbac5590170433dc4ee86e6b0b8aa64957e4f0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/contrôler",
+      "sha256": "26af8a5dc5721c0c6e30acf39aed7fd58ff5b4f7cd30e8b67397b1eebf2464e1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/convaincre",
+      "sha256": "172300cbe51746a71ccd28d44812db69ccba4a2c3089b5ac72b553b6afb1663b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/convertir",
+      "sha256": "4309efde4dd8baf012c83b15c47af1ae1429e409abd4520705e40279cb02fc33"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/convoquer",
+      "sha256": "7319a9f6e846cb04217ee77b814bd96182e36cb817a920c18fd950ad2bce41eb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/coordonner",
+      "sha256": "dc6362dd32b20ce5ce6f74bffcabdcebab30a8f3f7a00f0738d61c3b339bef8c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/copier",
+      "sha256": "9e254a51a3f9acbabb90dd3b76c08530a0904fae39e3788d92084f1490e6d8b1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/corriger",
+      "sha256": "36a389e4f650ecebf93e46ec9c4c0b86c7a5de79ecef66aad18bd7868d52a4ae"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/coudre",
+      "sha256": "e5eb8c844caf2c54aaa0e67fadfed43e3229b96b53120661551673d30a6686da"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/couler",
+      "sha256": "8e3397fffc5c6c6a1116be58fcfb437ef8c71c2b202b09bb6eada218e5e302aa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/couper",
+      "sha256": "cbeec833604efca92752559dbadec7fd540373bf1ee65ad03925d136c02a36e3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/courber",
+      "sha256": "cbe78cdffd5950e2d495ff46321ff96c13c8f543676d94635955737d62ef3bcb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/couronner",
+      "sha256": "f18b8c01f629cd8f127b20a92b014aeee03daea4632e6c63dcf956f6eba20159"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/couvrir",
+      "sha256": "2a9365bc48fbc8b4ac97f20b840a1dbcec220227dcfbcba464cc2c4ec27a605b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/creuser",
+      "sha256": "71e32ba781d8d68e36030eb6792e961bca770b31686b03ad273e23c4ac81ea62"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/critiquer",
+      "sha256": "8318b7ad3f5ccfaeb120738ef90c5729d71c774e79f3afd8c70f7b99c1319a2a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/croiser",
+      "sha256": "dc70cea30ad7ea27a05b1dfff1f1e3f641952bda54e1d26bddd555e3fe7435b6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/créer",
+      "sha256": "d931c9606d54407c0cc7007ca62d6fd39161e958de5bd3250037e0b672715104"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cueillir",
+      "sha256": "eab4ad65f935a56ec25ea675c1fc959841f4dda8e8ce275f40d457db42f77da1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cuisiner",
+      "sha256": "c1617645e0d3cb37c2770d8334921ad744b80a82cd0e1b175d7062cae82d8f32"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cultiver",
+      "sha256": "cc16fa02c6e2ad9b744ff3f6d527d7c59a79905110f24c098ef240425ca84133"
+    }
+  ]
+}

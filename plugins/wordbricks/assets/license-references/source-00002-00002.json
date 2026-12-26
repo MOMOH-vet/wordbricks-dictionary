@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/ascèse",
+      "sha256": "cbb188461b50f3874e40e1674ac21455c13a2546cb52acf6ee05e4d97eac3568"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ascète",
+      "sha256": "382b8efc644bbaf3143d3df25af9bf7133526512ed98f41ad1d34c3b98167294"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ascétique",
+      "sha256": "52916b575dfabb0cf4c309ae3dcbab44e5db53e95e19f7064a7077e95326b9aa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ascétisme",
+      "sha256": "e87f7fe6f5b75617fa77f1b15db735470d2383845f48bd93b7c6c798aff4a749"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aseptique",
+      "sha256": "4f29be3582410c128b61af12a163720cfa5e8457169a5f30662bf2650dafd1cf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/asexuel",
+      "sha256": "a054e8b1c8fb7d1acebc5a70595b3fabb8c262943116d7b23fb3dcbc86002194"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aspect",
+      "sha256": "b2426d1bfa37c5a8bf1b8baa1cbcb0fe9bef68b9398a0cde5d56356feace9ff2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/asphalter",
+      "sha256": "1d54dd4fc5b2e2d09fb9d4ee0d5aadcaa53e7f964d092d5e2fa37d83386da129"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/asphaltique",
+      "sha256": "1468df8f3d0de8edad7b04836f1e2c9da838442f154a66dd128002e5188ef103"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/asphyxie",
+      "sha256": "3dab9b47d8ff88e40e4b7467dbbc674422d808a38ce5f7b9b7eea0e11fdaacdc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aspirer",
+      "sha256": "5c1fd0d366f44d5c1e17485df95e4db7ec7afea898009bb64b7e66e1c6bda5bb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aspirine",
+      "sha256": "4e1416f39e030062810f88263891bfd74ddcf682059bfe6b773d1996fe739701"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assemblée",
+      "sha256": "b628758aa1ae7462b77083cfc7d4ba73a63ab7ac6af3ea9bf560140560693007"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assignat",
+      "sha256": "f5609a01e107817c703a2f30d483c460163dfc53a36d0f8c99ccae85a194561c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assimiler",
+      "sha256": "367b710ff4a54671a28cc8c0d07afb7ddda938d75b919ea310a9f01c46192c51"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/associatif",
+      "sha256": "e6315573a6ddf4db8b5c949a8fe00956089af73fe6c35029f939466f8b99f527"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/association",
+      "sha256": "c9f9bcadb8da1be074b74aa99afd3e4d3bb27ecffc5ba2b925d56c83662cb50c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/associer",
+      "sha256": "02c6aa1a319a8f25eec9193481db39376b260c5bd6caed22c31d2b2166960a02"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assonance",
+      "sha256": "2a5d68cc3fc45be934b3a22e0bf6c348220805a043b177e72b0ead83a0706fe8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assyrien",
+      "sha256": "9fe2b4029cde3258be52f528b40acd2d2758ab60227b92d52f591a48a672fac3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/astate",
+      "sha256": "8ed10cc531917ea6b48fc6d544d44b729a5be88e1e11de99eb739b422601fb05"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/asthme",
+      "sha256": "5beb5414cb8905b3dc765e2b90614ffcc16d0f6acaea7dace3457efdaa62dd1e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/asthénie",
+      "sha256": "e37dbdab19d4335053e2adbb617c442c64802ada89acdab321190f54a0b8a269"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/astigmatisme",
+      "sha256": "b2dc08332632fa4abd7d6772d26aad6cf37882bed40de0b054b3da6403c9df10"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/astral",
+      "sha256": "618ed4bbed4c45013da972d51fda7fbaf33ae6fd5347878381ce47e3d390623f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/astrobiologie",
+      "sha256": "5a9ab2fcb9bf6320483be71934b01999fbedc01a9be752910bfba8642ca4d825"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/asymptote",
+      "sha256": "ee580aa88502bbc24bb34ccb11c9323c1c1b5c2737574a6e826621b02c92fc2d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/asynchrone",
+      "sha256": "869340cebaac1a019cb32fa1759ac41e47e315447ba0884a3764e822f9eaf87f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ataman",
+      "sha256": "805c3f5499b45ab294c6923e7cbb750d41b50aa09a64cc2c7b3ad57927e3972d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/athlète",
+      "sha256": "0b68392f83ff728fdd3d121f86131bcfde915128faef7d6954d1c19567c4bc03"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/athlétique",
+      "sha256": "b1ed6231fb2fdc3898e9014457186f0a6e6098cd4acdd95c32ec2ad3dd0cd79f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/athlétisme",
+      "sha256": "ca89e71f0990435b3167256a195a7749aef8c234a504eedc888b9aeafec2f747"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/athée",
+      "sha256": "c48c3043a03725501e9bcefcecdc1355821701d06c5e1bdcdd3a6203fc2a325c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/athéisme",
+      "sha256": "fdaa83f844024b558f1fc677d6df385f5e715041c26c459ff14521fbe7a5c20f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/atlantique",
+      "sha256": "5a02d706390407d0323d2d1d7341768c5629ffc783c6c000d30ba1dd468d0824"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/atmosphère",
+      "sha256": "4ea6e371f42b02560165c521a31b8579940033897067003364861c1375053045"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/atmosphérique",
+      "sha256": "261ac3f6fb0eca85273a0003945aa9128c27946b38c157c7ec8488fd000d4795"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/atomique",
+      "sha256": "bdd131396d6716245adead1ae78ac81760df1f17a40c6f3f69458be6f1da08f4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/atomisme",
+      "sha256": "a5c7f34e6325d65195be145fdf1b471a6e2ae240ae5b6b980ffe34a5a7acd0ba"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/atonie",
+      "sha256": "8baf8e1f2c6f336ab43ca26b6dad09c2efcfc7617e85b9631c9bdbc29f25708f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/atrophie",
+      "sha256": "4cb69ec4f77a3a1578c4245c6ede05e855bf57bd7a121b235d60fb363f2891d7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/atropine",
+      "sha256": "abbca53c285c49841d224043710b8523cc9a6609ee02414646ec126c2d5ae9f0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/attaché",
+      "sha256": "9377d8aa4b757c6f53cd9aa63ae0fdb0b109637f3985c107c67f8485f33b7789"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/attaque",
+      "sha256": "1c8d9043463769d70ea99135b425e4aed57e95ffdbbc9dc7c6ae1f8f916b9e60"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/attaquer",
+      "sha256": "dacbeff08f69bb9707aef3bccf4bcc6ec4dd5f1e8ea1e624ab5a932bf9092904"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/attraction",
+      "sha256": "cd2eb42bb5ae1b27dc223f46789bbc9dc53c0402e3d0b09ff067ccd878a2a5d6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/attribut",
+      "sha256": "855b081905e684998f29acb184af819abd8b9f4995a325cad39f3e89279cded3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/audience",
+      "sha256": "3ae721b28b95e915dd7dcddbc5979f8c261faac7b883f93819d475fa59082aee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/audit",
+      "sha256": "4c7477a376610371ac89a8fd1f16373f9e34a161187a19fe56548c80b6c4d25b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/auditeur",
+      "sha256": "7c8e68999a93fd91742519420603a86ea296b6099443422d4a9512e8d0171ce4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/auscultation",
+      "sha256": "91d957da592de740aa895daa122d75837ca0086d8e2dbd8f0d20f59c2a9ad4e8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ausculter",
+      "sha256": "1162cf5f0d346f1e54ac6804defdf1d5836aa6c7230fb86c9054881de1e07eb6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/auteur",
+      "sha256": "76b47f7b0a0959b321e8832f7df2865d6e19464fc9b8a001096df50fc32982c0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/authenticité",
+      "sha256": "ec25e256224c856f12f00a9912bc3e3c624ed4d434ec9b256b7b1093977b74ce"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/authentique",
+      "sha256": "58ea3cdfab684736493b714b6af65b00e9919dfda723ee67d72edc75590a25cd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/autopsie",
+      "sha256": "8b474ae09b8f5ce0a8508cdb00d54af8aef1a4b024a297137475dc8cc511e975"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/autotomie",
+      "sha256": "4298a834c11d0baccd353d7ec23a39fd1d31a25d55ab78d66c99db6e03cf42c6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aérobic",
+      "sha256": "d73c6c090dee0f2f28441b551b170a7466c056e5a3de5dcbcb8cf786cee13b5e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aérobie",
+      "sha256": "686cb8f99c78d38128f8edcd7c3ff0e4ab0171d63e1bbc036fede2ddcaf1e5ea"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aérodrome",
+      "sha256": "db9f298a23e1a71165406781f30786fc761661e92c859bb11354372820a31496"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aérogare",
+      "sha256": "ab15486f9d38165d462db008059c3fa5334803a0c4344add5cf1655964a849ca"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aérolithe",
+      "sha256": "41e4bf053b2dbc64f4f8b43747e1d12613363c2c2d3a875f96865e7f55aa2777"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aéromètre",
+      "sha256": "d942c8dc7ab74c9082013b4a2a4c1279e2b7462f95804cbccc2f345fbd27091b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aéronautique",
+      "sha256": "bb219e7098aed13dffb7bd6f2d0c9e57b76b54b8cda63f3808d18e66d9b40945"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aéroplane",
+      "sha256": "387731cedddef62af347def065cfb6db18b908c5c2a85e13c818be8688d5e2ac"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aérosol",
+      "sha256": "c567d3e94ad019b14fc5abd1576905f8d15f0e2026d6583b75e9dc2fdc5cb7a0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aérostat",
+      "sha256": "a3f23f8912149bfbb18bc54a3e5a0a00c5e6be752107dcdaea84b203926bcd9e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/borne",
+      "sha256": "56988cfbffdfa5cdba590f8fcae6011c98f7a5d2d82962a70bfc51533afb6e7e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/boum",
+      "sha256": "6cfe3005ce211575f2cbcf911294f86d9aeddec0c2af2bfd087d7737ed83402f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bras_de_fer",
+      "sha256": "ff22dbcdc29936f6a191c57a85289411d8b7a9ab6ac9f7aeff3f8dfb5d887268"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/certificat",
+      "sha256": "769a89552e4b3c701edeb076120eec3eedbc2812528ef3f470adc5964f4c4391"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/crier",
+      "sha256": "f7e43e0b27157cbae9ea042d9e7b4a94004b39d6eac4a9b8651077ce691d345f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/doctorant",
+      "sha256": "b463a4ad44fe4a792e972209f63ea5cf488f9876eeba770511d1d5d6064687df"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/doctorante",
+      "sha256": "e6b4373b8f5526485828f9efb74573a1687a03ffddc0d19277bc0f40f6005d64"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/doctorat",
+      "sha256": "b01095b2cc1ae4b3dc749d7fd220a528ab40b616ac50c4c37705ecabaa732690"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/escroquerie",
+      "sha256": "d3e9cae3a535b555743288891c4eca8462a62e5ee0fd716b130ae7530b559aaa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/exobiologie",
+      "sha256": "c9733857327e5acf1df8ae47f6957bfab2aa3ed3e28bb83da4baf7fd48ed1c32"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/faire",
+      "sha256": "eef6b4343be3db7e1519fed0201043e7e9751486c6d1a09c7706f32df51b502e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/faire_appel",
+      "sha256": "cff4e10a334654f1ea48872f9bef56afdd933ee78b54ae68536b21a2d0fdb600"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fin_du_monde",
+      "sha256": "8e1dfc98417598685248fd3d7f07c2ef0a422f553fb659589681a67a4af774c7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/financier",
+      "sha256": "2b4a19715da6537d22b8688f46b9df2a4fe94d4af3007ab8b161ab417567a037"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/formation",
+      "sha256": "8083611641cae134eb0bbf937a966005e5b1ead94251510ee35c3f65c5d7e30c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/forum",
+      "sha256": "273b90671f9545149e550f488eff1ee38027b25bc62e4daaaacf030780e44b53"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/galimatias",
+      "sha256": "7cddca10be7acc15811f3f992add5ec21ae2d9d54fde8b3864a3fc82a7830d6a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/genévrier",
+      "sha256": "ea4829d2236685d58b383eeb6847264047b0754d454905ce71b94086a91c47ae"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/grand",
+      "sha256": "6e6072020ec23b63635496befbdb13f7a4b47637bdfc1d0e9bf5d200a94ffbaf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/grand dauphin",
+      "sha256": "476ed2cd02d53cd68a4933be2108d8604fbbf15a809c53f47d468b63d6a60860"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/important",
+      "sha256": "32a30e4c93f17d8ba7435630c184b5e8bf4524b55e7a2fe2bdd907cbcf9e1de3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lanterne rouge",
+      "sha256": "de69f987929b2b31f3f7a7eee64acbf61e66317004808bd5750a15ac1ef3768e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lasso",
+      "sha256": "56aefe0aa1ea27aa0933e7a29ac7663d7666bab8e6145a5480db59055eee2f9e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/location",
+      "sha256": "55af707fb3cd424badd4ba230cb4f7de04b5a57edae7730639704ca8a3136d92"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/louer",
+      "sha256": "5f9764f8ebc83f6fe38e39130638a31cb7107f1f92a3865454609ba38fb2424a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/matériel",
+      "sha256": "2100fd4748b31d64dc0d6d02aa815fa7e3894e358d06b490be4372bbf2e206e4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/maîtrise",
+      "sha256": "4da7d3149be11837d16ae065f335048e6b16e1e5d9b2b66f9ec0009934b034f6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/monter",
+      "sha256": "8164767abebda804462880cac3897753bd6dac55caf7672139ac66257556084b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/navire",
+      "sha256": "400d447c859b262946fada53b148f4e0673cbce1db0cd4c0f02fcd6bda6a4823"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/nerveux",
+      "sha256": "60cdf3ecb136819d8f32d1edb34a9a73d0e59889eb68f30ad7236b8f0883d2c8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/nucléaire",
+      "sha256": "8caca308ae88a60a918cb1b65afd6c5fe36c63a58a8dd834f5e9b08e33fc1956"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ohé",
+      "sha256": "f4d1c0e2351adc2083366cd3272a6d3b1b01487c8816c67a601d24f9897a6575"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/opératrice",
+      "sha256": "4e78676915e26201f46b485a0bd84e4c0d87b4de119af653c728ee0fd1005c1c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/orthodoxe",
+      "sha256": "1cf03be0ff078795e8ff38d17bb4c8a26c152f32abafefa51455cf66f0476aaa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pharmacienne",
+      "sha256": "b32300ff16ceb9c6ddb230aa209f038490267e3888b19f7648dd762dc81dbe66"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/postuniversitaire",
+      "sha256": "86e3e41b3241264b12be90bca6c12ac1710fb2954c30cfa27218136c8bd9de59"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/prisonnier",
+      "sha256": "e3620e3cd5d49ba59c5e246c0f4ede11755025d9c5628cf40e116b4328030695"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/propulsion",
+      "sha256": "40455de4bb00ba8eab14f2bca2825f1701b514222195ca3d5237bed86868c0eb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rangée",
+      "sha256": "dfe85e4f0cd08496a20948e403997bbf70ee18c3526e37c3b3dae206c777dfd7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/relatif",
+      "sha256": "61e8c642f5ad57a800e1f6b0bef8c6e964ab576f0a4f07b9dcb296884dca76d1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/remonter",
+      "sha256": "22663293bf970b3380c308ea14b15c4f4f12fd5266addabbb3e4af605525a6d1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rendez-vous",
+      "sha256": "e9de832378e966f433ab4bd1d41854979a0bd1e59909d3b662e3f747e6e13fd2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réplique",
+      "sha256": "030a9dc931670b966cbc9dae84fae5e0af93f7cda41094ca8358dbdc0772259e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/satin",
+      "sha256": "cc5363e68707949abc708796040ef038fd986aca0fd242f1bc056e7d8eee3c63"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/soldat",
+      "sha256": "68abdc4cf7d7b01e6fd80e5b9936d23076d0675b0ad53768ac27921bfbcf3fd9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sujet",
+      "sha256": "962f2df7bc110510e227c32cc56f7cab931dd4312ced8da1317cd585655e126b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/s’écrier",
+      "sha256": "de054489b2fc36714e45c8704442a6cb84813768c162f25322b91afe5597b60b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/uppercut",
+      "sha256": "4240483b70cf1046de0535f9d6acc5f5809cf3ed580f20990a8dfdfe4ed62d8f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vente aux enchères",
+      "sha256": "b8c64c29eb29911892ccaabde22ded92a0207d3ae2c6d581cd81bd473f10e8d1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/écriée",
+      "sha256": "c1256949753be1fa80ad507037093febc0de30a693594782e2fbdc0e7cb043b6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/écriés",
+      "sha256": "925a1883f8ebef7a0b019a61708c934cdb41ccfecc278d84ff738249121d49c8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/épiscopal",
+      "sha256": "85279c3aeac00c72b4c42751e37f07524fff8a6c6d5f29ac273c20cb121471f6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/épithète",
+      "sha256": "4a01c05fbed5e1570e2c8ea1b8fa442d5a3f8ac86e024fd39291c115cd15b593"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/évaluation",
+      "sha256": "99410ee5557cbe14eb81e64ba3e4c0d9a91917dcbcf1aa1282de87044eeb4a89"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/évaluer",
+      "sha256": "b930dc73fe1b963dba0df3d6e4b58b0b64f813a892a64adbbf25503c5a0df09a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/évêque",
+      "sha256": "e5379b9364ce733580769747fae4534d43f7f31062bca0f609bd068a51ed3996"
+    }
+  ]
+}

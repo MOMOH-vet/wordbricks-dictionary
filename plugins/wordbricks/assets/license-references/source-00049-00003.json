@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/n/no/novel.html",
+      "sha256": "3004958d4ee218f4142b9f1d216d3137cf49db5650803a3ba828ae6c62b120d8"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/oa/oasis.html",
+      "sha256": "a6169c5e37f5ab8d38f2e134a8f227bb4bdd4ffdcc077cb149bf8024fdc192cf"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/ob/observatory.html",
+      "sha256": "f2d830cc455a8d927687f03c6aae62f337c43c121751ad6533833c6686501f98"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/oc/ocean.html",
+      "sha256": "452793950d434fa97dfd091392746b494df9d575c2589cc377f8992d3d964661"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/oc/octopus.html",
+      "sha256": "ed82571fe9ad98687b3fe3eb63e32adeb423852972abda5544abecb688c18818"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/of/of.html",
+      "sha256": "fb375bf7344e0b536a1cbb2d612e5e6fa1b7cf803f42a98f2f08c4bbadcefd1e"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/of/office.html",
+      "sha256": "183952054e8a0c5bea9bcd329ecb62f9b54c6a6db5f200e61097e4c9b4e4387c"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/ol/old.html",
+      "sha256": "fcb3afe713a8a881ebca95002e913d55fff912bb9c20fd9e296821f25294f239"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/on/onion.html",
+      "sha256": "f89b10bfea0c4c1c7e1bd317a989e499b7a681fdf9395fa01d4e93c6b6c4e9c9"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/op/open.html",
+      "sha256": "8a008a188b465d8aa5533297354911b293c885b42c3fb9c025f60fb89fe437a2"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/or/orbit.html",
+      "sha256": "39d9fa89d204079f9e6d5a13a5a8d210836b2b00249b79adebb2b10dd00655b4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/or/organization.html",
+      "sha256": "074a5cfd0026cdbb1076ae36d10bf3ea27bda69e29301644a5d49c42a2232f0c"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/os/ostrich.html",
+      "sha256": "82464b7c674ba09c008abb4f9625e9d75e92f2b3c274ebe2f950934ba118fa23"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/ov/oven.html",
+      "sha256": "5a0f8c56c8187093507a86d6ea32f6c316bfc96de3fbf4bf1124b1c0777f96a7"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/o/ov/overture.html",
+      "sha256": "d37e8e4d215d15b75f5a2dba445a6c25c6d45df09d48aa1b24e5f3449b689001"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pa/paragraph.html",
+      "sha256": "3c00a5b46a8772e2228bfbbc0286647f8a0c1351e8b0b5675ff28418840da06b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pa/parameter.html",
+      "sha256": "ae1c69fec9a680b0cd0409a181abac3cae44cd6890b316d210bbd44b12f86d95"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pa/park.html",
+      "sha256": "61d90d7ee1369bde8101ae9346332592d7e0c7cb12e16de6da1bb1421c04733a"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pa/parrot.html",
+      "sha256": "1c43d4e4e2141e8c9ef77975d7974d10f906a29ebff8d1d8ab492b8a7e36d385"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pa/pascal.html",
+      "sha256": "40bea01c489eb9c223d6d6dc3f00155f45d5efff30e7a28318cecda61071fca2"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pa/passport.html",
+      "sha256": "d88613aa4e09f4f5965cafa8a0c44f218812d67d3d17d481c6f0c058b20f29a0"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pa/patient.html",
+      "sha256": "a59f05434f2b4a037d99e29fb6b99a4157f3be2dbbba01c598c03ed1e78961e1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pa/pavilion.html",
+      "sha256": "e575ac2e4bd5431a26ccf5a8856c81025483f3a92029bc69fa73701aeed96c06"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pa/pay.html",
+      "sha256": "2cce9033974190058ba3e6dd0b624336aff3e7a51293bb6aea02ff7956f07c10"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/pea.html",
+      "sha256": "a0de526263f66529c1a2cf42585dfe37282aa1ed8a6d0ef932ed8bb99f6b3415"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/peach.html",
+      "sha256": "19f9c601e48395aedf83a693c1cbf43c9b359ccb9f145443bdbcb1d65c279862"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/peacock.html",
+      "sha256": "e8f87eae58e45bdd165f6ab037745764fcb84c7add235c906f5e9b43fbc72efc"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/pediatrician.html",
+      "sha256": "52472e686d9d52338a697c599018761372f0737261862519eaa201796a0f1c77"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/pen.html",
+      "sha256": "dbdb04905c5f107352a73122a1c12f43712b55e3133b12e336e5c669d591fb40"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/penguin.html",
+      "sha256": "db9a0e709e6a700128548d0aab8cddc38558d874ee4ec6cfecf7cbd8fab9c559"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/peninsula.html",
+      "sha256": "5f1c1f5206f63abf1f1ed828912ccc3e7bb1ec7178bfcefe02d713446fadfc0d"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/performer.html",
+      "sha256": "a50c34aa0f598bf41b21ed9d68cc603f58d8cfb489f2ef42fd532d5a185c201d"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/permit.html",
+      "sha256": "634a599df8f9c024374fc99b8cc441c3035a150a142883940e4e86650c7d55f1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/person.html",
+      "sha256": "19e2cdc10c7b9a80c2973773cc14a0adee078e0cab4365c67f412871274f7bfb"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pe/petition.html",
+      "sha256": "2dff2b44ce966d93415b070b72c64c6d283300867be1e6d25553407cd30d0d84"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/ph/phone.html",
+      "sha256": "9eef0f534298f3cee679a3de823613908b03fa55fe4c0f0ef2627787935f7e64"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/ph/photograph.html",
+      "sha256": "fe21a4fcc0ee16fe21215700c01c0c2e46d336a89626d3c5dfcb22a0dfe82ff8"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/ph/photographer.html",
+      "sha256": "828f61fd4db1c0d22a342eab066a50cbc047d60e20dc1b727d0bc9fd3318d3ef"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pi/pigeon.html",
+      "sha256": "6717f05a67989a165d4476ab0541d3293d47f99559793bea6c588a8e11a9cd09"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pi/pilgrimage.html",
+      "sha256": "ce259907be3e25dcaff79503706917334d18a41c946c3e004383126c2f501a80"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pi/pillow.html",
+      "sha256": "d444ab41cba46bf23e4ea4bc164b468fe2e3c33503da436c68e243e63ea7ed1e"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pi/pilot.html",
+      "sha256": "8e66d61df518b08516af0fca7252385eed407ff04c9fbfa201ff4e5508d08778"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pi/pineapple.html",
+      "sha256": "a9e5ded604341c4e442b89b2804ad3b664ae254c58107b4251edf12c182c5264"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pi/pirate.html",
+      "sha256": "c8a153aa74c1b0f988f97ba867845f83562b08af13c214ef4c5ae1e77ef57af9"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pi/pistachio.html",
+      "sha256": "9e0b28beca94e3b8d2003df79347c61b14473a9c897d6acccfd97931d58c4d4b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pi/piston.html",
+      "sha256": "34e51c0aecff2b50fc534c734ec0c0ca18f90fa7082b43dfbe5fc8235bec6665"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pi/pizza.html",
+      "sha256": "acf1cdcd8a763e405bf0390f04c77f225f6574933cefc1ed6e0f894f2888def9"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pl/place.html",
+      "sha256": "fb6b46555c04f10e6777fa33d0830757884aa1d9dc83f4c48b7dddba9dbf5355"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pl/plain.html",
+      "sha256": "3be08c09967765b70e53f4ffbf9e114e5e164c5f2c09732dbb2f570286731d27"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pl/plant.html",
+      "sha256": "40a3041c58420436a054b7f62719f9939615c61b673592702c4fc273a3f39ad4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pl/plate.html",
+      "sha256": "708811594203b2548941efafea5ffb39b285a7d5f260907008df9445c54e8cd5"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pl/platform.html",
+      "sha256": "8968cb653086185eb1498bcbeda7f1efc93d07c1db95e6283508c0b92eab188f"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pl/play.html",
+      "sha256": "4ea223c4cbe0646e7349d318de6c0a89ef0dbaba702abca08925d482db0ef04b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pl/playful.html",
+      "sha256": "ce514597759160269656aab24ad52ec1e2775c26c1ee5ae393ff0a54b9de2eff"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/po/poem.html",
+      "sha256": "d31f37302be9637949ed70592339e70f8936a57cbc153fabfcc1f0f690a5648e"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/po/polish.html",
+      "sha256": "628d141c666f2c9dd157ca980b345138c27650710286c104f38b5b1801675da9"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/po/polystyrene.html",
+      "sha256": "766801f03f7e6ddc04423b78a7434a9aec8d9db71c25418003723f9b8cb5db4d"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/po/pomegranate.html",
+      "sha256": "35d0b78bc8af63e88a8c304520c971f00cf3df9ff2a823aad02ca5bb06ffcc67"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/po/pond.html",
+      "sha256": "e62cc9584a97a415007fe7264db0f31e45a2d925e6d2d15d1828d0eaee21b28e"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/po/port.html",
+      "sha256": "ae1e9cebaade159fffa32b51c105fcaa09b6bb70a33a172c2c6ba0111f83c57b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/po/potato.html",
+      "sha256": "c83396d7c0a73310cdaa2bc211b97cd273ff47fe6032d758cac4cc03a7ce9909"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/po/pour.html",
+      "sha256": "6e390f732d6de0d2b4977b399542fcaa94cc133335f63fd3e6c3f1741ae11a71"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pr/prayer.html",
+      "sha256": "6d8d04d9a5efd52abc47f424510fd2aa6ff0799111dd01743ec73df1ca1aba38"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pr/pride.html",
+      "sha256": "6515dcd3731463e1f3835e6a2de1b6c5819c0d60a374ece161185f67e6f1d37d"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pr/printer.html",
+      "sha256": "446912f6dd6728c02bb18628d5fd824419efae542c36314374c5835b71cf201f"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pr/problem.html",
+      "sha256": "9c418724529eba52d426cb53e3c13335b59df6c4d7eeff555fe9b76450899c28"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pr/programmer.html",
+      "sha256": "23d1655ec565293b8783a7d1cc54fe2bad58c726a2525dc277a3b5417620794f"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pr/proofreader.html",
+      "sha256": "80d091be00d47f8505347130e6152cc62a298e2554074cf5c753554791240db6"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pr/proper.html",
+      "sha256": "5e9146e5c9f5ca8f1ae783a47e9b310f39697e7a19ba27422b22a445df253768"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/ps/pseudonym.html",
+      "sha256": "3a637fde1eede4dd9385625c74c99bdc08b2502a42cd5783447685a784ba6c4d"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pu/publish.html",
+      "sha256": "b8c6192b26f2a331db26291e717fab25ddfd8dc21d7b1ed021e71e1f01f1b335"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pu/pull.html",
+      "sha256": "e224cc423140ed1fda22fc1b89bce854b4d77689b19e7f150d8cb4be8a250db1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pu/pump.html",
+      "sha256": "518501d57ccf6b652045d33704637aac02d1f32f45b078cf296869daf141b213"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pu/push.html",
+      "sha256": "64a7193a9f9652dcd68011388f6212454aba6a5f78d3c04d8b2794ec0588cfc5"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/p/pu/put.html",
+      "sha256": "bb39a3932e5c6f3a5535467681b068d8e4054370f11f59495123a5167971251f"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/q/qu/question.html",
+      "sha256": "53abd5c1b2368fe0a3414d38d91772a93480948d2b18abc6c2a63b90ea8850f1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/q/qu/quiet.html",
+      "sha256": "087ab94a5b2e254d916a85b00dedbfad8f11fd5ccb5f5fb21e2c9d1352da01a1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/q/qu/quince.html",
+      "sha256": "7c7b38e16896f98ea37f7682b90177ed6fe9a75477880cce35c24d646cda03b4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ra/rabbit.html",
+      "sha256": "ebb841c92d0267957f1e46de74a04ac3ff0e87400973cc878746f56c6d9ebb52"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ra/rain.html",
+      "sha256": "837b24484d5c0bebfe5d02e93325351af1c66c59d45b02c7ecd6558f34ff3ce3"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ra/raincoat.html",
+      "sha256": "df76b58996115e25e0af4754a5ee003ddd637e79d53794faef0319ad7e6765c2"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ra/raise.html",
+      "sha256": "479c53cc7e26b08264051d9347081b669c1ee6a88ab116e78fdbc3921d650860"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ra/raspberry.html",
+      "sha256": "f861154db2a323cbca27511172c53cc43e0b1035ef83e793e6cce03b9f086888"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ra/ravine.html",
+      "sha256": "d586923afaccb926b2b0d9b60eaf59172979202460a1125137cb6397a113de36"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ra/razor.html",
+      "sha256": "f0884a3b219905c036bc67defd2a8fdc5ab3f6597b64beaff859cffa3ed61899"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/read.html",
+      "sha256": "43cd9ef6ffe0552fa443c738558310cc422fc8148ca822822b13668f7ed0dcfe"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/ready.html",
+      "sha256": "5801a016c6d7aab9464a2fbd558e433f8876a837c9fe534deedad7f28f35fe16"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/rearrange.html",
+      "sha256": "6a71baf1fca7f531e6d6629fdf5b2b11ace155921c5a8ec547496c344187dd42"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/reason.html",
+      "sha256": "852f541b1a2e0442afb977809a316cbb87acbb8ab90cf2a3a4d1de19fe8e29bc"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/receive.html",
+      "sha256": "f3311791939e16b068fe373849ed91dd28d7e4f85852a129abeed52631a789f9"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/recite.html",
+      "sha256": "54f61dbb44c6fe4ea8fed813b14667d75512bb86bd394adb5dec119a7f27d00f"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/red.html",
+      "sha256": "f11a20e6f7d3d08169bf209ae0b8a950344148ec0aef0418f7ae3a9fc1a11be3"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/reform.html",
+      "sha256": "2933ed88f9a71dc661668446599018a6888891a43382dc1665d498cddb30d5b1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/relight.html",
+      "sha256": "23ea6b2ca7904b9bdd32f25a6f9d988e03dfeff19b60d9370df768a3d88437ad"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/remove.html",
+      "sha256": "11d223f445a2f36ef19bb3a4f55fa89a476189b5898d754563182e993aa1ba99"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/renew.html",
+      "sha256": "87b1bbe53e9ea82ef6a4664b95599170e9c5262c838796b0863b9fdc3ad9ebdf"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/repeat.html",
+      "sha256": "fd5b797dfe70f127aafafad2b435956aba802c9732d5464e76953a3f2dbcabf4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/repertoire.html",
+      "sha256": "cace709e40060ce1c675c0767124ce14fec2c7236c8828aae471a73490f65790"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/republic.html",
+      "sha256": "e7dd8b11608c5bec528b659b2b8c36babff1aff02a83f401a327a7a39d5b6d13"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/re/reread.html",
+      "sha256": "bb1b563ea91d7a584c351cca0a9102338510ae704a8769e4317d265723ddc7ad"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/rh/rhenium.html",
+      "sha256": "f95b643c677b20a19d1ea9aec57fbaa98bcef920f55e0ee4d0fb7e948e69c578"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/rh/rhythm.html",
+      "sha256": "177d79f06c9aea6b12a7cd720b3a22c711c5bd31c8b84eca4461aeabf1c49683"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ri/rinse.html",
+      "sha256": "79a0c3087732172b4e3036e17a3d378515ef7a5c4f9f035fb01cd1415a7dd540"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ro/road.html",
+      "sha256": "38f39fdf45b8caec184efeabc0612cfadabb1749a106279780397baf63757dca"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ro/rooster.html",
+      "sha256": "6688d0a294d3b552cde3166b87135d8f6d93ad85b801c2e9d319eb39c4a1de72"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ro/round.html",
+      "sha256": "fa8fe4d5bd74367f5dfcb648fcdd95d5b11cffb8c920e433f2cf3bbdde6cab52"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ru/rubidium.html",
+      "sha256": "97bbfc04eada8ea88b0c97677a7e67774811e89c15a1cadd4fe600fe69b57f98"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ru/rucksack.html",
+      "sha256": "9f2e7d334e708d1191ed79bdd55f8fafc05593bde50c2bb9bd1bb0daac2d799e"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ru/rule.html",
+      "sha256": "0ad36db999b7681c866757a5a2017d0d4f7bc8d21a5f83d68e14e76d0fd5c63a"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/r/ru/run.html",
+      "sha256": "57f9528566cc7d8e70a560c4cf4444509d239e1677ccefd55efdd6e393c3c5b7"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sa/sailor.html",
+      "sha256": "bed86a0ebe5f030b4256fdb643694fdf496ad9742c65f5f7f8fbdc29fc1b98dd"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sa/save.html",
+      "sha256": "01045b569a39346fa4fc59a0897d48334ee0947b4814471a312fe0e7362a85b1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sc/scarf.html",
+      "sha256": "c88a047904dce108ea3ab57941b593d637f9c200ac8f824e8ec8568252d7c8b2"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sc/scissors.html",
+      "sha256": "98632e73b46eff45848d592d1cfb4d2563f004da0138f4bc9357df25bf0aff2d"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sc/scratch.html",
+      "sha256": "11d96713df0aa996652d5d589dfc81834e343f3ea941b4ff6f0667b695ad9328"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sc/screenwriter.html",
+      "sha256": "de20372023814469013228af31acf560eb177c43d40a7acb80220e678259e9c1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sc/screwdriver.html",
+      "sha256": "97c3d4c188c26ca0f86e16752fe505cd506ea093a1939df4442f9c48a91da811"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/se/sea.html",
+      "sha256": "b173b3ea0d85b5d7cb28365b2b8d710c23ea3dfea8be44e7d72fc3ef18670738"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/se/seat.html",
+      "sha256": "4976ba10e643093984600beb6a7a845697f24c805f6b12f7cb59c7caaab41026"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/se/secretary.html",
+      "sha256": "2ab541ff93b5e5cbdfb69cecd46589444fb9466d2ee60a0a4586962968de4799"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/se/see.html",
+      "sha256": "609a9938231c02877b2178e35defcdf2bc0be37dc7701a84cb7a89e11a4b439f"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/se/seller.html",
+      "sha256": "c5f4967de483ba782cadb4e443a0cd676b48fc31ffdad1e6ce0651e67c5baf6e"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/se/settle.html",
+      "sha256": "261d9c5974eb5dde8d914841170723a42eb95667a9f637a2e11e75d04d41fc90"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/se/sew.html",
+      "sha256": "7dab134a74fd7b8d672a8d9844d68971a34e3fd630eb1e04ba9cdf45120d2545"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sh/shake.html",
+      "sha256": "96d5ab96fba8e864eb3fa47e18d650f3ed9bccac7f024bab38fcfae0e40a62d5"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sh/share.html",
+      "sha256": "a6dd5de74f85b6f52860c6742b9a3787f7a1ace0a9beb5252b01f5ab9d4f158a"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sh/shareholder.html",
+      "sha256": "64fc786b55433fefd8d07b3d0b0ab0dea56e5e5a81deae93b3302d5d7e8401df"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/s/sh/shark.html",
+      "sha256": "f9fc9d17d9b4a9b66a31931b4c06b2ac22c5803b37d35ae92fdbc1242578740c"
+    }
+  ]
+}

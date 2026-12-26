@@ -1,0 +1,490 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/noyabr",
+      "sha256": "dfbabef2f7a10a54f1e5b85984bf81274b2e23357a21542fc7d80b6c703d8856"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/nun",
+      "sha256": "dfd62aeb8950589c5729fb5baa3b79a1bc32d8d2834db61326a2e76134de4eb4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/nuqson",
+      "sha256": "1d6586b92c6fee605ed18591523293fdc5a81f60f1910b4cf3cde072f20e22c2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ogʻrimoq",
+      "sha256": "5f9f3c32589bbb0464585dff3acbf98f3a9a6b9361249ea8f2d337e7b9473b7d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/oila",
+      "sha256": "0fc7c1c2ca8ad9c964b011f049f7d6d4152f3c81a8e56ef0afb21558193d95c2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/oktabr",
+      "sha256": "9395abbc84216039f65881ba57d6c81ae02dfd77109eeb047757fce105cbc549"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/older_brother",
+      "sha256": "59487b13b264fdf40e7ae9811afcdc1bd042cac93cfdec85b3f756a3da9e45d1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/olive",
+      "sha256": "361b84631d188e27545982c8a328a06e6eb99b9a9fd57f51a5cbe6159ca60e6b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/olmaxon",
+      "sha256": "57550c893cdc6b13feeff2e92f853d0af014a022fc7d9d952da2c07077ab23be"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ona",
+      "sha256": "ab43cc726b470c0dc6c40c1bdd7e9a963c91cf95d35b9f32de5f4958da1c41c7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/oqmoq",
+      "sha256": "b2d3bd476ad72dd4290c290615cbad20382b8f579c63d9f939066ef5d702d716"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/oshmoq",
+      "sha256": "08adead7765eb749080bd02b8537b30fc6f0992adebc814a9dae4bf2f441994a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ovoz",
+      "sha256": "4ae049844f862ebfc6f308b84cc0d224be74d02c9714d67c8cb4aa06f896330d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/patir",
+      "sha256": "cf510798e9d3ff893266859491d5db260051605c2df456fc15c8adfd9870e9a0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/pochta",
+      "sha256": "028fa30c1597713fd83423e1374d96ea43bacb3ae6cce64a6103b27e7603f519"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/pomidor",
+      "sha256": "370895163371a0f141822e5c6fab4320c5a29b3063c3a612384e108a90c581b7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/preheat",
+      "sha256": "22b587f856807ca7526336c27052a4cbfb414cb287c5febc394bb0c54ceafb9b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/pull",
+      "sha256": "bd0bfc3eda535c885a6fc49a79b3ebc782a8892c4ae212d40e5598035f2baf0e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/push",
+      "sha256": "b9b97c4f5f57d92129dfc61ad95bd2c14a49a27ab68a95f18d4d5f13d15a636c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/qavm",
+      "sha256": "22e4f5437f266bdfcef47676416fbf7eada5da973d020f5bbc3f05fea76032d5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/qaynamoq",
+      "sha256": "2b2c8fb2189d1358530484c7d29cf7aa28092855764712dcc6ddd62f87bc9c03"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/qissa",
+      "sha256": "6aff4a9ebc7855363dca85e1a75ef364c5b690ee17747e5aefb8db204517a556"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/qiyofa",
+      "sha256": "66fa94e5f01991bd4ebfb11fb7dcfbc8cfb11a9d17cb989b25c2568333459771"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/qiyoslamoq",
+      "sha256": "2feb39a30244871c4fae6c7bb3da15933d19dad11e993a691ef0ee7d60a34292"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/qo%CA%BBmita",
+      "sha256": "2dd5620fa024730d9984315aabe7bb91fc57a2b3ccd4b15747856e39b4d9ecdf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/qo%CA%BBrimoq",
+      "sha256": "5ecf801ea3791549ccda848bb65ea99534ffe60ef62a769c08dae2df5703ffe0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/qof",
+      "sha256": "c1ee5a703167ab26c2a308fcea3e1e2df1cd87af237915ccc1fa75587ad6bc08"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/qozonmoq",
+      "sha256": "70d1ac52b987944923b0abd98e010edf6de5882cda1b04da05cb3af5866e3e3c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/quicken",
+      "sha256": "3f5c84d94b402efbd95a7bae83c6a7fe4bf3f9092765fc8cbb0e5c5f3294fdbc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/qunduz",
+      "sha256": "1184a94934a85c03a94072518b310d92ff61982c9e0eb42bf65f851ed43cca3f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/quvvatlamoq",
+      "sha256": "0184e106c83eecfdbb420ede14eca35b90c6071366e5cf86490945a7e0ec795a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/rang",
+      "sha256": "6ef9dd555eab00d4b7cd10a130187b1ba810ed7da571681a48e44795c12f3439"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/raqs",
+      "sha256": "38449e2a63eab56056a31e686f4cacd291b25b9bd959b48ede536493eba1a3cf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/realize",
+      "sha256": "e55b6af42fd3916f872e93bfa3d4c40160ae87dce2cf2cca90cef42561d07eb7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/recommendation",
+      "sha256": "88b6b2f0e88a859662afc4ec59bab9462bdded8aa3ab018bb405ca05006b4663"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/recur",
+      "sha256": "aeba4d608560ba66dad78cc7ef45bc768237d9b488f0bd97b940e6be0c03a4b0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sahifa",
+      "sha256": "c3d21813da010917f6ef327abbe8cc8f63fc9ddc2df09394c95d0243f183bfba"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sana",
+      "sha256": "5eb7c8069820b07ac439a7a3b545b64edba05ff35a9be8a0387143bc32923d15"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/say",
+      "sha256": "bb90888ea565aa600ccbe95dad6f0ddaf28639e860390687af33975033ad3ccc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sentabr",
+      "sha256": "9d267e03c3ea78a22d8da0248910b82294690f1ae5c0b060f7dad00ecfec4ba9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shakllanmoq",
+      "sha256": "cb0d9f345774a6f1f5251cdaa708d74c4cbcd9c0de200bcee41f110a380d1d49"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shaxmat",
+      "sha256": "2d2be73d9d6deb3abcd4903783047121c6d7b24935954c5a080c78fe1e6dc926"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shaxmatchi",
+      "sha256": "7247ff57d55ca5f93a629e8a4e2285bd3ea44f6c593a2833d69cd9bfd501e9cd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shayx",
+      "sha256": "d9a6bfad879fed7cbb7abfabd4c127d02996b509e86a7f90d642eef4dba7c2b6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shin",
+      "sha256": "e58f75f871723854ccea6c6d4098129372e3ddf9fe7b6830093d88643b4755e4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shishmoq",
+      "sha256": "01f6ccf0e3016adeba861993ac3babf714d3442b4b04b8570ae176ede47c8a34"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shtat",
+      "sha256": "5a3c9b29bd2696b457de9ee023a14c816546c79388deb37173f7945c40797c51"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sifat",
+      "sha256": "bd49b2f7b33969af0d608067d23a7b2a1576b814a7fe54261d14386804a7e446"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sin",
+      "sha256": "74e771066604a9226a0a281f79c41f135b581b78fb885157445119c7d2456726"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sing",
+      "sha256": "1f218f1eeba27cb0ed6df2ddc04b5d7872c8d4aea830c5e66ddb7dc9e356650e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/singil",
+      "sha256": "30f223a13cc90c7792ffe0adbb0063833bbd8eff328b5cda01b588603151c7f8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sneeze",
+      "sha256": "cddd474830d3f015180140b7ecd3c1430c0359f6b230d04f7b040495caaae2f4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/so%CA%BBfi",
+      "sha256": "79de55d139d9ccffc2ecdd510f1f7cbfc35e93d18c3ac794ef1b9b38eeffe111"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/so%CA%BBramoq",
+      "sha256": "f9075da521d8200fe7543f875005abce28233744498e261881450108fd9f3cb7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/so%CA%BBzlik",
+      "sha256": "8c93d93d6e113faebccbb626a54ae3041cde3927f34166e15ed9629bc679b5c5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sod",
+      "sha256": "32b3e3ad3b58e9673b2af51a5104234d2dacdab295eee03198719d1237e02952"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/soil",
+      "sha256": "278a75940d37759976cad026db534a9b28c8dafe877bb4a9811fc8a779c8c609"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/speak",
+      "sha256": "e8ab17177f740ef88373d1c66c9bd356fb66366488acdf3ce9ad85c55f539e8c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/staff",
+      "sha256": "e0c33f1235b235ed62dc9196bcd01f74333e8ab029566ddc65e63beededea17e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/stay",
+      "sha256": "adf8efaa529136494f759bf20f1843aa496328caa0f01637ed5e00b223a2b52b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/stul",
+      "sha256": "0d15bad7b6c9950361d5fcf9f5ffa58f0c2bc182d028aa375955b40fae291822"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sufiy",
+      "sha256": "e79abd4541ae8265481b27dec7aeeba93daf9c40826a16095aa810bee5880c11"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/swell",
+      "sha256": "73cdebbc4e2a90b9c1ccb1eee80a1edc841b8fc28d429a739da5ce048fd7689e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tabobat",
+      "sha256": "ab150cfd07619148efc48a4b583ac52f1fb578227973c7f654a5a73bcc497a80"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tadbir",
+      "sha256": "cb938aac01a997c19efec7f11a6434faf61051e5e6caef0f0feb049ec1acd001"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tadqiq",
+      "sha256": "8022945d3959eb3efff4063b27428176dd036fd9f0cbf336e860a07d8771f18c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/take_shape",
+      "sha256": "40f7e9cb8ebebb0e5d14d9b6953c4688666cbb98998f2a7166fc2e3a7dbc49d4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/takrorlanmoq",
+      "sha256": "849f2ef3628853ab6375ba4a16b004ba23a7408944fb455da3f4e22408cabaa0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tangle",
+      "sha256": "ac1125ce3ed42ad1d6d3eed98f1c859766421f95e45911d748be66bd11458531"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/taqsimlamoq",
+      "sha256": "4789034dcb5ec50b0648ee6ecb733188a643f9de4a61fc552b618c8c09192ed7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/taqsimlanmoq",
+      "sha256": "09eaa1cf58b19259502aef4dbe0ab674c1ad9575c9b815909791962d68b2751a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tasdiq",
+      "sha256": "e49d08e028464820350181f17bc51b412e16bcf2ba0fd1b9a16d667697f514a5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tavsiya",
+      "sha256": "98a4e1ffe382b547ac3e5621dfa01669a6f34b26f21b1829594028e749976b31"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tazkira",
+      "sha256": "30a3a85c8628341044c164826679a01067614cf561315aefef86622de47c7fdc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tegmoq",
+      "sha256": "a4299cba5d34bc96a1804e471caea0256ec33f71e06ab340ec3e2bb71f39fb11"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/term",
+      "sha256": "e4541caa4855fc409282d6bb01037f2cca003278c796f5888b88dcfff95f8917"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/think",
+      "sha256": "f618bcdbff7395b60fa29481847fff526290b100807efcdc2c5f1ccb4945dd9a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/title",
+      "sha256": "908d4b696d106da5fc70969d328536345717fad7b29d66d9e753bd96611cb618"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/to",
+      "sha256": "a5d35b126d1d7c91317ac6fab08a3084f5823c232f93683cb8bd090fb2136e79"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/to%CA%BBngmoq",
+      "sha256": "7eb932d1e5db26ff2aa3a8a9fc8a983bc33ff178c8f00ba4314247fe9fbb610c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/topmoq",
+      "sha256": "6f84e59c7c5932efdc4049d5e93b19fd48d4ccd864d40f09083248dc88a573c5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tozalik",
+      "sha256": "8a4691e2bcb73f218c2aa7bb32892dd7f3e528c800c8ed1997bfe17ee4b90725"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/toʻymoq",
+      "sha256": "98e5bdcdcce55b7dfea9e6aa9705f6e24f85ec3d0cbffd34fbb8f375ba3058fe"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tuproq",
+      "sha256": "4409a356ce40c734eb4f49bf50fbd0ce4761ce89658ff6856738aacd0092c50b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tuyuq",
+      "sha256": "a5a301f7a55f69be5176edf9492e1f810b394f09ad16403fa0c23f3d5a9ba330"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/uchmoq",
+      "sha256": "950f1d7f44a2523748fb26c9eb402fc35cb2e4003e893af08eea7bbca8da9f00"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/uchramoq",
+      "sha256": "1f8792f0081657e31fe8c22dd9977647f1389b297e40900f4f72b9166b5c81e4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/understand",
+      "sha256": "470306d719ac1ac88727e5dc672b93451a2eed0dac29c55f960e0ae32f7a938e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/unsur",
+      "sha256": "24ff024bdd1ba7ffd9b3747915a9ce6434518b19434d50cdc9244d94c1af8aa1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/unvon",
+      "sha256": "de44a5c6cd33e4abd5c43e6df2d3ede9c37ee2ae5e920430b50b87f6dc5d3ebd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/uyg%CA%BBonmoq",
+      "sha256": "ccd2ea93394171c361daf165a5c34941b70f408dddd900bd124816e6aebdd735"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/uymoq",
+      "sha256": "d4184e1a955e66e220a0173cf67dcb917eecea2c0a1b3a15a101cac4271744f5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/vasiy",
+      "sha256": "2e6d0c169bfcb494fdc8db67af64efd32b5937fb3005cddb1e04b512f7b08ce2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/volost",
+      "sha256": "6bd6286a482e89e3ef762e8003de0d7612b1c34dc89dfd76a80a09f241596f6c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/vov",
+      "sha256": "0bbecfd0dd6871e3c6ec32dea060e49dab4e61e7cd31aef6f0f19eb739823d60"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wake",
+      "sha256": "952a27547a14acffcc8b9c1380a7c1e6bbb0f53a20faaa8b45ae30090ed383f9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/weaken",
+      "sha256": "d82f62d547df89df4fcc001dd40de5794edcd08a481f651479074775b012087d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/worry",
+      "sha256": "8100eece200800279f2a9b36c11dc687910d09f062c64a580613a23f93998c4d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xat",
+      "sha256": "497c61dbe9fb0de71340e005a08a15c5a40ab5ecb67d2746fe7cf490e566c5d2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xatib",
+      "sha256": "cff3097b5426c4725ab66c70115fc39d84ee41d8b9446340e5cd95d7ff739026"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xattot",
+      "sha256": "c47f53ec980a5ed0ffafc5171263d2346c7afe57eee6ba189f417fec941bcf3a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xavotir",
+      "sha256": "f69d4f2a58eb6d322a0a2b3b87435c5385e6e790a3d8712e669c4a5bd66f3fea"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xohlamoq",
+      "sha256": "1d0cf90dbf587c9bd029e0df2093d0142c9241eb2e0c2f9504e51ae9257a0399"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xonaqoh",
+      "sha256": "f3aba2b7bb67d620a270987d7c26f8c7891e66ac44aabf1ebcf24c5a5829b28b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xutba",
+      "sha256": "327ad7e5a19d7e22fa4fd7d3537813e0d9aff010de438bc4f2db465829727b2f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yakunlamoq",
+      "sha256": "ed0be6517b29f584535f5714b99f91d0647adad11300b326b5b05b4ac6f0ec9b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yangilanmoq",
+      "sha256": "2aa482605900bb852b9b18cc5ffe1f8ee7c8ab6ee987cdd0ce8e2fbfa35687c7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yanvar",
+      "sha256": "b21fbcbaab47e0acdb0c9b8cdd6533ffd65d4567bf464c64b5ea55793654ac13"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yashik",
+      "sha256": "5793cb80de0b825029128b6809ce075bbbc2ba7cf086e99b717aca8fe2aeab83"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yashnamoq",
+      "sha256": "82b6580be759d794672f3c5e68632fbb3ab2698df33d53cb4dbfce2791dcc048"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yigʻlatmoq",
+      "sha256": "5ebf1148011098d8873106fc46c6611c72d1908e1b8a4c423a55cd714430633d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yil",
+      "sha256": "98054cccbef911976b394d7d7046dd0368def1c4f7831c8514054e348e64cd38"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yomg%CA%BBir",
+      "sha256": "60f7a8355cfeab8a330948b5f19e5ad7ac238fd28d3c1daf69efb40b6d816d73"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yorimoq",
+      "sha256": "c19c8fa8814399ae8a977e21938555c8e6a19528ef0ad7cdd027a03093f8240e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yulduz",
+      "sha256": "9a86e484418ff84f0e7089d33ca6c69d67d6ed3f0b3e47c1334e60256532d9fa"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/zaiflashmoq",
+      "sha256": "4cd2e7117a52f0658257fb38a9fd2ac8a0e23cab34b8a92a326a9c42a975c24c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/zardo%CA%BBz",
+      "sha256": "119e59c1d3bd7101276890fdff10c44efcc9cebc0421798f478fa557155a3f27"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/zaytun",
+      "sha256": "e447d86c7586afd007d65a6a6f9711d5887e0d315639d6addf98e4ee41d4983c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/zo",
+      "sha256": "0c31e8e962ed64f8ccf089622d9d0f6f6b5940d89d265e369a141f8fbed5b192"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/zod",
+      "sha256": "37ac06f9338d5e5418db7103afdee822a036591ea3a193466c21e757f14da3b5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/zol",
+      "sha256": "bf18d051bdee0ebcb492dbb9c440bdc86e3324c42f1b4191edcefa6375854149"
+    }
+  ]
+}

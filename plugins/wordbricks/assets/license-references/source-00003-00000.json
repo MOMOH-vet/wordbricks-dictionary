@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://ru.wiktionary.org/wiki/Arxangelsk",
+      "sha256": "9f5d608fea5aea5565a450b94ef7b6ed0960d82c456bd7299455f6fd9522787c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/Архангельск",
+      "sha256": "c45edafa4ea84b383a3b690f9482ce47d46c3b986ddb3d54ff704146b71e48e7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/Астрахань",
+      "sha256": "7e256e35812b60721743b618facc3657db3c1e696f64900953d128c7a725477f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/абстрагировать",
+      "sha256": "484b3e79e97ec489816fd6879d3185fa0ebfa21044489b298f433e75d2180dd5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/автотомия",
+      "sha256": "3b4213ae46617497ce263aafc043a905369d149508acf743e8ca0d5537ad5731"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апартамент",
+      "sha256": "d2b0049cd33cce5af16e8f3955e21e3b550b65eb58995fe9e785cbe4566dd028"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апать",
+      "sha256": "049606105b725321ccf7917687e6cf95593ae1b0d7ce953eeadd07bed589483b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апеллировавший",
+      "sha256": "e12f0b616bd92ac1e0b4876956774e95dc7c665ba36562133ad15f231640742b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апеллировать",
+      "sha256": "8aefb8e99d3e15a727063bbbdb363727d24150993019167ef94cb6bb17d12be7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апеллирующий",
+      "sha256": "5e3db570f92c46bee733cc8d8632730354eca0106f6bc85d42a0140b2aece68e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апелляционный",
+      "sha256": "72c0cbba7f6af79e2417ac850b79385e88be4f3fbe8fc901ab7625e90c46616b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апелляция",
+      "sha256": "dbac5a5247a8eb869a9e78d341882793b7eb786aa79f856f89f7a22467468f43"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аперитив",
+      "sha256": "fec7650c5ef3161097e6782e0cf169aff62e26e68b63ce8d54a2d4dfbba9aa5c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апикальный",
+      "sha256": "aaec357dab716e1e9af01e3bb2375886fe8105a72033c3ec7665ae03e78c6d65"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аплодировавший",
+      "sha256": "8da2c3488d7dc1e47817a3ed2971ccb1f3fd90981f3d0397008c313360186c71"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аплодировать",
+      "sha256": "047d2de57e23306e221b38987bbe7c73692a12bb65f3b27df4d8ce63fff51bd7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аплодирующий",
+      "sha256": "ed43305dfe77e86065d7e3e357fde10a065e60befc10e317a1d8286fe6011919"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апломб",
+      "sha256": "70813e4df659e7adb5298a0f27628047f92f3d1687a4c7f7aefa4d92ccd49cde"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апнуть",
+      "sha256": "cde7441fc55a4d6885fbefc4fc4f9a449b47887076325dc1545e2fdd9e907d52"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апокалипсис",
+      "sha256": "6f2535ad60c5e18540df4e3336ddc4079c3617eda765a8bf5a4e072ee9ee9109"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аполитичный",
+      "sha256": "62d10f85afce5c71730dfaaed2488306acb3f62134c0dc9aaba5256f17848ebe"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апологет",
+      "sha256": "21df24c7ccc6557ade7176373dc6c9c7fe221fe14cbf50aadab85f8c631159e1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апологетика",
+      "sha256": "e151bf07c8bb3220b95be435c866626338e7fb7b73191b818102377a6ef76a00"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апология",
+      "sha256": "8d30c4add0fffca209e62fe50a737bfb9ab364772d74909ef16d7c0bdf6e44d5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апоплексия",
+      "sha256": "12e15eb6055b03f601b4c6744dc6b728e44f062d20006d5b51e6c287f1ae293a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апоптоз",
+      "sha256": "ddf23d81786e27986b63cfa47b4ba1f04feb7732d9b8c26f1ae60e4a2a80f4bf"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апостериори",
+      "sha256": "a59b6fd19a848802a3875bd80d66ef69f1da53fa1112ca1426aa9466b680c3f4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апостериорный",
+      "sha256": "ba78a20d6e648eca920f77cf42f2ac45b6dca742f2968a560b843e5ba8ef9e0c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апостольский",
+      "sha256": "372b3c9d374454ab1c3788c7ea71c603e81d602f533af30c9258d1f9a35df8e0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апостроф",
+      "sha256": "70a4b3cdfd1b801a791ee7bfdc388f944d53328036c0df1a7dfeaa95f589de0d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апофеоз",
+      "sha256": "b9f5397616510ee7e40fe4a6a92fc525cebc3e4de1739fad1717f223b9356ae9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аппаратный",
+      "sha256": "0c6f29464770d7e45a2d90132cc95efebeecf9af623bbc5c461a13049e0aed4f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аппаратура",
+      "sha256": "30935c4c3ec23e3bd3d9db64eb73b6bbb58b932c05f6ee7eac001b93aee39bc6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аппаратчик",
+      "sha256": "7310b5f845d4021e0bc1813d28397909f15a71b9918411ba161bfe6a1b40f991"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аппаратчица",
+      "sha256": "3d02023b4255b59f801ef8bb3156f20dd321c350414a14e53ee9bbab148709aa"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аппендицит",
+      "sha256": "5f6b8a546c5cd2ce8df66d9fce48a0444a3f735bd21d1f340f8467ccc75aa7ab"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апперкот",
+      "sha256": "052c1cd2e286df86d8bc8e5a5c67cc0b39335eb6004f15faf5102f4566a058a8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аппетит",
+      "sha256": "334a091cb8f981cd56c7c64ba1952db124f6cb914c02d0b84394588e22c2f131"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аппликация",
+      "sha256": "444d406cdd36cfcaadb251c8bc6f6036f045a03144d635984d31186c21897731"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аппойнтмент",
+      "sha256": "c92c7da15ee3e3d0829fb2dd3fc91b86be73e8124c2cc53428132658c190d319"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/априорный",
+      "sha256": "54fb34d5df16eabf1651a146813ee2c8a7175749f1222f1eb573f9fb62480ebb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апробация",
+      "sha256": "5ad4dae82d4e68b319345c24b695b71adf54b0b79c4fae6e14744e6946a3d3cc"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апробировавший",
+      "sha256": "c7b828cf15f15464ab411ba9cd5a9f9b5648a093a002ef0033994cc26338b4f8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апробированный",
+      "sha256": "830e0bada373d6b0ef21ea7fbc1e30236ca03f795c1601acef7c1d1191818457"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апробировать",
+      "sha256": "7edb9e0f559d961e9e94b2cd96f5b6e22c29b983fdc5a31508e9dd618b0540ee"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апробируемый",
+      "sha256": "7f818a2e5e012ccf9dd0f55c21b1187c5d8dae738f56d963ccf92612d916a9c8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/апробирующий",
+      "sha256": "a107814948ee48ab17f5eac1b2ea77b162ab7de431a68c50934a7af69103d670"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аптекарша",
+      "sha256": "b48db14bda63c7e7133efe0ee1dee6e56389f7761b4a91f8130969bf361a0a32"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аптекарь",
+      "sha256": "8db4c1a9e5402b2602f098a99115cc6c3c8fa05afa26d689111d43c2896fac4b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ар",
+      "sha256": "8e2bf22a38ce9b7b7971a9ad6092447f4ae0b0c9dd26578f70f7452206d0870a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арабизация",
+      "sha256": "442563dd1f5741a4ae9baac95c7a61cedd2b2f2b44eb7ac5caa0e31ba3ea7a9b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арабизировать",
+      "sha256": "b07daf5d4b9bc724a7457083ec537c2dfdd80a2238225bc19b661acfe7a77bb2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арабистика",
+      "sha256": "fc8c7474c675d0538291451d00ab5ed109d4ad23804093b15bd87a4161c87e59"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арабица",
+      "sha256": "f624b93377e7a08c8f2b62706e00e6d53a1c1b73a0623ff105477fcfd4770d93"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арак",
+      "sha256": "14968444438ae91d732b2429eb832c48be3623d2ba8f1290b5dd786c26d8b9fc"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арамеец",
+      "sha256": "36ed50a07c5b683c3fa657bfacbcad7353c3ccd86507e0d6bcb3aa8a2918af2e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арамей",
+      "sha256": "13384b0ee40471bb806a2fa0adfc6d2bf4432a87b5083bde7e00d29f8d69b4cb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арамейка",
+      "sha256": "ad0bd20f0238414f319aee38c6bbf8e9a9bfb8618da2952e2899e6017a297184"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арамейский",
+      "sha256": "5f024188a8f18d418ede0a3ccbac306814332cb2f68608d4cc50a5a705ee7ad2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аранжировавший",
+      "sha256": "966a1187b9a28ef1b6c9cd8e83905558915f5e60147e0a0d9672f89666e9f7b7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аранжированный",
+      "sha256": "66222a3ed8d099366dc88716947185deb5c58b0989bd5cc5866c939d1208deba"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аранжировать",
+      "sha256": "5ff3dc2f08126988c9870fe19d01915d8eb4bcacbf055d50e360bd5393f918d6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аранжировка",
+      "sha256": "263b994e68370bff0348e87c335c828de505fbafc1bc8db3cd409e8042e0b49e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аранжируемый",
+      "sha256": "141809d89302dce36a47a1daa8628dde1f8c7d369f0f31b77726964bf3ea59f8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аранжирующий",
+      "sha256": "d6487b690a8fbd79e8a0e6a9de61e6408623cc641f1563bf54c915321c3a436f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арахидоновый",
+      "sha256": "0ddfdc63acc9abc5881e3f6436e481ea54654f9108eda69f78989ae86361f6ed"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арахис",
+      "sha256": "b6dd4911470a688ad570256a86450dbb83c7ab318c71926ffb8667c5fa61f357"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арахисовый",
+      "sha256": "b203917dc4762718fcc057334ebe013cd040bca1b13f8c6d9d9383f70ae9e199"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арахнофобия",
+      "sha256": "59140ebed7e994c404eeb189a02083d86336a02a28ef7b0beefb340dc84856f0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арбалет",
+      "sha256": "b6eb10b08504001f5708df847738ba822873b6c9017d98baa1ad2c6633f4e8e4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арбитраж",
+      "sha256": "795bed891059c5ddd6b24a5c26b2d879edd6144e319b284f4b8f91ceb700ad88"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арбитражный",
+      "sha256": "3b13819fe1ba99fb7ab31c1686723d5a436b8d0fa3f6b51810b023fcd792a422"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арборетум",
+      "sha256": "b5dae6539ee2a1cdb78525945fb0c6304b36b5eb5a167c00abbcef238c4497ee"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аргентинец",
+      "sha256": "a8ba01845fdad4b7e45bcd599bceebf1bab26c3fbc859e4d0a25dfb94c957a76"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аргентинка",
+      "sha256": "8a35aa5e361ba9bf3f2395015717bc93fb4ab649a9674434489de7cdde25f438"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аргентинский",
+      "sha256": "36aedf075ead9917006be77ab715af4ef3e7220792453a51e4bd92a6720e5501"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аргонавт",
+      "sha256": "a4a37265eaf6d7de7e4991177b8c320608f733edafe5fad41d210f3d0ffa8173"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аргументация",
+      "sha256": "dfacf301856eafd29bd20c0565ad7b4057c4380f39e9cf7f07364dad71eac20d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аргументировать",
+      "sha256": "f63fa231d8b598806aff3860543423f4e05e31e3915dc1d304bde4e14107b181"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арена",
+      "sha256": "0d4c07d114d28e90f4f5a91c163e592e813c177e7b0739ded1a9604741dab913"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аренда",
+      "sha256": "3628b948739ed3edb9255ecaa2725bd0f259353481fa179afeedb7ebbe52c30f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арендовавший",
+      "sha256": "373c76d799e35fa630410839f3ca69b8041e6649cd0074c26c1473d95998636d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арендованный",
+      "sha256": "52f3eccd2bb039ef85af29e1c996d0f112b8a3cac1212577fc3fb014b80cccf4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арендовать",
+      "sha256": "1ff6fcb5d6ed35ad7eeb4ac3bbc366dd97f6999cf9f1b727079b28957c28df4f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арендуемый",
+      "sha256": "06e9cd78f3fb5072800650cd1a1907009654ece9343407063e4ca8df2e1a621b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арендующий",
+      "sha256": "0c7d045b88f34b73dfacbacefe9ea17b941ca8a921a6a6de1e065121942e13ef"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арест",
+      "sha256": "6fe519122e8dc12a1ac5ff627fdd97c8184c870be054f7c2723bf70e8f01140b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арестантский",
+      "sha256": "295290570430411bc9277c0df3b23f844073e9324e918cdc1f17bfd5bea093e9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арестовывавший",
+      "sha256": "54d61e254d6373f38420d8eb6a0b4ed94a1592213f9d64fea751f19b93cf4fcb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арестовываемый",
+      "sha256": "bbdcdf15cb41bf577d1d1d8c00f746a7066ae4f6bc28965d2641fd0a5936b7e9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арестовывать",
+      "sha256": "a6ff30b3d0bdc223cf341776b31357218c80ed4be7a4dca121824d26096775da"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арестовывающий",
+      "sha256": "7057aaa19e90d54d9316eba4c48b77c4a3ca4d390afb06072e16f1bb1338ca89"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аристократ",
+      "sha256": "4bb5aba3ce8166e7951b5cdcdc5e996dda540d9e45323823cce51673d8b30cb2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аристократия",
+      "sha256": "d0dbaccce38c2725e3725e1026305c02eab127f3849a1d26e24db546166907c7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ария",
+      "sha256": "458191c1ecbbfc480b6845eb81731ef9f9be721304c1b9ae8230144bc473c7c7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арка",
+      "sha256": "4b113b8d1821f4253e5f7967eb89eae76d33f7b0d9d9a90e881fb3f96746d60e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аркада",
+      "sha256": "42e840c4670dfd3ad003f67ce021ccdd141cf0eacc8bb3716deae205af7d4997"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аркан",
+      "sha256": "22745673caa1d99f517e35f89765af7b365dd34c986d4344befcfdb6b8cf532d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/армада",
+      "sha256": "3807dbf3c2d2535b88736981bf9c82dade639dc5ac2fefc54bb8713abea7f24d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арманьяк",
+      "sha256": "62b1ec34f5c99db6c71bb0de6abeb8273f8d6006d6453082e060fa11662d5532"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арматура",
+      "sha256": "7945fcef336bca51f3d896be6f049f757df105b92ef8b64a6e0cbe0ecb3abd86"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/армеец",
+      "sha256": "c401708dcd9a8b23242f308b5a9d68043a03ce165183012dd98e34b66a9689eb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/армрестлинг",
+      "sha256": "30196c2fc913576c37d4a707f8b3d9343d4c27ec5882042df2e2ff70c6b62402"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/армянин",
+      "sha256": "3d33497c3cd313d8cc5c972e473209fcc9fb3e3217fb8fece11da4fc2a67cde7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/армянка",
+      "sha256": "b97a6068916fe3200069b907f34f66cc1fc6a216dcb0efa64bb5b6de4e673058"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/армянский",
+      "sha256": "a25530a838630c614942e371da91d00d549a73fe8debe58ca13e8f031db2ea06"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ароматизатор",
+      "sha256": "a215cfa30ebfd6e07b06002828ac9f7674fa6a4d9479a96e65e4538582e62309"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арпеджио",
+      "sha256": "7cec1c77edc3f7b2ff6c7a550dcfa395bd2e70539b0b62a985d18dc2051b66a8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/артель",
+      "sha256": "d39fbd40bddcb3f23b7e5050eaf9af0ad8d0c65c7186d6ddabded364d2330623"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/артефакт",
+      "sha256": "886a9f5a82aa06a928c4836e3053933a447d840ee4d4983bcc1254fb54ecfd02"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/артикуляция",
+      "sha256": "35a6c68115b65deb48badcc2c7e7d7637883c538e7a637335a60c2e8f07c64de"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/артиллерист",
+      "sha256": "c6bd572b147da7141e1c529781eedc5bbe985f78ed14afdaf2fd161adbf5c7f0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/артиллерия",
+      "sha256": "dad86925bd31c0d0d4ca900e736c3c77061bf80241afb1f645ba622f4bc30c8d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/артистизм",
+      "sha256": "2f442f4cce38ac0f688f335abd4bca923025cf88c5aacc0f43391c9383864cf6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/артистический",
+      "sha256": "652491b0f31c8c7f75cbde70750d6b5c0a57bd63b2666edc8712fbcaac04fa56"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/артистичный",
+      "sha256": "36459c3653f75d206c1c54769504ceb0369c249cd946bc012daeda20a9270663"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/артишок",
+      "sha256": "fb8f5bb237bb7d29221a6d008edb328328eb899baaab5930d384120cbd4807b3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/артишоковый",
+      "sha256": "2de27e95df956f04788314c485a4baa088194ae1cfcaee2a88e276af355b3700"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архангел",
+      "sha256": "c3b6faa141b569ec3ccb4f3747824ab07df265980af83862e1acef0116b0f978"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архангельский",
+      "sha256": "776563162de04b27cfe6a239610386cdb09d90fc0b42f81f088335dad0e7e0b7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архив",
+      "sha256": "4f092d01c69391e9614ead1df4560d17eb68cb54a11e17993d4e74042f596418"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архиважный",
+      "sha256": "fe0b975a4eb584f1da5158d32d05af96791d7e0e0167a26e63078bdd8b871b3c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архивирование",
+      "sha256": "39deb7155a29b9b40c41034446a679f40e093efcaaf71011d3372b18d454bbe8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архивировать",
+      "sha256": "40fef3cc68a5eadc267dd926a1c552bbf6cba7f53445a48ceb7ed3f60d38c017"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архивируемый",
+      "sha256": "49de24a583f52f65ef8bddbabd128caf2fdb4246e657fd150d46ddecfbb4e4d1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архивный",
+      "sha256": "08aeb9276a626643a6beb7a0c6b45f0838b4b21ccfab2ba69945a1b56c08192d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архиерей",
+      "sha256": "234c36817dc68f7a62d0f5d9e522d7d01091f158f25e630588307fa61e16234c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архиерейский",
+      "sha256": "edd8781c1c5b5e471748e5b1edeeca106d5ebd146b5d268fcb3b19ba2f32b7ae"
+    }
+  ]
+}

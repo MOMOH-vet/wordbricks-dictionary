@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/avenge",
+      "sha256": "32f04a008328c5e6d6dda890527d8283a8151b3f7274003729146ebbf55392c5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/belittle",
+      "sha256": "23eda51e65e3218c57bc796fac1c36498d636e4a40de6327bd1e4661807f8079"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/catalogue",
+      "sha256": "fbe7fd6d3797e820b12ae8eab4ac22ca1fe3bdc36287c03fb0d4f2003c58603e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cool",
+      "sha256": "8ecc273d127f085a0551e23f3b49beba9a6f1ab9b21f4d3d94e810d193abfca7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/delay",
+      "sha256": "00661745ceb4d33fea7ab61c34ab6df2f16555b13028a07befc2a68409a76569"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/delete",
+      "sha256": "c406895ba4c673dc4f1153a9a3f4422093d23399c475b4c972599ac8bf559fb0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/devastate",
+      "sha256": "9771a6accfa41c60f40a5c92852f33823c6062c38a0dc50852f3a7bd7d1ea6d9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/draft",
+      "sha256": "402cd5fa6ff934ea7ab4c98307b19ff7faf9f21aee3e224c69671d0b2c265b9f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/extend",
+      "sha256": "f12941b5b0621764a80a0c9453858673dde972d219d506d1887539c5a62197e2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/flood",
+      "sha256": "15180639ae9b2706b00f8302c52fd816efa337688715998e95b419ec7c7c5055"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fold",
+      "sha256": "880865cd711cdabfbb63d541c428cc0963f002ba716e5a0edae91d3cba23f1a2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/group",
+      "sha256": "6957dc38ee786f271da938eb0f65da5f47d17a41e0313e45618ab0bd5019ce86"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hang",
+      "sha256": "21cf28d070b35b86c914b4b5e6230cfb237a8ede9e1f32271d29ea8cb4b72962"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/harvest",
+      "sha256": "5b4ac4529020e829087138c3c60ea1fd0b9215005500d82c2dba53ef2b6148de"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hoard",
+      "sha256": "8b53b103903cccefb8c069a8ddcb6ebeb635457d0c31f9146562b8a03ff67761"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hold",
+      "sha256": "67611b2f241153662387fa5d9c0822010a46ca453d14b061fdee0eea47bd5760"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/inform",
+      "sha256": "5809ab0ccb28c316803836b93eb4028ef6aa3ab91379a2378c7a048f2da12c81"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kill",
+      "sha256": "8c3ca43a03b8669b41d0bd7aaccba974b0013af3db747b9def97b638b88ed56f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/measure",
+      "sha256": "fc03e4e77892ff538e09cefa96b76d152ae0a99ce401bf10c8cf0ccb629b210f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/meet",
+      "sha256": "4fa271a181a64b1ad577d9af99e75a0ef47b62b5a813ecc3b1c83c765df72b63"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/mend",
+      "sha256": "666538a4a72ffdb4382622c967053be831e71f87e0c7909f7236c308178728c3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/narrow",
+      "sha256": "e9f6c461dfef3441cf22005f0259e63c7b2daa4b077e57ce362e7942611de915"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/nickname",
+      "sha256": "4fa6fe3ac1ca405233d052189f44e2705f2299e61a1826686fc83550f4aa5f04"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/overcome",
+      "sha256": "3e2c664061d3c16938e54e5a3aab23542471531489198097bf762bb134fc18f7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/overfeed",
+      "sha256": "7af36489ebab0f4a415a789f19fb4a42a712bc8b1e50c8428a19d39f0969a485"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/overload",
+      "sha256": "07da580a2a0e88d6b87da47bffa8f4dcc50c72fc3ad999ba4b9942e766900edb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/overturn",
+      "sha256": "89ebbf735f481d926f07f870a42dfb461c88a9e941c6efad48e5fbd1e2ecebc6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/paper",
+      "sha256": "6e9a08fc976081fd35a114f0c7a91d00c343fd0cc234dbc46471e0eb31724c2e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/penalize",
+      "sha256": "7a0d917c655add4e003c9d4e4e02d3020e48937905c90f0f1784e95a48f0c5c8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/phone",
+      "sha256": "9497b64dcc98fea76cac3aa892cd9a09f9bad002ad3ddaf15ee41ff1ade21be4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/praise",
+      "sha256": "d2efe3ba022a834fd3815ddea9c7924925804631917d824e6602eab57bdc475c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/quantify",
+      "sha256": "871f1d04b1f1e6ad431104e0985f6af514fb24dcc121fd586d4068c7d4d4ae7f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/question",
+      "sha256": "e4978eb46c4e43080ae53f15baefac73260f71250ce9d9a8824da4fbebd4bb65"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/rake",
+      "sha256": "478283d21aa3449896212395777e1280f46f98952e6d828daf9f14c3faf6a975"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ratify",
+      "sha256": "af28b8cee709f6a4a55ceccc258e1b0cc9f45b7c8c6ddf650a1e951c965ef9d9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/readjust",
+      "sha256": "544158f7f21eb5966113ce4d34dde345ddd43f344f3cebca31cba12dfd81dbea"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/reaffirm",
+      "sha256": "ac68e7812a1e501742154e8a0ffc84b5014a9a8924b9f4e73c7cf967cdbe4779"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/rearrange",
+      "sha256": "b2717c9f71912ad4c7d8168477e05945e5ddadd72e2b3e6b87dc247684841b13"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/reassure",
+      "sha256": "fe687d57663f63d16708f3399b5c1d03cff5f1eeda2e0f1da5015647a9c9a28b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/recite",
+      "sha256": "a911baa425969fa16756b20e98aa5daf24868bd51c2fa973330721fc902853d5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/recommend",
+      "sha256": "221692f498dc8aa822bbd98bb137d64ab013843d0a9b56600908751c994001bc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/reconsider",
+      "sha256": "6add441776764d44d5934584095e03cada359fc73b612c440d93f9eaf0fdf532"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/recover",
+      "sha256": "9ccaabed0c524c10d41c8406151025fbf3d222305a06aeaf27328f1a02c588fb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/recruit",
+      "sha256": "a95005d1a178dc4f4a8f6629e45130ee52eab97d11f5bf07059b5adf568807be"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/recycle",
+      "sha256": "2687f0ace97573cbfb5771a789c00312cc4259c264c35d7781b54b228b77b906"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/redistribute",
+      "sha256": "3f3590a5f00d12ceaeeb4667d7c261a7a78d2daa0926dbba1ad1f9dbfcbf9716"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/reform",
+      "sha256": "30496eb59337c915494038650bf49bad2dea2da090a0945f20f9f9d6019ae6a5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/regenerate",
+      "sha256": "b6a8572a36fcdcf7a710a4339344d4fd9652b2bb880abc0d2d3b472b7f22ff6d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/reimburse",
+      "sha256": "85ea83bb894e62c6434715fed8a20aa30b51301803a64a7cfe17b9b6889aaf78"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/reject",
+      "sha256": "8a44d3a4ab88c496421d77767c883d67947bdc7c3c74a35fd8e1f3656a9eeeac"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/relieve",
+      "sha256": "283e499a9be41d2bb10b51dee1aeae92e2b038a94c376103a11b8ba3b5b3f37e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/relight",
+      "sha256": "8b37a76c23b8fb813a55319f9bbf80d3325db60fee6daaf91279114956d1d21f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/remind",
+      "sha256": "dcd3483752b2cafa1867d539188b8876f78b99ef86685f88e7cc68bf89e28851"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/rename",
+      "sha256": "4e1dbf73692340d4d2d30e4ac391623c9a66ac676594d094d03d029f4b2dcfc6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/renew",
+      "sha256": "eeca5641ee2597bf4d2ef1e4d04a4fc2dd53ce6a559ad09251596769ed385ba6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/renovate",
+      "sha256": "2dde47f2f95385cff5cdab357013a6ca891dedbe9b8f03fcbb8bc1ba706fd660"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/reorganize",
+      "sha256": "14da2d186e6776304c70a73e61afce92d5ff364b79ef152ddf66bad3a07ae5c7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/repaint",
+      "sha256": "11fb9f89fc53b9172292f8661f41c9dd2df5a3a5159919924de41d5ee4279013"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/repatriate",
+      "sha256": "ddcd022bc6b5f0d9595f9aa9202d3d47d1a27b0bdb54a6611d10f2cbd3b0336b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/reread",
+      "sha256": "e7d23e631a4dc1a3d76652925929c4b8526cbcd58e2aea5aa29d16d62eb7ff27"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/restart",
+      "sha256": "716408e3d42ba3c1fa8b46fb1b6d6507e75fda4e03481da807a5a177dbee7767"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/restore",
+      "sha256": "5c44ebf370ec5489365c35d23dfff3ff6e7c0f01664f1c77ed383fb225d22f77"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/restrict",
+      "sha256": "68f9b1cccc95f850bd44de374ba405547eee8e948f6a73e18b87d9f4895a11a1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/retouch",
+      "sha256": "24cd79382a970fe66e38ff730fa62bb15c38c815c8831ac6d209051ed4d3fe0e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/return",
+      "sha256": "372b97df6045b880c84ef001ad0e8b638bfab8c3366b191e043902b1aa40b150"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/revoke",
+      "sha256": "16d579510859c27feb5de72bbf7bc67f46a7537bb783caf31904daa339b997a3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/reward",
+      "sha256": "0270992aa6349bab59ce170fa43e4f0de8461ddc7b46bfe687a18d3e421e3912"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ridicule",
+      "sha256": "c048fb4f3fa149adb10364a7f874a1dbb3eb1ba55ccae96f27bb7b64d37adb84"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/rinse",
+      "sha256": "4c60d37e50b57bac02836bd8b10ee6b4f1d819251afc94d385ae61520d7affbb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ruin",
+      "sha256": "f47425f011f9a3aba4c3e8748956f38482965306840635781facb3e0dfeb7c88"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sacrifice",
+      "sha256": "1349811c0d3e80bcbd8b558e0e7e0e751f414080e8e43d4921dc1ffae80a7e2f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/salt",
+      "sha256": "41bb59297b7616bbb9343737b1bfee7baa38be941df1b88941ba33a306ed4782"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/satiate",
+      "sha256": "3382e56a7a23565f6cb6fe0c0374838071d15a3d317a0998770d39b75f6977c8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/saw",
+      "sha256": "7dc203ee02654cda96b6b923d4ad1e9b884e45d92c0b8b31f355ee38ae62b6d8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/seal",
+      "sha256": "cd356079396c744f982d7e84d9fba612cb176cfc877e155e801025c3de2561c5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/segment",
+      "sha256": "e8b86ab080307eee45e14f963f98ed96d393a3200510bce71b5e0507fe51d283"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/select",
+      "sha256": "6854a3ecd20835866ef7ee87088849dc745195f4ff49f66f38d6c56f9c61e4fd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shave",
+      "sha256": "8ba38fd00b397d9030fc23ccd4e6df3ff7701517f17e7fefb94e00a9a79d5662"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shear",
+      "sha256": "fabe2114f890205744b43b44a04b4d80637818e9132501af372d1dd20120755a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shorten",
+      "sha256": "a5cd25ff12b915288e29f018bb2e8081cbadb8591fe7c145623e5c2684b8af75"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/signal",
+      "sha256": "f9285d592d30484ed507e0c00ef613b2e854903a8cf2d5e04c4d42373f851fb6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sow",
+      "sha256": "a9f89d50705e3acf940d8c87f97fd89480f77025768bad32f3a35b65d541c572"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/stabilize",
+      "sha256": "d2112b4626c40016fbd426a95ef5519b01a73251e3ffda8c853100fb13dd20e7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/stain",
+      "sha256": "921d6fe221884c7c6973042270a312f71909a210bef02e33c100a44031ea6aa6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sterilize",
+      "sha256": "98363c61946852bd8e2be9cb9544dfa16781ed815132f56d3b3d4051320ae94e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/stimulate",
+      "sha256": "46f7c4762d963d40d1cd522a4c41aa6b7d2f9bd942a5341e0ca07c9c11ae02bc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/stir",
+      "sha256": "753eb320d5db91a72377a46f79d35baffbcc4d0698a49e6bffe7bc5f6337543d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/straighten",
+      "sha256": "a20c2918c11973cca6b123b12daa52a8534b4c1d5a9b59b5eba019a2271173cc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/subsidize",
+      "sha256": "8f0643fd8ab114f320bc852be5176ccb8a419cad416165f5af91e4af8721c837"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/substitute",
+      "sha256": "8f6e7ef7191ee5fe56178226b22924c9b41a96bb2179de09f479e8d77bf8b7be"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/subtract",
+      "sha256": "37c2b71540bc811108b3a75f4e67692417d8f53bf3aefc4f3873c28e5644fb85"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/suggest",
+      "sha256": "458175ba6ac81b1ae7c0ebf64caaa6a464c8b61635d506b6aab3a81b8561dd01"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/summarize",
+      "sha256": "133503149cf28575bcb380510f5ce975d665b7a4abb57cdc46c21aece1add3d9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/superpose",
+      "sha256": "5eb55038e3d3bcd3511212c35f4955a830885960c67e8d07a5f7cd62b3239670"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/supplant",
+      "sha256": "3948fe453b95515bfe3caf04c9e7901cf0ad28d3c7a9a9ec96b313f9477ee7c0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/surprise",
+      "sha256": "db6f82556d7b642e035be44db734078d9a6d1ae122492ee95dca55997e583f3c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/synchronize",
+      "sha256": "830082375db63562aeb418d12a00878ada19ee63beed2d8eb2368cd39219d539"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/temper",
+      "sha256": "9936d49cd28e057b5c230fb7ea1179c54061cf921f66b48c73294b891dbecf55"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/terrify",
+      "sha256": "5583f7d57f6e4161f5825fdfa4d9fe9161a431eef8b9dd8942a0dd1413b805c6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/test",
+      "sha256": "d28eecd79686bc36229e4fe2e448da2912dbcb7af54d18ce24d7ba92577b0080"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/thank",
+      "sha256": "2293af653fa878000aaa8452358389feff40f4c416fdbef86cb767bd1570124c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tidy",
+      "sha256": "cd90a718f343494cf5d2cd21da93d33d50dd08e278fb51e4fed5567ef2de892d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tint",
+      "sha256": "a63119a3791f64f243696754419249117fbe5916a5c6d9f28313aa513342a781"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/title",
+      "sha256": "105b6147a53003578d8b637181950fad385d9990ce33fcf652d8f62dfe8b7d27"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/total",
+      "sha256": "040200a3b89eb192aebbb74521b38ea23c94dfa44fe58b0c8569bf9fa1046603"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/touch",
+      "sha256": "5db59670ae315c8c7219cd7a7bdf99b6f829a4ca17e528488d7c6bb7e5f3eba8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/transform",
+      "sha256": "298340e17c96daaaa42237998723d2a422cec04c3fe54d0af47ce4cad5e82d94"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/transmit",
+      "sha256": "e809554f9bc009438bd47dd20b04dc42d29b17d2b51174fb10065b68f851a811"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/transport",
+      "sha256": "920174f3d29ace9d38a486cd04a35eb955946cee147b4e5fb5ab773a4c9eb31f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/trim",
+      "sha256": "b709c318ca47078c26203361b916f1c30ecfc8dca8adc7d02d7d2ea8ddb1c423"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/turn",
+      "sha256": "f20e4686a3dd42ff62433f848330b5953904fd43acdf7f2cc87646746f426b3a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/twist",
+      "sha256": "84977794fc2a6966321df877aae7c4bc3cf89553e214edec477c1e0496525596"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wake",
+      "sha256": "3c909e81d79a1112af7bad409195ba0ae532a5790a2cd3c9b4c8829640754dcf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wean",
+      "sha256": "bc7965bdd930a549623fbe9950fd347116fd3f68d94aacdedb54a6cd08489e76"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/weld",
+      "sha256": "53a1faaf781d54badb4c8d6e33cd3d5d5e5b08f431be6fa30f1e3756a70f01db"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/win",
+      "sha256": "29b296462552cdc1640e045631c2e2be9a836199d31f5c4bc7004000570077e4"
+    }
+  ]
+}

@@ -97,10 +97,7 @@ def check(tmp, archive=None, screen=False):
     if archive is None:
         archive = package.build(tmp / "artifacts", files)
     package.verify(archive, files)
-    with ZipFile(archive) as bundle:
-        bundle.extractall(market / package.PLUGIN)
     assert discover(command, options) == []
-    plugin("marketplace", "add", str(market))
     app = tmp / "Лаборатория & UI"
     app.mkdir()
     source, host = app / "app_ru.arb", app / "app_en.arb"
@@ -111,10 +108,19 @@ def check(tmp, archive=None, screen=False):
     before = source.read_bytes(), host.read_bytes()
     durations = []
     for attempt in range(2):
+        if attempt == 0:
+            # A Git install receives the directory from the repository as is.
+            shutil.copytree(ROOT / package.PLUGIN, market / package.PLUGIN)
+            plugin("marketplace", "add", str(market))
+        else:
+            shutil.rmtree(market / package.PLUGIN)
+            with ZipFile(archive) as bundle:
+                bundle.extractall(market / package.PLUGIN)
         start = time.perf_counter()
         installed = Path(plugin("add", ID)["installedPath"])
         durations.append(round(1000 * (time.perf_counter() - start)))
         assert installed.is_relative_to(tmp / "CODEX_HOME")
+        assert {p.relative_to(installed).as_posix() for p in installed.rglob("*") if p.is_file()} == files.keys()
         for key, data in files.items():
             assert (installed / key).read_bytes() == data
         skill, = discover(command, options)
@@ -155,7 +161,7 @@ def check(tmp, archive=None, screen=False):
         subprocess.run([*command[:-1], sys.executable, "-I", "-B", "-S", "-c", VIEWER, source, result],
                        **options, check=True, timeout=15)
         print("PASS standalone RU / EN / RU after plugin removal")
-    print("PASS offline install, discovery, CLI preview/draft, repeat, uninstall and independent resources",
+    print("PASS offline repository and ZIP installs, discovery, preview/draft/verify, uninstall and independent resources",
           SKILL, "add/reinstall ms", durations)
 
 

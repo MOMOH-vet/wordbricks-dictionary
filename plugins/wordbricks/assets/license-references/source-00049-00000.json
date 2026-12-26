@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/E/Eg/Egyptology.html",
+      "sha256": "0d1e08dc48ec3fe129fed9bc459c2d2f5703e61a20ffd431f696adc19c5b6f8f"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ab/about.html",
+      "sha256": "b7089494d85915b44bfa8c83d6758bd8a50ce78e01482cf7396107ff9eb5a859"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ab/abstract.html",
+      "sha256": "b66edb7cc7656a43d3adb402c8bffc59af7cae5e2fd3f996355d4830d778a0d7"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/acacia.html",
+      "sha256": "cb35340ce8feeacbd67234bc54bd63c179cb30471b64869a43bbc3d59b837149"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/accelerometer.html",
+      "sha256": "4f085972a7276554fb7cd987423202e4d4008f26faff96c01f25c5b09bd37df5"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/accent.html",
+      "sha256": "534f488816b1996c76beb09c72e4313d277f6e46b3b66046df536aeabd823193"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/accordion.html",
+      "sha256": "7bd58e7d1bb9fc409b4ea7051da826987b7b3cd5a3fe0f5dc60048c62e8351d2"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/accordionist.html",
+      "sha256": "238b7a7e2a784b5222a869f57352fa2007e6cb77232925e3d6a59d75da4ee2e6"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/accountant.html",
+      "sha256": "8b5a6a18daad5e42ae32063bb902150b6f8933793456c5f0f286c7676b7bc1f7"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/acre.html",
+      "sha256": "68c148ce9da5b1db361a5544df23427b786e21ee90306fd99fb9071fd284344d"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/acrobat.html",
+      "sha256": "2f7f5f52a7ef967476e278a0112a2bbd85e94f0a1f7d07244d6a302410b24e7a"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/acronym.html",
+      "sha256": "96a2b12227d0c4232c5d625be46c67790110c9c3d68467559308e067bb12b821"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/acrostic.html",
+      "sha256": "ec3dfd3d5171d3d40dee618dc7827d6f34864b3f192855381ab584bf98e2ffdc"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/actor.html",
+      "sha256": "be495947f04ee13f8ba25fa8ca2de3f032b4ac70e4d1c1c49e041320162e8d79"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ac/actress.html",
+      "sha256": "a80118548e06da929cf680a81d7c439ec5bce42dc0bd8fa26e5402b25b77ec0f"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ad/advice.html",
+      "sha256": "4f19bc11eff291ca66a48c39359be06d9d94036cfe43b1d8a0d8b6a2d54f813d"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/af/affix.html",
+      "sha256": "a6b100f12cfe893da0fae23ba9a5c83665a2e39d7cba00a3321230fa38d710b1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/af/affricate.html",
+      "sha256": "642f9b4f2315c3fd99b1e22ff0ebcbd968f3ecff0268fc6f2a5901560e4b8ea6"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ag/agave.html",
+      "sha256": "bb89a191b81959b594eb378819322eb7c67e76132e6386820a74f8f17632b353"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ag/age.html",
+      "sha256": "c2fc1441c02db73b2538c05278a8dc8424fe0862e5ef7e1b6ea291adf83c38ac"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ag/agency.html",
+      "sha256": "880ec1570d38f00d763dd02a680108ae77fa0ea1b0844c27a68769f5715b6034"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ag/agronomist.html",
+      "sha256": "232af9c7f1ccc26c753367be6789eb0dfe24ca839c3a0729478dfd92a8d83207"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ai/airfield.html",
+      "sha256": "4d98ca23140b28c938d699469129e6f01af02efcd4585ecc39ef91db27c837cd"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ai/airline.html",
+      "sha256": "65e46d198118acd8ad0e152cf1afe409c3c79a3e3a451dbe8d160885326368d0"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ai/airplane.html",
+      "sha256": "8cccc54d50c15604e058cd88e8ed004a7ddf7eb5c31819c7cb46934ce86c6ac7"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ai/airport.html",
+      "sha256": "50f9712b76db073218cd297479086d570bc13e24c1345024d783b9bbee81b372"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ai/airship.html",
+      "sha256": "ddbe66f58846fb788b300f9dd4697a2b9c435d4677915985dacd836e3f20f361"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/al/albatross.html",
+      "sha256": "d754c3a6db6259b0ad487edc2b22ebb12b7257e865aae0397f380f92e93c760b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/al/alder.html",
+      "sha256": "310edc29cc1fe95d350a10f9bba35f867b9c66260815bbc58e428735ac4f3ec4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/al/allegory.html",
+      "sha256": "1bf3361c543668a68f0692eb822bbe4fb9b2bfc22a4d835180d265a7c3d5907b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/al/alliance.html",
+      "sha256": "212466c931b9ddf1b9ff485bae18d6141bd7c599a192ad7cbf8e20bf3990812b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/al/alliteration.html",
+      "sha256": "ed3acdbb3447af2a1e2a6ef48d0d3d815831e105b9f3ffc468659cb3b7c2a42d"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/al/allomorph.html",
+      "sha256": "571d84a93ca2938da4495f0682dda43611636a7cc0e5937556c6442d85aa2a13"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/al/allophone.html",
+      "sha256": "4b0f905aee281a0efbbec094ed7d30a57974d54641fe1b00d7fc192f220902c4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/al/allusion.html",
+      "sha256": "9fcd208b1cfc44c9aa11ce9871a2771308e73547869d05a4f74433a70f77a778"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/al/alphabet.html",
+      "sha256": "5c7b935c36affd71f7021e558a637d5001296e880061d1e156a3cd5368936bcd"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/al/altimeter.html",
+      "sha256": "1b34a6a2dfd48e46ce5c230fc24571a8a196ba3e3f6e992e68f891f846e25e0e"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/am/ambassador.html",
+      "sha256": "cbefe6248c844f4d1308e40c435f1d0ab16f6dfd85edd02abfa450734644a42f"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/am/ammeter.html",
+      "sha256": "c63602569a6c47b0753a922b472434d8d19d148bed59ec5515d7dea4651e2985"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/am/ampere.html",
+      "sha256": "f114396b2e108763c75d1b4d6c585d5a71efcf595c59e18b0205ad402f8dc7e1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/an/analysis.html",
+      "sha256": "946b89d0d348a938a5ed203db24aed9ea4c48524b98372d8053196522c9251fc"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/an/analyst.html",
+      "sha256": "2435c1630f7bf65d56dd383cb17a94a4270f94fe886cfa2c51c4e26e9bb399c6"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/an/angel.html",
+      "sha256": "66d6558751b05a1e3136860d49ad4a0c6d3e91a27746512aa3a70f96da05796a"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/an/answer.html",
+      "sha256": "d115e2e37668ce07cc9021db9ddeb17671cc0b919048a243e04272b51ba62aa4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/an/ant.html",
+      "sha256": "37deee001e6c4048342e20f9b624353caabeea48f763881ac8636dad78165337"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/an/anthem.html",
+      "sha256": "ff25632cfc73d01f19d5e8317fdf5058a78219d113cf7c95cd16dfaa4484c324"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/an/anthroponym.html",
+      "sha256": "cbf08ab071e3b707c8a2d5a6f6d6d7e994b095e89012644a4f7ad68be1628e63"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ap/appetite.html",
+      "sha256": "232b99062235e71cbc39d0c7d8c76ab2eff213c2484aa35dad7759cf194963de"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ap/apply.html",
+      "sha256": "8d723a53ecae090db44d6e2d2b25c88b1a65c644f092d00f1e331ccec359558e"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ap/apricot.html",
+      "sha256": "47540583b97f77c0fca777a2555f9d098e8af11fa3d94a37c319d0055fc4f6b9"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/aq/aquarium.html",
+      "sha256": "5aba7ff356e950c66291141362253aa410de860ab26bf5699f0d1747da2141e2"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ar/arboretum.html",
+      "sha256": "83da1f741a4bb465b37812953dd479f3e933d27a084d8226bf8f825720f484a4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ar/archaeologist.html",
+      "sha256": "1ae72cc3716a6cbe1f0011cd18225a869ba8ee7014fdec634c07e2e488723827"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ar/archaism.html",
+      "sha256": "abe21cb2b3debd62f2165f794eb2ac5a22b32bfe63d63bfc357173e35684bd70"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ar/archipelago.html",
+      "sha256": "2d29bdb6cac7bbe2d880e35f54e184d3e11993c17193deecc28599bc7bbf6fb9"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ar/archivist.html",
+      "sha256": "e0c63d45808f299f44925a5953660205f50a68d8ca8b2a571acf6f45f4f3a6bd"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ar/ardour.html",
+      "sha256": "1daa1ba29ed3c03da60386843cd1258feefe3032e168b571becf6ced1b0bc77e"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ar/arm.html",
+      "sha256": "fe74fcbe0cb812fb3340f43ea5dcf7eea0fcd02715eeb72076040c44ac126132"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ar/artist.html",
+      "sha256": "f790c5ceba407569cdc8f26cbaeb67c0cffe4668a2fc1aa1b1546b5d6b4f5c8a"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/as/ashtray.html",
+      "sha256": "976e2e5c5f1558530b1240f1b463ef53568c818817cb792dbccbd25cc0ea2aca"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/as/assistant.html",
+      "sha256": "187ad7c4b4667c201affdd0e683ac6184dc674f6008a8567e2a6cdb8c1c0b32f"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/at/attach.html",
+      "sha256": "588d6c5b314fca8f8d0212b53ac85438bf4d58b64c3da0553773b2bc7b432d3d"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/au/author.html",
+      "sha256": "39a5851db3a1078cf9c31d95cabed1f8bd8a6cd13f73b83d1f99d21ea1d75529"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/au/autograph.html",
+      "sha256": "6113b658f1a53828334b9a62794428b3184ea9eb4e6fda222c6d5f4fb8dc235b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/av/avenue.html",
+      "sha256": "72c55b3588597e439fbcc84fc0bf017c7cd78b5dcd6e58a65df78d6db9a00c87"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/av/aviator.html",
+      "sha256": "ff522499c1edb1153446573d9d2be03bacb1b1349fea5c122b65246a1265964b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/ax/axe.html",
+      "sha256": "d18204c1bfa8d58b8d77b665830cc804ae504288b1c7ddd93f6c1d16f829f40c"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/az/azalea.html",
+      "sha256": "0e7e0579f82f46aed7356b9c734d78888e61c52b481e44f2bc3b40a60a16e0d5"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/a/az/azimuth.html",
+      "sha256": "3347aacd0f93f1eaba645dda6b37e291e368dff293219b0eee665d7e97e79e24"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/bag.html",
+      "sha256": "752df5163e771c26dbb08b00a017c2a9b9ae7671530cf7e992842bb74296b573"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/balcony.html",
+      "sha256": "d76c370acf9ed16becc2fb69c39a74329add7694dd9ac036e544fae59ffd1ea1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/ballet.html",
+      "sha256": "12313f390987161122303d06d16a03769d13401ef244db7965632d435159d055"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/banker.html",
+      "sha256": "0a04ccd94bacdd026599d309a4e432df1dc96f0ee60e9b8b83f75bfad0ad3a03"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/barge.html",
+      "sha256": "b21ff551b56584fdb927df73e6d682658c789c8254121f48df685445b3fcfde1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/barometer.html",
+      "sha256": "6e1fc9185dc54a6d0955e9520a253cfd76012f60bb4c7c8e2cccfcd6403154cb"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/bassoon.html",
+      "sha256": "bb247a238123a4100690593b0aed827c88388e5445983ffed65b1987300cf97e"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/bathtub.html",
+      "sha256": "ced448036b53904b5bc028f2ecbba074ff569fc6001c2da8a9f51386ae85c646"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/bathyscaphe.html",
+      "sha256": "5b7a1096b04cd213859289e0286248cad16dbb1ea9be5eb10b1b8037285cc78a"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/battery.html",
+      "sha256": "ca7ae57604d7cab66aa0614310535a352c87403d9243390a1f69ba5952a19da6"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/ba/bay.html",
+      "sha256": "069a84d806f1469c620174fd9dddf3ff2cfcdf152ae4752fe89898bec801ff94"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/be/beach.html",
+      "sha256": "0179e675dcbb66ab64403d2803e01c9628a16fbed23abfb0991a811a16125d11"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/be/bedroom.html",
+      "sha256": "60e733efde30c2804ac266fa8951a455d88395f6be7116169efcf5485cd46bf5"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/be/beer.html",
+      "sha256": "4214be7e7e3ae13f7c62f5b1275544c89b9c9947d4a589c469e08f6fa69f21b4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/be/beet.html",
+      "sha256": "9b23fa824c15c0feb42e4eddbe5918fc399467100fae2806ccf202d82f10d379"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/be/berry.html",
+      "sha256": "c8229983b119f7fe80eb28b131ea1501bcd1eda1dfbd5dd2a1d56000136c2e0c"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bi/bibliography.html",
+      "sha256": "1738e7730f006376f555db671fe3ca69c33ec88ad09ea238ee51528d3ad88ce7"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bi/bicycle.html",
+      "sha256": "b5083eb12f97dd46b80f30e2b581870c2ae8ccefc4d572ece4667a677fafebe0"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bi/big.html",
+      "sha256": "001d8ef80d69f10be7ddf20653f4dde55eb40e15334ffe03efce0116491cff82"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bi/biologist.html",
+      "sha256": "2910c2b19ff43a0215f75ae8c28df29f0c0781bc116ae4271e19d05241033831"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bi/bit.html",
+      "sha256": "64473f56d195b75c2ef3bcc4a4b9096fe87c3b8ebe8f22e50040ffb0ba2711a9"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bl/black.html",
+      "sha256": "cfabc1f77f2fd324e672df06bf37679636982205acb3d085729d23569add8576"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bl/blue.html",
+      "sha256": "1c0736c93d36a770941c2475d534365381e8cb60978c002a707edf76e8f57073"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bo/boot.html",
+      "sha256": "5992ebf197d027a48f57883789790b305080a0c71fd0711a00f07a905a4102be"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bo/border.html",
+      "sha256": "0681563852f0bc5df8633491ac9fd2674cc16cfb59c99fcebb4ea4d322f27981"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bo/bowl.html",
+      "sha256": "b8b717e60b65c6a402de538ae3224cfb77b7c7f146ec3496c60993079691d705"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/br/bracelet.html",
+      "sha256": "6a1958860a9311b1c88ad0b3847c6f9d2cf3dba5cb1a8b3c6d9c85a87d1d85e9"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/br/brake.html",
+      "sha256": "bf50c253f97dc33dbd2ba13ba822f31667590fd660a7f79fa3751d30a745cb97"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/br/brave.html",
+      "sha256": "b982d516d188aaca9eaeb7dc7dd8d3bb34887b110a781de482d81b094ac7e3da"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/br/breathing.html",
+      "sha256": "4cf4e0f17dae94061369a519b61c6fd180df64f3aefd26508004a1ad39419717"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/br/bring.html",
+      "sha256": "0f4a76e8684c342173d5d28cb535a38a280b17089f811b01d307486c4f72cc95"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/br/broker.html",
+      "sha256": "84d2883ebfab83ece35f4fa742ed05a186c8bf8b8b496c9d7de85495f40f04d1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/br/broom.html",
+      "sha256": "8c73b6179b80f300ede4a66b33f165e3b54fed000130ac39182e60d6fd555355"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bu/build.html",
+      "sha256": "205010651dbdc42543796f90e2ca6a490cb1c383c8d1203fe3bbc55f47064d67"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bu/building.html",
+      "sha256": "66c65c014de860453f2086567e3e32939caa57b2853d723bc8164e539c89148a"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bu/bulldozer.html",
+      "sha256": "a38a7ab646f9fc3a06c008cabc61d74b4f473a0e7beba786357e5b99693b8944"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bu/bus.html",
+      "sha256": "a15a1d783a3092d78e05db7a2ea1a095e7f1a4dcb67be7ed89ff37d2bfdc523b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/b/bu/business.html",
+      "sha256": "caa378d568c2f68ae6ffee6022b8a65ffd9df621b5ee8cf4d46e4eef16b1954b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/cabinet.html",
+      "sha256": "72044f2111e92d224fd909713cc52beefc3fd699afb09ecbee4e0901c40b8f62"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/call%20to%20prayer.html",
+      "sha256": "bd2a0f84a271cf2ce73292ecd9be7f40eafe5a2ca3766b7c09f93a4ad9f3bc9b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/camel.html",
+      "sha256": "d423ee3c4f5aa6ae4ebf58e3878f0620d75c16099dd7d577c5584dfc99464bc7"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/canal.html",
+      "sha256": "cd88b94cb7a5badce2f566abf6f1be006c3c36b4bd907d520a423953e3aa83dd"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/candle.html",
+      "sha256": "d2ba3c181f869a273a72da83577012b89afb51733efb931e37ca1f56be8aa9cb"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/cap.html",
+      "sha256": "69832c21c1f874733bebdd5f3f4a9233fcf766f647e0b1cf038b5ac950dc3137"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/car.html",
+      "sha256": "08afb83e8e31cb0f032f898060edb95516e6554b4a17573d5b4bb44338ee14e8"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/cardiologist.html",
+      "sha256": "b8996a33e87368e45996c1d147ced4d53ed414466c95e8a2b36cc2dd35ef1d70"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/careful.html",
+      "sha256": "0d950941de2e5042b7dc0f0d24ddb5ad1d73154777dfc0da0a96d0bc53ae26a4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/cartographer.html",
+      "sha256": "a343c3835a4ce4cc22db940638eb147c66e1b01fed574b5e404a5a0e5cc10b26"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/cashier.html",
+      "sha256": "5acde4e15bff33dc6d0c0c5c5aa89b6e4354aa674a8af1812b752c9925099204"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/category.html",
+      "sha256": "c6387b0d35f4a6e94087825d6892976210df0e6b028363f571762e680b996053"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ca/cave.html",
+      "sha256": "a0027864a2c7b30c577e094d100abf3360cd1edfbaab338b3a893a947e3c1d3b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ce/ceiling.html",
+      "sha256": "79da8814584ac76563afbd26772cf87cda647b7f692c1ae5432c6c764470c345"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ce/cello.html",
+      "sha256": "bb6b4ddb924d415bc97fed269190b6e3af24ea9ad0831fc5fc349a2fceb86744"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ce/center.html",
+      "sha256": "48182c97a8589835ec798bac9b048ca0d8de173de8bca4970d5b882dbd7ddef1"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ce/centimetre.html",
+      "sha256": "cc036b14aaf1c52b1f1cec6e45ecd5d45ab152d6edea34ea6cc28006b64e62b8"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ch/change.html",
+      "sha256": "7bfa80a9eca6a18e96973f5ea67ef2b052f9f8e11808f863884af5ea2d5a716c"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ch/charger.html",
+      "sha256": "3f01a89a4af2aa0e9dbd3de702ad9cfe0b037db7a6a005ff25776c51152baa3b"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ch/cheek.html",
+      "sha256": "b80d73b2bc6aebd0a5b0d017ff10c76e556cd3b5fd0174e8748eaa6b4c1ba881"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/c/ch/cherry.html",
+      "sha256": "36b5a827799c9802849a2f9ec5b534fa6ae497a86e48fe6c47266021e6c3ad60"
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/%C3%A9crire",
+      "sha256": "8e561a9b52ac0ee9403166ac43c9f629dc3d750ec249f2db74e6a73921a458c4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/aller",
+      "sha256": "715cabd4ca754b11df30cecbe75894ab56c4be7049592db7ed2e161c2af5f94f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/chanter",
+      "sha256": "b6f86f205575fb0480f6fb8b09cf4f8820120eed705e1f302680259be06c23e0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/courir",
+      "sha256": "c3cf1ee94bd3289a2ab85e0c974499f3b1689011d569310c948c14502c9798e1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/deviner",
+      "sha256": "0f274ff4c98ae1b2524fb8f8aa805279d96e8fb0ebc4589f463ec8fed38fc88e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/dormir",
+      "sha256": "026c07b927b12dedf0414cf8a35c3783f266cf74a9d9ff11201a43da8a7c7749"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/entendre",
+      "sha256": "90c9c703ae2d20797f2eb95812fef13d980920646a08820ccd9d3dd342e01e3a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/lire",
+      "sha256": "92ab296d4043bbe15da39837d4a27748c3be9949a15303dd293ea5c3e563473a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/marcher",
+      "sha256": "f3c69df4cc577adeeafcf36afb8dcfb30c49a73ea1db2e39caf0c24204e7520d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/r%C3%A9soudre",
+      "sha256": "036d0e1173c367a04b3b6762c99e946518a4e191c7f5643f8a08b080d6d3eb19"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/sauter",
+      "sha256": "364a01b9dae82e081a468de5abfe052086e1b773569e0184b0133cc5b9b4b030"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/sourire",
+      "sha256": "bb12d7ac22e52bcecbc26c8d6cb2d54e122d54f89880840345ac05cac4b74011"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/venir",
+      "sha256": "c9ea1c46ae4b96efc6f4032319705e0ea9f918ef2d7116376596f645fe4b20ba"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/voir",
+      "sha256": "38393bd2b47ae84d0667d7a1b95abfb0c60cfbcfc8b7e9d15b8fcc98d732db98"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/choisir",
+      "sha256": "d5951690d96dd2a5e183697c01e642e1ebab1723d928365a3c337d03c5cf048a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/dessiner",
+      "sha256": "cc10040e0e5166c62e40205e0b62bcbd3240e0ed9a88569992aaf5530f51ad0a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/fermer",
+      "sha256": "6184e4ceb408217367c233fb39df459375f4114e152a476cfcf6aba7270ff011"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/jouer",
+      "sha256": "46f4669990ce135ee00d7beac9a361e6b52e44aea69863b0ba5bc7f712b44978"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/trier",
+      "sha256": "0068d0dc8c02c874671efe310ddefd84c0770edbeba390a59195a4b57adbef19"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/albatros",
+      "sha256": "d752ffa464d3ae0d4507ed27d772c9e2b11cb86a2f27702c4cf5db8b6f3c3878"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/biblioth%C3%A9caire",
+      "sha256": "6c4ca575a9e96a8d815e92cbba16d3f77d0806e8af6ba44d897f9959e75ff248"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/biologiste",
+      "sha256": "9751002bcda506f712bfbfcb27e400d8c7404b61a8aa2f94561a425ddee2133f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cartographe",
+      "sha256": "faca546d1523b590ea293425283ae8986d4641b2436bb5cf7c9787b8d09bd23a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chanter",
+      "sha256": "f86409ed4ac9c76404493d2e3332e3f176d7b2aac38a5e425e9a32b9ddddf442"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ciseaux",
+      "sha256": "2359375aa34db113635c1dfe86d67e17243ae513f91c8905bd719246365a5166"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/couverture",
+      "sha256": "fa8f5158d566cc23df0a049fb285fbf5b1874a5822dedbe18784ca8f27bb07ac"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cuire",
+      "sha256": "b7962548cbe42173a15800ee5eeb772db3ca2b0602e6ba82465ac878672049b2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cuisiner",
+      "sha256": "aa0bdb0f3efcc36b1db545a0de03600d85d50703c2f1a6d07d587d896317b217"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/deviner",
+      "sha256": "2d999af0f8007fcb9e41256c486292686425d850515eb5aecdf3c96c57e35f4f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dolmas",
+      "sha256": "d201cc103cd905d46b2a8a6b45a7ad768fb2c313000a7af949b0dd93a25e903a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/doyen",
+      "sha256": "34e5361ec4faf452a330e51e083fc60fc3c59b93466df7d0390b03fb52a22f37"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/g%C3%A9ologue",
+      "sha256": "46e67cf9527e8bc8ab2a6ba86810489d3a90d8527a4a5c86d4f15418a9046d4c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ghazals",
+      "sha256": "b083a7bf45a5095d92d073872326e9acd485c47469992278aee0b3f251eacebf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/historien",
+      "sha256": "40f5945e070f4e028ed0209eab97b140eb2166047cdb2c218564e122662e1756"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ichtyologue",
+      "sha256": "a6e874180c5222d1e598cb04948b0392e6b54519d1e5d7531ddf64bf0825ff45"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/linguiste",
+      "sha256": "26cdb5965c46f4e45edff4342ead4464c5ecf3d81200ef308072d48e69022493"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/littoral",
+      "sha256": "eda2d846f24f0fea9e840ca2c48d1824e4a08ccf4126494ce09332200faee35a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lunettes",
+      "sha256": "a47b2363bc9ef73eb6591873d6d657cc50ebee7636a55d48892d2773e2abd7e3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/oignon",
+      "sha256": "f905d25a462e8eb0e9ecf3d6687773eef48729aa60beed3384f87a288626e8ae"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pal%C3%A9ontologue",
+      "sha256": "a45b9c8439977d4679962bb91a827861caca59bd8c48f3e286df401b7eddc1d2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pantalon",
+      "sha256": "23078a3106f7b430671cf7aa1cd63332ff05664aaa2a1f9afdacd07c30973259"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/portail",
+      "sha256": "a3e0e0d9c50314b32bda41aaa5b3352c51a6ffafea1051c26ed2af52d2d411c5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/r%C3%A9soudre",
+      "sha256": "93e5b733858eab8baffa3f409633c642fc67e15692e10454314f1b6a3b12f9ed"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/r%C3%A9veiller",
+      "sha256": "6f6cb94c28b96205a21b90f2ca5528c59f760cfa34d60318e27f89037c74e4ab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sauter",
+      "sha256": "89a1ad91f311f1905489b6662a85f3a9486e0f2c004a28c505b3d8910138cfee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sociologue",
+      "sha256": "9b17b492903d0948d69a59dc69f5d761a5e1ccc9c98e96ddb6c476abacd0549e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/souris",
+      "sha256": "d97eef908ce95005c1dce83b201c7cb66153acf70d5a5c8334620ca5d4e65e4c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tra%C3%AEneau",
+      "sha256": "ebe9459d1fa5b07ac783773c1b6da1a9d38a78779d4b79311fe220d8624580c4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/trolleybus",
+      "sha256": "49460d42f82bf5b3d9657ece5cd5877724b36eb4c4ad875cad016b751fb4c0d8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/trouver",
+      "sha256": "7d747947d2c86390e790d3cf4b29d224f93bb4c348cdc77d4632bad59c0a1a73"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/représenter",
+      "sha256": "a1969285fc3d2a1d625e86516534d9a189e3c0b9e9d4ced63d13df33b4b7d3d1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/respecter",
+      "sha256": "2a26818380da27f005dcf09734ab28a0ef6593221f9147781831b864ebe4ae31"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/respirer",
+      "sha256": "cc83dd2232d3d92a8e102c90a8d4627e21eedcee1b4daf03af3775c4bd8bfec8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/retenir",
+      "sha256": "bdaf47034393c63f09a71ad2f160cd053a4cf261ce984382657c53e2dae4db4e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/retirer",
+      "sha256": "0f9987fecdad3469d3e6c802b34cb349a6b3a3f652153d4597ef96bc8d81cd46"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/retourner",
+      "sha256": "ddb8f8744adb8306a7226419f7f2ae1b3ae85fa0594397db11ad12b087243217"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/retrouver",
+      "sha256": "2bdd60f903eacf40a0a1858a2753ba507006c07f3420a19ea13b9a92b432de55"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/risquer",
+      "sha256": "da87243eebcf1fc7268e72cfe7f6598e2c78a84ce5893b2a7079571ff9c6bad1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rompre",
+      "sha256": "5fc4508ad51a8386930ec4a950f0ebc489f14c4da980eed0e69b51532ed7ba07"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rouler",
+      "sha256": "e83295933baa483b5d9dbaf48091f3bd56f60d43ebd342c1963c3101c99923d5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réaliser",
+      "sha256": "20a1b7eaa07b8a2c74efb9a6dad374e6eade617e7736ba07b0df38df41f53674"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/régler",
+      "sha256": "9d8f1f82bf1003ca1e062e7c63ccd66fa69ed8c9a60c31046d983dca33b3e1cf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réparer",
+      "sha256": "0658c5aeb6ee019e4b97ab24a1edcc1eb09031a0e39a4bfa6afb3843d67b5b8e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/répondre",
+      "sha256": "783dc804346ee236f71fefdbf080d5473dc2825489c702823c6ab48ec393f46c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/répéter",
+      "sha256": "dc648dd292a1e3d6e713d4c908b33bd49dd98096b8a216d4bf2d5a0eb6f5afaf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réserver",
+      "sha256": "8e699315ce4798e36bc9209cc73bc297514bf71f397aa63ea2930c085978b386"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réunir",
+      "sha256": "53b162c659facdf459ad067a66b7456b33ed8a4e7fa763f9ca4c20f945fe6b84"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réviser",
+      "sha256": "ba8cd6b2ca5976101cfa20cee657c927cef9a818c9c29e5f99db7050a1470788"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/révéler",
+      "sha256": "ccac9e985296994e59128a0814acbb4237d62d0320ab571c5673f1eaa1b48afd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/saisir",
+      "sha256": "27ece2ebf3d785e73c0ff73925c8293874ee6ac1db8e560b2c615b4cde027de3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/saluer",
+      "sha256": "af43842cfdcc97beca27ee599666f3f76926df048cf992e7c2811ce1b75b47f7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sauver",
+      "sha256": "7987fa32d69e4456984f8172c696e370b0ad369e4d0b0621aaa85adf53f4d760"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/secouer",
+      "sha256": "e95b2d8f4a205ff5425832c987ad26fab3e8622eaefceed9e6ea49695b06d4ae"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/serrer",
+      "sha256": "fa074735e87e2c4026f8034881573dec332560b038ceea31320c21f0e05b56a4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/servir",
+      "sha256": "afb3580ab91dc9337bba7665816c9a4ce93014674e5614e828ef011a96617ede"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/signer",
+      "sha256": "bda815a730260093e567c57fc9926918953f47f0b735e6788ba0749e4908b7d2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/simplifier",
+      "sha256": "dba0ca147a81341723d53718e4c2988e3b1e6aefbd2d5f445e62d59ae27e95eb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/solliciter",
+      "sha256": "77f032e07d0336a169258cde5d21075f5ae499b0745595a8e4aad583a1a901d7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sonner",
+      "sha256": "0063cb76cc2260d939c5484a1bce8f0c63a34a2e0b20c47badc764dcc2b75c76"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/soulever",
+      "sha256": "d98651fb0a6da26ba4503c4319cdac6c3c38451aadbb13d689c2c6a7f27adeb9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/souligner",
+      "sha256": "d064787e612a57e6576aea03b603e6e607511f327d368fb5a1eaae9ffe5e034d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/soumettre",
+      "sha256": "0a414c97958745018c88d15a91bfe5bdbb3e583c2ad9e146d425f5aab49ecfd4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/soutenir",
+      "sha256": "0803b0604de992a9ad46ec856430a1882b159fe8b18cdd5badb1fbd964b1a802"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/suivre",
+      "sha256": "75da697c9bcc3b86a7380e21b01efb7ee2c89cfb0392cf646d0194227ae9a8c2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sécher",
+      "sha256": "f45bd49ee011a4b5c4856333795a0dff9da8909a86511a406f364a789b93cfaf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/séparer",
+      "sha256": "370550383e176f5e36b361f9375d4c21b6071927252202d401668aca88adb94f"
+    }
+  ]
+}

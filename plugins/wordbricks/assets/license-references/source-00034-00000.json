@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://uz.wiktionary.org/wiki/буксировать",
+      "sha256": "704fe1803cbc21f5109d679edd241c89a427659fc5810606b50e3ae64faf82a7"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/гасить",
+      "sha256": "1661edd286b3088924ce1fa409fdb2679921a5a7bb3eef0b7041f19d6f4f7c54"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/дополнить",
+      "sha256": "5d9cffec91e62dd2c4f993eaea991128f2019d3dc2d8fffe9676dc968d23b310"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/дополнять",
+      "sha256": "19c03ea8e4f7e69d707f2905937b1564ab318f87b4f5584c5337c1707f96510e"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/избегать",
+      "sha256": "0c92b2ce9ce97b9295e39753bdb6354cd6d6f16f107b8d5fa788617c16806fac"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/избежать",
+      "sha256": "620a7724b0a2b3801780b465b39d4a70033eb4b4fbb0b9b818985d165082f29f"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/начертить",
+      "sha256": "be777639368a7634be3463368b082b7e29b9698e9d81e3885bf603b632fd6d66"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/остеклить",
+      "sha256": "678e2e13a871b39fe42bb53e35cba9a37b57ad011c3ea60155e95458670a3f26"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/остеклять",
+      "sha256": "1b7b5826cfddd76c407bfb5c3b295d29854c51d48b02d796a12097bbf77352cd"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/отбуксировать",
+      "sha256": "b83f777bc824aedcb19c965d79dbd8ef0741d37a62d87532a42f0759092b444a"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/погасить",
+      "sha256": "cdc3178c02e360899e0fd182297d633f1b9911f7d7371f5b3e891543ac339a2d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/пронзать",
+      "sha256": "89ee7921d58962cc3f0601b63607f395a158efa247df7468e615afb2c6dec1e7"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/пронзить",
+      "sha256": "2094f4f0aa3a14094af77602675476dc6fe219ea9cff97df0737f47dcb7956bd"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/просеивать",
+      "sha256": "f6e99fa37e988f5c63681528ab95789c5ff13e32c0e359bb6e986341d3488684"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/просеять",
+      "sha256": "da56e48e1bc14c6f7bbdfef1f2eb217c2546869c9a8edd008acc074a94e3f88f"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/соткать",
+      "sha256": "2310dd5a6be5d1a46c8ffb4fd0dcfbcae144263a1f23ffb48777361a99f01210"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/ткать",
+      "sha256": "375a7fb6ffebbec916b8f6242cd82670c59648d465fbe5122ed72586c5c14f58"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/утраивать",
+      "sha256": "ca579c8271ebd3cf6d4158379ff790c5b9d991c98eac4d9b539008363c85276a"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/утроить",
+      "sha256": "bf51d2f7c039ce7645d9d7d84dcc0650c47443a7baf803f7defac30af6cb6a9c"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/чертить",
+      "sha256": "92eab6b2e8193da01ba069efa5df2b21e0df7285d445329157d46e4434dfccd6"
+    }
+  ]
+}

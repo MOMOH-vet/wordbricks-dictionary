@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://ru.wiktionary.org/wiki/gektar",
+      "sha256": "f54e799fcf8cba35def12c8f753691dbe1da1e18a7c701c733fd88224b3c805c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/geografiya",
+      "sha256": "8e93620b9a23ee6e8d659bf7433d63c3921d636556f59d27f401609307b94962"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/granata",
+      "sha256": "51dff92324c854989b3b7a100bb17668c27320160e662d9ae1d61b1a6bfafcf7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/gunohkor",
+      "sha256": "f99fe09cbf92df1f9a1a196c9fe17e95120f7bf2c70180e2c41db876402ebc77"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/hojatxona",
+      "sha256": "2ce22b86f47762974b55e777d56145ba0c4ed3fdf5490afec49360d0dcaf14a9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/hujayra",
+      "sha256": "97ecc4a403c74878b31136ab9a4c862d691f48c65910e251d3b3d1a27e13d14b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/hukumat",
+      "sha256": "8553f956891b77fbe4a45e8234773b8b3ef51afb8b24dddda33190ea57b386f5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/immigrant",
+      "sha256": "96908ec7b4823c4ab7c3f09a5561327cf73272fcd41f7dc4748c3ea47a2e72f7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/imperiya",
+      "sha256": "f7c14fdcabf99872bbfb9a45445c6ca1d2b7f3d3f483b765410c0731df53a863"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/inqilob",
+      "sha256": "81063df435b7ae41852ab210df44519c785dc66048aa58fc366011eaf00f0c3f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/inqilobchi",
+      "sha256": "a85d48fddd2692154ac85c04a61b0a6595120caa08ae8769e14ce1958bd59d5f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/interfeys",
+      "sha256": "3de8755044d1ca8e7aaf4a1e7bd1a584f30432eaac2a2c532b047468360f22b7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/isyonchi",
+      "sha256": "64c99c246f3b2199b4f4ba55fd86985dced99bc430b28bc8d5367a2c766994fb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/janub",
+      "sha256": "a243965c6f5af547643ae69ea522ee5cf058a11853b1c05151d07635bc378c68"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/katta",
+      "sha256": "35a08242c395ab169154b346b62b8c5f904592ac23ca531a36cdd334cc3ee9d2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/kichik",
+      "sha256": "c062fc306d7e24db62ddc2a3448904f676b214685166d94a9de47864766ff9b5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/klinika",
+      "sha256": "0b1ad86e9f9dcdedb387cbcf6305ca493760cd8400fa00f849b5e59cb06f8828"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/kolxoz",
+      "sha256": "bd53d89e1d39c3db234f0ecc29e60d88cb0c704987e36cd79fe102ac6c380518"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/kommunist",
+      "sha256": "f76a47c27fe585fa791f3f1167c2d3409b87676f960ee69524e06ce4bfff4d32"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/kontrast",
+      "sha256": "7fb03f7fa8b36b455b8363b7366be640d4d607774038bdc33bd8c5e9590fc73b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/korund",
+      "sha256": "638c04fc57ebbe46464f951bfb387b2867334720f1bda5217cd6cfc759318565"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/kulrang",
+      "sha256": "52212da7c78114d50d57adf720db0aae553d150e1fc73d94bce500d7c9848075"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/kun",
+      "sha256": "3960e3eb7b01d0e61eb4b15e91a1b2ec9d4335754f91bc3be67f4d59ad807f08"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/kungaboqar",
+      "sha256": "47223097c6ec06caa472945292d74b73ffc9718acb239b5428238e087da027a0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/maqol",
+      "sha256": "0386dbc8e027802c8786e5bdbfbfe679075adb6f07e3a98229f7678ce8375f19"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/mazmun",
+      "sha256": "6dadc69df95014d9c521e16980ed16a8178c9b3801f63ca2157834091fdfa13d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/mehribon",
+      "sha256": "8629583c97cdfb7f132bffa380de41ebf4004d9498cfa43f4e3a755e705d66f8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/meva",
+      "sha256": "1a4b8a640bfeef950dfeb6c4184b6aefbfc21d85c7d097ef8337dae2e32fb3d7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/misrshunos",
+      "sha256": "7a604a6b5ac1bb35d42733e67d7636158e306a8f133de7ded27d68712129f0b3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/mohiyat",
+      "sha256": "521e3d1ab2e7ce11e0b53fe4c95c6d5d1971e5996639eeb613de106f23d37431"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/monolit",
+      "sha256": "395a00657fc2d38d5dd4f6f25ca84e192c126fbe7b41ea8109b058d9e0374ec2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/mutafakkir",
+      "sha256": "56cc27a1c14946f6ec935228dd288183f2e1291f6d48bdaf06e98cdbf0eb3ebc"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/mutaxassis",
+      "sha256": "f63cb295c4a7d3f416ff05a7b65ca77f29f24498d7f0735cac7b107b61cfd441"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/nafrat",
+      "sha256": "631a5f678c995d35f5639e2f4da8405f9fb12c009a05332ca65e8272614c1308"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/nargis",
+      "sha256": "cc5aab336afc8b01670b0aeb206ff8789478fcde1149fa05f7bb6c7d02332f40"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/noyabr",
+      "sha256": "825cb9d3d5473e36e54f37f8360104bf869fc52165125ca70dec19c9fea09ea1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/o%CA%BBzgarish",
+      "sha256": "141e24608a74b9107894f63bfae3a801e245dd39260559d5f6ce26218b063e7b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/odobli",
+      "sha256": "82fb8e9dbe7b8f6788b1abe6cf984c27e916353c57467382e30db20acd848df7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/otashparast",
+      "sha256": "ba7f4c8dfd35fc3c23e9d547b826b23064f1d8c47e803df4b6d8f7f6a504ae17"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ovchi",
+      "sha256": "066217b5b0a991e83bf298466bb01991807441b76f68bcbd887a4e7afaeb31bf"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/po%CA%BBlat",
+      "sha256": "c99549993799c4a6286f212a007e1cd01b8e75c69045dcfba83b35efe1590a76"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/polkovnik",
+      "sha256": "2087ae91166a2594422414c35470185a62e4064fc449d9d82ac6e801d5ca4f8b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/prezident",
+      "sha256": "d996b1f98fce170a33a3ac097babf2d52f735e53229665a1d2fa640e6bd969a9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/qabr",
+      "sha256": "423e9772eff4e61fd0c6e8454f1abc6c0ef55d15bee2031c08e20d1b656577c0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/qahvaxona",
+      "sha256": "9c5f05fd01760777ebbbbe94aef684b966648f33386699f0c0795ccc9f902936"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/qisqa",
+      "sha256": "310d6410fce5eb0545a340b928689e157eca31cc4d238c18f4ca241168be5617"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/radar",
+      "sha256": "9ca0d71b3a063ffcc976fb066e75b943357dc8b57900c9a71c595275e775e02c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/radiotelefon",
+      "sha256": "04f3c2a85a335af901875ba8f3412364ebcf5147b08be5a241bf00d1a3e32af9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/raqobat",
+      "sha256": "7b4be7c97d7a4a9b6c896fe027269ab153490664dcfbfa70c4e8604e3999bf57"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/raqqos",
+      "sha256": "a4c2a52f4afedb0655173dad22c58b7eb25eff6e99456f89f793557cc2c0502a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ravish",
+      "sha256": "1fdf8130402858ad28fc8c3f6da698da1446ccc20bb2aa604e7095a2d0644364"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/rektor",
+      "sha256": "b2a8f4b26ccf0d5439283e080e43f4436a8beaf2d969263afd39505df6139380"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/reptiliya",
+      "sha256": "c6e35e2cef9e64a9cf8c0d1d8b894362bc846ebaa2d98b06bca3248a5fc00af7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ruh",
+      "sha256": "88fab004a786a14ed0c2df0474a78986d2ea22fe3663e6985e0615520f9ca28e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/rul",
+      "sha256": "4bcdbf23a7915810842b9ffbe029d41e312ac02129d1995c86fcbed99803be01"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sadaf",
+      "sha256": "a4918cca6a2d0c916aa5bc733a645297514a44ff2f7718ec7d39c8cb2d6cc7d1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sariq",
+      "sha256": "c1e156804f05775334cd897297d7f7c9f68a5a191f4f1d548a33a23d14eb44f9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/shamol",
+      "sha256": "a4ae5b940017b9b6ec1b573fcca912b09527f0eeb3acc6e4bb4a2f4fe1cb206d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sharq",
+      "sha256": "5be18163948d12ec724a5df58cc5a7c3c1cfb20f65a3830d075fb41ab33731c7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sharqshunos",
+      "sha256": "833fe453a97bf6ad1fd622b76027e8c2a0c6ce983059e4fe74a2c79ac27a1bf9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/shirin",
+      "sha256": "2566093426f31abf38ebc5623b98369996d9ed3a9517a0362754f6f360a0d8d9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/soniya",
+      "sha256": "110817f79c6ded173163339e988867de946c4cfa13fe3eac042fde4b591e0ce6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sovuq",
+      "sha256": "19ac1107dccff2212294219e2138bad1cd888e77be5a4ae0ff93f9cac939b7d1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sulton",
+      "sha256": "59fde88b208d92c0b634170b96ef22d5ed3584f14827af4b544718b49bf0cd4b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/taraqqiyot",
+      "sha256": "aa0b611dda2b8095a50020eba5d3d5ea18dc32ca184604e4d3a6c0962bdec7b4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/toza",
+      "sha256": "2c0a7b11b13e6dfaf0c027b3576b21381c713174c68782fdde5ed7f8589d9329"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tun",
+      "sha256": "a1c1d0aba2f128e5adc0bc0c1a04aea2436663d8bb497391fea0e1fc07d7659c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/urush",
+      "sha256": "be40b5c09e26d318aea0e0887a9906b86f7b03d6a1a55390bc37d43d928000ab"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/uzun",
+      "sha256": "46d3a26f8d94a130603ba6e81ec7d87f457ec34a00f908175351b5a1bdd3e287"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/vabo",
+      "sha256": "d3aab7aa409509b8a1a0d3c78be123b9cd4896298e541a89f2a495451196adef"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/vasiyatnoma",
+      "sha256": "0b97ea1751d1cc7747f4793309674866dc1057a6a8bdf78bb05cdfe05c196dc8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/vedomost",
+      "sha256": "59306a6f274cc18b8b1893e316a0123df9f1a2452844455470abee6f11341cc5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/vergul",
+      "sha256": "ace479f9a6f1bf7aba3d0bb5d5aee8edfc5f3bd252af58237629bd37eeaf87a0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/voleybolchi",
+      "sha256": "d63153af3750e89b52dc3794c6ba558db128055ec0848792b06738987136b2f3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/xalifa",
+      "sha256": "d8211a1c00d376aadd25b2d5686abac9ce74600d3279b98a0a85af998823449e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/xona",
+      "sha256": "9b73bae265c27913fa1c6c89cd18269efe0398025114bacba3febe8a99c3036b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/xristian",
+      "sha256": "db95c1e7a56fd949caf4947b27d09c1547b453805232996404865e52f77c6ff9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/xuligan",
+      "sha256": "6c44b45724b6254ff044025e64d6d2b6b3d1424470f84ae69017613c76e1cf68"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/yassi",
+      "sha256": "1a81a3936dcc8208c51ad0d951b692ce765b9e244124485b81ae8ab746670157"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/yaxshi",
+      "sha256": "abf3115d9a1908f22035a35864e87a04ec2933a35a70cd2b4133e286ae193c14"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/yeng",
+      "sha256": "8ca332bf20716f0fae3ee5097e113bc7cc4c494cd592ccbf620916ebd4a34ab3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/yozuv",
+      "sha256": "e36587ff10e6de2b81d75a4dfba736f03ba9ee6b50ca1c9e954b86ff2bd59539"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ненавидеть",
+      "sha256": "74a59ca4254010041b9bcb5ca57da90b30356b27f609480540a5a9878cbcea28"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/повторить",
+      "sha256": "9dd4422af72e29152ff1996d887781d736c38a500696f650075972231227a68a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/повторять",
+      "sha256": "dc5f3d378818afc6d0b392e1a94e8228c493fa2f53700e5b913529e747639a37"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/подписывать",
+      "sha256": "1e72680f75cbe8911356bd763b910cd88debfa70cb00543b581aa0c8838e5d86"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/покидать",
+      "sha256": "96c8aa875121fb3d43aeffcff7b91299f7a3dd956106307337b5c181f0f58e8c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/приветствовать",
+      "sha256": "8800f559850d99b43566349e452933b45e8dca0b4165a9b2494b214559e3a7fd"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/слышать",
+      "sha256": "912e054153b02d9cc15b49bc05da46c5af893ad990b86bd63790d50b652abb5d"
+    }
+  ]
+}

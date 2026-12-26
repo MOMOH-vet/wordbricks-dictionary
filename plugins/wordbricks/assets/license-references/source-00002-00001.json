@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/abroutir",
+      "sha256": "f267900020a15d3a3be76801de41dd4deb7113958ec5b6ad88bded4220178cdc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abrutir",
+      "sha256": "8db2bd6a5ba0f4c2ea7fe53347f2e0aeec3c9a3b22fd638d9d45dcd351a18668"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abréger",
+      "sha256": "2b9ee56be45b4027f8aece452c0f9d0bcf8c9127626f14e3a832681902bbf01b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abrévier",
+      "sha256": "4f1ff1987638f24143f3428f671bf3e20556a81f69f23eac02504f9e9d98f6a1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/absconder",
+      "sha256": "43890d834b9925485087bc71b4afab78e7effcae93eb4859045f9bbb857aea8b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abscondre",
+      "sha256": "a62fe0de59f8caebbd225d804cccf52c8193c19767efd566385f8d30eee6bac7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/absorber",
+      "sha256": "e03fba1e9667c923dd2c3de387f7b6670a610245cfdfa68b2b3ab46b503a2882"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abstraire",
+      "sha256": "df171cd07fd5e18883a1b9d414ebc5b6bfd195d52988502a9c948745db40da45"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abuser",
+      "sha256": "7b85ca55cd7e5a270da6fd6cc840609d67f34d8cce34db82ffacd8c2ad7f9ecb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abâtardir",
+      "sha256": "decd5c9997cd77d34cbcb7145b6ed06207cbbe49eaf515bf40d0dd4e7b027501"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abéliser",
+      "sha256": "8f805557f6eaf429c1d680634319054a8673841c79b86cdb45a0b75b32455437"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abêtifier",
+      "sha256": "3e634d87687e8df7a67252486f5173eb1ee495a9b33a0e04ec20adb9ff0478ed"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abêtir",
+      "sha256": "20041f91e6723cb5f45940de788277a892830b0ecb3df4c1c645256c73e9405e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abîmer",
+      "sha256": "d61535d7f6c7f155d2f10cac2a8001cbeafa6d63360404bd3f44eb8bfacd0523"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accabler",
+      "sha256": "f747f050f3c7ad2f5ccbdbd9602c72e1d7366e665a7f3c322b919399a6d062c1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accaparer",
+      "sha256": "a8d8eb47e518d7d0bf1d22f0b8baa9083b97e3efa9e55e01b03e389e0184b277"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accentuer",
+      "sha256": "7795ef63de016b8c9e04f7cef810de3940c1dd740fec6bd95652cc85a1acfffa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accidenter",
+      "sha256": "c4be57be6d9d996f47b9563d8cbc310a0615a27ab1069e385552a3e1af812c80"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acclamation",
+      "sha256": "a3019dd609c2c363581654f228b20b9ee0bba929d120ef7851251dd9bc33f829"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acclamer",
+      "sha256": "533028a981f7412af37e67ed4643db3584974d900579c211938242c51bfb6f88"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accoler",
+      "sha256": "a403618afd5ee480d4b00e06cd328f81f3694e24d5f3336a927dc340de72df21"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accommoder",
+      "sha256": "f2c5d94ccd8485b56cf868f69cfd45e23980fb7751aa7eb1073399523a22548e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accompagner",
+      "sha256": "671b0913d474cdc56e174083afc14a5334d3d8ba1ff44d86177d9614e6c1cca0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accomplir",
+      "sha256": "16d8f1c6963537d54da8223e678d4fcc3478ed1fdd142e9e208681a7e858d3d6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accorder",
+      "sha256": "ce9dd36ef953ad5ac6c211cc4533d11c938fab876f4e382c3cbb6ed000859123"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accoter",
+      "sha256": "0308d0774c558c4a5790c65516d5c1923dfb261e2e1069339ca65f19df6bde5d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accoutumer",
+      "sha256": "f5b7126b388a892a22c67da13ce544114cb2fd1ca68009a83304a48a2758ef55"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accrocher",
+      "sha256": "fdb757f4bead4b9c19d526f502421a49954f93b9b59312e07fa8290260240e73"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accroitre",
+      "sha256": "5e32056ea4f0613f59b92577d60c7d85955d23441a70d57c4356238efebd06cd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accroître",
+      "sha256": "cede41816e56835f96adf0960d6ba0703032293ff701d4fe14aa9b5656f1f72a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accumuler",
+      "sha256": "e18e8b4f1308792b0d0835317ef62807de87126f69cf702fed33c261fedde72c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accuser",
+      "sha256": "281bf37f0f2d28cf65e2678716a7a9dd17534da809b1eb4c743b15c091df988d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accélérer",
+      "sha256": "30a04cdccacb75d222315643fa705bafbda0c85d1fac62fbec3e136242f33927"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acheminer",
+      "sha256": "f2b3be4613cb162399e576649569c0bcd989a727d2e167af6b5a69f505dbc994"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/achoug",
+      "sha256": "79f0d8afea654b0ebdb5138887e6d3ecfac32e748c5eff7285c1ba68a8bf3f30"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acide arachidonique",
+      "sha256": "cd109a1d91b48b44d96660d303f6e044eeadacf85b5cf49c829f9ee16e09be05"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acide_ascorbique",
+      "sha256": "ef65d0aa775b64d8796875c8118c55a39ea1658fc00d238dca0c4817be748353"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acétate",
+      "sha256": "cc61746f4739c7e47083f754d9467b2d9898be1bcd8e7a5e40678ad87b5e4baa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affect",
+      "sha256": "b68484628e5607141521162ea4a2d0086ddbc46bcd90ae6a913872f7880b26a6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affectif",
+      "sha256": "a3020bf7875d7bc8d6ed49fcee7b411f003ac6740d1a09c80a3faa70a1ccb69c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/afficher",
+      "sha256": "12e9c00ae661bf4de087150a872275cae3d31f7739d03ee424f1d6760bed4344"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affiché",
+      "sha256": "a3ed498003210ad88bf1c66d4df1c215a012a735cfbdb5d0ff6353f77057c54e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affichée",
+      "sha256": "1e35c3634338efbae5b9fc467a12f1f70f87501351cebdc7613c43eaadb21878"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affichés",
+      "sha256": "b69f880f5801d4d6ae73439fc4efd12784b73ccdd6766bb96746f9158d46d908"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/afférent",
+      "sha256": "43e6abde95f04e4475ca3055958301e95693be88c1bd9706bb3f2998d0349160"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/africain",
+      "sha256": "be74b4ac3c54b44822798e3f337a2b815dd17e0c93ca44a1bfd69480ee3eaa4a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/africaniste",
+      "sha256": "0c9c00c771eb230c2588f6e7f294b846cc8ba6cca8928fa0ae8457e00d6226af"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/afrikaner",
+      "sha256": "a2be9e2045b27e005d46ce8e8c34ee9c7c1c7606aa2d9a2177960f6b54254347"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ah",
+      "sha256": "e3519686ad85e850b87d01f71da8c897cc1f1d3281c21f7295731f0a03805128"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/allouer",
+      "sha256": "04b1967c2145f340121ffb31803e1567d76a96df8822cd22b37203d3d8b50e4c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/alphabet arabe",
+      "sha256": "8b4d2ba86244ba403b549a0b05ef5bd21d079486a3b57be5252cae9017d49fb0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aoul",
+      "sha256": "d0c081dcce6c9f49cd7770e7fdf17f705cf39cee6805ad8277016d0e6fdccd33"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aphasie",
+      "sha256": "a45988946454310c45cb686f2615288913c3113454e365d03d5fa12d7f9cbe9a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aphorisme",
+      "sha256": "8dd2e907c94389aa48334f8f149bb8be3769f3241cc6beb943514383e93c4fae"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aphoristique",
+      "sha256": "f1e4333f1c80d99f0a8c4713f2b5dd444ae6fae8fcc74abd079b9ae5e5998f71"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aphrodisiaque",
+      "sha256": "1ffccacc82562d138893d52d525dda1994876ef2d56590b4fec9fa40d00455dd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apical",
+      "sha256": "6505448741a853cfe4ccfe451db590a61ef0f009cc1352dbb236d09bfb7783f7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aplomb",
+      "sha256": "443d21ff2d401d592b0e08da1c77e488fe291a9e3c1b5ed6f872c4aa58ff77ab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apolitique",
+      "sha256": "6069360d5fde0db7a7bbd7fd0813ebc049bfa9977d1ea4701bfe15494eba10da"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apologie",
+      "sha256": "ac677fd68ba4676935d90a63b3c7e63200274dd99a860f39c14acdf9fd56d249"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apologiste",
+      "sha256": "36bd2c37480d3ff2901033f82a57332853374826aa3eb34aa806d0fbfe11b5da"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apologétique",
+      "sha256": "d7949b050e6f2946fb22357f6a840d2799973c91c036eaeb0683afe8692c2f58"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apoplexie",
+      "sha256": "54e7a73c635e505108bdb0525c74b53e4b1cc175c9877b2023e1192b9b652be1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apoptose",
+      "sha256": "89605c17047b885fde3d7a4f2946988f3de15f60a7a9192ba2282ed10cf5e279"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apostolique",
+      "sha256": "38fdf2004effc75ffe0ddd4f86afe6cfc81889572da6a451f67d5eaf80210abc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apostrophe",
+      "sha256": "0f87d04aac3e2b05714a851b2f6cab8a34791aa836b44f712111a778773fac62"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apothéose",
+      "sha256": "f96a9a6dc95bc36b59e66078d6c61b126ec4ab9cd0a78849cb8c3b2723e73a77"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apparatchik",
+      "sha256": "5189c2c8b42fd5a1a358eeee9fd3ae70030466ecf40e46d647f603b5056160b0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appareillage",
+      "sha256": "eabdac75614c09e24fa2cc71e27a667368fa3e45ce5aefa90e066d7cd35158c1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appartement",
+      "sha256": "d2b003630076e0af693ea77ee9b1f576d71148ff0947abffee723f44bd07397c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appel",
+      "sha256": "770d9580c8d0a060bcb6025d80e72f7502cbd7adcc60729d69395be5837787e3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appendicite",
+      "sha256": "d952a5a0740db1a1aa32f0bff8a6cf478007599a64282798cf06539a30b7ad43"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/applaudir",
+      "sha256": "c3080ac7d6708098eacf701b290ebb27fd0c8577d8963de317472666a9951a34"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appliqué",
+      "sha256": "02150416df45fb57c4b85989fab10960480b17b3957e766dc1b75a1e7bb52e32"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/approbation",
+      "sha256": "796bbeafb5caf353add7d096d4210224b58f57d45b73116046e280ec421ae80d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/approuver",
+      "sha256": "99bf40cb507cecb9225058366c9828fb81fd36c17183ebd58e789088b368b109"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appétit",
+      "sha256": "d94efefcd5e0dd5d6f6bb2d333b3f470c5e3e73a26b6501e380f862c516472fb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apéritif",
+      "sha256": "0967fc03021a3905488f78e9e724d037cc54436302c6df0056c04b0830f1ec94"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arabisation",
+      "sha256": "2e251258a0d4e455dc4be5bc9408296f56c40dbd28abf5a200c2dd42519aaa57"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arabiser",
+      "sha256": "f51106da8d19419a92f4055d098becfad96e812d975b3c5300841ed9611f249d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arabistique",
+      "sha256": "7b1cb08d6d0070d5d4366786c89da200d9e0022394a76b74873c12a17d2c53a8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arachide",
+      "sha256": "12aef26275c09f2f25f7a5af614f199888beccda2442f019a20463fa1b3575f9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arachnophobie",
+      "sha256": "886a8db1480cd314c9531a5d130fb718e745d0feeb8fdba85a75c89e7c61a847"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arack",
+      "sha256": "162bfc6233a733eb24ef13cddbaf64dd998a95c9fdeacb4a9d59a832247eb38e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/araméen",
+      "sha256": "b4d390d4b9edacf6c8bee86d16fac2118c78b6fd48363f1e0c0d9a5381dda000"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arbalète",
+      "sha256": "ca83b4fba865b5fcc6b5dbad55a39a7230c7ceaf132a1e9e32b610d232db6d84"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arbitrage",
+      "sha256": "e868af90bd82450c407a8f36a05ed3e9994bd27ca077e570f899286bf3556001"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arbitral",
+      "sha256": "7cd50c42a45cbed7dcf533f0d01c49368ba67faf87e5dc33e5559d684dcfd8b3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arboretum",
+      "sha256": "fa330ae648815e8abeec9c8cacbcde4f4147afcd27a2b72a0994c1992c04ac7d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arcade",
+      "sha256": "7ea57bb17fd174d2afe7377eedfe421866c7de9d145e0ad69263fbc41dbd4740"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/archange",
+      "sha256": "3872863ceb56e51f2e81e7011b450b5c547686ad290290d473143adcdb1efb3b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arche",
+      "sha256": "79427cc349458002a55cb0c4c45cc0888f6b17c9aaf9092382f4456bc2918155"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/archimandrite",
+      "sha256": "ba7854af550561f1db40c5355d671a8f8e1cb44c146428a5f1d786f563efca4a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/architrave",
+      "sha256": "44b3f352be7e35320c2e7359ea2d0db8f361b637d9c86bc3f393bb789a53f97d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/archivage",
+      "sha256": "5a0a2747cc519747da49e760e0ab03c72ffe8045afe4c93a81ec716dce40abed"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/archiver",
+      "sha256": "77efbb458cb5b22f9950a2be04d1abc9347050c89d63a2ea338b3690069f42d0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/archives",
+      "sha256": "8b8ebacc811eb924982eb2f55d2f9b21d9d973373e2e6a2b3851220f737f1231"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/archivistique",
+      "sha256": "d4e5b57a1b7f905049096ccb4ba3a2f0294a80a415d64d8455ee5e01731f0f32"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/are",
+      "sha256": "f4157eba2bd0d284f4333789ea19b74238027dfcbd75ac65bd90bb0f6f788006"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/argentin",
+      "sha256": "69d64c7235b742479b6e0081d190f58491504291f558d03f649a293cc4fea83c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/argonaute",
+      "sha256": "9375c77aee3bc6c19cd69f1f2c824070f7c229e0712df3b4191ffd8de22a9e54"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/argumentation",
+      "sha256": "ea8fd77fdcd92c935ab29263390ccafb76954ea2c01c54bef2983234ca59bdfd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/argumenter",
+      "sha256": "9168a71aa03d41fe18c3866244718b5ff75027ba7760fea0267bd198453f4256"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aria",
+      "sha256": "f60ad6859bd854d79c37bc8efd4002c1e4bea86ffcd18f22da72436691aabe44"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aristocrate",
+      "sha256": "b42ff7df4186c4fd163eabbdbcdc5ec040fda2566c9bbf27383daae577652877"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aristocratie",
+      "sha256": "60d8a8cac22b8888ba8bd52e607b4cbd3ce115f157cf54b6d1112c5716552f0e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/armada",
+      "sha256": "cff2973356d08bb0daeb92d1a749acb64d0a5151eb0de9c4e1599336a5ccbf78"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/armagnac",
+      "sha256": "041fda4f152725fab0f658f7d49b531dfb4721372fe3ad03ade631b0389b32d7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/armature",
+      "sha256": "4ddfb13ed3e0b26216bd059bcf251f064e401eafc10d2b277e0f6539854eacbd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arménien",
+      "sha256": "290a724259954d0d529867260191393ce70166f60102283d158885204f812a77"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aromate",
+      "sha256": "00798384adb720823a03e3a0cf8e736b7e94822d01ea58763a45c6a92da57714"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arpège",
+      "sha256": "f5ad6c501d2fa64cec977391f92d04b0a2727930c7b2a885dc2f2d08396d13d6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arrangement",
+      "sha256": "20259a7d5ac8e6341ed5a252e946d52731974b21d80250a0e6ae922e77dc87bf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arranger",
+      "sha256": "160cf5e14d7be48c408389c3efe81dc6309c59882261a2d14ee3a7b466564f35"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arrestation",
+      "sha256": "480efc3de607d3a9b69a92e90fa025da588e3976d3546de42f74cdde2a50c865"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arrière-garde",
+      "sha256": "b10932d7711162223ecd4516006280ee910b2906506b7352f70ad60b984c043d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arrêter",
+      "sha256": "e14db3b503fb7e0822bba701277340473215f20001d1b3d8c4eefbf277132a4a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/artefact",
+      "sha256": "13b3fedfc3d592500853670df2b54b506229f5d6ba13f2dc822ff8d0eb15476d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/artel",
+      "sha256": "2b41da584207f62f64ed2a75e069ea57b85d0d726424e7edd764a10e5e118da2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/artichaut",
+      "sha256": "1a30764650f9252a50353da9b291e0cdfbd7d64f5df21719bd55fbb53dba4099"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/articulation",
+      "sha256": "a228440b2ce69509110c0bca6e823bed2e107a5424ba8640cd4a3dc115b881d9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/artillerie",
+      "sha256": "f307c67d7c90b3a8edaf7136b94e3bd44ceb7a81e6ab47a2ce15ac3c77433c1a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/artilleur",
+      "sha256": "c39bd2db244df6cae69ea9cbf278c50f1890652ea23fd7ef954e7e2607b1794a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/artiste",
+      "sha256": "3e3bfe06815d12ad7c7ba4886f4649bad6ed20591a99a48a3f3d2465a7e2b6f5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aryk",
+      "sha256": "a126515cc869f10e9bbff58a34e65a1afb68078db7d871d4bc9e0df4226ee43d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arène",
+      "sha256": "d555c191a3bb31d0189bfc6f84b6be47a7950aec7dfe2897b03d257a9a0b3a9c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/as",
+      "sha256": "adc6ac2883deeb0118b7ff1f4034e377bc81794ab904b6ef92360c72309ba6d5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ascomycète",
+      "sha256": "4c301ef016b8655dd2b3bb41a7dd68fde2a2fac436f4b807e1662e77090bf502"
+    }
+  ]
+}

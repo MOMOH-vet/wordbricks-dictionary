@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://uz.wiktionary.org/wiki/asramoq",
+      "sha256": "2da2f3af61a480057fb9873c68968314ac602172be71a747239b7ecfe08a91b0"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/birlashmoq",
+      "sha256": "f83b1535b35120fa32fc649d509efa3e501b1835e9aebad8f623f7e946af0dbb"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/fahmlamoq",
+      "sha256": "45c676031bd63fbe1b24901bc6b69f55b06aaa8fb988d2e625f43f9a1389017d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/ichmoq",
+      "sha256": "2703684d2390893ecc34b6b01e9598c02f2149e1ee1c7d37e66546aabe8c8c21"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/jamlamoq",
+      "sha256": "83e72ef301d8cd0655ac11ecd37bf40c382f253ee2352c652c6a2eea1afa34d2"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/kuylamoq",
+      "sha256": "eca60a88966cc08c037d96a0570a7d863113bf6a81f56567c143e6328cacfcfe"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/o%CA%BBrin",
+      "sha256": "6e56a778690a8fcb0cf6117ca7b9028974efaabbe630aec70ed2ea119d746c60"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/odatlanmoq",
+      "sha256": "5fb5293e16b1afb8334504fb8b26a44b60ba904851050a44851e87cb3c67b51e"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/qo%CA%BBrqmoq",
+      "sha256": "029e7dfc681d8894a49cb55d3eb2958f11439d90cd3e05b7700c367b62f38ecd"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/qo%CA%BBshilmoq",
+      "sha256": "51fc8a6f39792eada073982eea785e3851fa68db51d2580c1293132131825666"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/sakramoq",
+      "sha256": "8b7d65338c2f4bbf7ce2e880bc67abfa6a0b8931a85b03a5230ea64554aadbbf"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/sevmoq",
+      "sha256": "a3cb9966309f7e534f55a69bd01a7ef8b891b3bfc62b3879a275306100cc736d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/sezmoq",
+      "sha256": "42fd40de2c52c0c20dfedcdd361208d733304a24640708cf27598dfded949a4a"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/tamomlamoq",
+      "sha256": "ec8397a2ba6a1b9c776091301f2e090a8bdffc261e79aeb92138e4af1041fe16"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/taqmoq",
+      "sha256": "40b505de4d143c7b56d50555f9d61b84530b8e0f1a3c3081ba209b17e89bef5e"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/til",
+      "sha256": "55f2a3c1737281db1456ff3e551c4bef24c8a078fb2fadcfd77e9b4e4fceacd2"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/tug%CA%BBmoq",
+      "sha256": "8a1d517011affc8cd7676f8df45e2fb69456403c9f7f25307281830a60cfeff9"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/yurmoq?oldid=640237",
+      "sha256": "56cc8ef3a397eaaa5ef8e678a30312ab36ba462d4f713853ce8f242282557c7e"
+    }
+  ]
+}

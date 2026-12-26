@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://uz.wikipedia.org/wiki/Abak",
+      "sha256": "9a867864ec23f60e92d0487cb35fb496f800bb64713a858b08eada3cc36b1a65"
+    }
+  ]
+}

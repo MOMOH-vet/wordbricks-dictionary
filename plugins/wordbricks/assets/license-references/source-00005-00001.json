@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/supply",
+      "sha256": "5339195cd17c0fe8be07b176c00092a04951b6caad6889113847603467d6be5e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/swindle",
+      "sha256": "85e4e47b26f4957d94135db189874e06efac0cff9ff077611a8cd2334ca70252"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tank",
+      "sha256": "4cc7d82a14e749f57bb128091ae3ae87f131f922e7b4f0363c57b825b5b984a7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/teach",
+      "sha256": "4db31012b864ea21bf3745ba4a4256629ac3c4e32739449b57a164852f1b76df"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/thin",
+      "sha256": "6faf1ca031b16ec877a4cd0d14045cf38e1d9f4b73ec67d14a9e4c2ed1cdc60a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/unite",
+      "sha256": "d05020fe1b6f53ca8adbdf309c6904518f1002d204740e5b7ceee3b359940fff"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/update",
+      "sha256": "2ebdd9b0ad0c8a46a2553fa63358cd554efae0d0e7a068ab21df8f07696e3891"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/weaken",
+      "sha256": "0c78e309ac4fff9b853f532ba825c11a0d19170a300ec90cf526c5a877cc5d9f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/weight",
+      "sha256": "8834699e49455e168e5e12a3c4ec74f6ca9f55256678aac66980b1021b04ce6f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/welcome",
+      "sha256": "99027807cc08bf3c8de0fd1851af416eb92d00252fbf9284db732c2ba006f100"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/worsen",
+      "sha256": "d69eded1a48b666772ee1b846eff84db92fc64dcd2f0af95d73b14a22602fadf"
+    }
+  ]
+}

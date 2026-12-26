@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://ru.wiktionary.org/wiki/архимандрит",
+      "sha256": "d55d0b86e157c462de061a9e0eed7cda1850b72a77c2391b84eab304c8a976f7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архипастырь",
+      "sha256": "519d0d803da72f64d54c438953306b4f1a2c88587b61164685bf393cb893f7d2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/архитрав",
+      "sha256": "70199e4d0deaac56bd652d54b4b5e398bd04152d0e10d897d487e2456e9ba7bb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арча",
+      "sha256": "d51a790a804aff289e0fc18661bf3ba104000010646d07983d912568e562bee6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арык",
+      "sha256": "601369391eed4344c5ed711a636ecb06ea0117378a43eb8088929dca5f2d73b6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/арьергард",
+      "sha256": "05dda79e34c5090ec3100474d0499d0747c8cb65c5faeec58ea133702fa505e4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ас",
+      "sha256": "1fc6745be17d85906bcb1319335c43e4f6b78266f315f622f7e82660ade86725"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/асексуальный",
+      "sha256": "407049118a80285202772cf0a9e8eafbb443a45e8c2a3eb9ca84c2bdd957a68d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/асептический",
+      "sha256": "06716ad129080bc2b39d0be5b22a22b61c4b308cf8f6d14411ebea6628d0f4d2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/асимптота",
+      "sha256": "c171994cabd6809a6d3135ef29abbb33e1232bf8d17e895fe65c54d1fc494b4c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/асинхронный",
+      "sha256": "8bda9ca1ae63b26b481c37f044ebf1cbed9983fe81c7f891ebcce4abc41a8fd8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аскеза",
+      "sha256": "80f58e9047b5927dc6273009be615b7e57781808ffcceb1327d89d438c8202d2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аскет",
+      "sha256": "fed3904ff1f4f9b26645b7a8afd567979b89aa7e7be67710a495a13a8e788cfe"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аскетизм",
+      "sha256": "07d67b4214f9ffc9bad17b5f7cdb9e432f02698ed0294e24d4b968618c9ad0e0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аскетический",
+      "sha256": "f66b742e1c8d07322145660becedc6e82688de6ceb1e92b0675f59673633d66c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аскетичный",
+      "sha256": "2c3c3e1499c324240c926631a5845b045804ce39761f7f9a4b7212872609336f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аскомицет",
+      "sha256": "8f26bd04cdae18d50d38b3e6d9ee19efd4cf690a05c655b10b42a3677d3cd03c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аскорбинка",
+      "sha256": "735c0c1cd04687b1528dd7040be84bd2f90880e759a38e035e032bf38d011607"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аспект",
+      "sha256": "22391d4f6d6c1d3499c96580ace210fcfd0ccf9f0d983f2f9fd98ece260e7746"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аспирант",
+      "sha256": "aca31c2c6159ff12853536b360d5b1348006f302cdc08d400d5b14b616a78442"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аспирантка",
+      "sha256": "a4e8fc5044576468be12ecf6205c2e2af04a7e9d4fee6f7d99b827ebf05ddfcb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аспирантура",
+      "sha256": "314a45eab766fa534ddeb656850789a80e27696cd045a94823b3f3bedb7dbfcf"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аспирин",
+      "sha256": "5793abfaf8be16bffd5a0261426d349ba0ff48fbf35b5c0e248bdf78db06e6be"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аспирировать",
+      "sha256": "50eff9abc3ce7f27e4e44017cda396458359a91e3cb762c9c7a51cd489f17885"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассамблея",
+      "sha256": "df4539af0106493ac96fc1e46c67857946e5585fb49de22489f5691114a206a0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассигнация",
+      "sha256": "7357d1ed73717cba5fa3ec7b1a0b1a668277fa5ae1aa941e5c46ca4b0a2835a4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассигновать",
+      "sha256": "45d122a18ebcdb177b1804dba148ca06f25032e1f5fc7b9b105ea8f09cbb2913"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассимилировать",
+      "sha256": "7488932cca5bc3ab6c618374dfb0d181dce18ed6a1f8eda381e5b1d880f9262d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассириец",
+      "sha256": "df68b3777840346d211c4cbf8f353b83945aedb28acdb5ac926bb0ee405a3b9a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассирийка",
+      "sha256": "318f429ab373660fa0b335053561c8ba933c7e191603b7b5e71b0025cbdd3198"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассирийский",
+      "sha256": "b19060680f756cb75c54ba35c491126c4ec91825db6b9249e4d23a49b499210a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассириянин",
+      "sha256": "57f9dbffd02745a80b696441b494a11d0ab756dfd00ec9b13e87692a51ed20c3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассонанс",
+      "sha256": "b06325633b52f9ae405849448ef0819f075d85f2a814aeff930bb50bc0fb3381"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассоциативный",
+      "sha256": "90106d224714a67ed2917e409b1ef36e9b0f4111854a056e0f17d0b9e7b51ec6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассоциация",
+      "sha256": "6ae39f28264f5e00479d9c0469b65a0544bedf68f1165adb5f44ad7278fd3409"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ассоциировать",
+      "sha256": "a9783fd29a8fb1c6d996dd75537e2e79d3759593743924bb4fefa35f03c0b610"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/астат",
+      "sha256": "a639e04b2d6318a7750b98ca19df7c281df9505a608221555a8462eecef1bd3f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/астатин",
+      "sha256": "15174eb7052a9406cac74b0e274b32f404a7d4cb3abde01e325268e9803edaa4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/астения",
+      "sha256": "6966074c337494edab02eda1f44e54ce4f99967f04a451e11d8178fac62a1d2d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/астигматизм",
+      "sha256": "03996d1817cd810bff00f7bdf8e9b4208159fe3fe90a4b0ea3e04026698c092d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/астма",
+      "sha256": "6e2f5c1765a8dd24dc2297ca5a00cc9c02c71e328b012572280ed1c5f55eb2f7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/астральный",
+      "sha256": "2921f909ebd5ed8ef4ed9f6d6e690ad25b6ae8aacfe00c03cc9c3993dafe4756"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/астраханский",
+      "sha256": "8d0b8054ac924015e46bf9d68aaaa162d473a31ecbb6d7ac30663d29847fe327"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/астробиология",
+      "sha256": "667c798147dec128f8f12e39289d63f9e53d6c9f914d0482beb686e9f90bd306"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/асфальтировать",
+      "sha256": "6d8fa3afb5d1b665c1d50885d77ce028f82c7ebeee515616e214b018806af000"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/асфальтовый",
+      "sha256": "2003cc5adc30572e824bc8a494167105163906816019c3d16400f1221a5128a9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/асфиксия",
+      "sha256": "5b20997a4de4519814816ea0a28d7e1e51fcba4b22679e3bd48f4ec767bee400"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атака",
+      "sha256": "6c1198c943942226f64e477ed1a50b2ebfee68a97ff0c51f129e5ec2b2cb9a47"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атаковать",
+      "sha256": "083366141f3c42ecbf230fa18c9d2039448eea88286c2de579f2e605254fa452"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атаман",
+      "sha256": "2b9983b6e194eda37515945be94740b2c6aa5368355b7dff3d0c8fd6319c01c5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атеист",
+      "sha256": "0771df07257c9b3a7d5afad0cfae964d678fc4b677bf141bd84fff91d628ba8b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атеистический",
+      "sha256": "4c0b0d33006d52245fc34e138550161f2ead71df35a1dd4505a1157d0b90f953"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атеистка",
+      "sha256": "13656960ebee46343c81db34e2fe48d1ffb028211a423ab6b6695f3bb883dbdc"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атлантический",
+      "sha256": "33f64500ad3b8c5e980c86592223f498ae98e2e24ea3dc159f6b4e7f2562c474"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атлас",
+      "sha256": "b36231f267e516057656716c99b0cfd4ab1119d6598a407c4ef39a5f41912c4e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атласный",
+      "sha256": "b13f559798c2d886e86d4b66ba3c3ff4624802e7601c9a78cdfb2f856e7ff5e0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атлет",
+      "sha256": "d5d7e97b64af9f04a8a59bb15024126861a3e0835bf447b94f7eacfd5c8b2f5e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атлетика",
+      "sha256": "fab7b36a499bd92f1c1f0151aae83b4318d13f1fe8a4d19ba9ad97bbc0519c11"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атлетический",
+      "sha256": "f18d5d57d36df3654324f0598505d4c1930936297250087a5b8496a7650fe24e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атлетка",
+      "sha256": "07b1164995c8313af9e7e6be28755d20c1fa0031289c2dce36c14f5edb010d03"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атмосфера",
+      "sha256": "594d53167b2c7ff6560ac0988421d411744310ec79bf543d3ff4d8a3a1a85b3a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атмосферный",
+      "sha256": "2164345624173337911f3b41a162d49831c7419d0d8c962878f0f5135673848e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атомизм",
+      "sha256": "f38fc04a628b8b576c9cb208f0a35fafe82fe2fd85489d6116ab110a38ba59dc"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атомный",
+      "sha256": "0dca40fdf34b62570b3262ab50ac0419aeedb9aa9840956d1d5fcf4df8082973"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атомоход",
+      "sha256": "5e98edaf0bd6949373fe8c56331d79e66c98b54659ff2bafa83adc05e5a276b8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атомоходный",
+      "sha256": "2d107f778789f653ad0afd1a83e7c404fce3e8b9b8c1a3cc593c213edf9b148e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атония",
+      "sha256": "9172905a0c30e315ce8372f3923472a3c764add74f575cf371b80d00b902ae60"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атрибут",
+      "sha256": "7456c9d7a9e2f3bd191f87162a85fc95d5aefaa2f0ba35c94f6283e142c10da2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атрибутивный",
+      "sha256": "e9d1bf98f3ebdb985a86d38a9bd430a827de4df2c53929a41c30e9a9e056ccd1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атропин",
+      "sha256": "8dcaca8ff66496e9ca0a0e3cb517fe5e202100188baa01b521e1d1de5c2cb11c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атрофия",
+      "sha256": "26a2b40492b02af787be0ac6d391bdc4ab4633c77c0ef98003dd3a400ea0d129"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/атташе",
+      "sha256": "6e5b526e7bf3550c1c13e2226d53fb8bb2aa1a58e112f1e5f7a20cf7fe3a2928"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аттестат",
+      "sha256": "155a2e5acdbf5f41cf3fb8b62c2d1b182848d1cc12ee3261105cb83fde983c9b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аттестация",
+      "sha256": "b0d3591e332625128c46b1bb6ace54d0d9f2fe68958f674aee109edd5ef08c03"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аттестовать",
+      "sha256": "6dfd770c076400896727964fc33f2cc72714875adcae895a9873408bca624d75"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аттракцион",
+      "sha256": "481098b46a7cc3228bbcd863d31d7e84b6d75a642cf248c76b1657d4021dd09b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аудиенция",
+      "sha256": "f50829dfa6787d354683bdfde5149e76d21bc49397ff934b02797828ae7b27de"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аудит",
+      "sha256": "f02a4967b6808c7ed0fc317b5b0ad28eaf3a06cb1cf2058855445accbae7e7df"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аудитор",
+      "sha256": "34ed26a3be8f2716c7f78451e70820011932a10b0fb6960991fa49aa98ae5325"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аудиторский",
+      "sha256": "79106da636311948a03e983de4a1748f67e7af49b937447ba3d7f8faa4ae9827"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аукать",
+      "sha256": "80bcca58bdfc37a2980ce9adf394afc6cab087fd1ab70c097c2e3e4b0f870050"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аукционный",
+      "sha256": "78f4a99542e75513240cd76c3420d3f6187edcb1f2b454ea792478303204edc0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аул",
+      "sha256": "71803cc3082a452f89ae006a2ccc5933ab25a2ab70205cfd6680afc4408da08a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аульный",
+      "sha256": "8b6def8771e457ad5616a3292b653bbf2f3930954aa595ed4544b033dbab5b78"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аускультация",
+      "sha256": "0351967b01c8503058e10b847b52f7145c9d364d158221183d8d8645c76de711"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аутентичность",
+      "sha256": "bda8c179bee6a83b58592fcc919848d7ecb87d9a30e51d50728a5a1dadafec2f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аутентичный",
+      "sha256": "fea94ab793253154595699eeedb19e1f4990cfb256112fa9392ae29f1bb2487c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аутопсия",
+      "sha256": "e5553430a729d01a5dfb40045f09770a7cc20e5c02b1014127dc0fe770e4d99d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аутотомия",
+      "sha256": "feae2a52a2193c063221551a855946cfe058879f049df49abdf0d1db6bfd4797"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аутсайдер",
+      "sha256": "2e92f363d770724227cb3e55e3fed50a89fb7b31517acf78f981418e653ea2f4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афазия",
+      "sha256": "d8b42c02fea6cbd190fd124659b54c5a07cd81e92c339bb9dc5ad4d70fd9df9b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афалина",
+      "sha256": "b94b9b8976b967a4a8d387749f5726a2c22672ff31a4209d1e4631d90719121b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афганец",
+      "sha256": "5d775e4981df79a8abbdc4d330aae829e952bb04429b73057d4d90778ec9945c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афганка",
+      "sha256": "b9d0d84703524150e6d9e463d11eb4ca0e9c201c3497599fa3150150a1d0b749"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афганский",
+      "sha256": "9a36c7a7b2711676a1174dde396f0757201118cd5e719bdc6cc99f4cebe72c69"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афера",
+      "sha256": "17fbfa6dd4d82cf77c75901678581eedb5f8aec93e9edb60e25900f1029c888d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афинский",
+      "sha256": "d757ee026588af165e2bc3795eabd13ff978a465ebe90b3e8a3486aacf223a89"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афинянин",
+      "sha256": "701963991c03beaf2b1078fc438c802d69d9f8b7d2a6afd6e9256f38167bae95"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афишировать",
+      "sha256": "35a7a274e4039d86115d2f2a943e10be7edb1dcfbf6c3d774ecefe27633f8299"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афоризм",
+      "sha256": "f95563de28b49bf6c7da5428c48d16b963a86c6ca562542dbc5fa4308af9512d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афористичный",
+      "sha256": "6c8d61951314b811a5d764506f74742d78966bb717ecc0e8c749073b80ea4a29"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/африкандер",
+      "sha256": "89584f485fc5873c3cb1ffbb223cc006ed48c651d933dbc3f6beec8dc8ddd5be"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/африканер",
+      "sha256": "cc03dcfe33d614af8ee01bafc99a7b74bb692e00de4c1c441a8ef88190b9fa2f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/африканец",
+      "sha256": "a495330b0a7bf2c23d615bdff2bae3c6a221de3e7ea8e69c5685c479c3e5e92d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/африканист",
+      "sha256": "fce29b1153d598741dd2e9f6de84ac29aee7a4e4cba4d997d0a6f4bb284e7183"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/африканка",
+      "sha256": "d1ee0012ffad66ea19c8e4e697a3a5b341f193a2515534f92b0d2f106d3d09d5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/африканский",
+      "sha256": "9a5530a8f007d4855fb637f75603741eb07482f21501e2def7dbf4c23136099b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афродизиак",
+      "sha256": "33e928ae25dd59dc1933269328b28b5c6726357c4f8beb1b35a12939302d8da9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афтершок",
+      "sha256": "7cdf90331f7d6f54f16db50635fb67dc9e8a78dd67382e5a433976d3d75f4231"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аффект",
+      "sha256": "886d085badf69a5abb2d42837ea3b9ce334352510e4b1ad6edca658fd2c2bdc0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аффективный",
+      "sha256": "0a6dd0855b7b0be2d27980fe2dc292910d09d622cbda5ab451009e81654af06e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/афферентный",
+      "sha256": "a340163bb8ec24d3e7600b5b8419431d4f5ee3a7ff0dd94d5c54bc8cf198fd56"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аффтар",
+      "sha256": "996dda279d056e6b4082d8429d020b254af0a76bd829205498a4a689ebc2283f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ахать",
+      "sha256": "caff48a6ee575ea13e914cd52c3a4dd8871377a8f7e11117c203a6fe44c0373f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ахинея",
+      "sha256": "dacd18ff962550b5fb16400d8a008a6304d7feda500f69361c8436f877b1fea5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ахнуть",
+      "sha256": "3c3966025703c142c4b52ac47bccec3ce4342456f440401b14a0dddd02f8ec4d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ацетат",
+      "sha256": "fbed80d86ad126f2b320f1d00b93e057bbd7d99e17ee9da17ea374f97adc5dcb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ашуг",
+      "sha256": "eb7ad43cadd964ee28a55e075a09aa9a28fdf601151d05f4b1fc65aaaaf7f69d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аэробика",
+      "sha256": "32438e2ebdfec7e2e4ea35d5ab4544c1f9a162b954cfe6dab2b62e50847373bb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аэробный",
+      "sha256": "13dd4ddc449be9f774f4b3898eacfec798946884beed51d5e24ee81b493adb65"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аэровокзал",
+      "sha256": "92e61465a0989de35abe535504ce330349c7be8231308dea112dd3afeea212d9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аэродром",
+      "sha256": "323ed64a1033630bfa2a005bcde76123c6e67221c74af497db116339297f4485"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аэрозоль",
+      "sha256": "ce4f5a96cfdf4371805cc4bdc4f6b32eb3ef08b8f0e576999b8cc23ab83486b3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аэрозольный",
+      "sha256": "a4f3f00cdfed78d896539d6ca3a1eda0070a3791eb7900b2273b827da27113e4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аэролит",
+      "sha256": "77da378c0aa37af89c6875dc7ae2c1f1f9e52946e1cb1b3cd9cf7e74d3f20496"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аэрометр",
+      "sha256": "4fb2ac4dd5e3e5c53844bdbf33cc0b7cc15acd5abcf917cc96b4bb4370d44c7e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аэронавтика",
+      "sha256": "32357b9ee4f2c811b7f9e29ff17b0c6459c1845b0f2b0c4c27088f90b9ab0eba"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/аэроплан",
+      "sha256": "1fe467f3e97eb2a5d864c6edf7bf3238c5fffea37cdd9426d5e9c34d5e66e134"
+    }
+  ]
+}

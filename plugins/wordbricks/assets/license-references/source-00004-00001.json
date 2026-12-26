@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://uz.wiktionary.org/wiki/атомизм",
+      "sha256": "0fa350e965c5980fa9e67a8be666f3362180b333df38b6bdef75b5f514051f15"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/атомистика",
+      "sha256": "4f3f9af3e5c6e257303f6b7d4452ea961d6d832cfaf909824e74a4bf41764fcb"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/атомный",
+      "sha256": "1303a7a43159108c778d89edd0b30d5e0687d48b2d3e6ac0d018abb011d4dd98"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/атомоход",
+      "sha256": "656729538cff822d974dd4f5aabf80ab3536f209afa1d2e9ce185f57b345f51d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/атония",
+      "sha256": "750dff4c4a901adbe7fc0845e7a4964b993e0ae31bd1c12fd660399291b3f1fd"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/атрибут",
+      "sha256": "e83161823c9f126c87ecd0579f5b8ff3cc053f85fd712e1fb3587f1e59a7c519"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/атрибутивный",
+      "sha256": "74a3b0f714a896e3b2e82dbd2def2771924b60e86b8021c9e40e2cdba4baf67d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/атропин",
+      "sha256": "c6b153c3dab5b1ff073f1301c07a6946426768f6971a3a3e294dfe8a4cbef18a"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/атрофия",
+      "sha256": "aac7ea5df3ef0a2964bec9c46c480d9cd2ca77c186381e2b5555bc3eecccd24d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/атташе",
+      "sha256": "bc0e21d739ad1e53e986dea6630200f1ab2bdaa21dadbf4822457c7befba1c9c"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аттестат",
+      "sha256": "577b11563cba088ec835879956ef861e222f64b101171a1f89724e34302c8caf"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аттестация",
+      "sha256": "89b7b21def8ca4b42470054ebb7ec87be8e7022e867d4fa151b4f935a71db4c6"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аттестовать",
+      "sha256": "28be397a9d7b20ae70693bbfdfe9d6df9153dde4d4d169f4fb171c673e124090"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аттракцион",
+      "sha256": "62e26d9d65e7205f71cccc06a2ac79a043cc0b9f653bcaa70d4f54b400a2a100"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аудиенция",
+      "sha256": "5cb7082706bf580a22a9b39ee70ed8dfab87e191eb4db7d014f8638ae7e17ba4"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аудит",
+      "sha256": "3ad7f752202cb09b8e6c714471ce4a9b6e66e426e7df44cbc911b28f1fb43dfc"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аудитор",
+      "sha256": "1a3c29d9eaf48af816f2c62a8f21b2a1e1fa577d2ab474178ac07834d39520a7"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аукать",
+      "sha256": "06dcca768e6c810fd01550bfe67499b34c0bec3f4f96397d6937bd785f84f0aa"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аукционный",
+      "sha256": "159f22df8e86d2da42073c9199017f0acae7c874d3255c4e32366590d9c4cc61"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аул",
+      "sha256": "bf2fcb75a89229b61277537327f7ae5a2229b35475255284450843b358d27a38"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аульный",
+      "sha256": "bb0b6c3bde741e69425c933517b1a7830111ed974f70dbbb97c803f83f9d5249"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аускультация",
+      "sha256": "6bd03e857ff60b5637f7262eaed3c8b04cc2d35c6b6cd05eefee4b85d65eea02"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аутентичность",
+      "sha256": "2b66ff6a2fb1f293ed28fed2bdc530f95ee87fb63fb56c6c711d0ea87ef19f94"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аутентичный",
+      "sha256": "2a2596c0dc9e0e83230fa8044cd764b380f3fe07672ea706ec508d913093a16b"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аутсайдер",
+      "sha256": "b1d5b73d1e7b72f499341abb9222fafb61ba15a3126d655da2dc5f0848824aa3"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/афазия",
+      "sha256": "5e19967113158decdcf72d4808aef2cd1e9f19e058b39a19179839de51a84918"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/афганец",
+      "sha256": "ee4a5a8af71156fff947ba84496942b021f9afcae69e6127d57d880238c7abc0"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/афганка",
+      "sha256": "203ce99e47e1ee041f9061b556f5904881b3d1f1ee4599718335e03918d9d2a1"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/афганский",
+      "sha256": "78fb0ea117bc9666aa8570dbb69e80b6faeb971f886e977d0d24c23aff590804"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/афганцы",
+      "sha256": "58d0dc7ef2e17424a0cb9209249acd57036c661682a7d2f0b5ef90ebca5e5c18"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/афишировать",
+      "sha256": "4a3cc03facc8eb05fb76450be3ca2c74d0bb8d8733f06a36e44c17de597d56f1"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/афоризм",
+      "sha256": "84a2f8523a64ccf5d03a195ea361a139d560ad629233fb24d36b5a579a30b94c"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/афористический",
+      "sha256": "c7226a51dc10369c482664bff036167cadaefc24bb975b77abdd217548bcb5b5"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/афористичный",
+      "sha256": "2772fb1759f312c8c71dd213f0594a418067b49715b384b8468b708083de1900"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/африканец",
+      "sha256": "20032ea4c78123a1144cc6bbfd07e105b98398a44ef15f4225d1b77782891896"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/африканка",
+      "sha256": "423523a92dc82eec05d9fde125d02c486e9f713d178dddb083e41270c383504a"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/африканский",
+      "sha256": "3f3d8dc1c9b8238a2454a5764b56c84da5002efe0df94a285bd20fd15f85204d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/африканцы",
+      "sha256": "195e9f58d55ff4e061b541457beba261857c87772e303ce7f536a2c09dddfee3"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аффект",
+      "sha256": "09f2a9713260479e8719e4f7fc3d0199f5f65f148b145cc6b7317abf04cdab49"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аффективный",
+      "sha256": "a7286eb8b96f81ed8dd305167d36b9fd27448d4051b771a70effcc147d0a5463"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/ахать",
+      "sha256": "2ab9d428c0e8f6e5cd9fb215366e288f30c12940ef096f4d7d62833e88043a80"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/ахинея",
+      "sha256": "e0bae8de6fc3ba7bc2a774964a76c96438888921e9a6bf08faac945e63cd8757"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/ахнуть",
+      "sha256": "253187810fa6eca9b2d405393ca64d9bc1fbae4e356402d580102c2d24eae900"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/ашуг",
+      "sha256": "7b2b487f0b1ffffc8eb65886ea5fb119318a436cc9acb5266daa591a5e8e6394"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аэробика",
+      "sha256": "181edfc4070a1e1891035fa6fd2824fdde3d464518b336f514e97967df40deec"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аэробный",
+      "sha256": "8b77e0b1a66bf2bfdb5f73071f44edd05b82bcfe39b02a6ec9089e5cb60285d6"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аэровокзал",
+      "sha256": "b7a696565c9039ca286fa8e53e87b717b23662e172b622b0780c9e4a277780d1"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аэродром",
+      "sha256": "b908c72b9fe843fede8ddcee467a870cde6c19ed64690433da7b0ab34b7fe30e"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аэронавтика",
+      "sha256": "ff27ebfaf390f82dfd2ab8726417396a57b8faa3893b0645e18faf6506037fc7"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аэроплан",
+      "sha256": "ce77b2eec309d1055467a74efa42fb1e7063184c04694fafdbd2a5fe30573ea8"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/аэростат",
+      "sha256": "9a8628fbe5d193957dfb7c988706ac0f643239d97544659d03e023c2516b96f7"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/вера",
+      "sha256": "a0430176a62e82c767b34670de2d743b3b9cb944f634bce9aa3bf844e1066002"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/верхушка",
+      "sha256": "6c0f7ec70dae1d7b15ead3c429a71a31b87f237e2011c9a0bd92ea191ae0b00b"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/вешать",
+      "sha256": "4a11fff93b1a18fa515e590de3c4b5da04cc33d35595170ab8d4c6aa1ccca148"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/влечение",
+      "sha256": "b62d31daf28706668ca25cac61bfffbae53dcb910e639694410b5730c4447e6e"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/возглас",
+      "sha256": "26c725a7bf2a923ad5d180235fee5a41b5211951565f3ec983e1d530bdd798f9"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/воздухоплавание",
+      "sha256": "a9f681dba2880321dccf42909e1b5616ad3498f164d88e055933b50fe3b7a596"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/впитать",
+      "sha256": "d0b4a336b13f31ab4e82e0ac0a7b57a66a521e4e3872c2e6ec3dd624a6a1bb83"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/встреча",
+      "sha256": "7f61e39796711c5ef1fd1b8e85062d8fa68b271c834f031e8e7587141c8863b1"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/выполнить",
+      "sha256": "77ba1ea84cc40e1fd470c450ea98a133284acd2f75e100504a31cd5f0d90a7dd"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/выполнять",
+      "sha256": "4fbd8cc4ce5449c6947af7a9ef8ea7f3d15f13a8e0be8d07f087d4d314417a9d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/выпускать",
+      "sha256": "ab0f826947d1e19c9c742db3784e13b60e3558fdd53e9f0b67102f0ff6928861"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/выпустить",
+      "sha256": "f3d774c72b753778e05f16377b86e3c48b5a5330ac9d2bb6d61cd7d03198cf94"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/греметь",
+      "sha256": "905b48dce5575f127a27e0fe59a0ece38bd0ec0e29d5424ae9219c7dc18eeec4"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/грохнуть",
+      "sha256": "49cef21cc56631c3dc26e051ac9dfeec09b7d87564452438eb8ec33a5554582b"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/грохотать",
+      "sha256": "458259703c96f8847de060b8b08b623115cf8da56c00eae2f12a2b3ea348ec4d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/дендрарий",
+      "sha256": "3d855ce738231a830bd8d3fbb2f52b7db6a333e923a6d406e2102414f3219f19"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/дендропарк",
+      "sha256": "f0fd2cbc2370c1b8a4f8f4613bd90d7dee1f42b762da1a7bd7195c8da52cfd86"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/епископ",
+      "sha256": "742f6a483d966d93ce60ea91d67fbcad56ba1a7f9aa014d8d6996f1341cbdade"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/жидкость",
+      "sha256": "0e9fe3d83dccdfb9bca5f47b762ad4d9e122da7abbe6cad319eb8221e5cc746d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/задание",
+      "sha256": "d81103a563a15bad90cb88bfb49e08c52c67c0ac02253614f826906172374ef5"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/земля",
+      "sha256": "bcb20262f0bcd0413e0bccdfe2119bcc5ef1b821994011f28d06829dffcdf253"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/злоупотребить",
+      "sha256": "caaeec620f046f1706568f726c24c4115721abceeaf224067bc9705f41c9738e"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/злоупотреблять",
+      "sha256": "bc8067275d3d1029a5a3539bae1232da8547a506ff77a6665846f73b8d4f2413"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/знакомить",
+      "sha256": "7657369ae2b456f3bbacfd9452345f40694d1df6c6049d039fe05686c926e299"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/знание",
+      "sha256": "47ef81541299c6937ec29a5efb111efe3231f05b4442c6d45e8f2323fba6d26f"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/изобиловать",
+      "sha256": "3192daa898ebbf426d504c000c9afb583ad0c47dce94fd72dab574b7832a499e"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/испортить",
+      "sha256": "c1564a9be3648cacb596ac50c205e35e6eb07e714264492144570543229c5848"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/истереть",
+      "sha256": "55f7cca790604ee4b00b0090f1160614495134ed977d4320f5124b0cf3d487e4"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/истирать",
+      "sha256": "74b59473f2966f7cf4f448927ff1fc421270e90dd8792211aa04fc6e03978eab"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/качество",
+      "sha256": "b0f2b2e4eaca0b1cff70f109efa704ff1a1a7f04822ad20e10609fe09b38ec38"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/клясться",
+      "sha256": "890ca579b057b58f2f9ae6b4b37b319ffb751d72c51669aafb1e299a8f0e1c83"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/клятва",
+      "sha256": "9118e56cdd92a1b9380c64214d26ac3af3dde6fc59ff8c2d8da31f16ef8c3f96"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/количество",
+      "sha256": "74df6179f1f8c22a2dfa65bc78b3eb999af2d024925c3cb4198019abdb49a3d7"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/мошенничество",
+      "sha256": "8480c0711c3f48edbb45dd4672515eb445fd163867beacac8ac50759fc675095"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/накапливать",
+      "sha256": "cca5e0b8b4815f2b975bea6916d47ded4941d8ebe9fe00997ff3b10a7ed3484d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/накопить",
+      "sha256": "b6d7269ea363cc845bc2a9573c1febf6ee4d8c2cb164ef5bca9270fe81ddcf19"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/направить",
+      "sha256": "d58db7cc62daa2d52f99fdbb207d9284e1b95e5b304db95a8ba2b74b03c813a7"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/направлять",
+      "sha256": "f0b2dfcd1f979e8a21b38ecefecfd4fc1ad2d05fe6cda34d25e8e62b5f616979"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/настраивать",
+      "sha256": "212963fea2b99ed32d237c0f546e34f75d4e9d927c150ddc7c8e1d59fa5ca2ca"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/настроить",
+      "sha256": "c531224fa3907d8f54e75de9114b03c47801a341b8ece8b7fadf8657052912d0"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/ненавидеть",
+      "sha256": "42b2d405a4ac227d57b99e43eecefc1a2d1a961051626f694d255ea9c3517120"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/нервный",
+      "sha256": "03c05f3a4146880fb3d913cf27de6831e33083ed5d300064dd37405fd8b20fb7"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/обвинить",
+      "sha256": "f70cdb003400e983f10e4e07f265e64cc0925f0529904421e1e98f5f37a7c4cb"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/обвинять",
+      "sha256": "6ee3cbc7f1b071116621f6b15009157ff497b8b2470b2619d5f7b3e47c8d3299"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/обмыть",
+      "sha256": "c52248d5f8a00ce964adb97a9c55113713b40748b7e03ca9c05f8e7696f8f6a8"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/объедать",
+      "sha256": "95a9e1bc78d2455d36015b81ca1e420fb470f80441a427c8d6f11d3b10834223"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/объесть",
+      "sha256": "52bdc6d074b60d1c83b9894381385600b343f32e31839420c6de317403334006"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/оглупить",
+      "sha256": "c2e81c997215880ee69beb5335d1e7447c9269df298cb2abf738992802e718b4"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/оглуплять",
+      "sha256": "2d2e9f980f9135d642d2167958dd22086af019313c0e4da989d4802e1d4b72e1"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/омыть",
+      "sha256": "c00a4197aa090c1ac64e493b59d94271e8bca9e6fffcc61c6253aa946c9b1cb0"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/отказаться",
+      "sha256": "b664465be57c9c8fdb51b0ffd077268c1aa4475a9c6a277857fb3e3258471b77"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/отказываться",
+      "sha256": "f19b626052095fe34d3e769a943b34203b9d9b6ccb96d4482a80aeb7579c4de2"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/отменить",
+      "sha256": "9a6aca782378cad5353ba4ab4dc3a569ba6b06d1eeb75fe62900588211efa0c9"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/отменять",
+      "sha256": "702a277151185d9547d919b2a3ed3373b283a5f2d259e3aa22b032bdab87ea4d"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/отрекаться",
+      "sha256": "82fe20b595add9067c47bb4e097e16364acda83592e4f5b0b21f00c31bbb5a6c"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/отречься",
+      "sha256": "18997b71b23f5a224b09d59c6ab56d395db1f178fab933a35f48ea3ea539b9e3"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/отсасывать",
+      "sha256": "e40285c9f138e61ed0886a5bdbe1df905c96e51ad05fe20568d99868ad3da24a"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/отсосать",
+      "sha256": "2e8db3e570380be98c431db79da44238d325c2d57c6351de90773a4b334e1919"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/оценить",
+      "sha256": "aefb6abd6ac06c9d9e3ebc641d8c93064f318be3304f413fd1493d08d8f6e395"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/очаровать",
+      "sha256": "4d3462cfc3d76b87b064596b42d0a499b8838f3bc57a0de884c26c616a83018e"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/очаровывать",
+      "sha256": "e1e1efdd5c4b890ffd95871108f5bba6da4bb62babf575dd61d7c413cad84a20"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/ошеломить",
+      "sha256": "00b7ba3a55215362ccb6eead0f38e83696a405357ae5f19971c51d90fba7bf60"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/ошеломлять",
+      "sha256": "94f01017e7a63215381724776ac0c69f13c7bc5509a5f5e2be5cf23405a0f9c0"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/партийный",
+      "sha256": "8c5a09f6a5beeb6f83dc4aa96fa02a73b9d3d643fa280418c25615b92fbfc462"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/партия",
+      "sha256": "f2e5900aa251bb200d071903f48fa64a3b753eca4be21fab23a45ea1eecc7acc"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/паук",
+      "sha256": "402015c2614b398a11b512ddf6eab17c43c3019485a638efc9ce0d4406c9787f"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/перегружать",
+      "sha256": "7ea83b00093bfba870e6e87770b30b09e4c67c47463ebc97bafb5245bf3eab26"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/перегрузить",
+      "sha256": "d7639bd4a0be1d61c328ae08ccc30b4a5d55203f1fa509f977f8e259b8ee9c78"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/передавать",
+      "sha256": "d5220e70f1a70d53bf0013138a5f64c04b4281277d59f3bbe61a0357989c2af6"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/передать",
+      "sha256": "9104692b48e45cc2c0936ae3e531f83cec663d7369d4eeb10d44c681188ccfa9"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/побег",
+      "sha256": "fd9cf29b5a069d27723f15451097da3ca94dabe3cebae96094e1f3414b96e613"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/повесить",
+      "sha256": "669a2ec3decef89c790b33fd2da1e35c5d830c17b40d0fde166fd85caf741630"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/повредить",
+      "sha256": "91a21951cd295e336e8df24e70a6dd9142db8892cd8b01a1bda4ba034012e36b"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/повреждать",
+      "sha256": "4fc7804f6dde9f436b1aa6f4ef23662479849b0608e6f08a5a5f3ee8767495ef"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/повыситься",
+      "sha256": "c0bd68a6b01ba632f18448519595ed395409eb02b2ef27f656ed615677eded32"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/поднять",
+      "sha256": "935c017d77ea8767e166ba716771c50332ae24adce4a4fff4f61d858c674dea8"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/подпереть",
+      "sha256": "090c74fb737fc589fdb5a858128044ea0deedb491c9b490c5c04d842a06a8266"
+    }
+  ]
+}

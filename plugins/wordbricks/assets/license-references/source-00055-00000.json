@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://kaikki.org/dictionary/French/kaikki.org-dictionary-French.jsonl",
+      "sha256": "a95d62e5ca2666b098dc642369be92cad209c82d7e2b00ce5e254ab71b432042"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/French/kaikki.org-dictionary-French.jsonl",
+      "sha256": "c9349cbfd5437388e91f545f752ce59b88f1d27ba6ee9e598bc3f869d83da2ce"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/French/kaikki.org-dictionary-French.jsonl",
+      "sha256": "fb347427d6ccbe6e20ad9b5015ef7343792bcd0787af158a5634cd27d07c2ef7"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/downloads/ru/ru-extract.jsonl.gz",
+      "sha256": "2132a4d73951834b67c3476862869b2314803029166075a214da58a5763da28c"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/downloads/ru/ru-extract.jsonl.gz",
+      "sha256": "71dfd7017c6d3d4ea3177ba420e22c008c74b3fdc8b74992a0fcc2628d5994d3"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/downloads/ru/ru-extract.jsonl.gz",
+      "sha256": "99e1f7e4196ccd2f256d9e21d7c354955d1fcfc293fb64f09670a8b8f460c467"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/downloads/ru/ru-extract.jsonl.gz",
+      "sha256": "c8743b97561ff6901f765a0eeff7233490c3dd0f1abf292786cb64f732d63988"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/downloads/ru/ru-extract.jsonl.gz",
+      "sha256": "d424601a35c27e96f34e5497261e7baf387785327106e3c23ff473e9b77618d9"
+    }
+  ]
+}

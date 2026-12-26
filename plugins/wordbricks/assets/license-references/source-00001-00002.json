@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/scam",
+      "sha256": "32bf7e5225e90c795fdb86ef866f90c787e4889bf0c75edf73e61d95c6b9f80c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/script",
+      "sha256": "7542766b9692069f65bb0bbe3e0bf1b70f3ec496b299bf6ddbb5a38d0f6047d7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shelter",
+      "sha256": "ebcd9d025b08917c23231b028363e6627f09336bbb6786104414bc97b86f40d4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ship",
+      "sha256": "37b9ba3d5dd9976714fd9518119bf5acfdbd8f202a6add136574f76fc111726d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/shorten",
+      "sha256": "4dc13efab841f5b5077837434b8b982ef939a28f8c35c5c1072782f8c23afcaa"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/soldier",
+      "sha256": "c4bf64f7d112511eca530ff1e342ea960f0ad532d76c38960ad885ae1efce0d9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/stray",
+      "sha256": "c7bbae455e895a509bb46f3a14e772d658d302e82d9b35abe027cdb087af8aaf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/student",
+      "sha256": "0e5a52dc1bd94c54f094d4efc67813685816c03490fb0af90b267a3ac1024e94"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/stun",
+      "sha256": "8a3c386f347faf5b9c5e4d632dfaf6de396061158b458b8b9332611c09eec9dd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/stupefy",
+      "sha256": "c02632e5476c97f50ac5cff67b07c2b2c174b003f980affc0cee9206111ad8a9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/subscribe",
+      "sha256": "dd5fd1624e7052503449647883ba15da0507ba19455ac603c9789cec4f32b1bb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/topple",
+      "sha256": "75d6ce2bc54498be5293e3817ae14a110e72eed2dab0dda8dd9874db2ec2974d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tune",
+      "sha256": "1e179e561ee3eb209e10be9663e6f504624ba6dfe2c47560b9024c65adf4a335"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/uppercut",
+      "sha256": "a427b673673106a810096c253625c8e60f53e38631a62bddcd4a705d2cff67d2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wash",
+      "sha256": "1f215d6676f459f9185e4839b4c60638381caa2dcd25279362bc3f91f0fb81fb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/water",
+      "sha256": "e71fe38b9c1c81b0e0a1f08d27623e29b10c5bdc0c623d6a6060153e957d444c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/апнуться",
+      "sha256": "473d7b6fdb1986804c9441c9173d3f1c2d01b07dafd38495debabc3c5c834400"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/апробируемый",
+      "sha256": "0a4d9b718ef2db41d0554755428f7dddbe6bde13b9fde944662573a50bd0eaa0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/арабизируемый",
+      "sha256": "f15b9493526c70c9b5189090ba132d3ac08c72494d489bbb3be2e4a1af4eedb7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/арабизирующий",
+      "sha256": "783736e2e991b6562d8876d06092e312b11df9b129a14d18a57bcb09efd65fbd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аранжируемый",
+      "sha256": "5446823e19b29df86db99e12d4d6660ced7597eb1c5bcd4d801b3d6885209a2d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аранжирующий",
+      "sha256": "21b65a4465e8e6b717edaf882395359cedba17f911ae267244dd838f6613e4a4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/арахидоновый",
+      "sha256": "ead27550a266f3e6f28d193282d3ee78574785ec39f5216c3dbddce5b71b4d61"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/артишочный",
+      "sha256": "475189205e1b83d841380ad78eb0ae543f083058d2e1e0021af9be37bac014dc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/архивировавший",
+      "sha256": "d6b9119cb669801d3e3d43f2af1366701c3650fa5f82ce6947adb31841808a74"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/архивированный",
+      "sha256": "ba90bb254b41931e0a61301897d46d3937cac9bf6d4b7601a2e3c8b4137e8fc1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/архивирующий",
+      "sha256": "367d6fa8cd653f852c2a690cb6f36d66865be6668f9e0b5d343e522afbcf637b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аспирировавший",
+      "sha256": "e56cf0343dd7122c345f30673cda5935da6d3039203d8da576fc3bafa8dc0eff"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аспирированный",
+      "sha256": "18df00768e58265c0beb129b7f9cd9b45357fee8dc6ba31b70b97cc4a585478a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аспирируемый",
+      "sha256": "2744bbd365b7bf82aed0c9c4ee88e8e883e79b43d4a37afacdf3059b864f65ad"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аспирирующий",
+      "sha256": "ae2037fbb55c9dff57ea0c22ea5b8c23771e2181b91dc7dff1fdc5bc19b2b399"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ассигновавший",
+      "sha256": "adeb0adfadeeb64c61aeb5d327b2f297e312afb26b652c602a5452bb8bd45c54"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ассигнованный",
+      "sha256": "07d34ed2db3c1090bec74b76ced9ae3979f54198c6ffe34354d693b005973f62"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ассигнуемый",
+      "sha256": "053de0b08a5d78c02b0213ed347a48134e743334ba1180927b650092aa6982ed"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ассигнующий",
+      "sha256": "c66f2466105ae3a9b456bccfac031d27c1b1b5d1428f2e54e70fa1c1f4d95188"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ассимилируемый",
+      "sha256": "03c37d00ab9401354aa1cde8a0b032cf4b017f5aa4eb43c55531907bd0f3f17e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ассимилирующий",
+      "sha256": "855e8038c0e7d146c57acf0cb0ebe22f75419fac67b9135e6fd7b1643b662ecc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ассоциируемый",
+      "sha256": "f9954e2a358e161ff838a0963803b7566cffa171bd5754967c9f226c91c05317"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ассоциирующий",
+      "sha256": "1f60ca98ca51c4527bf02156e250d3d438f43bb28c75f9539bd56c96853b8de1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/атаковавший",
+      "sha256": "a2524b554e3200df8352907972144d63f50dd053a8f5fac2a47b2182911138ef"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/атакованный",
+      "sha256": "116eed25440d8880a28a50164be435342008e90abb17cb9fdb4e867fc729d850"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/атакуемый",
+      "sha256": "e811bea505177cb59fe8546203add31d452b3937bf9701c804ad0f36897c5d09"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/атакующий",
+      "sha256": "dd86cd626edc6fdcc1332e6466ae1424c1a46377b27a51b6f600973f945dd48f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/атласный",
+      "sha256": "dc0a9aaad3a5ded205cdd532d41769bd82170d3aafde55d119b549e157bbc5e8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аттестовавший",
+      "sha256": "334bf5ad1fe483e13b11747b41fdd840c39ba4fc1b67df4ec45b07e5aff34e55"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аттестованный",
+      "sha256": "4634f77b1e0497d3cae031febd5c8dc4008e9fd52a2fce36c55f987f10fe82df"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аттестовать",
+      "sha256": "de2b3598f54edd41c53090cb8f89a1b1d6e415a321d41afa1bef2a59e22200f1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аттестуемый",
+      "sha256": "da47cee17cba26d5d08840d41f81480296a60b41aa0427b72910db694a57e59f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аттестующий",
+      "sha256": "5acc364fa7a846342fbf6962591af237216ce27003a2c3d5c39fd7dea3ea0e8e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аудиторский",
+      "sha256": "02f43c3e757218fc33d0225e2a28a7f7a772b25562cbf60a57161981e527f2fa"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аукавший",
+      "sha256": "f79ccd77188994f050742118498a61346b3a900bb6d191c9dc878f909196b9ef"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аукать",
+      "sha256": "5a4590945b697503d8ddf85c0303e3922f6c6dd87355841feff8131d0611ab33"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аукающий",
+      "sha256": "a7f461467a6bb423febe5e884e95267a9a0ae40f265f93e4492bdac9041bdcec"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/афинянин",
+      "sha256": "4aa7c573bf94abdd56265c27cfe2c441c2ad0f4eab024e3d7d17bdf5e9e6d6f6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/афишировавший",
+      "sha256": "503e7aa70d40b1737274277967e1868d2b1c544289e152176b69c32d4a4c7933"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/афишированный",
+      "sha256": "feeca83c70bdde5091f0b067f72f572202fe9932cf44876d2cfae253b41ff5b9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/афишировать",
+      "sha256": "2a96bb79fae1a6eaf00909c6e0980213bf40bf11dde756d3bf200b168a85b535"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/афишируемый",
+      "sha256": "4b09455bb2369626d3a36b15a20430db550eba37756226a121bdefd572d610f6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/афиширующий",
+      "sha256": "497d42c8d6bb6de23de14494eb360cd6be412cd377caca1bed5844e311b034ba"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/африкандер",
+      "sha256": "49f5d72d8c4e52f2e45ad1daeb1d95621accda62d88e7f1c76f362e92bbcb9b8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/африканер",
+      "sha256": "77185bd7b3043f7d0292203e5326ad96cde5495eb7c5ebe994fdc50afb024b51"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/африканист",
+      "sha256": "3cccdd077209650db5dc3f6ce3c95f6c9a1b491d94758d4ae424e6a3211f4bbd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/афродизиак",
+      "sha256": "5cadcc900892ecf9629315672dc9b1b1fa33248229d2deaf45c0d72b037b3d4e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/афтершок",
+      "sha256": "cc36eda092ed24c43e6a7ce3d24cfc79d082d555937cb0a5c87d9bdc4eb57aaa"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/аффтар",
+      "sha256": "3bbb54ad2b8a1346ad5fd9fd737d5d093b773a9e9c027f00e806deadeb61db4f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ахавший",
+      "sha256": "77771bb02f442778e728b296f26f30c8e1aa65f7be685ddd892cc91fa9e97861"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ахать",
+      "sha256": "6964fbfd491927766e74458e32ac66723d685dddb66ebd953699b4ec5e3b124c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ахающий",
+      "sha256": "9919943369f8759cead973bfc91660288595795252e7cfaffd7ddf339ca9ffbb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ахнувший",
+      "sha256": "d4512e1e8690353b93cb7ba07e9b5bad772393dccf1816954623851012621f8c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ахнуть",
+      "sha256": "e8f43f80568d26a7893435c960216af84f8d2201014033d2fd212fd2bc787c11"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ацетат",
+      "sha256": "18aa0f0156e9cdcad1448d6c29a41548112299236e5cc077315c8400f4f6425e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/бабахавший",
+      "sha256": "e6496e1c139197e12f4dfdc68c2f6302c2e40a5940bb293fad2be72531896c42"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/бабахать",
+      "sha256": "f56c880f67da9e8ef6a3b151ad442917b4b1cbbf6b7626f56683d7906b4ee08c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/бабахающий",
+      "sha256": "6ee14df082ba14dcbea57603ae35303391f52f7c6adb9d82164b2d6ec4b21114"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/бабахнувший",
+      "sha256": "4b3373cc5b57a9c4aab47e81b78ebc8c8a3a01d799fdfacb26e9da19f8217653"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/бабахнуть",
+      "sha256": "a403ad4e46c3996b4f2c539bc4aa18d7f431aeaa36cfa0337c82caa2dc33f810"
+    }
+  ]
+}

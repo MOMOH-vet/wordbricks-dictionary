@@ -359,18 +359,18 @@ Only entries in an author's local glossary are eligible. The compiler embeds nam
 
 ## Локальный плагин Codex
 
-**WordBricks Localization 0.2.2** — локальная тестовая сборка для Codex с Python 3.10+ на компьютере. Для перевода не нужно отдельно устанавливать настольный SDK. Внутри есть [навык](plugins/wordbricks/skills/wordbricks-localize/SKILL.md), [команда](plugins/wordbricks/skills/wordbricks-localize/scripts/wb.py) и проверяемая копия библиотек семи языков из SDK 0.28.0. В официальном каталоге плагин пока не опубликован.
+**[WordBricks Localization 0.3.0](PLUGIN.md#установка)** — отдельная бета на GitHub для Codex с Python 3.10+ на компьютере. Для перевода не нужно отдельно устанавливать настольный SDK. Внутри есть [навык](plugins/wordbricks/skills/wordbricks-localize/SKILL.md), [команда](plugins/wordbricks/skills/wordbricks-localize/scripts/wb.py) и проверяемая копия библиотек семи языков из SDK 0.28.0. В официальном каталоге плагин пока не опубликован.
 
 ### Подключение
 
-Для установки из подготовленной папки `marketplace` откройте терминал с Codex CLI, в котором есть `codex plugin add`. Укажите абсолютный путь. Эти команды меняют текущий профиль.
+Для установки из GitHub используйте [закреплённую версию и проверочный пример](PLUGIN.md#установка). Для установки из подготовленной папки `marketplace` откройте терминал с Codex CLI, в котором есть `codex plugin add`. Укажите абсолютный путь. Эти команды меняют текущий профиль.
 
 ```sh
 codex plugin marketplace add "/path/to/marketplace"
 codex plugin add wordbricks@wordbricks-local
 ```
 
-В новом чате с проектом выберите WordBricks или явно назовите навык. На одну и ту же просьбу без имени Codex может ответить самостоятельно. Проверьте по выполненным командам, запускал ли он `wb.py`.
+В новом чате с проектом выберите WordBricks или явно назовите навык. На одну и ту же просьбу без имени Codex может ответить самостоятельно. Проверьте по выполненным командам, запускал ли он `wb.py`. Если пропустил, укажите полный путь к `SKILL.md` из [примера](PLUGIN.md#установка).
 
 > Используй $wordbricks:wordbricks-localize. Проверь ui_ru.arb для английского и казахского. Сохрани мои варианты из ui_en.arb. Покажи покрытие и спорные места. Файлы оставь без изменений.
 
@@ -395,7 +395,7 @@ python3 -I -B -S "$WB" lookup ru "Замок" --to en
 python3 -I -B -S "$WB" prepare ui_ru.arb --to en --authored ui_en.arb --out decisions.json
 ```
 
-`preview` показывает только счётчики и идентификаторы редакций. Добавьте `--pending 50 --compact`, чтобы увидеть первые 50 пропусков, затем `--offset 50` для следующей страницы. `prepare` создаёт новый локальный шаблон с редакцией и показывает, что осталось решить для одного языка. Храните шаблон отдельно от общих файлов. В нём меняйте только `values`. Например, в объекте `{"door":"Lock","mapCastle":"Castle","name_hero":null}` ключи должны существовать в исходнике, а `null` означает оставить оригинал. Выберите смысл в интерфейсе. Подсказки Core сами в проект не попадают.
+`preview` показывает только счётчики и идентификаторы редакций. Добавьте `--pending 50 --compact`, чтобы увидеть первые 50 пропусков, затем `--offset 50` для следующей страницы. `prepare` создаёт новый локальный шаблон с редакцией и показывает, что осталось решить для одного языка. Храните шаблон отдельно от общих файлов. В нём меняйте только `values`. Добавьте только ключи из `pending`. Не повторяйте уже защищённые, утверждённые и намеренно пустые значения. Например, в объекте `{"door":"Lock","mapCastle":"Castle","name_hero":null}` ключи должны существовать в исходнике, а `null` означает оставить оригинал. Выберите смысл в интерфейсе. Подсказки Core сами в проект не попадают.
 
 ```sh
 python3 -I -B -S "$WB" draft ui_ru.arb --to en --authored ui_en.arb --answers decisions.json --strict --out draft_en.arb
@@ -410,17 +410,18 @@ python3 -I -B -S "$WB" verify ui_ru.arb draft_en.arb --to en --authored ui_en.ar
 
 ### Сборка и проверка
 
-Запускайте из исходников, содержащих [сборщик](tools/package_plugin.py). Он сверяет список файлов и контрольные суммы с `sdk.lock.json`. Для атрибуции нужен проверенный базовый архив словаря из `catalog/dictionary.json`. Команда ищет его в `.work/<версия>.zip` или принимает путь через `--archive`. Сборка не скачивает данные. Задайте новую выходную папку.
+Запускайте [сборщик](tools/package_plugin.py) из исходников в новую папку. Он сверяет автономную копию с исходными модулями, списком файлов и контрольными суммами в `sdk.lock.json`. Для обычной сборки достаточно Git. Сеть и рабочие данные SDK не нужны.
 
 ```sh
-python3 -I -B tools/package_plugin.py --out .work/plugins/0.2.2
-python3 -I -B tools/package_plugin.py --verify .work/plugins/0.2.2/WordBricks-Localization-0.2.2.zip
-python3 -I -B tests/plugin_local.py --tk --zip .work/plugins/0.2.2/WordBricks-Localization-0.2.2.zip
+python3 -I -B tools/package_plugin.py --out .work/plugins/0.3.0
+python3 -I -B tools/package_plugin.py --verify .work/plugins/0.3.0/WordBricks-Localization-0.3.0.zip
+python3 -I -B tools/package_plugin.py --verify .work/plugins/0.3.0/WordBricks-Marketplace-0.3.0.zip
+python3 -I -B tests/plugin_local.py --tk --zip .work/plugins/0.3.0/WordBricks-Localization-0.3.0.zip
 ```
 
-При обновлении библиотек сначала сверьте изменения в модулях, данных, лицензиях и адресах источников. Только для проверенного набора выполните `python3 -I -B tools/package_plugin.py --refresh-lock`, изучите разницу в `sdk.lock.json` и снова проверьте сборку. Не обновляйте контрольные суммы ради устранения ошибки проверки.
+При обновлении сначала проверьте модули, данные, лицензии и источники. Сверьте базовый архив с `catalog/dictionary.json`. Только для проверенного набора выполните `python3 -I -B tools/package_plugin.py --refresh-lock --archive /path/to/wordbricks-basic.zip`. Команда обновляет копию библиотеки, ссылки на источники, лицензию и контрольные суммы. Проверьте разницу, в том числе лишние файлы предыдущей версии, и повторите сборку с тем же `--archive` для сверки атрибуции. Обновляйте номер плагина независимо от SDK.
 
-ZIP содержит `plugin.json` в корне. Распакованный локальный каталог рядом с ним содержит те же файлы и индекс. Проверка на macOS создаёт временный профиль, блокирует сеть через sandbox-exec, проверяет установку, `skills/list`, команды перевода и повторную установку, удаляет плагин и переключает язык в отдельном окне Tk без SDK. Рабочий профиль не меняется. В [исходном каталоге](.agents/plugins/marketplace.json) нет вложенной копии SDK. Для разработки перед командой помощника нужен `--sdk /path/to/matching-checkout` с теми же контрольными суммами, включая новый `local_catalog.py`. Уже выпущенный архив SDK 0.28.0 сам по себе эту сборку не содержит.
+В переносимом ZIP файл `plugin.json` лежит в корне. ZIP Marketplace и распакованная папка `marketplace` содержат этот же плагин и [индекс](.agents/plugins/marketplace.json). Суммы обоих архивов записаны в `SHA256SUMS`. Тест на macOS блокирует сеть через sandbox-exec и в отдельном профиле проверяет установку из каталога репозитория и из ZIP, обнаружение навыка, создание черновика, сверку и удаление. После удаления он переключает язык в отдельном окне Tk без SDK. Установленный ранее SDK 0.28.0 не меняется.
 
 ## Сравнение A/B/C
 

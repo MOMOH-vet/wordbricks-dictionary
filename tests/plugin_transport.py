@@ -24,7 +24,7 @@ def serve():
     from mcp.types import ToolAnnotations
     sys.path.append(str(HELPER.parent))
     import wb
-    lib, core, _ = wb.runtime(ROOT)
+    lib, core, _ = wb.runtime()
     server = FastMCP("wordbricks-local-test", log_level="ERROR")
 
     @server.tool(structured_output=False, annotations=ToolAnnotations(
@@ -37,7 +37,7 @@ def serve():
 
 
 def cli(queries):
-    proc = subprocess.run([sys.executable, "-I", "-B", "-S", HELPER, "--sdk", ROOT, "batch"],
+    proc = subprocess.run([sys.executable, "-I", "-B", "-S", HELPER, "batch"],
                           input=json.dumps(queries).encode(), capture_output=True, check=True, timeout=20)
     return json.loads(proc.stdout)
 

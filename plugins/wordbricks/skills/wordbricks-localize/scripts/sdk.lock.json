@@ -15,5 +15,6 @@
     "connect/games.json": "277d238cf4ee9187524a331d612c44bfa52d20382fba931c2a1f8de2c0db69f6",
     "core_library.py": "3192d3c1256818db47c432fbcdf6cbd217ed3a1dbab0582616ec63380a3731a9",
     "local_catalog.py": "76752853d36528898da3e4ba3532d4e5d1c9fbd43f263c93e7670dd62a7c0800"
-  }
+  },
+  "noticesSha256": "5ed298382ea8d90015ae62bf99bdfcc7e2f636d4d4328ce053bf909ec8355ed2"
 }

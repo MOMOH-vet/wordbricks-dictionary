@@ -1,0 +1,482 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%B3%D0%BE%D0%BD%D0%B8%D0%B7%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D1%82%D1%8C",
+      "sha256": "811cedd863a15cd41417c5bb00bbcc17706a721cd730182d8dcbf57cfe8098d5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%B4%D1%81%D0%BE%D1%80%D0%B1%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D1%82%D1%8C",
+      "sha256": "b8492ce3a23f2e6f79f623b355b286700abebbfe52a7c838a69a9a2e98ee4faa"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%BA%D1%82%D1%80%D0%B8%D1%81%D0%B0",
+      "sha256": "8daa0a8a71fd4b48eedad008f592f92141574966c9933b56c0f77a32f6acebb1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%BB%D1%84%D0%B0%D0%B2%D0%B8%D1%82",
+      "sha256": "c98709b2b514236759f9e790003286df75cf92603e20fc3408005e1f1adc6ea4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%BB%D1%84%D0%B0%D0%B2%D0%B8%D1%82",
+      "sha256": "fe5d1a7c6b150168d2d56d3d3e54a530c434241f45d9ee99edd1378260571815"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B0%D0%BD%D1%82%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%8F",
+      "sha256": "a5e538e190b921d51c3d176a06e4cc1271d8202eca4bb4bd11f0b03c41587686"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B1%D0%B0%D1%80%D0%BE%D0%BD",
+      "sha256": "4ed562e3bda3a142e947c558de2825b782d9ab9cd8099e7fbc1f61d8a7909353"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B1%D0%B5%D1%81%D0%BF%D0%BE%D0%BA%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%BE",
+      "sha256": "1535a5290a2e770d17b3f65bcca02eb9928f7675d8b0c32a646b1b197d969075"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B1%D0%BE%D0%B3%D0%BE%D1%81%D0%BB%D0%BE%D0%B2",
+      "sha256": "4eba1a350180efdd69c4656a83255cd47a9605d307eb95b419dedc6ca3a61b5d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B1%D0%BE%D0%BB%D0%B5%D1%82%D1%8C",
+      "sha256": "9daf67774a2bb72758021205f146de0565568e77ea790b1481288f0fabfbf67a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B1%D1%80%D0%B0%D1%82",
+      "sha256": "2feb5413f0324d43129a77857b459928f261f6f7f87e85216ddf050f48566055"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B1%D1%83%D0%BA%D0%B2%D0%B0",
+      "sha256": "fdb55f6f39668d6099271744350ea3a63f49d9afc07b338281f1d6f3300b3184"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B1%D1%83%D0%BC%D0%B0%D0%B6%D0%BD%D1%8B%D0%B9",
+      "sha256": "bec7c80ba4af49583766e674a104d5d80ab6c4dd70149dd4eaecd56790e9d431"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B2%D0%BB%D0%B0%D0%B6%D0%BD%D0%BE%D1%81%D1%82%D1%8C",
+      "sha256": "92718bee7cf3d1572c0c341f26c2fe73f3449080c638670ce2c71d7639794fda"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B2%D0%BD%D0%B5%D1%88%D0%BD%D0%B8%D0%B9",
+      "sha256": "79c5677644e94948a60c484b1afba7584b48e44f9f672e80906109f340be4050"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B2%D0%BE%D0%B7%D0%B4%D1%83%D1%88%D0%BD%D1%8B%D0%B9_%D0%B7%D0%BC%D0%B5%D0%B9",
+      "sha256": "837c987edef30a63cafae94280fa2d33955c9f284a2b7f3062d377a5b95e3ac9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B2%D0%BE%D0%B7%D0%BC%D0%BE%D0%B6%D0%BD%D0%BE",
+      "sha256": "95adb3810240aa54947d64c5f752dfff1e1471bb5025e203de167ddd6eee9a9e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B2%D0%BE%D0%BB%D0%BE%D1%81%D1%82%D1%8C",
+      "sha256": "99d72818c888a16062837afb53907e3a0f079775321b081917adf6aa744d4cf3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B2%D1%8B%D0%B4%D1%80%D0%B0",
+      "sha256": "8540846150c2835b8be1c9a03d69345afdc949d5bfa9206c0603c6e8c490627e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B3%D1%80%D0%B0%D0%B6%D0%B4%D0%B0%D0%BD%D0%B8%D0%BD",
+      "sha256": "f677e71cb26ffff73dd688735c3fc5b0fd97b160eaf399621ce91bf66d865114"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D1%8F%D0%BD%D0%BD%D1%8B%D0%B9",
+      "sha256": "c86fb5827ce9f8b3ebcc13820fac4e5d670c0c3d2d7552e6821952da854fbdaf"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B4%D0%B5%D1%84%D0%B5%D0%BA%D1%82",
+      "sha256": "44ab625e000698e5353f9374c04874469f4c4358a022dd1daaeeb83d26f59d4f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B4%D0%BE%D1%84%D0%B8%D0%BD",
+      "sha256": "b4acc6daee6f8841e9460bb84c63fae62f670dd546287a026f2c805e6beab03d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B7%D0%B0%D0%B2%D0%BE%D0%B5%D0%B2%D0%B0%D1%82%D1%8C",
+      "sha256": "5f2334bbb4f02bffb413b407e154e4260dd20c9721edb8e5e35c5c5c30a0743a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B7%D0%B0%D0%B6%D0%B8%D0%B2%D0%B0%D1%82%D1%8C",
+      "sha256": "76ec79982e7f427abd51615822172aaacd3e2b721eafc10274a6c78c0c9652cd"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B7%D0%B0%D0%BA%D1%80%D1%8B%D0%B2%D0%B0%D1%82%D1%8C",
+      "sha256": "81df73d0f548f0c26f2b9df92336f8189566ed986014c0f4b6e614896ab568ea"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B7%D0%B0%D0%BC%D0%B5%D1%80%D0%B7%D0%B0%D1%82%D1%8C",
+      "sha256": "8e3a7e3795d1d5a86fe79821d84418b496a7bc8ef8a4ee43fccfe2343ee31213"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B7%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5",
+      "sha256": "6f9db1ca205a57619fb7b20cd8ac31db88d06ffe97e27d5baa5397e0ec76b3e5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%B8%D1%81%D1%81%D0%BB%D0%B5%D0%B4%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5",
+      "sha256": "81aec85eae7e361daaaa074567a6d17bd69934b80dd9313121d1dbd83ead9e2c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BA%D0%B0%D0%BB%D0%BB%D0%B8%D0%B3%D1%80%D0%B0%D1%84",
+      "sha256": "1a254a632510f5670515781d4a60fd35dc4d524de70a9409f8d8ba39f88d52aa"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D0%B0",
+      "sha256": "8c4b31ec87a420e87eee5f281d17a574dcc0237b916901a580824d3657892c31"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BA%D0%B2%D0%B0%D1%80%D1%82%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9",
+      "sha256": "aea1342736083599ffea4fe106ba162936dfe2ef73ed0fcee4af39ca5ae724f0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BA%D0%B5%D1%80%D0%BE%D1%81%D0%B8%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9",
+      "sha256": "1a90b80d976f45dfe1378ff4d0fd12974facc4ed1b30847ebe2691de731fbf33"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BA%D0%B8%D0%BF%D0%B5%D1%82%D1%8C",
+      "sha256": "8d5e809a9b4a6a1a92692b67fe3dfaecbebd973e74088a9c6e91fb114b917040"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BA%D0%B8%D1%88%D0%B5%D1%87%D0%BD%D0%B8%D0%BA",
+      "sha256": "048ef01113acd24c35c4bb40bbcb3416a2b4da558fe3e44e555224006ef7b20e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BA%D0%BE%D0%BC%D0%B8%D1%82%D0%B5%D1%82",
+      "sha256": "afc62879f5f881db981ffa5f88ccc0268904224289e276eea54d7f24662669b9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BA%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%80%D0%B5%D1%87%D0%B8%D0%B5",
+      "sha256": "158d5b8f79ef9c9574e9116af9593dfd75a1d641e91c2c79525bc3740fca52bf"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BB%D0%B0%D0%BC%D0%BF%D0%B0",
+      "sha256": "c769deb980956464aba87926915d341c926017ffb9844f3bc1c4460df851e5ad"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BC%D0%B0%D1%80%D0%BA%D0%B8%D0%B7",
+      "sha256": "a825e18cee4d28a62fb2e3a133fdc07dbe451f3cd2c63100509e937adf7057d0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BC%D0%B0%D1%80%D0%BA%D0%B8%D0%B7%D0%B0",
+      "sha256": "9ba6a92b9af86c4fb270f31798c4416f4f542961dac20e92bb5ebd1b6a86f49e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BC%D0%B0%D1%81%D1%82%D0%B5%D1%80",
+      "sha256": "85e3d656a870489aa399916c41219b36c7b3fbc8d7c95b1df478f90324ed909d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB",
+      "sha256": "eaa9ef58d4755d81c132dba281a92317322cf77a5ba43dffa067ee9200970201"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BC%D0%B0%D1%82%D1%8C",
+      "sha256": "2c4938a59b76c9bc27c224bb36c4b7f59632337f71793f248aa4ef0999b3b6f2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BC%D0%B5%D0%B4%D0%B8%D1%86%D0%B8%D0%BD%D0%B0",
+      "sha256": "038e1e71d941f6c22beca1ae1767b50cf348a04e2f49fed10300b0c3967a3dc6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BC%D0%B5%D1%80%D0%BE%D0%BF%D1%80%D0%B8%D1%8F%D1%82%D0%B8%D0%B5",
+      "sha256": "c51153844bab3456d321806946baf79ee5ae5202a14e910dfc606c6b440c25dc"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BC%D0%BB%D0%B0%D0%B4%D1%88%D0%B8%D0%B9",
+      "sha256": "0dfc77061711092a92b2ed3734268787e64496d665a21294614c6109193ba4c5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BC%D1%83%D1%81%D1%83%D0%BB%D1%8C%D0%BC%D0%B0%D0%BD%D1%81%D0%BA%D0%B8%D0%B9",
+      "sha256": "f5d84a8092386e2f02204992c80b1d50a0a09638a35c0b0e2878c46d5ff8e3fa"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BC%D1%83%D1%8D%D0%B4%D0%B7%D0%B8%D0%BD",
+      "sha256": "53c72971d6bbcd5078cbaa2aecd8eb7a173b8a07f37c786c75a04196ec58dd1e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BD%D0%B0%D0%B5%D1%81%D1%82%D1%8C%D1%81%D1%8F",
+      "sha256": "29665dee3695b3e146153026f8f34213ca7151d6b1b5cad74a27589793022343"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D1%8B%D0%B9",
+      "sha256": "48db94955ca1f55858f49fede3e90eb160e6491d7d8ef50bf9fe31975f72865f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BD%D0%B0%D1%85%D0%BE%D0%B4%D0%B8%D1%82%D1%8C",
+      "sha256": "fcfd682283952e1fd6908fa883dea3d8e97d50a91c49841fcd242e337dc69962"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BD%D0%B8%D1%88%D0%B0",
+      "sha256": "1317bfb93c8229bf04e011448b4ad9a7828186394bd08b264fe998d46e9802ba"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BE%D0%B1%D0%B2%D0%B0%D0%BB%D0%BA%D0%B0",
+      "sha256": "96e1f33ee5b714fa9a3eb3214e786c58174a0b167016884e1d47da988290f4c6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BE%D0%B1%D0%B8%D1%82%D0%B5%D0%BB%D1%8C",
+      "sha256": "6f455e7d9f09258cb96485e35d4f4da7f73a16d3a2b25077b4c0cf208f9bbe7f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BE%D0%B1%D0%BB%D0%B8%D0%BA",
+      "sha256": "0e51076c6935a7b1842d149f3ff652c551d7e2ca084016a3f32017f087db3bb4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D0%B0",
+      "sha256": "a6734d033ffdb884c99b4514eeb4fc018e2af6dae008eed6ae5cc675e09924f2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BE%D0%BB%D0%B8%D0%B2%D0%BA%D0%B0",
+      "sha256": "6efaa0625e8a099043bede5093b4ce0d5fe72e522ccbed8f3b5f47680ebab053"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BE%D0%BC%D0%BE%D1%84%D0%BE%D0%BD",
+      "sha256": "263f50bc32b76d5a1a8c32d939c88b4c60911284ede5c0156d0b7be480d4b64d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BE%D0%BF%D0%B5%D0%BA%D1%83%D0%BD",
+      "sha256": "505d83974c44d8c74dd625d3727cd5590e8de65c59263b450365fd2b4989f33a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BE%D0%BF%D1%83%D1%85%D0%B0%D1%82%D1%8C",
+      "sha256": "c58520bef6682ad0ecd4298482ef60daa1fb3d5b0290fd8fd4cf4f2dbbffdabc"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BE%D1%81%D0%BE%D0%B7%D0%BD%D0%B0%D1%82%D1%8C",
+      "sha256": "0c9f0183050d12a264a595e627361f95fba4383ff4d482ca1640e5d0f5e758a7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BE%D1%82%D0%B4%D0%B5%D0%BB",
+      "sha256": "18e5604e9e462825779ab5fdfa71b6be6fff406493cc92183de5e1348ea949f9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D0%B5%D1%82%D1%8C",
+      "sha256": "d13dcbcda8fb7141f17ca9d24772f9d99f1ff53d9e7a3e6b0ae9bf84bcaafd17"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D0%B8%D1%81%D0%B5%D1%86",
+      "sha256": "33615907c4b14b9a97bd1ba4bdaf9404a9e7e5226194667002a742f3ea294690"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D0%BE%D0%B2%D1%82%D0%BE%D1%80%D1%8F%D1%82%D1%8C%D1%81%D1%8F",
+      "sha256": "c8bb06786a2d18ae3415a6f55c82d2b98c1da1f5034d57156b558440184b4370"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D0%BE%D0%B4%D0%BE%D0%B1%D0%BD%D0%BE",
+      "sha256": "e46cc03df42eaeaafe2086b5a17b11f7a2c51b9f09534ca7a20c7ad7333e7226"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D0%BE%D0%BB%D0%B5%D1%82%D0%B5%D1%82%D1%8C",
+      "sha256": "35133c1b819a3d83e683d047766fecf6ee9b83558548e4f6705ff4b3faa8fe37"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D0%BE%D1%81%D0%BB%D0%B5%D0%B4%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C",
+      "sha256": "caac94f01cfcc0b9cedfcf73f8eb4ace7056e66964597d41a2da39ddc240a353"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D0%BE%D1%87%D0%B2%D0%B0",
+      "sha256": "6892c8b28ef42b3037f7a2b0c1b06506965ae38b7fe4a1078fb0fe94c9a239ac"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D0%BE%D1%87%D1%82%D0%B0",
+      "sha256": "d7cbc2776d8602bb32aa3a08e96ceacf5188ed82f7984bdf6dcb8bf70a1bd8d1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D0%BE%D1%87%D1%91%D1%82%D0%BD%D1%8B%D0%B9",
+      "sha256": "359d53125c482db9f0e2e3482087f505b45260d78c1759bcbfffc50459d4bf41"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B8%D1%86%D0%B0",
+      "sha256": "86394b51b5def38447426085637db1217c1675a5d71e68eaa18812990636460e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D1%80%D0%B5%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5",
+      "sha256": "1ed20fa69427629c50142592599374372f888bf67167deb36e185ac335e0f0ee"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D1%80%D0%B5%D0%B4%D0%B8%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D0%B5",
+      "sha256": "a770b0cc94a2b3e668a2caae936cf40cfabec6bcd15a612d21d21becf4ef2a77"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D1%80%D0%B8%D0%B4%D0%B2%D0%BE%D1%80%D0%BD%D1%8B%D0%B9",
+      "sha256": "59e63e3655c66fa1f60aad2257b901d4745e5be182a573a95a8597fc3e5f3489"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D1%80%D0%BE%D0%BF%D0%BE%D0%B2%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA",
+      "sha256": "ff000a1c499a9f30626c7afb1e9c52d9a760dff3717ca451c7ec2da88a1d2618"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D1%80%D0%BE%D0%BF%D0%BE%D0%B2%D0%B5%D0%B4%D1%8C",
+      "sha256": "21d983e30150dec3bd6370b6d9e0a548985a14ddf360381b4fdef4bc6a891a34"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D1%80%D0%BE%D1%81%D1%8B%D0%BF%D0%B0%D1%82%D1%8C%D1%81%D1%8F",
+      "sha256": "17807a34b18e30b273aa2cf8dbfe4875cc80f70054fb4b0c4f98a4e750527012"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D0%BF%D1%8F%D1%82%D0%BD%D0%B8%D1%87%D0%BD%D1%8B%D0%B9",
+      "sha256": "f32c6ea17e8290c81791ad401c1f5a919fda64387e6c3b5fc4daa39df0d29c23"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%80%D0%B0%D0%B7%D0%B4%D0%B0%D0%B2%D0%B0%D1%82%D1%8C",
+      "sha256": "a031194da1ab2a52b7fe326003575a9f1f170e514791619f40a199974ec90b1c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%80%D0%B0%D0%B7%D0%BB%D0%B8%D1%87%D0%B0%D1%82%D1%8C",
+      "sha256": "5094a500d2b601d1da0affdc522ffd2332d623f62085023931466f366fa8dcab"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%80%D0%B0%D0%B7%D0%BB%D0%B8%D1%87%D0%B8%D0%B5",
+      "sha256": "c7fbdd1ae8d0b633e116daed19a0d64132bb7e41ba6eeeacba33f5acea9a1dd9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%80%D0%B0%D0%B7%D0%BD%D0%BE%D0%B2%D0%B8%D0%B4%D0%BD%D0%BE%D1%81%D1%82%D1%8C",
+      "sha256": "5fc8b68f9d273c5538b86b1131f98d4af0aaf92240772f27ff9f4057f232d949"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%80%D0%B0%D1%81%D0%BF%D1%83%D1%81%D0%BA%D0%B0%D1%82%D1%8C%D1%81%D1%8F",
+      "sha256": "74c2ed541d8a7dbcf8fbf9cc508068f59e7f19553e4f3453079d5ebacbab59d6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%80%D0%B0%D1%81%D1%81%D0%B2%D0%B5%D1%82%D0%B0%D1%82%D1%8C",
+      "sha256": "245dd62e372933fbb5167a0dd2467ba268472976337418d351c63c3aa12cb381"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%80%D0%B5%D0%BA%D0%BE%D0%BC%D0%B5%D0%BD%D0%B4%D0%B0%D1%86%D0%B8%D1%8F",
+      "sha256": "d8378d4935966f2c16a7faf466e2bb8db9903416cc7c38533aad500cf2cfde5b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D0%B5%D1%81%D1%82%D1%80%D0%B0",
+      "sha256": "6f098a11353fa402709a3bd281db382b009bba350947ed9a35111af0901f8471"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D0%B8%D1%80%D0%BE%D1%82%D0%B0",
+      "sha256": "d80233d46629a7b9dc390c6d109d186a05a163ad45f0a21a1d6afc6487a82511"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D1%8C",
+      "sha256": "d7d9acea3456b855568904ec21451b25aaa2b31cf10fbea9e7a6dea2f480d7eb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D0%BA%D0%BB%D0%B0%D0%B4%D1%8B%D0%B2%D0%B0%D1%82%D1%8C",
+      "sha256": "70ae06c1104f5d7132f004d6f1af2b741aded361e03af7365e3cef8d5719d218"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D0%BB%D0%B0%D0%B1%D0%B5%D1%82%D1%8C",
+      "sha256": "4e96437c0699bc04c3475796f5b9163d70b56e595083bdb2ec99249a674a77be"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D0%BB%D0%BE%D0%B2%D0%BD%D0%B8%D0%BA",
+      "sha256": "3a17c22a56dd254ea77868bc60756fdd6c8181307a092716c05aeee2dfb192a0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D0%BF%D1%80%D0%B0%D1%88%D0%B8%D0%B2%D0%B0%D1%82%D1%8C",
+      "sha256": "9c95a68aa6d3b4fc002c2a80d803632b7078abb2b8a5473316afc38df892aa9f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D0%BF%D1%83%D1%82%D1%8B%D0%B2%D0%B0%D1%82%D1%8C%D1%81%D1%8F",
+      "sha256": "3e5015167787058bc9d45efed40e44b3b9f95a7dcbe9d878aa7c81b887ae2503"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D1%80%D0%BE%D0%BA",
+      "sha256": "f8da8f9482d52b063f7cb498b035678f28269296de808d95387d4516dfdf9027"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D1%82%D1%8C%D1%81%D1%8F",
+      "sha256": "02478cc1b089113995a93ff35baebc3911e2fc9b5070d504cbc4db82a306659e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D1%82%D0%B0%D1%80%D1%88%D0%B8%D0%B9",
+      "sha256": "a887a573bb1da7f5ad060a2bb9cf99e65707ba730da6e53d6e8953b518401200"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D1%82%D0%B8%D1%85%D0%BE%D1%82%D0%B2%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5",
+      "sha256": "abe100f3737cfb5e793f4f117c2cf590e3f9f0c204ee627358e594e963fbb41e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D1%83%D0%BF",
+      "sha256": "fd80c6bd2d0f80b919b2337ef6eb4c7a67d3dc9591ffe086837d5c75cdf208e9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D1%83%D0%BF%D1%80%D1%83%D0%B3%D0%B0",
+      "sha256": "26f1de10dd2d93ffefb4854e148b5741a7063304896ec11773e815f707e20713"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%81%D1%83%D1%84%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9",
+      "sha256": "d7d631fff1dee64cb98907bee04f42a8439752b97ddefe60b8cbc03e5765b8ed"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%82%D0%B5%D1%87%D1%8C",
+      "sha256": "b91802992ddf4acf9238b85dfe4bd352e53aef4eacf9f47a49df8e39e4d73b07"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%82%D0%BE%D0%BB%D0%BA%D0%B0%D1%82%D1%8C",
+      "sha256": "fab4b6953ffafd639f7397d484cc87acaf5ed40b8d66a6b383a741d1606e1131"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%82%D1%80%D0%B0%D0%B4%D0%B8%D1%86%D0%B8%D0%BE%D0%BD%D0%BD%D1%8B%D0%B9",
+      "sha256": "d818ba5ddc6e7d837e8e11b2491ae5164c1549e1bcd119bba7b4efc8801b8159"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%82%D1%83%D0%BC%D0%B1%D0%BE%D1%87%D0%BA%D0%B0",
+      "sha256": "b86e2ceb469ad37c70ff72790ab706f77ef8cb9a1e753df00d33e303f9a8bdb5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%82%D1%89%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9",
+      "sha256": "3011cfa1b47edda9696c18262ade4ba8c39b0f347e718184cb694dce7c7a63f8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%82%D1%8F%D0%BD%D1%83%D1%82%D1%8C",
+      "sha256": "85ed088ebf58fb20143c7aa3d2114f0dfb5add6a63450fa7adbed9d66a756b3e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%83%D1%81%D1%82%D0%BD%D1%8B%D0%B9",
+      "sha256": "2b76d407a97b42c6130a968f5888d5fea831d9ec56d5cf94c9e5238ad1158164"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%83%D1%82%D0%B2%D0%B5%D1%80%D0%B6%D0%B4%D0%B0%D1%82%D1%8C",
+      "sha256": "338d069a506598de06759d953678d2785dc8a19b26856add52e7208e2ebe9aa3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%85%D0%B8%D0%BC%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9",
+      "sha256": "1298dc61f5c02392e2804f978d07bf9fa7205bf38c63cd0f3d5f7083eda69f84"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%85%D0%B8%D0%BC%D0%B8%D1%8F",
+      "sha256": "8e5514c5d8d295fa0077972b5c703509b3d9678d1e643bdf20af7dba2ec0ee9e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%87%D0%B5%D1%80%D0%B5%D1%88%D0%BD%D1%8F",
+      "sha256": "ef36dd6227d78f565a940ffb8ad2826bd2f3dbee90cef4af7afbc077724a2580"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%87%D0%B5%D1%82%D0%B2%D0%B5%D1%80%D0%BE%D1%81%D1%82%D0%B8%D1%88%D0%B8%D0%B5",
+      "sha256": "c86f7f4a6e737e10875af98a3ac7efbbbf2b8d0f6db175d2df727dab7f083400"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%87%D0%B8%D1%81%D1%82%D0%BE%D1%82%D0%B0",
+      "sha256": "5d55bc8d20a88f0d9f3c97b967897ef71c84f3552825f672f407bf5d86a143f3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%88%D0%B0%D1%85%D0%BC%D0%B0%D1%82%D0%B8%D1%81%D1%82",
+      "sha256": "f70963a1a7d91b6a34147ba72d4069468c9d80d640fbaf869fdf197256f3fc7f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%88%D0%B0%D1%85%D0%BC%D0%B0%D1%82%D1%8B",
+      "sha256": "06218a02753444d6fd95585a1f1878b598a6a1f90dfae75e127b2d4fc0258aee"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%88%D1%82%D0%B0%D1%82",
+      "sha256": "96c7e81b4013e569a9ac715bdba477bc4c0cfd7985bc2bd04505ccec9ca03c24"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%8D%D0%BB%D0%B5%D0%BC%D0%B5%D0%BD%D1%82",
+      "sha256": "4d0c47ac78e0d76b5f67359f6bb485a5aa19e82d16478c8f548a64269f7a9b8c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%8F%D1%89%D0%B8%D0%BA",
+      "sha256": "0ea561a58cb9d8543a012c7b18c9e95d259105fbd3e1af18d99c60dabd730915"
+    }
+  ]
+}

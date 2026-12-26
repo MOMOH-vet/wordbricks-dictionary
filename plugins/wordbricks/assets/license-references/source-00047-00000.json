@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/adashmoq",
+      "sha256": "584ad2377df1cff5850f839377eb89de00a939a19a67d252dd8178d229c6831e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/add",
+      "sha256": "5dec3c7ed65c6fab931d343d1be8a48ce7035c1ae7b97975289e1f2dbbaf0b34"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/afsona",
+      "sha256": "3e893cb5ce1ee27c71b7fca9acd7993c764d0a71cb4bdfb9bd89093bfc158902"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aksirmoq",
+      "sha256": "9129f5c93aa1d711522015fe472d6e0a074592f0cbcbcc27c035feb3be492dab"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/alarm_clock",
+      "sha256": "2cc8b26294fbea2576f7334ec5df5240a6166eeaa505073705e52671fb2fb7b6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/alifbo",
+      "sha256": "62188f8998d6a8924a76765dbb045b50639f397376a2df6bfeb0e2a39e0bcfe3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aptechka",
+      "sha256": "4c20b00095073e56ce680fc59888349e5488f0df0122774fd3ec2affa9957117"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ariza",
+      "sha256": "1e24628c884966d0ad79b730468b5cc2fe9418e038fdbd1e20449510f71d1aff"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asramoq",
+      "sha256": "339f6dc822f7cf9c3dc75afdf8f70104d3eabd9cbe7b2ca28b5198a2c03e4507"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/assumptions",
+      "sha256": "90b9ebecfd4e506a1a327a2dbc9044f17057489fd086b227c843e8aaaede8cb9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atama",
+      "sha256": "0c1c09be0c1816292040088ae14272a5446e06910421a460f717203bef4dca38"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/attach",
+      "sha256": "fec4c0563e2e1b8346ebcc934cf3ea16b2de0789713d342888da8e0a187ab87b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/avtobus",
+      "sha256": "07143d10a8b80ef25b37c65cb70a28ddfcf35f90fb4563c058721080e7929c04"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/avtomashina",
+      "sha256": "04d71a6f3ec0f65443c78e194f352f8ee8755d398306a9af4630baf8412c6b68"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/avtomobil",
+      "sha256": "8ce89d7768939841f26ca0c831bbfbfe386f275be38ca470ccc9192b531b3b24"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ayol",
+      "sha256": "b76f5acea13466bd769f90986d43342a77aa78ce6e57801ba5c641fc5b210bce"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/azon",
+      "sha256": "83b4ce063958f7ed58d42638cd96c44fb0ea5386e00e5c8dad68b9b95caeebe8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bake",
+      "sha256": "546c064453e5373aa91154e9674f365d523d17861a7cb3a0a6ca0e134393bcdd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bastalamoq",
+      "sha256": "a7cbb5805c53ce92bdb6f3a14b09a16b8075b04d118c7b0d72d26e8fec98f1dc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/beetle",
+      "sha256": "6e22ef5f6053535b961fa882128b6672118733f30187adadf92036375de2cd38"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bekat",
+      "sha256": "ba2fde65078de394b2c090787aa8f459f4201eab2e595b2f598282bc5448aa7d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bermoq",
+      "sha256": "b094ce6426786e46b58cdf666988f8aa1e4c28d96ab7e9717a822e9a9433ea7b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bibliografiya",
+      "sha256": "c14f283be26a0ee8cb119f16cebcfe229ed12a2b1a428d0ed7b3a395c6c769df"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bilan",
+      "sha256": "21e1008c3fdab033859b20a9df5333444c9e8bc5cbaae1e9be46c94dad512aee"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bilim",
+      "sha256": "efdfff50088326d29d61f623512cada4981926e289b0c3ad5a4caf59ef54761f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bilmoq",
+      "sha256": "d1b3904227ce37e0f54c20333bdc3583f23e73540beccd9255fcc097f463094e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/binding",
+      "sha256": "b6167c4642c8bc2c0ea06211ea7ed370cd4073d3c196e3eae3079ce3b77fa539"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/binds",
+      "sha256": "176db7897c4ef87f6f67d8f8a155ba655fb1d4be3dff614be0deaee07ba96ed7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/biologist",
+      "sha256": "12a5cfaf84fe063c9232435f583fb608492c1cdf3c9e166acd5dae5f96225158"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/birlashmoq",
+      "sha256": "91e7627523714e362985022cd91ea6c5c8bb53e50ed1de52e394dae0994a8b6b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/biznes",
+      "sha256": "a268b9368e531a52e6c657b07d13caf90649e79ac7e63008b5ad132564e12d90"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/blanket",
+      "sha256": "2cc187f5cdbd3539c430af10f1519d0f7ef07a689c9a1546e979ff5be02f9619"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bog%CA%BBbon",
+      "sha256": "a17256bb5184ba8145eacf0a06c3ae974c3949f3fc2c77278afb6cd79a2c7422"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bound",
+      "sha256": "c3acf52a6f219a11163f776f119ae57bdccfa57a10d817870ec5fe4b5c9d21f2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bowl",
+      "sha256": "9e2de49edfca703b88ee78ff4c76f01b82690a1a8e54389a414d96a21259b49b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/broom",
+      "sha256": "b43b50c28f6d638ac43b4b66cf7cf183bb21a4b99807147c7b2ad7cb7b9ecdfe"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/by_means_of",
+      "sha256": "ec88b4129a23139c434f9fdf4f95b4be6519251d1deff634be91ccbb8afa4a86"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cake_tins",
+      "sha256": "341ba2324c78571b884bd3fd6f79e5990e41f4b1833410241e0314bd12f6047a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/candle",
+      "sha256": "c3630f79b7f32cad0569ab1fd51b027851e60ca80e1dcb239a1374f4282af4c6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cartographer",
+      "sha256": "dea3b148cf7e2b3cb7cadf4b3b05e2264a3d979ffbd355a73ccc8568626e6c44"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ceiling",
+      "sha256": "0503a0eb2f9bd70321a06b139705e061afe9e33669a816cd1cdb81152e229fd8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/chana",
+      "sha256": "517f3afb8eb0ffab8307fb5ad52716f07f021b65c64b4b7382be7dcb7483f7a7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/changyutgich",
+      "sha256": "5b6ac262db45311e8f62a30e70020234808b271378619a4470a12dda3cf50f74"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/chiqmoq",
+      "sha256": "e1bb6a1911c2a4c44758eb8403c6358f496450735518b0e8959ce6fdb7c7f172"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cho%CA%BBmmoq",
+      "sha256": "2290b60c9daea1f6008239d173321515ba17a99053f6dc1d358782af2b118317"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/chodir",
+      "sha256": "88d3c64274ca257a674e923d9e5baaf369d3f7dbfabc9688eb26bb1ff2199294"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/coast",
+      "sha256": "8207b2316e192a970759dba56f3c84fbfdd0c64d8310d38dd26ff1b0f99af2e5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/coats_of_arms",
+      "sha256": "8c5c3b9599fa2c9fb066c27f4bb1b6bf768b409f1a6fcb707892e288e004318b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cook",
+      "sha256": "5eebc96fbe480bde3a2e37ae666e4c9999689e3e2d4d5a497d9db90db8ae1e67"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cup",
+      "sha256": "137d72da29ba981345e691195022076ff94ed62631fc6b9aefabd2ef849a6fd3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/darvoza",
+      "sha256": "6ee34c7559216b5e66fe7870f76912a93e5d8fcc41ea0370e9ae968e4ed228d0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dean",
+      "sha256": "dbba8da37408724181edb328b8c9803792df45d37e38590004763f771a2c6104"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/do%CA%BBlma",
+      "sha256": "8740a4bf181933402cd0bc0c6fd8052213971ef3b2e2ad032d33bfcad0247337"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/do%CA%BBst",
+      "sha256": "3d56826c20eb93e214348e11b0a626babea7d2177d6b96073e11af74a1aa9de3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dolmas",
+      "sha256": "25dfe36bc52b54d917c48b7cdfb13ecb8cdd814b90a57822a31352d6aeb5dbbf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/drill_bit",
+      "sha256": "b491dc9a630780b063d864718deba9dabef60911faa1563f91540ec9a0ca6c05"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/each",
+      "sha256": "621dad2db9b9e1bdf6535546cd00daabd9f2302267b4f92cc4cd8bee354fd513"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/editor-in-chief",
+      "sha256": "4e4eeaf116ace9a895382150404f367e640210778e3b2a83581ca958ad11c0fb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ehtiyoj",
+      "sha256": "3577a38b796c371c666a8d8d2fd7f5a07333dfa7e0f93c0a70ed0569005b2fad"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/embossed",
+      "sha256": "7fecc2324c9a1afc8527edc20774b7cbf2d8d968060d148db8469382373174a9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/embosses",
+      "sha256": "712da8a773dad857242a88798d53ab39fba03060f7dee0a73abb4a065fa013c2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/embossing",
+      "sha256": "231ee16fa70a3f8f4cf802832a0777cf751d1b670f92b0db5c9f7098d6e7108f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fahmlamoq",
+      "sha256": "0d06c0209404b79f31d265036854a3c054a8efa10b21e379d91e6cadf2a2e5b6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/familiya",
+      "sha256": "1bdfaef309649af41bfbd0ee70714e8ea7520e18ec4c91725b310ae76633c824"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/faraz",
+      "sha256": "ab06af9fa7996ab97679ebee4c19dc986ebc87deb2e9fa4879f54cf0b0962c14"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/farq",
+      "sha256": "de6ebdec63f0c6f97313fddf641951844e6db9308338748a4fc4fa1cd9fd5a49"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/find",
+      "sha256": "178fb66b5262b3950d321b3bfc6aa3b7998f032039bf5f2f7fce64a5f4a1810d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fork",
+      "sha256": "5b3dfde271989a7ad00e89b8c040c2ecafb99bf2e66af04cc3628467248d4869"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/g%CA%BBalla",
+      "sha256": "eb5e245ff54b6c486ecbb93a433b9fad0a66dfadbd8e7ea49531989a634ec5bb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/g%CA%BBazal",
+      "sha256": "6ed5327fe480d47488564bf02eb9ba9ebac778f59543ceda7f6944a4ad46c885"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/g%CA%BBurur",
+      "sha256": "6d182fbcbf189cb6498b8bb3badecae8940ddd3baab01c25ed03794cd16594f6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gapirmoq",
+      "sha256": "c6a88c1ea6e9856567816fd5ed709ab80f3c1b6d29f1238d473b92b56a496865"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gate",
+      "sha256": "35eaffc0178930fd134eb8ea2d907a2f0cf196739ee813c54e9c93453f9144b5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/geologist",
+      "sha256": "d570c9b0fbaf2427805434626aac5c47da8a8552bff4d6087d9828b1c0a942c7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gerb",
+      "sha256": "8b282b49ab2c57bef5e49d1b9349966a03b8e21e8b41b1f7c43bb2e71a97d894"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ghazals",
+      "sha256": "34ee34bfea66115993dfaad04e43bf3be36622a3ba78d982ee0644c1f4f1f498"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gilos",
+      "sha256": "3be8d99a5ea2ffa7d472f1bebaed891ffe959e06781840596ef83cda9a96b285"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gimn",
+      "sha256": "df4ae74f8419c2062121c816dce5fb5e3215478a7d969b30bebe722f911e85dc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/glasses",
+      "sha256": "4b49d2ea5d9a479899173f11fc59892dfe2ad0c2c77cdc80b4eadb85e6c6203c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/glove",
+      "sha256": "0d92a001f0dd18f3795892e3cf7d05663dffc027195edd0794cbc9f7d4760c04"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gugurt",
+      "sha256": "383a13880c30a0e948e2103d2266b5f6f5f543ca160d69ab08f917dbcf6e1cde"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/guvoh",
+      "sha256": "ec29cb6eaa664b9d9618ce1f61cd2ea7a01f62f52cec18c97c17adab840f0737"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/haqida",
+      "sha256": "515b78ec229de4522164886e82bcf0be4c4916e3ed9947f47298f4a05107c6e0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/his",
+      "sha256": "da982b24750119d84ad0b904dd5345c664d063103db1b07abab904b608f027db"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/historian",
+      "sha256": "fb12863a1218f45b3f7afecedc2d065f832d068d8ec2f3bae98246ee5d5238e1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ichthyologist",
+      "sha256": "e44e236996e742917d058da126d546e04b9fe0030f3cb1f2a9dd53986dbe5bac"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/insho",
+      "sha256": "5429a2eb73ae050fc7ba39dd100c3d5864b1b585c32e149d38b98eb2bd4e0dfb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/inson",
+      "sha256": "00e45b11206b24fb6fa337573fda01a7711f833a2c61e6eca2d0f491ea9c04e9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/iroda",
+      "sha256": "bb6cb09e01e734747930615a265784d43202f08d95ddbbc4e8c21a4d66bc9fbb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/isbot",
+      "sha256": "8c284e8fe315c59ebe177cbafe4da352fa7ef4c068744fdfa025071f0898ca49"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ishchi",
+      "sha256": "b1238a3645ba4f1ef31c4d222890538a8f96d2bb91bb412b886fe29b288f3a53"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ishlamoq",
+      "sha256": "45c4b3976dfed421b734ac4ec027144966dbc0b4602813de9e1efa668186b628"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ishtaha",
+      "sha256": "ceac519e54c0014c83694789b6571890bb95fb5560e8d4aaf979d288dacf75d9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ishtiyoq",
+      "sha256": "f48510d9e53bad42e4554d98a1e9ca8ed99dbfb531168fd9cc75a6b0dcf0cfdf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/islohot",
+      "sha256": "25bfbd63d064c0896e758a0f0df5eb769ab722573e9995ce710d329711651be7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/its",
+      "sha256": "3a1886e626c1966af78ba65a432efaa812e8c0f26466ce040e633d0b1ea7d48e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ittifoq",
+      "sha256": "e5b0f1dd4875b16d2eafc19ed8212151e8b9f2be931db2b8967d16a452153492"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/izoh",
+      "sha256": "0e48e362f994766e48a7052d0deedb4822124559df5da824386ff38d2f1b8715"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jamlamoq",
+      "sha256": "12093b25f753ab01390c8bd018652eb50322ba3123a2d7012742438290a74ea5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jamoa",
+      "sha256": "b9e633483c8cbc329d47720b50cbf7c83e1af0f8261a56f716fa842b101438cf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jarroh",
+      "sha256": "ef4e950755b316f147bae52cee0aca79efc96ca9f0fbfe26c086274555f686b8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/javob",
+      "sha256": "a96debd202309cadabf480b0ff1352e4910ed62fb7505810cf80f7edcd40d3a9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jild",
+      "sha256": "93328c1f9ca5f5aad2cc33ba7a194918f9ce24bc88d011b75d8b82bd430940ab"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jinoyat",
+      "sha256": "1997954bfe151ff51fa2217e5694dcb2f3e2696fcbad229609faa2e27584b9d3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jodugar",
+      "sha256": "1597f755c21bfda7e3d76135f441ae0a5548d10e8413618246e004d945db1033"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/joylashmoq",
+      "sha256": "d3c0bed0a0a0400bb7734133f3612a46d0410d57f885b9564d35cae921402caf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jump",
+      "sha256": "e5c9e2cf61fa1d2ff2c952ea8d40b28c66a7c50b0c1e96117a46d5a24a4e25fc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kartoshka",
+      "sha256": "d540f82ffe439340daca92e146ac402f84e2abcafbff5ff8f5b37b0f1777d086"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kasal",
+      "sha256": "a2ddc7d0519bc347ef12ebe52affd0a6162a0e5d34205e831be6edb6fa9b39ed"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kategoriya",
+      "sha256": "0c6b62d181da227a944465c75e6e008ccb0b9192fedea956fc4b8e0ff0045fd6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kayfiyat",
+      "sha256": "ad6132a2e9ce04c6bdfbeecfaea0a22616b9c75b23099880816fc411a6e4d52f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ketmoq",
+      "sha256": "5c59115c00381e33829e2d0bd45320f19ed2fa5ce8cb03ef9e155ae1442e54c1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kirmoq",
+      "sha256": "9cdfb81b0e1245c88a9d740869023665828cda7a98d9b71f88fde935c7dc589f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ko%CA%BBtarilmoq",
+      "sha256": "bc88ffec31256737af99a9c9af845fe86a7fb8223003daa901c1a7d58d90c839"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ko%CA%BBzgu",
+      "sha256": "7d538a704a32be145e654fadca5fc8cc686697e7efd1f9ee616b586c67f13af9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ko%CA%BBzoynak",
+      "sha256": "00be64585f4d9dc964720455bd93094a5f9f412d80265252d7ca76a33bd2bf24"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ko%CA%BBzoynak",
+      "sha256": "b0534a73b38a62df46e4f23c378af1ab5f3ac1f73a9e2f7567b924c8ad3efa5c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/konsul",
+      "sha256": "5506ca8d3b51daf88e96f159bdb71034cc6b678fea109872e09affd3af3ff74c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kulmoq",
+      "sha256": "312e5ef79c7d031a3fe96112cce1d9b08fd1267542ee2c64e99c19708b09f6a3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/laminated",
+      "sha256": "2534d6482c8b930897276765e9f1a2b1f9911755f98add789e718943a0108f1c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/laminating",
+      "sha256": "e4ed0d1f153af383b6ded29ff3cad30d353115e576cde83a17cdc5df369d6c4e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/laqqa",
+      "sha256": "f55d4e51cc57a07ac26b8aac24c9c0dfa3570cecb65cdf55c0a0e8664a70d8bf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/librarian",
+      "sha256": "4bc832f51d64e4f9d4a27daeb45dae862a7368d34bcd5c718bd1aa6ab8cdb3e1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/linguist",
+      "sha256": "5059c6d9dbe79925e90bf976bfda729b54f76fae6977b89c982b777e721c9e1c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/loaves",
+      "sha256": "fcf52a4e46e1fee74402ec3c805339bbd37251ab1606fe3fa6c01fc738fd279a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/lock",
+      "sha256": "1a01c6eca18c32f8fa43d2f7ac1261abc5cdcfa41e2bd6743495e1589d05c60c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/malika",
+      "sha256": "d7b2f251ca497b8f62ca72445a6403f38712bd9ea7c577cc0533bb7d294db450"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/mamlakat",
+      "sha256": "dee31699847b3a0621a99a2ed867835a1141160934674c070fa5fbd43c7736b5"
+    }
+  ]
+}

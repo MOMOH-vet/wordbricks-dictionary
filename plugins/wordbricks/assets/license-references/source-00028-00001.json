@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tempérer",
+      "sha256": "83b9ae160b9a6020b06458715931b1237c1c4cc7a6321466d268c8a41c10dab7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tendre",
+      "sha256": "be54b54caa25a96f6467391aa4ee6d7dc0e4bd4ca7b62fce3c4cc8861bac222d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/terminer",
+      "sha256": "8bd013cc60af93b0bebb38f8eaeaf559340704c6072612da145d3740350ee4f7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/terrasser",
+      "sha256": "d80f4c098573296c77b62e8fba803863c677572fb3849796fcdec28697abed51"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/terrifier",
+      "sha256": "e50030cb86a03e5c0e55603c22045dcedf4937657e03997c066d856e8800bb4b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tester",
+      "sha256": "1257accba7af928e51119218c87c32b8ee5522dce82da5017fedd52d5d20d04e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/thésauriser",
+      "sha256": "82a2c6b31479b052150f16fc1bdf97ea3d7b3994ce5f9a1f61e55f79b6f2ca0c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tirer",
+      "sha256": "9895bb3c8a04a058ee81eb40145a59aab8aee2522fb6379b5da2f90e522cb846"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/titrer",
+      "sha256": "8bb76c64e61136cae66d65a61aa30ab020c000f22c522ff61e35a5482e8d2983"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tondre",
+      "sha256": "b5ade857ef10decfaf284e152332b4dc0daf1703c3752b16fb594587ce748e70"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tortiller",
+      "sha256": "9236f12b6901984ee47f055be854fdf79d3296dad6c69c85752b19f403d7d242"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/totaliser",
+      "sha256": "9f89ce38d7d6c77fb7c86a962d3d80cc12993801c3a972dbf1cd259621d84a72"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/toucher",
+      "sha256": "f4ad7f6e846e0725c2168864bd65871afa3d859a5f338149d00dde9ffaa46c00"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tourner",
+      "sha256": "f88606d8e597221decb85b9de2b6e9bb51238f7e44e534487c0d7f7b82aad550"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/traiter",
+      "sha256": "d7f55ed595cafafa26282cffe30ac2fd903d19a4362b3bfc50d994cc8a01790e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/transformer",
+      "sha256": "2349af59a4511114c3f5e1e664b1b3858813a471079d78e60a54b744fc41e56a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/transmettre",
+      "sha256": "d17b1b759d76fa824b73e8eb6673750417d2e185b1a70afb75101c462ceb3c6f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/transporter",
+      "sha256": "bad45d779d221400572f2a9642b428042753ac566b159eb95f4b4eaf9b5b8bc4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tuer",
+      "sha256": "3f764ecc2009fad4756fdf326ee7015c19498a0b1adb6c613368e3ddb246ee4f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/téléphoner",
+      "sha256": "facd9f9067c848c552c3dd00648641e6bbe57e46130ebbe50ae32699e69aedb7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/valoriser",
+      "sha256": "07d3fdfd6bb5f09865aff46b071d00b1bd44f876a1d6bfa31eb7302cc44fbbfa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/vanter",
+      "sha256": "f0328b382cd49c58a59a169c5700aa49009c964377090660d414915391fe97e6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/vaporiser",
+      "sha256": "5280a92ee141bfcbe8ba0bfa124caff424a1dc378c5444b0c8742709e088f71c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/venger",
+      "sha256": "42a57a7d5ec9c41d00f0c13d47a5dabd7d257c7db295882e56e87cbc45f86436"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/ventiler",
+      "sha256": "ec5d448113db41cb7149ce2bcd9bc586c020ec4d88fee122cb124ae2197efd98"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/quantifier",
+      "sha256": "c23bd0334fa15e302c26ad1240bbce07b5c093da2239575481d353a72656e197"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/questionner",
+      "sha256": "2cba20cce696835015967d0e55aa8361772c44c06c64e07f206043192d7ea03c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rabaisser",
+      "sha256": "76355030a34577e7071d7d2c759d002809eba438ce8f9e6691d60c2ea12808d5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/raccommoder",
+      "sha256": "0eddf005cfad8668b9d54656cfbb2f61a5a625c91c132c932f813d8e715bc4aa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/raccorder",
+      "sha256": "1a2329754c9d1a9ec251e0ac8766f69466cfcb2c6c9b53e35c2b82cd4b3ce482"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/raccourcir",
+      "sha256": "f4ed8e10e06c12e08c6f50a80b3aba0bc840ec0a8f6c09b3d7ed40411fc8cd8c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/racheter",
+      "sha256": "18e3e66699811ad7f96aed49b8b44dc6ca11cd57af991f94a1d81d241f676a7c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/raffermir",
+      "sha256": "f1cea2f6d7ecc920c50d8906104e1b1e3173302b4097c1595aa453286f211ae0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/raffiner",
+      "sha256": "6efc829e6482d7778f82b93804d5aba791d473fc4332574b07f724cde878301a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rafraîchir",
+      "sha256": "22e85054550530c1a1a01764d1da5355132eb07e64b1f35d6a15d70bb927b1a9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rallonger",
+      "sha256": "d927850322ade75295c852f75ed6b61d59133a1a5bafb9ba593faa5444b46fd1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rallumer",
+      "sha256": "7cf241a5e45c0b81c6d2800b0a42996d12d43f6d80f5bb559b793e912d3fd5e1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ramasser",
+      "sha256": "31022ef3211ff9959d3c69e55a3df43c3640e29cac8d9eb020a0259cecbc0b75"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ramollir",
+      "sha256": "5e1056b4f46c84394abef4fb09611258c74f308d478fb0f19014303ace83dbbd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ranger",
+      "sha256": "000776b952687ab3a786ab4cfcdd733fc91e766db6b3aecb910aa4b67ea5d958"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rapatrier",
+      "sha256": "a3c83328c7bac40d4515ca21187839e2d5c121c6e15525a95fb392768682f8ab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rappeler",
+      "sha256": "3e5572d08468c6bd3d9e07d5e7131027691762abc1d9b7a490d0089258068542"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rapprocher",
+      "sha256": "d15fd2457810866174b293db901ba4556d411de7eec63e171cda33a82142e3cc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/raser",
+      "sha256": "e1b9489f3ce262682cfe489290ffb0f18fc829a141f8b3be589edb3f00f3722b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rassasier",
+      "sha256": "3b41cb58bdd145fd021b7bfbdac15679654e8e73eb6b6db6ccfcdc6abd4bcca9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rassembler",
+      "sha256": "0c00ac30f29e0b7f3da45910e14f87b2d7917b5b3941b66920b411adf57d8c62"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rassurer",
+      "sha256": "f09f7a40a4f6d37b3287ded8a0e1671faedb6c889a911c0e7ae7675f08905865"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ratifier",
+      "sha256": "7d95c3f509a525cae317615f41e6b2fbcc06b0b1ae518bfac8e6666f79e21ec3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ratisser",
+      "sha256": "47804d03059f3b73abdf2b6104f76ed5b652295853e1871b9e3dffb9e0d3ef4f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rattacher",
+      "sha256": "6c0008557734e6f7b0e61add95083eb07127f77b713237abbed362f0733cc051"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ravager",
+      "sha256": "8b564022ad259bc602367070aa0d745cf3f4cdb43f0af0578a95068b841ac8df"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ravitailler",
+      "sha256": "9df5ac65b0730c89b4152c17add6c9e22f8eec8dd0c21ed8a9e5a638fbd22181"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rayer",
+      "sha256": "a7025b5f0def22ebc7ce17f6f60d69372ac94670021d495a6368eb73b6de746a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/recoller",
+      "sha256": "1aad00570339924e4a67b64c488e2e00ac03b15292df8f0b766c7a827c3c6aea"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/recommander",
+      "sha256": "66d363aa76d9706536b9e7602ba751c915541bb17f01ccf2b7ef2758fb71dee1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/reconsidérer",
+      "sha256": "8311e61ee295d29c00b083ff7cf8ba39ac689e4738ebda616b7f57fa2f0ad4b1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/recopier",
+      "sha256": "9d080c383fc05d5544661b6e29c2cd70fb1923ad3031fa0929b0b21399edebad"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/recouvrir",
+      "sha256": "b2d6641830511c188dd8e0bd2016dc5e2b4950573cd00379f6aff14b0c827d56"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/recruter",
+      "sha256": "2923ebe43181188671790fa1d1e1927a8d7d55d9b26b96735964d001a84e5726"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rectifier",
+      "sha256": "6ad9c2928506234a67123123e456b2c6907f02b490db269f52d251ac8c38f8ef"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/recycler",
+      "sha256": "4920320200b18fb9da347bd0b01239427c04660b183021cd3538492ed185c0ba"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/redistribuer",
+      "sha256": "725e2a504ea373c8825c54d947b5abed14ddb213d40f6366e00ac2b9b42e0fa1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/redonner",
+      "sha256": "a4a2cf9ccbbaa756059532af4bb76115d1bc0c5cfc3ac75846519bb04797e1e1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/redresser",
+      "sha256": "150d2853fc18f049ae9989a8d7153f88cbeb32e98b2bc00f444f1964ada2fb65"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/refermer",
+      "sha256": "74e3d61d23628573e3e063d660665d3f18ee6e16d466443eba3b40e5230344c1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/refroidir",
+      "sha256": "ee8d0eec4de455e32a05422402992040051f615299a6b080280cf78de21f9c5e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/regrouper",
+      "sha256": "a1aa068e24a427ea44e34be414fd602abcef4511bc528ea050ce8a1f8255c7d9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rejeter",
+      "sha256": "aa9bef47e777f7b129790d0aba13543820bfda1ad6c65fea82506a1e79c3e7bc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/relancer",
+      "sha256": "b3ef7d38f1e4892a5b45d7d2b3321bd468f9fedcdc64c62d407c4b5cbf1c8737"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/relever",
+      "sha256": "d625d8eb25ce6b81eba6d022ff23d9290fa819041009c66c94c36d9a24944ae1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/relier",
+      "sha256": "67be44e941c34caf876a712bd4c4349a218c2fbb1062f88bd90d25874f9a28a0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/relire",
+      "sha256": "8832b3cbd759b87bc2c0fe1cd928100b71a221aa2072068c6a58e64893be2769"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/relâcher",
+      "sha256": "eade019f2d390fe9747c34acda187c265809ca79fa058bd6564859bee39128b2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rembourser",
+      "sha256": "cb7435ebdeef55db9049267db8a33d37f593e6376d2b11aba3aa88cb8c976254"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/remercier",
+      "sha256": "276f2d02f8098f7b18facb3533da45efc73f871de201f7e677a395e583446e35"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/remporter",
+      "sha256": "a68f816d41bb194afeb73d73df7df63a3b1b93afe0a7d5eb1ea283ef9bb251ff"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/remuer",
+      "sha256": "a721e457e414ee4660f46fc76cf92bd046cff0da3f43f684c6ff1e48b44ce699"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rencontrer",
+      "sha256": "4e002e61433c4e6b034974632df2ef6f6969c0ce1073e9dec935cf2421bb60ab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/renforcer",
+      "sha256": "4ab230dd3f192b5e0a0ffe0d6ad69a5c805981fb8da3bd59c16d9187d12df818"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/renommer",
+      "sha256": "4be451db8b339f2ff6225b5353adc5653bba11ec0f254cadea7ef68492660943"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/renouveler",
+      "sha256": "22402662b4fd7cd82763cb16bd0ba649b38758c5376222c9df561e50ab2210e2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/renseigner",
+      "sha256": "6a82447dcf3edffb7c8a7f2d78ae38373d076d9eb383539af5790dc0953decab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/renverser",
+      "sha256": "93a2fd6b31e142efb9a1f34d3e844ca10e576a438dbd69c1e568db06978a539f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/renvoyer",
+      "sha256": "b4ccd1f490f3aba66aa1fb4d59fdb2a4ffa2a8353c57ac5980678bafe6b3bd3c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/repeindre",
+      "sha256": "35c07c78f3dd31527c9567a1780c79563b86b049053af090d399506f30f90b4d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/replier",
+      "sha256": "6da2b3f984d706fdd08e78f42d384cd0e5c156db0658d74f24af0a79367552da"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/restaurer",
+      "sha256": "3cde60a5dfbaff6bf51427e38de0f5ff83080c8d39512f6e99b24429113ea2f1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/restreindre",
+      "sha256": "c2fa623c3bc73d06a3fbb06a6c87a00d6f3280f901817b066d53d309fd559dd9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/retarder",
+      "sha256": "5771af9687a8b73870b0916ef1f75524e4b294f1c03443414083bce433b41011"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/retenir",
+      "sha256": "7f205ac49d61fad9cf06c1139788ed63c00cd1a25dd76fedcd46d7e80347659c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/retoucher",
+      "sha256": "223b0ed775626c0a947c84e5972dd835029f4fe43620ee0faae4806f2fe9f6ba"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/retrancher",
+      "sha256": "27c0a462b08cdd52ea2b3d5bcb6dd4c443494d54067624a52a079ccbe3cb5011"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ridiculiser",
+      "sha256": "78e57240a04711e7de5bb74cb2d83fb778777e93a5ef125705da33ebfb87bbd7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rincer",
+      "sha256": "950ae288cae789e57b080397caaa8e9fda8148155cdb7af797c8fd61f4b429f8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ruiner",
+      "sha256": "47b1e6a8d9e49bed8eac5309b658a73462128f93fc6af974a4f4f95fbdbf170c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réaffirmer",
+      "sha256": "e2a40af35550e7939f5c2801dd19cc344832b68caafc217e65904abff6175c78"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réajuster",
+      "sha256": "6924fde87f873dbffb7d6d0febd49b8fed18117812fcf508ee13517176dab43a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réarranger",
+      "sha256": "7cfbaa70e2427f201122134012abed9662ca952d777c27196a5287be7eb24fbe"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/récapituler",
+      "sha256": "b69376b5b572327d02120cc1d88fc5f4bbe0a2f57d767324c3cf268606185638"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réchauffer",
+      "sha256": "835182ba8fb9e7fca14c32c2e93e036a860d567241a7fc73e6f41d39f5275d80"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réciter",
+      "sha256": "fa1e7ed40f9616763f799e6e08eca5e8dcdc34477915c114fe3368bb73022b36"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/récolter",
+      "sha256": "4e11f91bec216272cfa5ea00456dd9ce5b420eb67de3b3c6a0c4f0aa9b70a599"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/récompenser",
+      "sha256": "614eaa069fca395f93888908fd55ad056e94d06944f8a13b3212fcb27eed0ceb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réconcilier",
+      "sha256": "718338a73de1a3201322158c032e142f15c53745d5f39fb504ef0114467903bc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/récupérer",
+      "sha256": "f6ac86d3196f8941d9cd2e68950ef2881feb8300e8b82bdf89c4b05647f3550f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rédiger",
+      "sha256": "c13ee848ae1617f2a2f298f4cf9bd3f04fb3b64c0d0ea15e499dab57f0d48753"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réexaminer",
+      "sha256": "9d9a11b54d6677f25e353abeb204de8ddbc1f33df87b5ace6912c135815fee49"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réformer",
+      "sha256": "1a7f3188ce62d5d401c3de66a5f8fc16f54cd4d6e8faf90a537b0371805e524a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/régénérer",
+      "sha256": "0498dacbf41fdc200ba625dced848f868840ef9c902d1fb333acd9fa168d87c6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rénover",
+      "sha256": "ee7bb825914aaea14f1440726f464fa963b4ac505c0fea8b7cc5eb33e9855347"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réorganiser",
+      "sha256": "eeb66274924545d376a39e9b314c5e18dd38af4a4d1d8da68608c3530ed2bc80"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/répertorier",
+      "sha256": "c9fd7081676ce10970669628e879e34cf3131c68cc2bbd17406338d84a822c61"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rétablir",
+      "sha256": "1229265bcdf1f5781d918a88eb2bc5d655b9b4d31d6dc8798aa0d56fb9fad873"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rétrécir",
+      "sha256": "689a6431542cbbc2ea1cb18bdd6931d7d91206059fc5ecde46843ff8fa3ba4bb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réveiller",
+      "sha256": "4446bf7b02013521106fcecd2c1450e5925618b640de40dd50100b0c9cbcd5f4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/révoquer",
+      "sha256": "a4328f8d1211f283e8bd561c193c624c074be751b5638f8762aa8537011b145c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sacrifier",
+      "sha256": "a5fdaa48689238ba11df5673162c393fe9361a4c2dd0f8465e5bc1c02d024c2c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/saler",
+      "sha256": "c1986204a0064018e1cc12eff15acf67384e306a3355dfe9edd671a28b030cb9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sanctionner",
+      "sha256": "726945dc1dc07b6768811d2d7d7890a71ef14259706c68e05cff26e6fc813572"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sceller",
+      "sha256": "bcdafe103eac0efa06d480a263eb529b02599beccb2c9f21f0e9969c6d080b8a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/scier",
+      "sha256": "6b3e6fff663ca02c18a0d4c5b98dfb6b7ed6af0c7a4722235c9d005a2c9e851c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/segmenter",
+      "sha256": "adb1bf87137ff8404d64231c959587d0710f439702649fbb0c308543f1e582f1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/semer",
+      "sha256": "4cbcbcab79be09082b1cd54b895a28ebc47c93fb9b220090e0d05fd48535fd28"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sensibiliser",
+      "sha256": "4c697bd9a36e334295f570b5cd58b648c77cd607593081f2af9f23de18313672"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sevrer",
+      "sha256": "94440654f9767f3d4c187db177856010f3f237595e8c9d40a364d0738e3eb864"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/signaler",
+      "sha256": "ff2d149c7cbe194e521fa2657270366e9708340835dae54f6deb979d1337a17b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sonder",
+      "sha256": "cff379b77315ccf6958480bbf93e3b54f0d08a0f567f6510e648262830302663"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/souder",
+      "sha256": "9b18a5f0214c959eb8352a5c7991947b258ef8029f488376cdb867dde96466b7"
+    }
+  ]
+}

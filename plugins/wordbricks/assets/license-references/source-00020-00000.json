@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/garder",
+      "sha256": "9c6f988718b4b7fc18cdfaeea0c5bf4a096f60e1a13a793ac4da2c7e4d14ad76"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/garnir",
+      "sha256": "94ea9712cac8e4a34841053dd087b982e941d9154e684c9ab8835e35e55b2693"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/gaspiller",
+      "sha256": "474e3ecfb354f3441e17e791268486ad6d8315928e71c74504b4524de2b996c6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/glisser",
+      "sha256": "cbfd42c65ea5fc4633b69bd68502685211b75329d3644b04cc04d753d4d961a6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/gonfler",
+      "sha256": "3316852c020e92c21e3f382ba7aff927bba866e61f59cc4409c450c4921abc2f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/goûter",
+      "sha256": "84fe22c279388a5b265b0da95fc410d904412ec7cc5f8d55551a73d4b26de482"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/gratter",
+      "sha256": "b1850006242a80888dc44350bef155b232f16a6f096d67dd4996e161d6ad00e2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/graver",
+      "sha256": "197e2cd7d2b7bf5ff80adef6f1186520357b81716410d6acecf947d4a430b1a7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/gronder",
+      "sha256": "a5063f131276140b312aabaa8f4be8200a93924abab9bd9c44f6b6c819163d1f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/grouper",
+      "sha256": "d3107b7f845ee5eedf42cc5556f20f2e91b7136c2dae2ead4f8ea8159e418ba1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/guérir",
+      "sha256": "23ecd64cf2b7d18810317699e5cd41d0aa5117044cb230075a6316c348c0484c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/gêner",
+      "sha256": "274f183762ef747138cbe86e08a6a953ced75a9b1de0528a454d87f0bc7310e6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/habiller",
+      "sha256": "96af28af05a966cda5b6536c3dbefc04decb2323cec08af0c5df2d41fb64b4fb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/habituer",
+      "sha256": "df7f3d3264d7f16870752413b4269aee0727acccd0de079925409293614a5232"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/imaginer",
+      "sha256": "03172e16983444b65352b781652860dea4531514e6af2066c957770609d8b5d1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/imiter",
+      "sha256": "20b39ebcc88331deb8987fac1a7f057e72cba839706f1f2d5e39e7d63eeaecba"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/impliquer",
+      "sha256": "5951878a5e788f66aa4072b37502202dfc73276bc98009f4d79be19007de2bd2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/importer",
+      "sha256": "243c2b8dceef88060166e4a6aaa9581de67a93d58c31ea9d3966db418e3fcc24"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/imposer",
+      "sha256": "d79dd64fa1d2e7d2a7508fe5d9ea5d2217ccaf05b08467befd711f37607f55be"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/imprimer",
+      "sha256": "ead07de9f8987a77ac0c9c7500361ae087b5fe8b5f970b17315be6ce74d2200b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/inciter",
+      "sha256": "39a853b5e5b2b89c7bc45843a57ef82d543872eb525a76f13f923bbd51a11b2d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/incliner",
+      "sha256": "cbaa01646b3bf2a79c47b73780ba891c91600cfecf2274b592c18c5b511dd6d7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/inclure",
+      "sha256": "2ffbfcf6db5e1e968589b69d6e02b2e09cb23cf56edbcf4133ec5ff38c12d1ab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/indiquer",
+      "sha256": "ac38d5028101e5b4af6272594b1fc07ecbe6099963c060b46dc6426e30463f1f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/informer",
+      "sha256": "0ed0269484ae74d296954eb0cfc62221085e084e453cd95a62171ce6f23689c1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/inscrire",
+      "sha256": "69a720f3fbd4edae2a82992405ee859a9e72840ca34ff63a084a49854329ba3a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/installer",
+      "sha256": "2178dce6e82ab0a5c0292a126116cdd35929f7b867ffbe35a66901868e85c9be"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/interdire",
+      "sha256": "a619408f519e0f4afe8518b5f4672540fae3f38d40f332ad2be5f1a420d6a3ec"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/interroger",
+      "sha256": "2956d01a2438780f9fa22aa17fd40cd460a0b8b388977eb586b24fce23a907d5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/interrompre",
+      "sha256": "13bf0be4af3eb63a8d4297987a17c8b47b10e5f65ad7d163e8a0bf83094627d5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/intégrer",
+      "sha256": "cb297e2963c4f60268e51ede5613b1d32adcdc81d64c665564362add5d6736cd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/intéresser",
+      "sha256": "34d32ea703e3c9bdebeca3b9b6cf96fe0d4a04f2dd8e45f8160221eebf33d79f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/inventer",
+      "sha256": "6ae22fcaa8ec8535b59dc8e97ea84337ad4c4d1b6c8e27b17f608d6a51c2a9c5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/inviter",
+      "sha256": "785ddf02779d066c61dadbdedb870b20449d5bd4043746c12400b9bfafe4a8ab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/jeter",
+      "sha256": "4c6b3a5944d44ab01dd159cbbcc5f6362f77a7537e6ffb4c156439ff068a751d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/joindre",
+      "sha256": "7bec749e2c2ef4bb6b9bd3cbd6b207d57d9b31577473f5bb3801790caaddce16"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/jouer",
+      "sha256": "6ea3d4bed21711fb6a9f5da1b4641fa9ccace4fec7c5bdf9fe28fcec26aff878"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/juger",
+      "sha256": "9108df37082fbe01fece58175276c873428b440eb9ef3a8d128b3823acb3b37e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/jurer",
+      "sha256": "4c00f74bf352f85d18061c1cc227acbcc428aee96c3d83278dbae9cd23fae117"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/justifier",
+      "sha256": "8c706a5715dab9705071c1b9dd6c6918982806a301756e83b3d654186c00694e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/laisser",
+      "sha256": "f56cbddd907bf42d5bd7bc86cc553d698c66e5419538c02ca57a1fde892dd6ed"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/lancer",
+      "sha256": "2ad2ba37e89367e40b3d3c583eb2639207abdf2880e5c6a79a62af0de4c132a8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/laver",
+      "sha256": "f1ff83116c4b8268661a656779660c1ec4050f47c086737991ec0246735507cb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/lever",
+      "sha256": "fbf85b7bb3482ca5dfb990bb05b58bc80b1b12da5ba23197b74e26ec43a5d447"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/libérer",
+      "sha256": "527143d1ebe549284d8c2c54fdd7e74dcac9e9ef35e0cc9afeb7f4c73a62b7aa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/lier",
+      "sha256": "6e243b3652e8f651fa62a24db0eaedd574425c45cc72d77462942e24c753ce2d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/limiter",
+      "sha256": "1668a31812bb1b905aa4d7e605d7b2b7d703cec5a2aed1d284dc81c3c77adda7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/livrer",
+      "sha256": "10197aebea5d26feee644861b3305d838fe7e58a7f41b699cc2cf371ff688e88"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/loger",
+      "sha256": "920591a3fefae43066acbf00cfd74e9fccf80593424260feb3d7fd92b4a034b8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/louer",
+      "sha256": "2ba48b19b9c973c3166f241c811ef43f561228ef1c61e055f256928eeea789cf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/manger",
+      "sha256": "4b5f0137b6b3f8f76d8197881eff339f5d6723ad2a399f7bb4effecb7e27cbba"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/marquer",
+      "sha256": "679bb99d8df209c00ca8e0e9c8010f494d4dc69bf8b2e8d6db0ff67841fb0480"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/menacer",
+      "sha256": "1a0b3a72608678c3d0aa95e88ec5ae14f22497f5e1feeb2a3afd238b58fc38d3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/mener",
+      "sha256": "b098b8374280bc56a45cb719eb0f30f4c0cc49c5a025349e22865e10dac53f2b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/mesurer",
+      "sha256": "def7d4059d34a2d7bf6974ff0302a753494bc4c92bf6f8dbab7f139e2f7d2f12"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/modifier",
+      "sha256": "b4b07ce0523b2b8b6eb34cd020ec6c9f25dbbba060ae5ba6733cd32d06a3a67a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/montrer",
+      "sha256": "9e64cc0fd16de12890a3c39f3e4ff5bb8007051c60129bfa1b7f24bf2ddfd767"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/mordre",
+      "sha256": "2a803db2047622cc1b3295c745085f1d35387c1b5e3a15cbb197973fa06c098d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/mouiller",
+      "sha256": "37c2f68c72c77cb3bf048a58c860ffebef63c7b3928f44c087bb6c20f0fbd637"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/multiplier",
+      "sha256": "281cbbaee7732a472b256d8b22407ce3d445e717e3f966313713c271acf82b56"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/mélanger",
+      "sha256": "83b5aae0602f321394b89fcb155dbfb6034318eec7fb36df10715dbbc5a48f25"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/nettoyer",
+      "sha256": "3f8ec1077af05aa44f93c04428621fb80a8fe78b069759ee328b89dc9663ebfd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/nommer",
+      "sha256": "bbe4c734aa7faf21ffa3218cd68c0809ae7ed7950097a49629363bd4c9219110"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/noter",
+      "sha256": "8e915dea06f6c166b2594920e3398bbae345abf6ad121b8e5b45f54d4b86c412"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/nourrir",
+      "sha256": "0a68a7ef53efdaeeaac2d7a555f8389b2399200b87ca173116a4c17c84df3aff"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/numéroter",
+      "sha256": "bdf7a7cf9dda161a8b8d7b65fc5ddaa8d175d3290353826640562d938ff7b5c9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/observer",
+      "sha256": "a8ed7d9dbc0c33783362c2cbdb1642b79ac6b0782fc3efbcd83b17464264efcf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/obtenir",
+      "sha256": "5c72dd295c400236cc2a40a3c3e4901ee4449f6fb081e0d55eaf9a1f41c953aa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/offrir",
+      "sha256": "39f5ba8567deb7ca189cec81387f56b4985374f4d46533963274fcf933875407"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/opposer",
+      "sha256": "ac41f05b67039a525e7a1bc56fc0b403cbfa814d37a1a6c1e59eb8eac7855ad2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/ordonner",
+      "sha256": "a0b953bad20ab2a87bd1197a71454ef89cfd8d247589ca15715407e59c5b69fc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/organiser",
+      "sha256": "bb3b2d0d711832522fca63e792667f7c4b8e014da862121dcaca65fda798d7ea"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/oublier",
+      "sha256": "a2a49caca61afcbf79f128d67999d12fa000d2e9edb4e6305a451979222825dd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/ouvrir",
+      "sha256": "cad9c3ce994fb0062af24a0f9e0638eca8321d214ba12acca02fa887b4bec343"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/pardonner",
+      "sha256": "0440b4fd38aec096e4e85938f38d95db7eb9ac685ddd32a4679311510d10c1ad"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/partager",
+      "sha256": "ad8713a28d6e526d35225586eae64e94385633507ccc3ca84c39335ea2e6c13a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/payer",
+      "sha256": "91e4e34ede9430dec06a849f27eb365994ffa37ba7d7a79b7cba2a1373df2d50"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/peindre",
+      "sha256": "f7466780f328f9b9d89c90216542be2ad4140e48f3298bd05570167816426fef"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/percer",
+      "sha256": "021ca8aeac131b1259d3eafbb407ba2ae4b05545161a194e0e967c4a321fe35f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/perdre",
+      "sha256": "47c5a12d1fa4eb9e9352db0a499e42b5f451134bb7e320d3daa2dbf20644139f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/permettre",
+      "sha256": "93af3372a546257001601e9b4a22312136a6c46a369152fc1be868f7a4626361"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/peser",
+      "sha256": "fe64b6e1c15f77dddeeae6e443d69d63dffb764958e704a6b84dd361ebb5a6bc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/placer",
+      "sha256": "7a5b5baccc355a26c07d29833d5f0b8f3c8aa910f17837f62c93639ff27f8256"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/planter",
+      "sha256": "30c5388b1a91e2d0f28d1adadb0b9b653d5b46c7f1aec15f61a30523e21cc11b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/plier",
+      "sha256": "65934d8f8161d0219e14be10018de270cef1dd7860578ee82631efad3d50f09a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/porter",
+      "sha256": "91d9e8a92d1b6564f46b99a37f44ae4b3ba413d8aad4d55655c9f9fec5d40601"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/poser",
+      "sha256": "192b26c0686355965b77a55fc315fbff69d7c1773350d286b082b255d37789ef"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/poursuivre",
+      "sha256": "62c5d301fd00022052d17354cfadc9fcf2d22d69b3ac37d537c1b25f256eb4f6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/pousser",
+      "sha256": "c181827da432e7b4ab38f31bc48fc1a7de110947eb7c8a3e8b5cd9575a92dd24"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/prendre",
+      "sha256": "517dd18abdfe13609820bd86010f5888a173910ff4a2432804ff291bd533c177"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/priver",
+      "sha256": "ea1d6b5401ba4c1e5d5c9dc52ae90fb7a2744780b3941ee6a75589b0ac44def0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/proposer",
+      "sha256": "b71f67b2979c85ad6a42f3fb133f4ca8e23c6c2058026e65b108b404b4635297"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/protéger",
+      "sha256": "1b1c29ad33723e5941181b5197c9bbccf04cc3888c7e6995f543809cb9766e8d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/prouver",
+      "sha256": "88f4265a4b11adc7069343cd7857cffe9e4687d3029e9e243ce80e51f7f4883c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/préciser",
+      "sha256": "e7261cddbd5db134ddf7d55dc5df97f5026427e4a9d2e82cbbe0f03954c37475"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/préparer",
+      "sha256": "61c618785c0fa11300907a5ae037b4677a1c91f3b74f46859aca4e8d5e8b3fc3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/présenter",
+      "sha256": "1960d20565c1edff85010ddf8a790361db2d605da04fb0f2e7a28aef89137785"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/prévenir",
+      "sha256": "46ad5661005fbb65165b492b8e2dce2dcbcbebfd4d6c4b9ee3fc59d2cb1a7cc8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/prêter",
+      "sha256": "1262027898ab1e2697b3179694d82be28f53a8169d9dee62347b7b64345ab407"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/publier",
+      "sha256": "d1aa76dc4304e6d20e15bd7c673117515d1f2891fafba73b858f9344c29eca38"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/quitter",
+      "sha256": "a53ecbf4d37aa13322f7c2ab580ef5eaff4f6297c213445381476eb93b8cee98"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/raconter",
+      "sha256": "1b26c553ea29fce920f3fc9aa6d601a1b3d96f130f2e8c5351bcaf6c00ed58f9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/recevoir",
+      "sha256": "0cdb3a058711d14b335b5d3109b1ff8ce9e9cd2112f51071f1003d095c0cdf87"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/refuser",
+      "sha256": "9e7b528741c205b8f105b9471549c78ed35e8846c212a653a37f783a6ecede68"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/regarder",
+      "sha256": "3a094533b3f74d6e331d91647a910dba0ec8e3aecd3f9ecef6bbe875b327cc6e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/remarquer",
+      "sha256": "8a0d2005448f4c6d18f596c8134441af1e7502f92dfc62bb9dd6f62bb5ccfa16"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/remplacer",
+      "sha256": "dd77c7207aaf6b9c7a15a49d3c0a3861c1166bd24e15fab460a15204121b2b99"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/remplir",
+      "sha256": "05b2e338e5010997286634888bb6475ea7a8c661d2d1e07a2092dadcdde46766"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/rencontrer",
+      "sha256": "6d05eef714d9bff9fd2596374659c013f4540068f864c0536cf6004af786c7d1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/rendre",
+      "sha256": "e0c25536115a77438763c38d255d1f41b1cd9a935c27b39c1bf6cfd2121efc4b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/représenter",
+      "sha256": "abbfee0805d02798d236f3515b3a1ab9ca429a8a4a1eaf2de0534a4cb879a598"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/respecter",
+      "sha256": "188dc035e1993f084b7ec9d79ceb62a2ad43e70ade5451b48c0fdf8c1398e3b4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/respirer",
+      "sha256": "802689f6379b8d3b180884be9082558f381f4059d19fcd6ced5b0fc5e2f97cb5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/retenir",
+      "sha256": "5a951b28c36eec0eacf7bb8338513932e643bb58551c59db0dd4543b62d9d8e7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/retirer",
+      "sha256": "84dc46ad968a5d43a7d6bc2d60d079be7dbeb88ef08249d6aea3db4c06916811"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/retourner",
+      "sha256": "5e548a24e81b64fa26ca1918331603da5d0c69456fcc7c14515357bb4882d8a4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/retrouver",
+      "sha256": "c0f979178209e69be6eccb8f42452d3fe62941013c12cc3e78cd8b104d0798c9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/risquer",
+      "sha256": "46a8a492511744f079116392fb7f5501a22fbad99f1d106db7b01f8a14a32987"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/rompre",
+      "sha256": "a64e301a90d18349c73f3b0b8fcbb20703da99faafb6dc3c1ba14749d719f406"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/rouler",
+      "sha256": "f2f5c12001ab6456377a603ea90f8b681fbef7519ad7f23dd3da1fd6f9f37cb5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/réaliser",
+      "sha256": "bf35f0a602b27608606ae3f5677b369f2164cd3e5c6cb20716a536a9aae320db"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/régler",
+      "sha256": "815342c4724a94d3dc7dcd8919523106a929e195bfd31efed39f0d6a176b33ce"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/réparer",
+      "sha256": "b3bc69ae816fc2aecea2ea02ad18e8228be23f89ecb0e16cd4c3634ff1b5c94a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/répondre",
+      "sha256": "23f8c6fc61a016e1222c0f8d647420303973a8c8cb4a11f6d2e0c3fe3280ddc7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/répéter",
+      "sha256": "332648569a1ff36dbc152eb497472797e218684ecc5387c188d5427962e87362"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/réserver",
+      "sha256": "05b9f511de2325b46371cd9a15062d4fca4f57674dda2bce1ccaf799b7795587"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/réunir",
+      "sha256": "f6e14793e907e5a23925e3fe4e669fd7504720d7ef80936c4388abedf4a63b6b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/réviser",
+      "sha256": "63f67b0b7d90babb3c23ca649014179f0fc3edb426b45993706e3c0aa6242c53"
+    }
+  ]
+}

@@ -22,13 +22,12 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def runtime(sdk=None):
-    """Only the packaged library or an explicitly supplied matching source checkout."""
-    bundled = HERE / "library"
-    if not bundled.exists() and sdk is None:
-        raise ValueError("Source-only install. Use the built plugin or pass --sdk with the matching trusted SDK checkout.")
-    require(not (bundled.exists() and sdk), "A bundled installation already selects the SDK.")
-    base = (sdk or bundled).resolve(strict=True)
+def runtime():
+    """Only use the reviewed, bundled library, even inside the SDK repository."""
+    require(sys.version_info >= (3, 10), "WordBricks requires Python 3.10 or later.")
+    base = HERE / "library"
+    require(base.is_dir() and base.resolve() == base and LOCK.resolve() == LOCK,
+            "Missing or linked SDK library. Reinstall the matching package.")
     stamp = LOCK.read_bytes()
     modules = {}
     for name, digest in json.loads(stamp)["files"].items():
@@ -353,7 +352,6 @@ def preview(lib, stamp, args):
 
 def parser():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--sdk", type=Path, help="Only for the unpackaged source skill, matching trusted SDK checkout")
     sub = cli.add_subparsers(dest="action", required=True)
     find = sub.add_parser("lookup", help="Find whole UI phrases, meanings and Core dictionary candidates")
     find.add_argument("language")
@@ -395,7 +393,7 @@ def parser():
 def main():
     args = parser().parse_args()
     try:
-        lib, core, stamp = runtime(args.sdk)
+        lib, core, stamp = runtime()
         require(getattr(args, "offset", 0) >= 0, "Negative offset.")
         if args.action == "lookup":
             result = lookup(lib, core, args.language, args.text, args.to, sense=args.sense,

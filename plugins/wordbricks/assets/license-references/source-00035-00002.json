@@ -1,0 +1,286 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/simple",
+      "sha256": "deab83bdf06687d2e1ceb3853cdcdb1122138685b9735f9e263816c1b3f26e0e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sinner",
+      "sha256": "9b98c7bb3361bc30d219016f7528fe106ab3312103d1d70fc7b4fcb46a6ac50d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sleep",
+      "sha256": "6c6a7958e72050b6be81894e2cd60bd8274d70ddac6fb7fe1c120db5a61a4d77"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sleeve",
+      "sha256": "292de016fd8dcc2cf5fdde26d351defa1754d74c9d6190c4cea56574dea54206"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/slow",
+      "sha256": "0cf773a0e3e544fea69e621a0e8ce461ee12d65326cc4d66df020da77daf3ba8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/small",
+      "sha256": "7074293cde01c05a844ecf31abde97527617ef3710a595a7bbe66d0eb3f3b51a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/snowy",
+      "sha256": "da2377c967884033af6c07bba8c703f8fc32fd2f212b5e064b0c21c9dfc0a85d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/soft",
+      "sha256": "10bb1660753f41867323cfb14ba31aedf6bafa8d78227bcfb69b737684add11c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/soldier",
+      "sha256": "f2e213b54a6bcce9d0e1eea7da9a02e931dc7864993ac7ca0d2bfcb8f65ce338"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/source",
+      "sha256": "3c7b360044ea05a15b2b74c852d4828a3b21565340f313f0aa18746833a08ea8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/south",
+      "sha256": "c75d796f8a32e32207670f118bedc30116bd7d069a251f371615440cbd5165b1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/specialist",
+      "sha256": "68bebc1462abc317d9ef0c1d5f01a136835fb11330fbd56714bd454ce9e62d9a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/speech",
+      "sha256": "7dbbe0b3f07f6df681d4abe1bae188b373f05ad3c61659057cf02a6e72e9355b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/spoke",
+      "sha256": "2630595aa45f00b58ed538dd6d7673ba14753f31a1fd29802c224ef06ace6702"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/spy",
+      "sha256": "9a6fad2964e51138910a265109681fde63c17f8261a1fde2bad0e70a2bb8f03d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/start",
+      "sha256": "d10e3911c536f792f6926061bcb54d2ce7b14a9de53bc2634fc2b2c7428e9332"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/statement",
+      "sha256": "a25255e67e7e041277fa03516fe105c53cc839cc8be85f67fa33cd7d5612a0ae"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/steady",
+      "sha256": "2376d461ecb4f9502feaee1542896e996d4ca898ab735e02e4a98117ef89cb74"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/steel",
+      "sha256": "a19923ac81af77548b84c9f6a8540686e5628a853a28ae021f997862c9b711cc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/string",
+      "sha256": "e896779762ceecbc865e1931c80d14984d5d8a9a2e971e12023169cfa8edaae6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/structure",
+      "sha256": "374e8dc51438341aa5faf55d733b2c3b89b7eb1f92bbee00d6b5d019191ec4c7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/studio",
+      "sha256": "3fe03e00507c94b179fdcfa14e728e0866fcef4d3f681fabf3ac7c0344d32929"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sultan",
+      "sha256": "4a55ac2610549d2346b853a76a2c7e5bee7437d9b886b2937a40245fbfec6cde"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sultanate",
+      "sha256": "233060b5bf4273ff1c902bc6de29c373ac28ae610705a24fb0e9f03c8f894b2d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sunflower",
+      "sha256": "0ede92a4f920e2080974a27521cffa64160bb21736e62b1f4abc2e7d71b7bded"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sunny",
+      "sha256": "01ba7e9cae0f6ae227fad7d2d08d31091a18d50aa0c0168d327dad2aac11c281"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sura",
+      "sha256": "728e9dfa0189354490e6820fe1b9edb8ea9183f4b7ac39d5857c77d1bfffa700"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/sweet",
+      "sha256": "b9af7407db9e94e1b501653dca44cf81b5b3a6232cded4b3cee7dd39eb1513e1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/swimmer",
+      "sha256": "cf43f4fe67f205d90b5feceeff2244145f5ce2ec2a7d6221e052ebef8f4729c8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/synonym",
+      "sha256": "055fed11651aa738c068122e28de144c293e8d4dcb5a39f596fb90fea0019d49"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/system",
+      "sha256": "28f810440f06ec98fd174378506d2c9e413afa24adf82ccacccbad11bd890528"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/takrorlamoq",
+      "sha256": "8edd9ed77432376ce0900351799d8249712c21f9a75f5a9e49826bfd11d4c1c6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tall",
+      "sha256": "2d5fc81f674eba4092ae8563a7fe4acabb3fba832a348d0d800680dd97001407"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/terrorist",
+      "sha256": "21b8f07af0286edad309ddbd40137b114bf07c61c81db6bf64c982539522b1ca"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/thing",
+      "sha256": "ef05923450b92b01b6ac8af049600161d38a5765ab2c3595b649b43667218e55"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/thinker",
+      "sha256": "8454058f1d85e377e201d234d0157a6a9a7b1b8aab8247949d721e0017a88368"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/throne",
+      "sha256": "c24f4515801837c2495802cef17d4bc03b50786a6de95e71dc410dce7fb29793"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/toilet",
+      "sha256": "d515c4091981a629569bb77e09914e861fe7ac19239b1b9a83f1a482759112f0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/topmoq",
+      "sha256": "c2bf4d8d835b0e5625b1310aac8331afd6f9e27ca52f4573325fe43775fb8e96"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tortmoq",
+      "sha256": "6c7d03088f9a4d227519384d3518f8ee14e2823a70e3adef9d7dde580bd14a5b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tribe",
+      "sha256": "d1e161a65c9be69dd595af1eb07cfe3f0c7cfa4d171147212df7da7b4ed9e4c9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tutor",
+      "sha256": "bfad624ae9a58939bdd525f4b63c9656d9fbd40848caeff87985945808e26500"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/tyre",
+      "sha256": "e405c5b980b10493d06a9b30f28c72b38b6c25579e4b4fe7a9028ea8bea9bcc9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/union",
+      "sha256": "1195180258d15563dce0559da54ec623e1e4a0709f48f49e623d40b513e584b1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/useful",
+      "sha256": "9eb4039583d144527ae9603228d17b2cc64199e7427b33a6e4cef93ad2399fb3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/uxlamoq",
+      "sha256": "98e82e84b96602c29c7046dc50ed70229c218abae596b84ac5b76aa2859c7708"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/uyg%CA%BBonmoq",
+      "sha256": "1d637d404868a2577ef83f63c6982f2d99f45402a89baa4a9309d39be109efd4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/van",
+      "sha256": "1f7af3b72613ca27906e3a29524f63dd555727a10b1e1a4a4fcff638c0e82b75"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/verse",
+      "sha256": "bad68350e63fe52a1ecdadcd659650230a84e1099803d6da583eb9c3a646582c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/volleyballer",
+      "sha256": "24d419fecfbe50a2af47dfdcbd4d9cd8f04465bea15061864ca1c997245ab15c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/war",
+      "sha256": "813f70cd9623c46b45515ebfd454a85743eeaa3005aa8cca33680f188a1b2ac8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/warehouse",
+      "sha256": "b739cc1ebea4902de6ce410127f7a1b48f84ebc279903ac692e98cbcbd4da54f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/website",
+      "sha256": "925550885b07903ce1e3e10cf5508beede62fc832acd7e96dc61710de4494878"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wheel",
+      "sha256": "16fa85b20665722b0936001977e1cc1e734a911f954f4cc79193abfa36d35310"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/white",
+      "sha256": "9d8035f28a558af22c6625c98955f0e0c79ece93c818e0dd2a71d7b0e0a340ab"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wick",
+      "sha256": "08e742099f45a3cbdf3798ab407d1b41038ebb3b6f81ddace4a2cb439e6c7be0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wide",
+      "sha256": "7c3f8cb9dd387f78baff6eca9c1bd5f696be5ce5c35b9baef09b9c1c50e9ff3b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wig",
+      "sha256": "af183281f11a178c38ed87ad50de73c92ed485586689d4b06df9584d6d98e8c1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/will",
+      "sha256": "b389b5817be18b0f0efc7d2ea0d31535080a748a029d9826494e33fc37ea7ab8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wind",
+      "sha256": "9f4c6f6db306dd48f19466bd2e8eec969a01f7c6bcc1b75bf4445fc2af572bdc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/windy",
+      "sha256": "7270663bb6f685986cd86012e50d4469451cd92f04711d478a74997cac3d46c8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wise",
+      "sha256": "7e22d234ae52819a7a326aa5603246d6baf9d33d19b2a5b2bf526bfd22ac5a26"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/woman",
+      "sha256": "9be7bb0a876adaa1a10abb1f1b6e98b3bee14089c3b31a4097e963d0f9c39a71"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/write",
+      "sha256": "4a5c8dbae2d76cfb81ca8f58404644badca2e01a398c34e914a7bff32add43f2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yaratmoq",
+      "sha256": "ee0027c4048019943e1f10128b5a4aec0c640f749e96633b56e3ca3f554383f7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yashil",
+      "sha256": "d643d7bb3715416df484822ab9b93795e7d7127ef5909311e190e39edbd7b618"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yellow",
+      "sha256": "22bf1fec2c78c1d23f7a8f1e543c26e2fbc0162ab7267818077c8b54c9169332"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yemoq",
+      "sha256": "bc07a2710694fe090cc96d13fcf9cab48bc62f9e87b95438c0686962aa41d01d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yozmoq",
+      "sha256": "e54fae95d5d6a29f1e7037bc712667800beb8c16a01e69a06760455d4d2fea6b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yugurmoq",
+      "sha256": "b1db3d3eb05559b9a2b11b784fb15383398c7d532ac650f6b4da6ea79921a221"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%85%D1%80%D1%83%D0%BF%D0%BA%D0%B8%D0%B9",
+      "sha256": "bae462fc0da7536d9ed646cd51a2c23d65a5aa7c6126030a6a467ecaeb015bec"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%87%D0%B5%D0%BB%D0%BE%D0%B2%D0%B5%D0%BA",
+      "sha256": "137de36a56198b4b940d379c8c2ce7b00d2792c2643793cf7618462096a87927"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%87%D0%B8%D1%85%D0%B0%D1%82%D1%8C",
+      "sha256": "9c08675b4fd66c543fa363b4e6dd3c775c83acfa865d17574e1ff9e6761ee3a4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%87%D1%83%D0%B2%D1%81%D1%82%D0%B2%D0%BE%D0%B2%D0%B0%D1%82%D1%8C",
+      "sha256": "e2831159c127ca58ffc24a39c8f82c7d83b3651c66dd0f6e855294f1268e1bb9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%88%D0%B0%D0%B3",
+      "sha256": "53ddc3ab003987e49147ae2a01a08394e8b05730a44266e3abc6a0f34d872e31"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%88%D0%B5%D1%80%D1%88%D0%B0%D0%B2%D1%8B%D0%B9",
+      "sha256": "52dbad3d81bf71cc5729259c4312e041e284df60a8052f9409c86595c134bfd9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/%D1%8D%D1%82%D0%B0%D0%B6",
+      "sha256": "20f08b55739d9b3f3845f1e52bab6f73ebcbe44fd93f5966e1c08e8d49b39519"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/герб",
+      "sha256": "29db865e3a1c50f5c60cd6c6ee5f70f2785b6064feb47ebee86cd4c10b3dda20"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/заблудиться",
+      "sha256": "c0c3074a10387b27b44a3f720ec766159bafb33cce28179af72b88c740cdc379"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/злак",
+      "sha256": "c30c7be01cc8bd66b9ae2948c95b292dc4a928a7d1b3fb36e02226f0811e0738"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ложиться",
+      "sha256": "fb27625c4153b77276ae5205061874462185f1072fc93e292fe616192b1a0c4c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/месить",
+      "sha256": "e1893c4e8a8d9dfb59c602f60b4f0909c5a92b769fd540939b78f1a3b3cbde80"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/надевать",
+      "sha256": "315e4f72d293902286ebacafc014405be93849b6ef848fce35e5903f6e8b9600"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обыкновенный",
+      "sha256": "349dce3b36ddec3a4b8eee439331330d1cd9ebb2793156859f92c094c5ce3ef8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/подниматься",
+      "sha256": "0d1aefaa1ce7db9ed4659aae140f602d3bc3a5ae9acae2524c6fe46ff661986e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/разместиться",
+      "sha256": "c06022cf65022ba3303051f6822b9767ae4dafe7aae3ebea76adb39d0b2fdac1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/сом",
+      "sha256": "9d9b792196ec7a4ae36e3bb95a4c426395ca8cb956de12d78dff805c3308e364"
+    }
+  ]
+}

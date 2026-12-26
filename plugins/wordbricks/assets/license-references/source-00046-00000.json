@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://uz.wiktionary.org/wiki/bajarmoq",
+      "sha256": "a1fbf5a775529d554929065b0601c474ee543812e2d28cac69767f68759d0ba7"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/bormoq",
+      "sha256": "5343b379aaddad946ea063fd646b39f3da1234515508083b52a243939eeb280a"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/otmoq",
+      "sha256": "921c43ee5671550cb2387f6b486bcfbaa2107a963a1396e39283c60687aebc99"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/tabassum",
+      "sha256": "8c3d2c9ee3a22738b04ca3b8f1c90cfb12f06c175306342fcbd682804a50820b"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/yengil",
+      "sha256": "edf558e2267e0fe3856501944d669fd75a10b20e6bfbed914486b8efddbc444e"
+    },
+    {
+      "url": "https://uz.wiktionary.org/wiki/yurmoq",
+      "sha256": "56cc8ef3a397eaaa5ef8e678a30312ab36ba462d4f713853ce8f242282557c7e"
+    }
+  ]
+}

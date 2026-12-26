@@ -1,4 +1,4 @@
-"""Build a reproducible, offline WordBricks skill and an isolated local marketplace."""
+"""Check the installable Git marketplace and export its exact files as an offline ZIP."""
 import argparse
 import hashlib
 import io
@@ -14,6 +14,7 @@ SKILL = "skills/wordbricks-localize/"
 SCRIPTS = SKILL + "scripts/"
 LOCK = SCRIPTS + "sdk.lock.json"
 MARKET = Path(".agents/plugins/marketplace.json")
+NOTICE = re.compile(r"licenses\.json|license-references/source-[0-9]+-[0-9]+\.json")
 FILES = ("plugin.json", "assets/wordbricks.png", "assets/NOTICES.md",
          SKILL + "SKILL.md", SKILL + "agents/openai.yaml", SKILL + "references/integration.md",
          SCRIPTS + "wb.py", LOCK)
@@ -38,23 +39,8 @@ def read(name):
     return path.read_bytes()
 
 
-def lockfile():
-    hashes = {name: digest(read(name)) for name in LIBRARY}
-    return (json.dumps({"files": hashes}, sort_keys=True, indent=2) + "\n").encode()
-
-
-def entries(archive=None):
-    files = {key: read(PLUGIN / key) for key in FILES}
-    require(files[LOCK] == lockfile(), "SDK differs from the reviewed offline library. Check changes before --refresh-lock.")
-    require(files["assets/wordbricks.png"] == read("brand/sdk.png"), "Unexpected product icon")
-    for name, expected in json.loads(files[LOCK])["files"].items():
-        raw = read(name)
-        require(digest(raw) == expected, "SDK input changed")
-        files[SCRIPTS + "library/" + name] = raw
-    files["LICENSE"] = read("LICENSE")
-    # Carry the source-specific notices from the exact public basic archive.
-    # No participant state or project data is used to construct the package.
-    pub = json.loads(files[SCRIPTS + "library/catalog/dictionary.json"])
+def notices_from_archive(archive=None):
+    pub = json.loads(read("catalog/dictionary.json"))
     basic = pub["basic"]
     archive = archive or ROOT / ".work" / (pub["version"] + ".zip")
     require(archive.is_file() and not archive.is_symlink() and archive.stat().st_size == basic["byteCount"],
@@ -62,11 +48,67 @@ def entries(archive=None):
     data = archive.read_bytes()
     require(digest(data) == basic["sha256"], "Wrong basic archive")
     with ZipFile(io.BytesIO(data)) as src:
-        for name in src.namelist():
-            if re.fullmatch(r"licenses\.json|license-references/source-[0-9]+-[0-9]+\.json", name):
-                files["assets/" + name] = src.read(name)
+        files = {"assets/" + name: src.read(name) for name in src.namelist() if NOTICE.fullmatch(name)}
     require("assets/licenses.json" in files and any(k.startswith("assets/license-references/") for k in files),
             "Missing license references")
+    return files
+
+
+def tracked_notices():
+    assets = PLUGIN / "assets"
+    refs = ROOT / assets / "license-references"
+    require(refs.is_dir() and refs.resolve() == refs, "Missing or linked license references")
+    names = ["licenses.json", *("license-references/" + p.name for p in refs.iterdir())]
+    require(len(names) > 1 and all(NOTICE.fullmatch(name) for name in names), "Unexpected license reference")
+    return {"assets/" + name: read(assets / name) for name in names}
+
+
+def lockfile(notices=None):
+    if notices is None:
+        notices = tracked_notices()
+    hashes = {name: digest(read(name)) for name in LIBRARY}
+    refs = {name: digest(raw) for name, raw in notices.items()}
+    lock = {"files": hashes, "noticesSha256": digest(json.dumps(refs, sort_keys=True).encode())}
+    return (json.dumps(lock, sort_keys=True, indent=2) + "\n").encode()
+
+
+def snapshot(notices):
+    return {LOCK: lockfile(notices), "LICENSE": read("LICENSE"), **notices,
+            **{SCRIPTS + "library/" + name: read(name) for name in LIBRARY}}
+
+
+def refresh(archive=None):
+    """Explicit maintainer operation. Never download or remove files."""
+    generated = snapshot(notices_from_archive(archive))
+    for name in generated:
+        dest = ROOT / PLUGIN / name
+        require(dest.resolve() == dest and (not dest.exists() or dest.is_file()), f"Unsafe output: {name}")
+    for name, raw in generated.items():
+        dest = ROOT / PLUGIN / name
+        if not dest.exists() or dest.read_bytes() != raw:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+                path = Path(tmp) / "next"
+                path.write_bytes(raw)
+                path.replace(dest)
+    entries(archive)
+
+
+def entries(archive=None):
+    # Codex copies just the plugin directory. Its Git, ZIP and local contents
+    # have to agree, even on a fresh checkout without a dictionary download.
+    notices = tracked_notices()
+    if archive is not None:
+        require(notices == notices_from_archive(archive), "Different dictionary notices")
+    generated = snapshot(notices)
+    files = {name: read(PLUGIN / name) for name in set(FILES) | generated.keys()}
+    for name, data in generated.items():
+        require(files[name] == data, f"Stale plugin file: {name}. Review changes before --refresh-lock.")
+    require(files["assets/wordbricks.png"] == read("brand/sdk.png"), "Unexpected product icon")
+    base = ROOT / PLUGIN
+    for path in base.rglob("*"):
+        require(not path.is_symlink() and (path.is_dir() or path.relative_to(base).as_posix() in files),
+                "Unexpected file or link in the Git plugin")
     return files
 
 
@@ -98,29 +140,38 @@ def verify(path, files):
                     and reader.read(info) == data, f"Changed plugin file: {info.filename}")
 
 
-def build(output, files):
-    """Only publish a complete ZIP and a matching local catalog in a new folder."""
-    require(not output.exists() and not output.is_symlink(), "Use a new output directory")
-    require(not output.resolve().is_relative_to((ROOT / PLUGIN).resolve()), "Keep build outputs outside the source plugin")
+def marketplace(files):
     index = read(MARKET)
     spec = json.loads(index)
     require(spec["name"] == "wordbricks-local" and len(spec["plugins"]) == 1 and
             spec["plugins"][0]["name"] == "wordbricks" and
             spec["plugins"][0]["source"] == {"source": "local", "path": "./plugins/wordbricks"},
             "Unexpected local marketplace entry")
+    return {MARKET.as_posix(): index, **{(PLUGIN / key).as_posix(): data for key, data in files.items()}}
+
+
+def build(output, files):
+    """Publish the portable ZIP, installable marketplace and checksums together."""
+    require(not output.exists() and not output.is_symlink(), "Use a new output directory")
+    require(not output.resolve().is_relative_to((ROOT / PLUGIN).resolve()), "Keep build outputs outside the source plugin")
     name = "WordBricks-Localization-" + version(files) + ".zip"
+    catalog_name = "WordBricks-Marketplace-" + version(files) + ".zip"
+    catalog = marketplace(files)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp) / "release"
         stage.mkdir()
-        (stage / name).write_bytes(package(files))
-        verify(stage / name, files)
+        sums = []
+        for filename, items in ((name, files), (catalog_name, catalog)):
+            bundle = package(items)
+            (stage / filename).write_bytes(bundle)
+            verify(stage / filename, items)
+            sums.append(f"{digest(bundle)}  {filename}\n")
+        (stage / "SHA256SUMS").write_bytes("".join(sums).encode())
         market = stage / "marketplace"
-        (market / MARKET).parent.mkdir(parents=True)
-        (market / MARKET).write_bytes(index)
-        with ZipFile(stage / name) as reader:
-            reader.extractall(market / PLUGIN)
-        require(all((market / PLUGIN / key).read_bytes() == data for key, data in files.items()),
+        with ZipFile(stage / catalog_name) as reader:
+            reader.extractall(market)
+        require(all((market / key).read_bytes() == data for key, data in catalog.items()),
                 "Marketplace differs from ZIP")
         stage.rename(output)
     return output / name
@@ -129,21 +180,21 @@ def build(output, files):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--out", type=Path, help="Create a ZIP and a local marketplace in this new folder")
+    mode.add_argument("--out", type=Path, help="Create two ZIPs, checksums and a local marketplace in a new folder")
     mode.add_argument("--verify", type=Path, help="Compare an existing ZIP with the current reviewed inputs")
-    mode.add_argument("--refresh-lock", action="store_true", help="Record reviewed SDK inputs for the source skill")
+    mode.add_argument("--refresh-lock", action="store_true", help="Refresh the bundled library, notices and lock from reviewed inputs")
     parser.add_argument("--archive", type=Path, help="Previously verified basic dictionary ZIP with source notices")
     args = parser.parse_args()
     if args.refresh_lock:
-        lock = ROOT / PLUGIN / LOCK
-        require(lock.resolve() == lock, "Linked lock file")
-        lock.write_bytes(lockfile())
-        print("Updated", PLUGIN / LOCK)
+        refresh(args.archive)
+        print("Updated offline library, attribution and", PLUGIN / LOCK)
         return
     files = entries(args.archive)
     target = build(args.out, files) if args.out else args.verify
-    verify(target, files)
-    print(f"Verified WordBricks {version(files)}, {len(files)} files, {target.stat().st_size} bytes")
+    is_market = target.name == f"WordBricks-Marketplace-{version(files)}.zip"
+    expected = marketplace(files) if is_market else files
+    verify(target, expected)
+    print(f"Verified WordBricks {version(files)}, {len(expected)} files, {target.stat().st_size} bytes")
     print(digest(target.read_bytes()), target)
 
 

@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://ru.wiktionary.org/wiki/raqs",
+      "sha256": "101df1b9d098ab66fdf91d06cc7863f76e167437a745e65364001ca135ffed9a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/rassom",
+      "sha256": "02f256f458fc54b51b5673bf48e650ad4712e3486bf7ea7fa17284b864cf6b16"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/reniy",
+      "sha256": "d99c543ce757d71d11a1ea2ada750001af8e1adaa2d7d63a87357c0b89ee2db5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/restoran",
+      "sha256": "b201ba429864b6fa9ea3c2284a347bb3b4ecb3e21fbce264d0040eb51fbe40d3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/rubidiy",
+      "sha256": "4ae8762b0aca325c0858a8b218a1d678d1c15d17b661fbc51e181b7bffc02c66"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ruteniy",
+      "sha256": "6faa26efca7de78dc27057973bcca1972110d9d76a20d5d4a8eefc67bf637c43"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sahifa",
+      "sha256": "492145e0e3eceb3e214ddba610179d566d5b1d53c1bc9b221bada69b37d87a3c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/savat",
+      "sha256": "69861d890c0b754f4b185f3be6d3ff7f3f9ece735f1fd455bb6e6ce3799e5612"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sayyora",
+      "sha256": "ecf35ccfd5a44249bd196fee37ab5025ce1c356c55202536bc6ea95a31515e02"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/shahar",
+      "sha256": "8d84311409c836fd5744d2691e183da6fb917240e03d85964124d5cd4fbaf7a4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/shahzoda",
+      "sha256": "cb9caefcab7fa8c92cdeb4ab9f776365aafb267bf980e52af2b71f440b80e8de"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sher",
+      "sha256": "0f6a532e29ac7e24f37675a5997ca51ded26619dbfdb0075d8436652785fbbdb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/shifokor",
+      "sha256": "a3b78467458c483085bde2fc1bc8c2862670e53b3039cc26875e4a704a697266"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/shifoxona",
+      "sha256": "29a5de1289cda945c90c92f1488c422fb2e193622f5123bfb935f7916de9c2d8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/shisha",
+      "sha256": "cccd7dbcf395d998472b716faf56ec1323e0b9865af542198109b734c4354abf"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/shkaf",
+      "sha256": "ea0a31d5276b7fdb4268f4d8c0f8f9a7c0aa1ab8ea9a007e52f1b3a8b436ea3c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/shokolad",
+      "sha256": "69934149dadd8170d1b9508b7ce288e114b53ffebbb83138ab3326a1414b437d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sigareta",
+      "sha256": "2cca54825ba04d3ffa157667279499681a507d4fed0fccff3051d3e857d37e18"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sovun",
+      "sha256": "bd47aa99889194cfa6cf1203052fee206527041b5f422801436cd20ad1b06d51"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/stakan",
+      "sha256": "0203b6e773e133ec6f44a4f798852cb354759c4b2e336c996da3f14d8340a859"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/stul",
+      "sha256": "918f95c4273124c4cac320240baea8486698cdc3ac2560c784a8b03f698b453f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/sudya",
+      "sha256": "4aaa134ff7f7c2cd164f0723a14de0c3a2c579ba95f56148edca4c2b9345efc1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/suv",
+      "sha256": "4e2271f7710df8943528b19d625fa363be3b324ed7c10e28b87ce18734e620f0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/suyak",
+      "sha256": "51cd92b1f8ceae6a70a4d01baa7c7d644dcf527514615603592ad41a165dbecd"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tachka",
+      "sha256": "660423d087e44faee5e331ef0293faa829f9022e6b99ddfb3b5fdcfd7aa51d0c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tarixchi",
+      "sha256": "ee20405a21bb5cc1dbd381ad83126d3d81bf9eb0818ebc4425b3510823e274f8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tarjimon",
+      "sha256": "c08b7f182feaa4df917c6d001d34a781a90d219b161db7beeb105fdd3566e270"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tarvuz",
+      "sha256": "35fd3d22d76ca41d9010b2be17f856336e33f5f9ff4f3e5e38adc26592e8f7cc"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tashkilot",
+      "sha256": "fb89135eb08ba491651e247e8872280e540165ea110a7f0c4779a950b0da8f16"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/teatr",
+      "sha256": "0f31fb64a5ee7527de5d89631f90917290da5318f581fe91bf059f968a2b2ce9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/temir",
+      "sha256": "1ad0f007fb58c23408d7ddc4ff3d8b2d44e2bacaae87fdb33aadda430649f049"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/teri",
+      "sha256": "fa733513fbc22b88c744d14918382a95f313ac339c5427671e0feebe59eea251"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/til",
+      "sha256": "61ad82e417fc5505b1f1a72d0f73e143420bf3c0a006faeca6b0b127c228f442"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tilshunos",
+      "sha256": "4ee30a89abc4d7116b2acad82a65a3fd170928bb290835701be65d0063b25da4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/timsoh",
+      "sha256": "b62b5d9b7aee4db0091898aaab6197ce06620b9bcfd1c604ce32a22b6030ac47"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tirnoq",
+      "sha256": "47a7c68379bb2803210a6a572eff5705f42e6d7188e68a5ef19d9025ccfe9a33"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tosh",
+      "sha256": "6b4bc4991851e9e0ee6778c5fbcc1fcf03dd9fb4951e148a3207940edf19a501"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/toshbaqa",
+      "sha256": "069173dff085827b9bef43765c4db0a86bf4fc6c426de42ec90acebf2164b43b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tulki",
+      "sha256": "7a53e73ed3d438dd103118e2f459489134d4b50fadea18989845a29e6f216d7a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tuproq",
+      "sha256": "c628030c66a17ee0ee12a46e54efbc62d6a7cdbf2ea84514f131dd3fa0cb1aa1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tush",
+      "sha256": "8a4102cae3f4d2eea24263a560a487b6d6ec5879d52e8412899efcbf865e5b3e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/tuxum",
+      "sha256": "f094fcb20265db4d98211348b53fceba98c8b493ddaf66804bc54769e0ec0387"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ufq",
+      "sha256": "b2823ab045370a8c7926680df530e5526eb7193a91a75809c4d365e7c644da40"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/umid",
+      "sha256": "2647d6466c0e1486179526a6887f8972b5ad39ca621fd3476a75409160a8d26c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ustaxona",
+      "sha256": "431ee52fd0685fc56f8ec5d1d5336406551cff95fef541ae7a8150d9796c3a35"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/vanadiy",
+      "sha256": "aa5b8969f11b9f3bdecf8059e3f348b4044b7d96c31221040bb965b008bbcc66"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/vanilin",
+      "sha256": "690accd45deaf5810832f339009d92a67f19ba71ca023a29c8bd1ffc8bad11a9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/vazir",
+      "sha256": "6ed92dc7e6095e1f8b06ce896be07e9dd617f7e497fb52c9b5c9140472457ba1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/vertolyot",
+      "sha256": "71bd93ddac5722c2fe68c0716ddf4b6567348e56f8ffa065630f3414e5d6b221"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/vodiy",
+      "sha256": "9e4acd83f23b7dc0f98e4cc36f67f3c425f0d873c667f71bf9152abce2259160"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/vodorod",
+      "sha256": "8f180cc80a1344c92c85637ade239fd8bf880319a8b739be85327db0a6b18f90"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/xabar",
+      "sha256": "4b7085c6410268b8cf8d5118b9219e41edcb2c1cf9c38a3adcf9607c47cf41b9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/xalq",
+      "sha256": "24fabfabba8f715a46dd61c3afb56dda14e24cf5346b792e742787ad8952cafb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/xamir",
+      "sha256": "7feecb447d51ebe42fd78ae213ef05be940c32e9e939166d9672fa76036158a8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/xat",
+      "sha256": "17d050e9091fb31b32a572184c7bc0107079b6bc8cfad6cda3d6ee7c768516e6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/xavf",
+      "sha256": "ee8cd3ba23fd1a627bc2677ae56d0358427ad216eaff52a040be25573a7c1e97"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/xudo",
+      "sha256": "ad4818671aea3dfe5b3bb2c76982e5002ffbc17fc799e75f6b4b16a0da0d52b8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/yig",
+      "sha256": "9dd2fdec0763453927a11195cb17be535aedac6173f9e9f5b2a8371ee02e2a9b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/yil",
+      "sha256": "6ec610fa4bd46ebf0aad83f38aba68e953e3747a920fde5f7f24dada295d575c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/yoqut",
+      "sha256": "e0449eae218d1194d191f833709c5e2e25e3a14cb1aff040a2b2adef2d17432d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/yoz",
+      "sha256": "4e8b6bd3b03433ac6e6a25e08e7b8258fed20f014ec20b254ef2360de32835a2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/yulduz",
+      "sha256": "01a34cd3ac521d545ebcd6e97c83ac99a87d4b2111472329ba9662970e51b067"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/yurak",
+      "sha256": "a65153b2b64c1c6d1c1be6b15b02e29039683999c5f423f8202a03364a9d690c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/zafar",
+      "sha256": "218bdcfc4567d677c1ffec18389a110eefb1b6ccc471d064482e824ea20272be"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/буксировать",
+      "sha256": "2c75036f8a2ed2ee11a20052ab7d1be54e5ef4767c169dc10bbbf480b72fe263"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/гасить",
+      "sha256": "3a6aef1999a643a67048faec8005ef340517931d2bc21b634c2434e5fc5fa9e4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/дополнить",
+      "sha256": "09e372ffb5a605283d70503a3adfe747f387e06817df214db0a1b237618b6b4d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/дополнять",
+      "sha256": "7872c0a9a570faa1174b532089796a6d37def8747d8b3a45a7bd6687de6d32bf"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/избегать",
+      "sha256": "dfa341b3357490216dcd30f90746663bc571d03a5e21cf44d2e44be7dde95005"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/избежать",
+      "sha256": "5e0b1a25e540c511b016ba4dffb218d1d734c42401d12a041b944b1b0b8ed7f1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/начертить",
+      "sha256": "5ff4178b32d5d709b6135c0b96d42a89c2842a874b0f0201c7597eb25afac934"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/остеклить",
+      "sha256": "caa9ae714dbd06a65643f8c2e334d07725350327783633a8c7e7e7773d206af3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/остеклять",
+      "sha256": "9c098b0b105d9791cfbd3e4254107a66f25679fd4890ffdc84d2c9323273d968"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/отбуксировать",
+      "sha256": "537828a5fdbcadba8591bbfe6e95300efe8d6be9e7a893b3453dd4ebbb806ab0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/погасить",
+      "sha256": "16342d1124e6075ceb40ad4c39d71fddbe479e82f2809f506be0a43d5f2d79b6"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/пронзать",
+      "sha256": "6e335ca6ea4502db1f007a2ec310f3be2bb8c1a833340860f26449d454b2b5e7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/пронзить",
+      "sha256": "bca57e0f0ed1cf867e89f5312877eb16f54e04f97587f175f22957fb9aee9020"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/просеивать",
+      "sha256": "8fb4ea581fd49f218b817caac2228e6a1b3cb2517b7146c8f55174cb4ec88d2d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/просеять",
+      "sha256": "c7fec539016dca09f8bc546fd9237b4ca267eee887942b417da9fcf161936df2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/соткать",
+      "sha256": "3655b0a52624fdfdce7f37d5d754be1390abd0752312ac43e0b0ca3f8755032e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ткать",
+      "sha256": "1363552150fe8c67c2abec73f50044bf7e6d84b48ae1ed79d01736df2c2d2e00"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/утраивать",
+      "sha256": "ea7e8fc88708473066a334d493659153c11d0350a20ae62c9bbf1483943930ce"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/утроить",
+      "sha256": "0bc4de6fe3497baa392d12ca08ffac004dd2674ebfd8bf6b10ca87bf8bef3663"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/чертить",
+      "sha256": "8005101f93bda8e29db0bb263306c4b0309506cf50cd9e0b6794a08fb5e7c04a"
+    }
+  ]
+}

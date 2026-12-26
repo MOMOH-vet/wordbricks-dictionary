@@ -1,6 +1,6 @@
 {
   "name": "wordbricks-local",
-  "interface": { "displayName": "WordBricks SDK" },
+  "interface": { "displayName": "WordBricks" },
   "plugins": [
     {
       "name": "wordbricks",

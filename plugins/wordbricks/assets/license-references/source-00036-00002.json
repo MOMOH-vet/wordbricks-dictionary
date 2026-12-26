@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/rouille",
+      "sha256": "cbee00ac661a33516cd07f7ec7209b0db84400f7f6b94f31574f72707029b3de"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/répéter",
+      "sha256": "ab9032587a24ee29032a76951f69ca0600fe5d764a2074684679341a679d20b6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/s%C3%A9mite",
+      "sha256": "7485dce6250993c53cfc184e4baf205aefbef982a88e5fcbf7aa3b9d14324533"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/s%C3%BBr",
+      "sha256": "59fa1849e10188638d27f230f4516e9d66e91bafd396b8ef6b098ceae6914afa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sage",
+      "sha256": "570a3855afac4e84bd9f778f26ee2481c4a4f5918e618250c9c801831cb01723"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sale",
+      "sha256": "bb0408e8b5a3b22591daeec87a39fc90a1bb4a80ba1878e8b062a38050847b8f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/se%20r%C3%A9veiller",
+      "sha256": "22011b8e9632002063c9b58b0f60278b71566bf7af2f42a92fd2254ff1a73cbe"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/seconde",
+      "sha256": "87ef3d4a3f3f442bb78266a0f0754796332f893faa16028c61d2b077321cce98"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/serpentin",
+      "sha256": "acbe9521024628861823a2d7b012b2464122b327f96ca3da297994674ca64048"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/simple",
+      "sha256": "cabcd31e1938b194bb8e2eaa5270516e1a15221211eca396d2f6b895dbbfc90f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/site",
+      "sha256": "5f6a09793374bb6c0d7f6f8e12bd231b5f791fe007cdbe514a0105b0cc2e1806"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/soign%C3%A9",
+      "sha256": "4aca512b8219e0a010067e54f4ca5167110e5f4b63cabf46202357e719b25b48"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/soldat",
+      "sha256": "94beff9c8bcb46225a281973f9adbc884bf3f455b5d372664b068657c9cc3495"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sombre",
+      "sha256": "099d2e1c3f50e32745effe160b7d5432e08da6b8d4d538fea7ffc776ca6cce1c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sommeil",
+      "sha256": "62ca70b64f6cf87bb0a78fa18d607466db93163c4fd0966fb8ee4f2f5a2dc571"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sourate",
+      "sha256": "131091e1bccb09f95ec8a113cd753f7744a339d19bb3bf03e96b2e4d0eebc45b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/source",
+      "sha256": "f3fbe2c40980520038900237295bdc58e031c373da3510f01db049eda61999dc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/souverain",
+      "sha256": "2dabf8db3358217e8d93d41ce882bbccb1de3708a964b67b1958f84fbb89aac6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sp%C3%A9cialiste",
+      "sha256": "a308daaaae058b42d69496535bc135372387592fae38b0e92ce6452435510d9b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/stable",
+      "sha256": "e2a85d3b9ae95257a21a5b9eb0640c25f425e2790a6858c0fc329c27b4ff754e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/structure",
+      "sha256": "9a3ed5bfc3d98d628dd989914032e144b67faf4b160c68c7ccb3e69f243a6a40"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/studio",
+      "sha256": "b6c7ddd9838dc34742dd64441b8726e3f58e38d7652dacd93ecbe98e8ed40066"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sucr%C3%A9",
+      "sha256": "e41670c3ecfd3e2ef563b52bb2450ff047ec34739539202b3f031079af0e3a94"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sud",
+      "sha256": "76ab79f515db98fa47acde8d18206f17b76f1655c0d9b2f40782000e56e7f1d2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sultan",
+      "sha256": "703066af3b698ff8a1ea92dae6dfb19947519f5539a5b2f45b29c15a8164bd25"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sultanat",
+      "sha256": "3cd9780bb8a36616ef11db74e9a27d274a59eb49315db2e6e7522e0f3b7b4621"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/supposition",
+      "sha256": "e3dc533ee4a8d791a7304fad447dd8b5e9738e0e886630ce926951a62bdd8cee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/syndicat",
+      "sha256": "ab31f2d952d33b90e9da1cc1a88eef010a3fcd0d83dd9b477387abdedb4eba3b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/synonyme",
+      "sha256": "ece8f3059a00e028041a23dcacf7ab14c6db213af0f4e2ef09ffc70866e74da4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/syst%C3%A8me",
+      "sha256": "7c9941930723b702589a20db7be058b02d33d0790a1cf140dbc51c0e96c597ea"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/taille",
+      "sha256": "4c5a0a01d230fb325f2cdf17ca22135049a7064e80f6b31eb9ff44fb1620da26"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tardif",
+      "sha256": "2e83fae348e44d95c78bc7140b0d49580e15cbb6e302e05af9f309a62c9187fb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tartine",
+      "sha256": "7492a77f83062d1d66afb8c5ad3bbb29c3baba270e5617f4bde90ea48f15aa60"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/terroriste",
+      "sha256": "b8a9fcd259a48fe3b4e21ba2b8bbf5995624198090e59be8100dc2fc357758a3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/testament",
+      "sha256": "17b5e2c5576b2b7e7f86434762ba5ef162b3de2fcc40e8c8dcf6f625ba8a0518"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ti%C3%A8de",
+      "sha256": "4371ce1364df8339402d14b259568a6682b9f225592f2e9554d7e509340f618e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/toilettes",
+      "sha256": "1005dc75691249ecd5a25f9f21aa640abb1c6618cfd70a09c691ee51f73c8c69"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tombe",
+      "sha256": "6f49968b4ba0ff26fe66102aa64267ff93f67b8e17f8d7e1f8396d0afece654c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tournesol",
+      "sha256": "2f971af5e6f878755bb8bf7b07bd3496e2e73f7d969ed83f4cb4db99695d50f0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tourte",
+      "sha256": "8224c5ea861923fb33d110a8a22d29ffa2f5051a9b2af025dcab2c4f714d0c36"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tr%C3%B4ne",
+      "sha256": "1c0fdd1cd7e6c4122e414b31c619041e57736d065c0ec2b4050a6f4d2f4ed42a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tribu",
+      "sha256": "8c988faec3e0eccb22d808788289b5472e86833d10de095d9ce4d2dc2fe6c97b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tribunal",
+      "sha256": "82b1b2bc071fe20f98b43d10ad35bc366534f431c98a8f6aac2d0c2b3b50b8fc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/union",
+      "sha256": "635c4e02c10cc933d9b9aa033b9a8670497147a6ab58317d8eafdd1cdbfd7ec0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/usine",
+      "sha256": "5b70377424782508b02efc51cba1893cfd90ab38187d223f0cc33e50ed5e3c44"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/utile",
+      "sha256": "adf1b1552de79616fc1e60bbc39a28f5aa30ae23bdd998629fd00bea36f202b4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/venir",
+      "sha256": "974e620ea8164332fb2ee0b0fec147afd8d08a92d49e473932e7245e222b67af"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vent",
+      "sha256": "ec54f573f93a6a8d48abc9e5dd5e096eb7d215dce1edfc42a77d2b799bc05dbf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/venteux",
+      "sha256": "523b70c415f8ac38088e9d3b7d26e1ae572040113d5d6c6eaad7637cff6c60f5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vert",
+      "sha256": "4377445c364118a81c6754b02cbce9e0764a971639da35ebdb788c88e2083203"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vieux",
+      "sha256": "4e5e014bc42fa3ef1620b6d5eb2829977cc46d79865761dfd655478a3b855e57"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vif",
+      "sha256": "d92aa931ba2240dc5bb019814199bff1162586fcffb41e7739e9783876afe980"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/violet",
+      "sha256": "6ec4c6016026712f39ebc4666634c4f9e3889d35edbe2b4333f3e39826f6d2d2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/virgule",
+      "sha256": "1517c783e70401283592094bdbf2aeafe835cfc91b251be7b63559841eeee056"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/voir",
+      "sha256": "0389f5f42e612c4864ca5a1f9e07508c31c20b57a450fa6540cf238fbd865cec"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/volant",
+      "sha256": "f6d72e0b07f0d09958f52e948a2949191b52201c78b4ad36d9ef9e319e2da3db"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/volleyeur",
+      "sha256": "574c1d23df64eaf3f318d2954361c05e04ee71fdedb68f2b35cd5c2156f51231"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/voyou",
+      "sha256": "e11963425f6dc7960f88dfd07b2615ba45c7326be511596cf0e26b9bc7cfe131"
+    }
+  ]
+}

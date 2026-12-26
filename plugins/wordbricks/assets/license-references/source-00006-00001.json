@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/assaisonner",
+      "sha256": "be4ae17aedb0913188c5a069030b3611d5d322d7079f01d6f13c36badf48bad8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/assembler",
+      "sha256": "135ef68da1f980daafc82161b07c9b89a2e947c7166ec4cfcdb279ae81e001bf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/asservir",
+      "sha256": "5e04d7342fc4025416508ef299378c1c1d0c7275adf8b53df34c6ffddc060e1e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/assiéger",
+      "sha256": "068886253aa893ef4d41eaf0bf09145551e1e8c0500981fb8aeb92ee9f0383bd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/assombrir",
+      "sha256": "e6ba3e43519bd06d9e7c3f678f34336c0b59a4a89ea5d4248a5720092a7a0447"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acclimater",
+      "sha256": "887834039194543849ca919d246953e3152dc8f9d758dae86a4793933a718568"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accoster",
+      "sha256": "8383ee4b213e20514ccb1d66169d55d5cdda8d08cf1195bc2c663d97043784b3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accréditer",
+      "sha256": "2714e4bbffd620cf97c44dc0e5c695f9db5485c87f209a4b33b4fe9f22dd1d8b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/accueillir",
+      "sha256": "8091b826c02ebe56ad50feb65627fcb4c4d920c53ea6d1da2a08801b5e84cdd8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acculer",
+      "sha256": "edfed982cd1393ff6474fa3a0bf8d986b0cf92a8f2e4d208fc68581c37349495"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acheter",
+      "sha256": "134b08eb2ec5fd7b7c7470f90247ad518a074cb52d43feb0c177121c86685515"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/achever",
+      "sha256": "3fd9e28d4bba0c170df08a60665f87f8d6277a0f3ac1c64e411861d9d3482348"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acquitter",
+      "sha256": "fba4647e9c61d1ba1ae383abc29a912199196cbd668d45a34368de243536d8bc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acquérir",
+      "sha256": "6b62f67ad15a64d7af11240f52e4faf176599c1fb94ebcf591518afe705e0b2c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/actionner",
+      "sha256": "f27ab3af73aa4c4f9b753979a77c07b56747c6655bc1fd9e38c8290a533ee157"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/activer",
+      "sha256": "7842d91c51c978a4098521dee7a6383e13c39315e6f65e394b58001b20026ef9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/actualiser",
+      "sha256": "da20114c8cc3a6da4e8002b17fc64a53140ae15d5772573bedceac47c0529a01"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/adapter",
+      "sha256": "eb5d55cf051e994088aff3d5766288d65a0aca2e5ad5a0833a2084110f3e6550"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/additionner",
+      "sha256": "ea58f8761d9b71129a0fba25407fc41c99810c5521ccb1c7c61365db15d076ac"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/adjoindre",
+      "sha256": "8b7642e90d57d441bc0f0693ae010be1eae32de7176f07ab26ac707e18682a00"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/admettre",
+      "sha256": "022e6b4e36332e31e9d0557fa8ba65b6c15f97f032364446392bd21ec6055837"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/adopter",
+      "sha256": "c3d03bd89faeda8bc8f4554ad041fadf0ab600b17a50110804d7d122e33a363a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/adorner",
+      "sha256": "5a7a40f25e54fd9d4143029a84ef3231579c36abc586eed781d5b9a0e9ef19ec"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/adoucir",
+      "sha256": "4bc1a76fa7244ef188e7bd0886af06b69c05e91f7e25eaa97dac4b0d8b0ab7ea"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/adresser",
+      "sha256": "4238ad0f79916e6e05078d1309aca7e3125dc3c2e9becea10879db87dfe546cc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aduler",
+      "sha256": "05e2f81c5a9c7ac886dac1bfd4b985d9296ce41d0ca6a15aa9fd5d71004a2023"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/adultérer",
+      "sha256": "d593a310cef25afd1fa4ee4df43c1a50248713ea976473cc2c8ae1694c817ee7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affaiblir",
+      "sha256": "294a7eb44352d3764d149c801bc41039754130189e5aad733397edf5fa035263"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affecter",
+      "sha256": "0895101aaff6b2da18452799487f81cf9d15f98a14f642a127d853a9e3478d81"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affermir",
+      "sha256": "a82d086b18dfcf273162aa060610410f901888fa17341deaa28240e9647d225c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affiler",
+      "sha256": "aeef4d063b0977ef62db9afd6926aa8835011f7c5183b3f690b934e1dd0c09a7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affiner",
+      "sha256": "8816932f15b37872e6a50dcdfad79488ce7c5bbda32b157fe6a94318ccde9612"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affliger",
+      "sha256": "e2cbf011ff434d20da1852d34e91d002793f033aa028734994db965cf0c33566"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affoler",
+      "sha256": "13d9f44bdff20fc0f99669710dc1bf3537a6e8e4c2186667a1325d79543ac029"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affranchir",
+      "sha256": "a9fe188820262d42bd0c6f7db5906df9505f19928bc6c7255bd115128200b699"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affréter",
+      "sha256": "54bc09173a49c587fbe08ed25d4e78853e01b115fbd30cd94b749d125f5e7414"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/affûter",
+      "sha256": "54bcb10d4dc6ed766045e8de3928914f508f93f9e80ee2bd045de0d00dd3a145"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agacer",
+      "sha256": "4e5575f5462812387c22b48b1dce49d841e2fd307289f7bbf9586f1c9a63bf2e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agencer",
+      "sha256": "307c74fc7e7591a6cd7b35b069a83132a4e7b72f2956b7db630cbaa4b71841a5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agglutiner",
+      "sha256": "ec7bcf798b04fb084a492716338735626ee68b9119f664f7547b6b3b8cd07418"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aggraver",
+      "sha256": "24b9c35ed7c6d6d8aa1198a368487aad25560f7ee3a8e1bb8449e088d956c3a3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agiter",
+      "sha256": "0763162f846e35c9403dae7e02319802315c4cf577a1895a1e1b09e37ff8428e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agrafer",
+      "sha256": "664c8fd5c3f580e59bdfb396a1967a4aa5d7031838014a694ccdfc132026ba95"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agrandir",
+      "sha256": "1c3e631ea388718635af3f918366cc3c51b23f944b11b2d44b2df138f2025eb3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agresser",
+      "sha256": "fc5eb93701100f30ea374a41f61ca796685fb2aa6298d79de4006222cde9c8f5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agripper",
+      "sha256": "e07cc93dd387a47325667bd4f849ed6c379b008fed705d8b874dd5e8bc4679b9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agréer",
+      "sha256": "d42398bb0b3b2833e5e48085681ce3b990acac2be06b75320b46392a83f8920a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agréger",
+      "sha256": "e7b2cf79c1095558c7d960b4f99620603034425cace3ce45dbeba5af756edb98"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/agrémenter",
+      "sha256": "3c81cb11a5bdfa26f2a5a98a0bcfccb9053a32d978323ab1b40d9db5fc85e753"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aguerrir",
+      "sha256": "f09b83f75ad9bf6291e124cc45f360222a510b87bf6d9d44aab2081cb2e20d58"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ahurir",
+      "sha256": "f25af3a6de95989d5c7aca31a4288a94c5f1d9f0ee74c1ffb307ec9192692935"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aider",
+      "sha256": "e93cf787f9a5ec0f1daba8e0de1df97a7141cf3bbde1a65e20ff660f8af2cbd2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aiguiller",
+      "sha256": "8a42a6e3cf73d3a90b488a058458dfdf7dcc6953daca3392b198fef6bf2c260d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aiguiser",
+      "sha256": "75698ca01de85035dcbbae78b36414db741222730e217bf8dd5ae505dbaeb345"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ajourner",
+      "sha256": "428a80acf052e6f752e83bbb23fe5ae441817b5e52093ee1ad5b676235837b9a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ajouter",
+      "sha256": "0e089f36c309a6d9855124c1f708e886395aead6ab6f5b0d9bdf9c721446f171"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ajuster",
+      "sha256": "08e791dba048b08a9217cecb2491ca2a9989225bbd4428403db62b844ca7e608"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/alarmer",
+      "sha256": "8eb02b3c41db159c9bf4c8930f069a08a5192ab3c131231699183fed7dfe6aa5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/alerter",
+      "sha256": "ef256dc87f54fa6b05082aced6c7d96316e5c4c33a4f7b7b48bcb2f056877f00"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aligner",
+      "sha256": "74257745abfd425ac93e56a468c674f8b9cb638ce495c5285d25e1195bf4f769"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/alimenter",
+      "sha256": "376df84addcceedd51e1927067a207e5f978a7e2ef44f7f7361aa1bffc1573b1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/allier",
+      "sha256": "62de2bfa2b90a100187b72d1a79c02ee534cd68ac17e85fc4491d5ed9f284e97"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/allonger",
+      "sha256": "4fb62aa4e9b7aa50ec4c352ea4a74b0b588f4025f1c30aa1a2cdbebb38480ba0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/allumer",
+      "sha256": "9e3834db90b673d1b4323e889196ae9e9c7e45b6938ee2baedc34a7e92966f94"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/alléguer",
+      "sha256": "7dbd683e80c428bbe9b837c0980567d79c6db3b699bd778956f50ab2f6d44c96"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/alourdir",
+      "sha256": "81a0e22c5c71e6c300924dd81b19e676a845fbd32707311e36fce8c5070e8ad8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/alphabétiser",
+      "sha256": "9d0791f76aa877acf30a89d9f81c4358204b637250e9133bc69ea6f77697087b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/altérer",
+      "sha256": "8ce331b57cf1202f5da64eac039a2b6d6546f242af35f98cbfc18b964f10d4a9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amadouer",
+      "sha256": "401f214ae1d5ba3426af324983bd9763595e8631d1e77510115f832f9947b1c3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amalgamer",
+      "sha256": "04d90fb971df8666a2e6add80075242f44dddc8d8ad621995de1281eff175f20"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amarrer",
+      "sha256": "6e3174556f8b35e5ee47e83d05fccf2fd9d3c912cdeb1d54ea62622af8c8677f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amasser",
+      "sha256": "70313f9a2e56d14bb8e18ff0b10bda1a93ce92e1151e68a96671cea375ddfd86"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amender",
+      "sha256": "e7d8b1c2dc76c0dc498e51b71b5c4a40437441f345f52e0ba2da19c06e66ff96"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amener",
+      "sha256": "01e61d1f42aa4318da78088cff4185397b960d28852313b7045d1463a966af84"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amenuiser",
+      "sha256": "490c86baf3b2f6db30d98645c7d29739dc868ab848fdf7d73f1f91cef5e509f7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ameublir",
+      "sha256": "c5ac32dc7bf1150a988acf53e16f099f322140ce4828a28c72c25eeaa6119780"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ameuter",
+      "sha256": "77e20d7092eb3383c7e69ebefb1a5ba07cf016a0f8a46be97845d1b0133dcb7c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amidonner",
+      "sha256": "67177a0c13f76c8ddd7ade483ed7b822b68121ac5cae7f4902a152ded0e8ed14"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amincir",
+      "sha256": "0125a3477fdbf305ff3805e2a5e5ac794fe3f278a5629e54316a7cf164c21ab7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amnistier",
+      "sha256": "34ed90816b50ea5fab80e4903a39eae518bf1e4a7524951cc96241910dac3329"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amoindrir",
+      "sha256": "7e5b95b0f0e9be1115b0126ba18b1e3a445147582277d044c42ed5d3038607e3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amollir",
+      "sha256": "efd778415af2c439c2a2bf5bbde07de99ef4977969a6c70b6a0dcaa76d94e5fd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amorcer",
+      "sha256": "8b41c965d6160c273a95f382edb0a0977ca4aa9a7c22bc4ddc82ae744b761a83"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amortir",
+      "sha256": "de6d63ee0f0d0da0fa5a7289c10ba8feaac9687252949691faeac2234a66f527"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amplifier",
+      "sha256": "90bfe9631ae49f42f1f3836c848781a67ffccc2428048a76bc0d759e8387c96a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amputer",
+      "sha256": "79db14b4d66b45ce35a747e0345b3b0c104c16f5901a22d8502248d682217289"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amuser",
+      "sha256": "84c82106d9f8636b597e5e0e67d558a35d146dc66bdfedecfd1b974876f76bce"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/améliorer",
+      "sha256": "c45c80c7f1f241eab674b4cfdeb3a3e671a3fdf323940152a9daa3c2ad27dcbf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aménager",
+      "sha256": "9ea645d881f5905c6606467fa737c36068346abc68af46adb7dcf6a73e518949"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/analyser",
+      "sha256": "c95ef83e2fb0e312acd59a36fedcdb143fe071689c93a85cd8b4c12376065f37"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/anesthésier",
+      "sha256": "e31806da8f933bc74ae19d1e60f6078445618a9d1825368ddf72bdd237e2964e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/angoisser",
+      "sha256": "763e1bcb24eba6c0cf366d9577e717e46c93d8ed4849d109ec7abc8871e26c4e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/animer",
+      "sha256": "c90204841d4a53a8b76c116e59f1d1c3246d35bd04072da1153b7626bfdcf4e5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/annexer",
+      "sha256": "883aa6bdc926be7a24f63d1db2762e8ea50d7e3c71f9413ab3a2d033b4ffe91c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/annihiler",
+      "sha256": "3e3654519fe046e2f8ab6ac43ff91535a9e5f59f89f475ff78da2e56f61fbbde"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/annoncer",
+      "sha256": "872c0a7c1e4f31eaeb8d0c027a1806c7f639228db82109ee0987ccf1b7618614"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/annoter",
+      "sha256": "60d180806ca91b14a807dbb1bc5346503d7da18a0329456f8868d7622c97b4cc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/annuler",
+      "sha256": "2034abec884219a6a67c61b5a57af1ceb5f02ade1c36f08bffa68c8554fc3fc8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/antidater",
+      "sha256": "4776ab8c290243d5267b037c3566c6521a2bce798b580b99955337f88377639c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/anéantir",
+      "sha256": "d666b524232983931eebf6facef7aad2d2ca83179493f853876aabdbe781584a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apaiser",
+      "sha256": "7a2ba61bcfa7ae83fc9e01e09f1b67ede703323946b1b89c37c9121135c59063"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apercevoir",
+      "sha256": "4507670572a4aa4c23787ea529d06a946b2acd792c97c40130219e4737cb13db"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apeurer",
+      "sha256": "9fe000618b90875616c2826319b1b3a01238fecfedacafe9c88ee1d4a0c8e521"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apitoyer",
+      "sha256": "823db4a3b20ccfd17ee4e3bed4e97d9c67ebc789643f0e21e9fa57423b37c33a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aplanir",
+      "sha256": "b82ca4250a72004e0442f7d120212560728e2e90a99779f0918719d522eea1b8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aplatir",
+      "sha256": "82de225b5f31977031bec40dc04caf53a2a15e1c42148e7f9830f92f563896e2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apolitisme",
+      "sha256": "d64d76e91c27d8780ddde202d8ef802c7f2256259399f2f9331c382f8e692acf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apparier",
+      "sha256": "b3e5822a137ee13b8637f23ff6f5038eb6a5a520dadd739adafc4b195a1a4725"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appauvrir",
+      "sha256": "d940cb65f1e8e184841717f40ce176eadab00894fe3fafaf4b36e7ed789e92b4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appeler",
+      "sha256": "cb3e114c5cfc9b22c2ffd1c4df54829415a034e7a01710c87880dbe758c4e990"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appesantir",
+      "sha256": "46ee7e0408a0f987e753168ff165d184da650ae49a877b6d7303974281cac64c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appliquer",
+      "sha256": "9d2046ee5caed7898a0d6aff7423b74da999b1bc5017259e7be7d0311bd45081"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apporter",
+      "sha256": "2d92493689f2dd81984be293732f0c3e88d7f72c7582898698335ee8ab857539"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apposer",
+      "sha256": "efe8c44aa7149bfabcb8fdc6785e4ff6eb2cb261943986805d06ec83aaee3a9e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apprendre",
+      "sha256": "6471cf93ad12dde95ed1fdf39c6aabec24624fed5ee59de2a7c593fba2cebe52"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/approcher",
+      "sha256": "1f370629eaac31f11b94193586272250619f6e6462a1256148218eb7e55860d9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/approfondir",
+      "sha256": "7353caffd6c1f2da1d6913bc93e4c37e277450bcdc4c93e6a654a8b155d19d5e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/approvisionner",
+      "sha256": "de0731a6639f3dfaab212f278996841c6f646b30c6997b03b37f5be563c008a4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apprécier",
+      "sha256": "7594fd3f2dac4a97d241b457f2d1004038f42bfa4bb1bb28d48e93aadf3a66d3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appréhender",
+      "sha256": "a758db6fe72cdc78002f15fbb36628dee92f3690eb598179467902a67e4a0d80"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apprêter",
+      "sha256": "0097156481529bb81398233caf410a090948bb92554b7e3d4e2fd8d8afee5c87"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appuyer",
+      "sha256": "fa7b96c13d0d2d431b3e843bcbbb9c3a7f26aebde3912445a1175c79a40f33d3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/appâter",
+      "sha256": "6d414e6c2ee6c44e2af3eeb9541cbeb8e70f10530d4c4b221ed52e8969192d54"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/argenter",
+      "sha256": "2a1825aad4f94e4e60d81fae4dc4f602faa0ca9b0afc5a67cf5bc4d2768bf0e7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/armer",
+      "sha256": "d6f2c7e0373b8994884c794ea434136892a4e5ff3f4c2c54d25bccdeacf08075"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arnaquer",
+      "sha256": "4c92c8bd1833a9741d3cc27cac821bb6ad19b3719c7b3a455dc3b3f57136e2f8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arpenter",
+      "sha256": "3e50292954246f9f2477684420b7e6bbd260efa956c4a758431ce68dad644504"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arracher",
+      "sha256": "69880963a75a5f8e311a89c82f48e09257e88d2f2e466a4526a61adcb0a01db9"
+    }
+  ]
+}

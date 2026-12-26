@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/révéler",
+      "sha256": "b804d87fe48a0ec9ef0b13588bc67cf36e46c11bb694bee8f2917c1d5a886d3a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/saisir",
+      "sha256": "89ba1c250a0f9fb6d28ea2ee9b3934085536f212225d813f4f518c2ba1feb5ee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/saluer",
+      "sha256": "4d4e4610e732ad6213067ecd6eb9155e243b2c576a6363c14349bb6aa2a6882f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/sauver",
+      "sha256": "b6ea57eb13257229f210b898ebbbafcec43da2a051087e6a6cc97bd23701d6ac"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/secouer",
+      "sha256": "09a2846f845f8fec61fdd58758c4d1c8b3f872af04d8a8fafb6bd04537c24dcc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/serrer",
+      "sha256": "c163eff7171f1fb56224949d1e08e1ed8184b93f35cf242250d1b562abeb0ab0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/servir",
+      "sha256": "6402ef23e93eab5f3e6c5640a1f5936e17f85b26c1e5125ac68890ebbf88457f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/signer",
+      "sha256": "8ad6d31540ff4d9f8c91723b98b635b7391ed5125f7b53987d4995af8e3b1bb1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/simplifier",
+      "sha256": "4b81553f0053eca91dcb7c19f7f09742b1186ed9e5527fb3489f367b5ad9f55b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/solliciter",
+      "sha256": "d404f3087116546f3779cb4f8dd438029014263e01536544f6d2ef4e68802339"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/sonner",
+      "sha256": "1ee6a1f7f97d21be4d8d955d91a7b893e81d10157adea1da681b39357b0d1221"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/soulever",
+      "sha256": "49fea7e532ead148dc4845abed1a701fe89f6e473ab6cca5011ffab36a9dbd43"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/souligner",
+      "sha256": "7191687ba833d4c3e6348d122ecdc5c126bf11244bd19872a29989de2dce23ce"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/soumettre",
+      "sha256": "7b058decacb572953518bdb4227ee68de2d340d0cbfd94610154d9ae1d8e21f5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/soutenir",
+      "sha256": "d9e7429dc071695c1e93c4f45c60bed1c1131be00e850135d609c24e54461aba"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/suivre",
+      "sha256": "61bf3b3d2b14ef0a03cfeec2a2b8feddc360216b43883d18b47ef3ec02d4aa7f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/sécher",
+      "sha256": "f4a31dfdbd0c92c0e2e4ac25c0859f99ca2c348834b8f53ba6f85f01b0ad42a9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/séparer",
+      "sha256": "8957135445fa900613dc2b043ef1c3dd84a22fdf8cd8c2e7239b81b218c0740b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/garder",
+      "sha256": "2968af5968b0d91f33265725b6390f5f91d987194c777b5d883e5797590d8a0c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/garnir",
+      "sha256": "526462c5eaee2e03c4568467d174b3ecd93e7c58003ec8135fe6631cfde562b0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/gaspiller",
+      "sha256": "b6a46b2d22708881ca0e9cb1bf8671e98dd81e412ce53ee0221e0d85905d801d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/glisser",
+      "sha256": "33f2c13e39defdf711dfb8401680da80ddf9bcd4268f1f02c5aafd4218a8b484"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/gonfler",
+      "sha256": "e562fbde87d9643efd2c62241ea5128ee39998e736590c73ca0b9545fa2780ab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/goûter",
+      "sha256": "07e9aaf76e82f5ab7e46d738e06246cbe433bd4309f7300ce8ef18c441abb551"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/gratter",
+      "sha256": "feedf81e993dbca6b040f8b7d5db9dd44a3208c5932bfe323832ecd31bda97df"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/graver",
+      "sha256": "3e80c8a70d7be28c04587fe0ffb1f001a36d1f8ee3a1e6eb5cad8d4ba00a69ba"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/gronder",
+      "sha256": "480d8d9fd9d6879d2119c3291e4dd8affa9d50187e89b4acb8d1a9a98528f128"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/grouper",
+      "sha256": "e5374d56b6f9f34ebfc079fb8393a3a52c6e0b525f1800b144c46bd2de5beea2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/guérir",
+      "sha256": "b9b9b1503497851bf8ed3b0fd76332c0f8573f989030622d01989725a45c24d3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/gêner",
+      "sha256": "10f9a814266b7ecee549f1fdab7b923bd93650f1fedc5ceb3d5cc9b56d79b993"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/habiller",
+      "sha256": "881251dd7631d553a2f1a3c689498c2199493593516afcb082fedb4a91f1d645"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/habituer",
+      "sha256": "3857921046b42332d496b022727e678f0ed3d52e980f8546ffb65b285206cb24"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/imaginer",
+      "sha256": "f628c1391ac0a1a26f82e3bd304aaf4d1ffd4feb6c0936a41269d12ea6bf52ce"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/imiter",
+      "sha256": "01f452fd73c8ae06acf6a7927caab222b15c19b36db9d224b7216892ba3e1ea7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/impliquer",
+      "sha256": "56af00023c14f17c6327087f35c48b75a959e1accf136b9b3d6eb4512a291fd0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/importer",
+      "sha256": "756363b36c9375b1ecd337ea0d776b894d3667018108e8d41a537459d06fb385"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/imposer",
+      "sha256": "92832b645aa68b0c37157481be52b246ded1f7f97afdaeb2d63632aef8ffcec5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/imprimer",
+      "sha256": "f3c77d41f09e49d4b923c875d7308a2e987a216f96b99cff3e2dfb07aee2cca4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/inciter",
+      "sha256": "f30ffe6c84a25353e92bfb9f518deb72d85d0638c6a5b0b316af19c5990cd9b6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/incliner",
+      "sha256": "3186813e079e94b57f8f132b138472a6ffd6e3a84c5b50ecd2efc46a6eeeae25"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/inclure",
+      "sha256": "b3dd28f9fb739689467dc4b6e01127683040ac20dadf278b6cab510033dc52b0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/indiquer",
+      "sha256": "7bac7b3976a6d7c47874dc4c9d5dc8fe7ad75e45c43ed85e09ce83a3952bb665"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/informer",
+      "sha256": "8fccf8a1b9dc550f865ddb22c00d790dae1e2653ded3399c087534cde370de38"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/inscrire",
+      "sha256": "b7fc0e634c0c15b32b18de710cac89e916169ab414e911ec343842765ba60089"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/installer",
+      "sha256": "1b60cbc35065b6392f86b25eb7d0e9965eed722f92804fd638e46dd0b7170152"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/interdire",
+      "sha256": "eb7ef5af8c4ebfad4feae2362f85c9c086703f6d398ddf3c7be4482820fe576d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/interroger",
+      "sha256": "1fc7d7833b12fe719d41cd5fffd582dc09ce2cc0ea61e9394863aa9a813560bb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/interrompre",
+      "sha256": "0800770816e71a6bd9d7f6a649d451164bba8f82e61924f2eabb9cff1e3aa351"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/intégrer",
+      "sha256": "6148928e1b5ae76df429134516ab36be8cf30df0527fa4a79ef36be32a3b4af9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/intéresser",
+      "sha256": "e4e769c029bf3ef5227dcaf486a85b0f84d599fb31f783e11601d10d46280eb3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/inventer",
+      "sha256": "1e1fc5057c48ccdb30d45fa0ea257deb92a34cac3cbd779d7db7baff85ec85b4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/inviter",
+      "sha256": "c5d517f957e497963bedf1c3e40fadb7b96d740d9ea51db11a4a75ff056730bc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/jeter",
+      "sha256": "24274e2d2b75ed8e7bd1ed8fa414da02719452587a03fdb16b71428ac80b965f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/joindre",
+      "sha256": "aa4c891631e4815e1b751d90c467e515cb3955a31158e4eeb4c2e535b5c8dd22"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/jouer",
+      "sha256": "76d7c10972b4c8484fe50a8450f4a7a53d0caf0c2f91dcc7497b443aee3077dc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/juger",
+      "sha256": "a22a35770759e64ae0001955f306979bd9c089d522105ce4a7ec6bab2f687b43"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/jurer",
+      "sha256": "ae88ff7ba67bec808490338953ea4c32249b129d726b3021d8cc887e52a64494"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/justifier",
+      "sha256": "e99427c49ef78d4231ff142037ba4ba488912033e1b4dacabd73eef15dc21e48"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/laisser",
+      "sha256": "c2d1ced2e479345d250a59e63b2aead5ec46e6eb898387ba4fc2711cb5328e0d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lancer",
+      "sha256": "486ad06c303d1bacf5936f686ed620adc3806d2a6de9392f322d27ae6d7d8454"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/laver",
+      "sha256": "d9652f22e306a9470816aa1aeef66f7f92f04d441977405dbac0d116547769db"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lever",
+      "sha256": "311248b2c00446544aa4af901fc1a4d5b338b72e55808955c4afc7e9fc2ed41c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/libérer",
+      "sha256": "ce7d48989df9e71b789c020aa76e14c0114d97e5a930093800b78cb68b92c687"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lier",
+      "sha256": "42d26d3f43e1544cf08557bbcb64814f7d8820dcf6226473703f8f9b22fdb55b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/limiter",
+      "sha256": "26d70289b1bba0d27eb8e56232d2a57628f344ea21dc4b29762bb9503eae731e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/livrer",
+      "sha256": "6657c142a153f07108d545c49878ae93b6096a89ca3cac30cf75c5d785cf78bb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/loger",
+      "sha256": "6185bef007d528f621682bc1caf7a311fed4784b0fd2f712dfbdfa1a9127c8c0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/louer",
+      "sha256": "aeeb0b2daee49e167e5c79f067e9740892da93277a8afdc7460f97bd3403412d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/manger",
+      "sha256": "187e38b13b88c430a0cf98acb5c952e1ed068ed4184fcf2672b20d770f81d151"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/marquer",
+      "sha256": "d3ed9a8a7318f41b5ab5c9dbe82aed786e589d27607e1886979b5533de381e0c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/menacer",
+      "sha256": "18f8fe46ec5a2b2a198e4714b0661aba10ab0805f640b37a04d0dfae68e92757"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mener",
+      "sha256": "7bff36d82aa3dd330869072eb12d4e0e88a33557fbc12a3f0257881378247f7a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mesurer",
+      "sha256": "c4a502c88c95e57bc150d1a87074dabeda0a5e22654a44c64d111ea5730da5ca"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/modifier",
+      "sha256": "3b538d43654ed76e4de7994c6bd3005ee71f10e65a794a46e6bb635a6241c6d6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/montrer",
+      "sha256": "9711546482690ab73df2297ed2bbc724a14db0fb1683a11ae848cd72b31b8bc5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mordre",
+      "sha256": "695a5366d6aa55657863efc464660aa05395b28ea8407ab4705dbb22508ae4db"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mouiller",
+      "sha256": "ca031261c692d0225767f91b5b99b96a1a9ae9ea581ae5812c142b4336df7543"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/multiplier",
+      "sha256": "5491d5cfeddd568467dff2c47c06bce3df863834f88ff096a8d4cabed1d5f3d2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mélanger",
+      "sha256": "54a60cda92a7c7d02ce43f40b8491df14cef62d2205a9228808e85c707a93d4d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/nettoyer",
+      "sha256": "5f6bc5d49b0f0b452e7c543477039134c9d2596294a536e2575fa98e05f1c007"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/nommer",
+      "sha256": "1877e98592487b222598db35d3346e02f769550095325c24dad381f349ee0376"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/noter",
+      "sha256": "cec6a5b18466743efdefd3205aaae149f14605e8164daaa17ffb066feb82fd61"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/nourrir",
+      "sha256": "98bd4ead966008bd60de3f6b9b92cfded477effe28a46a0ba5a4672764fd4b29"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/numéroter",
+      "sha256": "6d4b4b1a14edd05ecccda6f95a95555e503a093f75b11c508d998d22aad3b9c8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/observer",
+      "sha256": "e0ce1b18f4df1c7e57b0ecd31ec883629b8e798800cc90aee2453225aae8af44"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/obtenir",
+      "sha256": "c9cccac0b0ae0c46bc0051e3302ac83044edb5c372939128cd30b240d0ba5618"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/offrir",
+      "sha256": "4742eb0b938cc436ee19621fef3fc3344a2dea9423d37e8cfc586009053c1644"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/opposer",
+      "sha256": "8c725e96e8536b84aeec7405671b407c2974dfc618af931457366e86794253cb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ordonner",
+      "sha256": "19912c2dfd87e98b6999bd4969acfcd53c00a07c27d897f06ad2551605cc1191"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/organiser",
+      "sha256": "fa1e785fdb69f7f5b4f1046cf9f4133cfadd81b9b553c6f817a53b0da990a9f8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/oublier",
+      "sha256": "8ce5d235e2163cd2833dfe68a8efa31d6b01d88157466aa547a332a4321bcf60"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ouvrir",
+      "sha256": "aec75ccd1d8201912b30400e03ffec06ffc719810661947b83c4b108e1bd41fe"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pardonner",
+      "sha256": "27240df7cf41a15003a7f16d913cbaa2b9793a6043a41ba6f281b4919844f243"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/partager",
+      "sha256": "82d70c350ae37ecffa6e37a2a14766931388059de58cb0a1f9d3899b5cbdbdb1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/payer",
+      "sha256": "4381ec1f7bd97f15d22317bfda8e75fe4d148b6e4b6045edf28b0ef3d48410f1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/peindre",
+      "sha256": "8918165315d525ead7b56e51b32ee31104e5a00cb75598ca09a07f0ccfc6e268"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/percer",
+      "sha256": "552548552fa3d8c9b2ab05935b092fdcc38818e1c79b96d2e455a0b157b2a90f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/perdre",
+      "sha256": "5fffdcccb19a84e53b8604cdab667e5274f004c0bd0cf50efced8d8069aeba80"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/permettre",
+      "sha256": "c37bb9176046cf545893ceed5fe6d32c8474e114384af27fe1f6942ad5762fa8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/peser",
+      "sha256": "448d35ddfac8c0ed8a3705416cc5d3a8db8f628714ccde3ef38f4b26a3d28b0a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/placer",
+      "sha256": "b82ed7ba016abddea6f52aeabf086d2cc4cc113400ebf9b596b478532266097e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/planter",
+      "sha256": "141114a3ad7ca17d7c5de2afc3f18a2a312d6e42f2df2cea8c902589be0ae9f9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/plier",
+      "sha256": "a6edaf2a4e0fa38eeaaf785ddeeb4e5b2580a1d3c159a745f6f13cab0218d71d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/porter",
+      "sha256": "310ad98e14d80a26b37df65ae04db88eee91a4de9c7fd875dc06a1683d656a6e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/poser",
+      "sha256": "8dfc95e67b8efc11f7c4d81ae64d67ee5fc0a9043c592769a892f1ba19ce7e0d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/poursuivre",
+      "sha256": "56731df82201a06d791f873412c2815197ea7b2f1746a8e86e09689f9a3babab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pousser",
+      "sha256": "3d21c9ecca62623b4835d478ba82e35ea9a4c22b2ee2f5361c318f7df4465412"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/prendre",
+      "sha256": "0f5c696b6d581a05000a50a6492773d361083c11e0d1532324621db9466d83db"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/priver",
+      "sha256": "1107188afe02d8ead5694202c255a9a70a327c493e0a77286b8a5fb8c504387c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/proposer",
+      "sha256": "0f36261d0d3b2b8f3df2f1f81cbdb7d697434d386b6bd7c2e31c4742571a3bce"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/protéger",
+      "sha256": "42038b5bb258ab680df9731d29770b88480ebcdb712418538fe8cc071861726d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/prouver",
+      "sha256": "8324cab49cc32a42e8c8fc4f6d1d50ce6e0d2c41d1962b091f20c921254ffd22"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/préciser",
+      "sha256": "f302336051ab92b9e2269cc9bdcb5f02d3388c72793092690f71bd1ce8072f8b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/préparer",
+      "sha256": "adf73408a890597978984385769b9f376f046ce50a372c00d8bc21a23330a8b1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/présenter",
+      "sha256": "93e572c49c1e0584063dbe8e06d1c6f260083277441ba3cb0ee3646ff8823147"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/prévenir",
+      "sha256": "a568a2e8132a9c0ee3c477e27b94d77d16368abb609905326b82a2b696aea96e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/prêter",
+      "sha256": "908373ac1b79fa6d7adeebb54b21fc9839c8f787af8d716694131e55ac6c99cb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/publier",
+      "sha256": "158ac2b3ce2c73a12652b25e2c5a3c97218d9b85156c087f5832f61c4ba8e2a7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/quitter",
+      "sha256": "00579e3043c7a532ff8785f8726d0ec95a4a1c1d264d2b63829d93d80a3df0c5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/raconter",
+      "sha256": "f608af1a350d238c55f0678ff8aed661826d3f2179737a7304a38e0e79c0146a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/recevoir",
+      "sha256": "6d737d27d28c63a8847e721a77e70e537f6bf37b5dfb59b8432f83d8e14ddfeb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/refuser",
+      "sha256": "6868f610d4b66207245ecca9439fe61b1c9064fd144df09bddb009261459613b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/regarder",
+      "sha256": "5f8c039aa7ad43dadeb691e7a3eead7ee08cda13da7d098604418be0c220ea90"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/remarquer",
+      "sha256": "942922785e0f76faf1e4a44a592997a4f986afc059eb4dcddf73cfbd8ea3f613"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/remplacer",
+      "sha256": "d47778b0aa63c2d4becd59d3b727b791df6776fadac19552a669ed870dc21d60"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/remplir",
+      "sha256": "aaa28d9833bd817be33ed965f3214f0720c2bc843ab69d8f470a94e5311bec70"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rencontrer",
+      "sha256": "f37d9579066ac4ed59f01bbfefc310483734b641883551eb69d939e65cf96240"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rendre",
+      "sha256": "f0cda4397b916b7ab20d01ecc852ac6a2b453b8bee790d885699769c76cce1ea"
+    }
+  ]
+}

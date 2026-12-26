@@ -1,0 +1,510 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/insecte",
+      "sha256": "52c4e6d90895f904732fc1ba0aff5042f369d7eb68aa5d8f2b13360fd037a48e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/jambe",
+      "sha256": "6bca15e8034073b4d28eb8803fde74c62911917fb3ba11f7bcb3883e294f4b9e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/juge",
+      "sha256": "13c6821200894eadebe71a7d68bf7f70e92f65795085936e2f2b01422daf3f08"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/juillet",
+      "sha256": "17b7381413fb4ae81af29ed32253c1b0ba330155a77ed24780f9f92cfba97f89"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/juin",
+      "sha256": "cd53191f820bf48bf90c6eb09d7fe17f3a422635dfa776651ec4fe61782eb60c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/langue",
+      "sha256": "066338eb8657ee7fa20963106c4ec6c8bba9a5dc6b07e5f47a14cf9e8f259eaf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lettre",
+      "sha256": "30a838b54a1f8aa68d95ad0215e95b8b1e8d8c567cdaea815792c1087f9059e2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/linguiste",
+      "sha256": "90e8b06d7bfaac15d694bf7d7993e0b14b72d7e21877896170dcf996efd09842"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lion",
+      "sha256": "414ecde68f108085c953889310548b9455af1c69ae0dfdf5045a5b5d7d5bef5f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lithium",
+      "sha256": "970712dd77c79f5329ed1eadade2c56e1da5eec79208a76e071b15887d23ba6c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/litt%C3%A9rature",
+      "sha256": "a28579cda0af8ad71cc2c1ae5508284b543e0f1cc83f5b0df64c14bc0b971ac7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/livre",
+      "sha256": "6fc352de1ab40dadbbb96790063591c75659afb267a7e99be66624480ff581e5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/m%C3%A9decin",
+      "sha256": "ceb6abb055d1208cbe0d9c3b41abbf5116ca7a56f793a7ba375aeeda1ab8d825"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/magn%C3%A9sium",
+      "sha256": "1368f2779a6d2bc7437099d5d17ac183dace5682023c1cef4701c4e521414513"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mari%C3%A9e",
+      "sha256": "bcbe1898f3d3c1d4346bc53d74c4cfcbc8bbfc0427990b37e6edb5e16899df2a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/matelot",
+      "sha256": "7022258f3b82e32bb49bee002e73fa7ac7786b23283ddfabc5c2f554f113e349"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/melon",
+      "sha256": "18bed2b5d6a855ec6b9943e227338f5b549488e3467612fb670680d541a41138"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/message",
+      "sha256": "58c6f09e82cee457e2043fc0f0f82b7dc9292a34cd5e4d862051c949e41bb195"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ministre",
+      "sha256": "2e94049973937de38a8747eb2b8bc0517929abf7253de7ece474c8071ea98085"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mosqu%C3%A9e",
+      "sha256": "ba60746e1e16ff9f3f14d3debf0524b96e99bc9df3374a98f8087fcc7c3826b6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mouche",
+      "sha256": "a09509a48674dbc5daf94683d145a7493a798cce416fa863529dd2f3787f3da3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mus%C3%A9e",
+      "sha256": "f625445077cf84110ba0c5e02fdc0b413f94aa86818a5afd3da0b8f4110533aa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/musicien",
+      "sha256": "045da3fa5fbed0ddb4637d25a0e5fcfd5a57fa203b8d389d2a87b8633d8ec41c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/navire",
+      "sha256": "ad7c93c282d64038d4cd2b92444d9cf22064566b7b830140be3ff7fcb063d2cf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/neige",
+      "sha256": "9d4c4bb2e4582f0e04253c8be76f30fb18f276e0b475831d16fb9e6caea9c5a8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/nez",
+      "sha256": "c299b57898d1ddfc249c75c3ab2772fb8cae81b7a95d60ebf13cc72fb59c18e3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/niobium",
+      "sha256": "a6440305b4bb70bbe4ea970fd63b7f4877fa9ee9c02f5613ae4b2a410a6eafee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/nom",
+      "sha256": "1da9b91cfae56d70e077be36172e5fc7d460405a695e63bd33754f890d9cada8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/nuage",
+      "sha256": "1292902e34b251b13b3e0f5325f046c1ab1ae4e3644017eee45ecd18451c2e15"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/odeur",
+      "sha256": "4ad4e5500cd38489886f680cf66f9aea019d87428fe61ae7bda4bf632f602622"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/oiseau",
+      "sha256": "822f5c2ff543853bbd99adb48c223d54446588f0c2953ff7bc2a30a4b4357ef1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ongle",
+      "sha256": "f982e7a58b17e1b8a1f6a0fc409af5b0b958cfe2450acd00d00a9bbaae325123"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/opium",
+      "sha256": "1bc46a392dbafdf88175b57259bbf2ba14d4bfb0e599d1deb9049a9f46f5ba93"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/or",
+      "sha256": "818f5aa353d1f0caa3b30d2c3976e0b5d273524e2cca70d92bc50baaf2ce2898"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/orange",
+      "sha256": "9c19379e271bc269a76c9e690d621b9cdb0bfba53cedd48d08306e6d8cbd000e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/oreille",
+      "sha256": "848803c9635db969ee324bc768679f8d061388fb696fc76d9007dc76e9567910"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/organisation",
+      "sha256": "ebd6e566e4c1ae19f15631eb35fc749b0339c951a82a6c72c4c018b81d1dca4f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/os",
+      "sha256": "0b967402602056699f39056287ff16f921a5cfce4b9a5da3a02a148138550d4d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ours",
+      "sha256": "7849a1e2039537f0d710694b4e6a84757b0ee8a4d230d548a4fbdb9e2c173c05"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ouvrier",
+      "sha256": "b83ba74dc5cf05743b5ec9abe8161f71a9edf1643b6fdaa763069c0beb75136c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/p%C3%A2te",
+      "sha256": "e19dc2ee02452fb8a156a1ef8a163e79c0a29749c15d5b5ef3a2cb05287cada1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/p%C3%A9ch%C3%A9",
+      "sha256": "4ae84474ce5adad9f27341ac2f9b726ec3a0def542de43c941515605db8cd244"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/page",
+      "sha256": "6874645b1011fd410fb0f43e3752f0d3eedfde945d3e7147539ce543bd40f9a7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/palladium",
+      "sha256": "e93c3e3299e6469aa4f82f99674ce2494d8e280744f77b153c7e63497c8ea71b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/panier",
+      "sha256": "f0ad73add8c75ff9b5a42df617ea5a977c0274fa618261d6a5c16bea8303b878"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/papa",
+      "sha256": "3a7279a1f9c514579070b0afd95a02de6c54180b92639b4d1751dcbe4ff86bc8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/param%C3%A8tre",
+      "sha256": "0e725ea88a3bf0df903e657952416a7e1a395492e842be06423b81effd0c7333"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/past%C3%A8que",
+      "sha256": "5b1ef3c99d702513f2d56b632b560256db46b725913f758a8f28300a45c4ea44"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/peau",
+      "sha256": "8ccf8aa8f5542dad46e5aeecf5a03ff889c15edee9a461d618ecb8235bf403c8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/peuple",
+      "sha256": "c1e611c72bf7b2d80d5063f376221edff6413747a391eec86840499187b5ddcf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pharmacie",
+      "sha256": "2d2efa0097547d8f0f7a4409c9b1159773c5cc93dd97af9ceafe9fe261c63f2c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pierre",
+      "sha256": "658fed709923f4517afcd90632371f1fc84e95ac7e4a62d029ba726140b0355c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/plan%C3%A8te",
+      "sha256": "f1ebae74e70055f2085e7f6cf0e3be46adcfd1825fc7fbdda7acc753e40cc6b7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/poire",
+      "sha256": "798acafa3da2c85c8ee1a896b7391b37c70ed4284a49bf3234bc0134f7e12c3c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/poisson",
+      "sha256": "8acdc171c5d41b8292f36cb37ea337f9afff199f808b85f341a61e973468a4f7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pomme",
+      "sha256": "e25f2c4549f206c83b6add2e62e74d8f506a8ad1b6d70aa737ae25398ef35130"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/porte",
+      "sha256": "fcd16a2d696397c3cb2d7c57318287b0ba4d5d794e650ceb06c58baf7091f1ac"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/prince",
+      "sha256": "b837754944ded41899f897e44d3e15c88d369dc415573915fde9849156293a14"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/printemps",
+      "sha256": "1d463570d59810f73d82bbc4db9848517d8fad1a31a0c7445fc0baf55a060e8f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/programme",
+      "sha256": "fd58a099ddf4e57c915ed5b9b9bdf5853af0466c5f3c54dd92fc5f05a62b6414"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/puce",
+      "sha256": "5c02f0750d839c1356489109a7f8c970382a7faf63c5baf7a8d5c5b195bde6fd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/punition",
+      "sha256": "4aa67e5575fc5d263fa77ee48ffa055cc54c097404e3b05b3d861dd1bc0e3b85"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/questionnaire",
+      "sha256": "6e1ed5209e96ed7b221693b95970c932bddb2691c679cc7af296719bbc86050f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/r%C3%A8gle",
+      "sha256": "b35f8cb2dc22110b2a302f312eeef22088e9539aaffe4e9ef44c9e256a7aa0b5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/r%C3%A9dacteur%20en%20chef",
+      "sha256": "4ee3cd2bdff2d8a5b257f43530a67fab9aa49b60db0ff3f7f61a8f32ff0d6184"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/r%C3%A9union",
+      "sha256": "a098a01444684c76cea7d32eb596aaf551a9b9adeb2c8935c246a47926d48ce9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/r%C3%AAve",
+      "sha256": "f651ff87898dd775fd2332a8321dc1e82f6157a50add43ccf9e362714b76fc28"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/racine",
+      "sha256": "1a64c9aac9ee9df30dd9c96e5b0a0f493d7dc5f002463deac30d6b9973fafe13"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/radium",
+      "sha256": "9de225872b6a0ee33527ad7e000c9e59bc463b713ea37dde592e4fe2debf51bf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rein",
+      "sha256": "f670265c19db5f8caadf85ecdd63a8f9e0adc46ae84fdb75462dd52d119e8723"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/religion",
+      "sha256": "818a4d7fe00fdb59da2a8086d8e42cea80ec5f1c5bb1855e1db0b2d402ff3a20"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/renard",
+      "sha256": "dd55412c267bbdba29384cdcab03deaf06cfe7a7c597ce7ba6766d63e624be60"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/restaurant",
+      "sha256": "8189b1bfdb1c70acf41b5ccba411aa88fdecdc6f57dd0e4d61b147a22b9352f5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rh%C3%A9nium",
+      "sha256": "4d0c7c13c92936b20686bbd35f91189f11285c0796a18e6f2b9dadb161c19337"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rivi%C3%A8re",
+      "sha256": "24525bcb1f06372c1c3e2a2868e0ea8aea866b5c554360b3fb3cebbd06c440c9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rubidium",
+      "sha256": "393d848939221cabe8576b10e55b3924e3a2f4b4b056fc1776b137460ea67a28"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rubis",
+      "sha256": "f1c6f3641dd757ea87cbc1a281e4d9b85fda253f461726cceb748271d979dc30"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ruth%C3%A9nium",
+      "sha256": "beb8c3f02e693ff4ff14d4f7ad24cc1ff15ee06efd173afe874f5ca23de537c9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sable",
+      "sha256": "79fad79cd2ed98b3a6d0f00cac2a58f0502dfb4020dddf3ee4e51255346ac5fc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sang",
+      "sha256": "a31cfa5f9651a9c4b2041b57c384fdd6fe7c51038d54559954eb6a12953eb1d9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/savon",
+      "sha256": "2bc54ad1b4252e2c9584307a8c9bf61e54f75c2e1fa31c3e46a0affdfffe052a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/scie",
+      "sha256": "a402602e447cc691e2775ab212833ffb97e968cd565af45afa1d5f98463ea70b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/score",
+      "sha256": "08ca21b2d254c00c5f150f5e9f6d76b3fed35f669d617a05e1f4f5b909b28740"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/seau",
+      "sha256": "982421f76bde17a8e2cb8b1865c8808f274017d540c4c1b099fd35fda7fc1583"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/semaine",
+      "sha256": "41ac86ab31de6821a1310757e1e6532358fd91962ee4efe1a9a7e24d57ad84be"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/serpent",
+      "sha256": "4f30c4ec0303493c8eba71a35f1675a2356d75329f35e5c260f6cc034f617cfa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/signature",
+      "sha256": "c9a78e1bf85f06dbcb1eba66b879f07d7a2b3997652976584aa57a17574e5b2f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sodium",
+      "sha256": "d7a4f91ec1bfbd950ddf2b59dda3c21e34df242e2ea542c7aabd47345db0837b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sol",
+      "sha256": "4c2ad5ba7bf3b99182fd36f9bca1e03233a5ae8d3841d0d70f693b5dc5ad58d4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/supprimer",
+      "sha256": "677d041c92426c4447f328495ccdbb40e54ea2ebc3b37ebb20cfb5f3af50ea73"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/symbole",
+      "sha256": "b89598fafa3a005bababf4209caa9962729ff8c1fbc9978e3ab1d9df10539e4d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/t%C3%AAte",
+      "sha256": "33f5eda6195d0bba7f989a45fd863797b2fdb2ac301bd92c3a8dd5533926df88"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tableau",
+      "sha256": "c160b0a9b2dbedd214a91d27b1deed4ed69f1d6f0a38ae63dfe87aebee211993"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tamiser",
+      "sha256": "9bc25b4f59ec740ce9a693b941f5cee7fcf2be3d31a734e1200a0719291556ae"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tapis",
+      "sha256": "d93bdc31300bcbf4ab4f120ac333326ec2aafe163a3b8e46dbd0d58b096bcf91"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/th%C3%A9",
+      "sha256": "3ee7937ffae5f05baf23b77b506bb5b068ab02dea435691f8d5bd3149c296a28"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/th%C3%A9%C3%A2tre",
+      "sha256": "9f199eaf0b945a096065ea36079c38ec0bad066cdc96c63aa8fc2ebe395f13ad"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tisser",
+      "sha256": "1cafc5586bf2d5e6bbda2a72fbe0648fb2779ee58d84e0411bbf1c62d09eedcc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tomate",
+      "sha256": "4719d77e73c02b5a2190f29d62e75637ce72f91c44cf45f9a0626e9f33b742b5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tortue",
+      "sha256": "659fd8e73f51b364d7aba6487cde89b1968cc569423d0497cf6c6fd85f5144fe"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tracer",
+      "sha256": "f2af9a797ba37f3c0a32ae5a8dbfecfcb2e947798275f87b20895c8b6a255859"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tracter",
+      "sha256": "8ce8fcaae2283f587f849b49d846c6742aed2b1ea1f372b4a9365e0a7f2f2cb7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/traducteur",
+      "sha256": "925d9e52ca9aad1fb3173045243331f19f569ef424fd0a740f1af7d7d8a0a4b6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/transférer",
+      "sha256": "b96dd2ce132567f1baee2e5ad7577719fcce3454d8aad1e510dc36af5a1ddd83"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/transpercer",
+      "sha256": "2e738865340826a8ebf57c38d1603a975fd6402d1b3b8533d14abb87b47cfae6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tripler",
+      "sha256": "6292374ecd9a79fd0cc9712e73de5ed27de28a2090166f37a3d481f4e442de34"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tulipe",
+      "sha256": "09d21bafcdc3fb482676b11d27a792ebfa8afb6ac939c2e0a2773db9531dc155"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vall%C3%A9e",
+      "sha256": "844e52b22038515437927aba1c0c882ea048589034c20d0fd64cafa353520ec0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vanadium",
+      "sha256": "03caed428fcfb7014c0d6539bc8f0e12ebf73229e5216e91c7e0774e43a75ec1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vanilline",
+      "sha256": "af4addb5faff20e0911337f54d54d8d9e477918ffd5d3b8d3c2694ac9bd32f40"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/veau",
+      "sha256": "953cabb0c1fc2dd35b0e3e98057500852a3a312276512e024b2d43e4498b9a6a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vendredi",
+      "sha256": "dfe0172a30b4da6fe768a39f4d64c7c11a2b6f9099f18badaac7e8d7f81abcb6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/verre",
+      "sha256": "1bea93f3f4ba2b8add814a038fef68f54eb93a56951e9da32043592964e8dd0a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/victoire",
+      "sha256": "bcd074c193a8fb87a9ef08e81f49f99a38b59ba755541ab65361740cf4ae8504"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/village",
+      "sha256": "ce7c109dc01505c48aa12b1d241a2f944df63478c29648e906724669daaf2234"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ville",
+      "sha256": "7fb045923a90d71abd3ed6715000e27f66c48c67652946918deea0d057ea0656"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/violer",
+      "sha256": "5fcaeba2e5174712825e93791e271d92c31f5af4bc421284e2a5f43d1063edd1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vitrer",
+      "sha256": "361a1fde249ae5fc09b443cdd813f816871ab5664f12846e9a432e36c803537f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vivifier",
+      "sha256": "03c514b0f56e0ccad17ab9287a57ebc72d0e2e12d36cf0e3c730554c3c31595d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/voiler",
+      "sha256": "a4d3681271969ab3967f9592146b4a79986a9b9796bd63eaac8b665d0f9d7ebe"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/voiture",
+      "sha256": "54f168d0499837f3cb3155507171750311efeac7309b4823cc50d7bc78f3aace"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/voix",
+      "sha256": "450642d3adfe223508ed8def11c0cc1d97d6e088da6fc80f1a285e89f0e5fd1a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/éteindre",
+      "sha256": "acf1a9d708ebdcc50fdda9de3f1557582c98078623fef5cc9d4461265d1e5c98"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/étoffer",
+      "sha256": "539a836dbb612aaf178bab82c2b3754a5abd9277c6bc06c42e93b9276e33ca4b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/étouffer",
+      "sha256": "ea0db6b5fb820c2cbbe4b1b46972cf5b9394d6637d83938bb749e75769ceea51"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/éviter",
+      "sha256": "99294484471f19b284b2fa20e98ebbfba2e1eb62de7fe930f14404ee46d1bcde"
+    }
+  ]
+}

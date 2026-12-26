@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/explorer",
+      "sha256": "0d6537686d9d830182bec07f32b96fdf4a0355f681ad9262ddceb4755cff2e5c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/exposer",
+      "sha256": "1691a0c432d82af599cc884a45a3f42702d4172657d161fb2bea5cfcd82d21b3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/exprimer",
+      "sha256": "b6fa9b303ca68f161840972b3f7568475b16c09c0be90c58e0026bec5826e9aa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/expédier",
+      "sha256": "4e8feb0086331468df5b456f0bbddbad1c499db38214ded925000a2b53767422"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/extraire",
+      "sha256": "8e00e95257aa579fe62475b2c68ce0ce9982ffe815765c41afb82e252b946341"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/exécuter",
+      "sha256": "7fb471f35bf9203d2b07c71c5c7cefd0385e90033a7b19aede5177dc30631244"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fabriquer",
+      "sha256": "2e4fb417932914c654e1e11ac876a52e00bab4a222cdc942aa77a297a4bed85a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/faciliter",
+      "sha256": "a858b1736f6b11cfd00b0a6d6ec29eefc5a228bc4201d1cb1556a0c4f5cb590f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/faiblir",
+      "sha256": "9b0f21e699e99b59358246fa027c701dc9b3e116d5bcf87693de0e9f2f228d40"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/faire",
+      "sha256": "eaa312de3938f35d8bfd77ddfb67bf102a635a4d4d3e6c99eaf6dff5da08c112"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/falsifier",
+      "sha256": "a6c78fcfaaa72fb2caaebf3e36492d189849ed7af6ec45a0b6c92e5c65eeac9c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fariner",
+      "sha256": "662502f54c44c50cd577f35733b2d078d9c7763facaf9576d3193c8f6a5b89f8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fasciner",
+      "sha256": "16ae6fce788452068b4657a4baf44ec840a1e543db1bc082aace20f7bce6ec2a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fatiguer",
+      "sha256": "e7a35f8edad13de3bf63628475c0e04e8984e6bac11012050cda17aef3ff8610"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/faucher",
+      "sha256": "6f718ddbe1beba320da0a0facf8248efd45685b8378586580293239135e0f236"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/façonner",
+      "sha256": "8b6677964a34a026d1a51e1e11af3557ac3efb385c4b20cdc9d64b52ca776380"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fendre",
+      "sha256": "e46c510328435b5835c709eee60d06111c0dcb08c3e41afb729e8d4269f9199c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fermer",
+      "sha256": "9d62bf4036581d3cc2bf101c492eb4405b33b01ddd65e1d40b2f948c6523f882"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/feuilleter",
+      "sha256": "51e7d63d450f983b99ba0ea56be693f474bba667ff1bc3156dbf32fb239ab44b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ficeler",
+      "sha256": "db850ef852edd3c4cecd32b9824df98b0222f3e87b3de8102a64ef1d38f9e2d5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/figer",
+      "sha256": "6d8f89c0683ffb3cd5483638e9debfc496baba5c32c035c23aa1eee715191373"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/filmer",
+      "sha256": "dc9bc685102afa0c646a019c6914608a248673a2baaa8ab1259e47f0ccfe74cd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/filtrer",
+      "sha256": "338b1064758780796acfbdaf958577dd094f442ce66fb0d2eb64fb0e403480f4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/financer",
+      "sha256": "88aa6788bdae37cf0b1cd3837643ececb164c07e7dc58ce1a377bcdb58d003af"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/finir",
+      "sha256": "93474aeb273c9c9122efec9b15906411388dd2ddf020f153a9d3c0e343bcdae1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fixer",
+      "sha256": "f15d1d9954f5f68a14d2f9ad379fc6f18feab2842d4aa4557a2c5f4b33b6f763"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/flatter",
+      "sha256": "c338488604215aa77a9303a6bebf283661e4522ff2414d3ddab71425262ea4eb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fleurir",
+      "sha256": "cbaa97dae20604721aa4d39397753a03478df0012c588d4ff4e8ce9627e1cacb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fléchir",
+      "sha256": "a5754605d4e2e7d398fb8bf1f63f9d8b9bd280b3ac96938e1c045ee0901f5824"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fonder",
+      "sha256": "b9a4a5834dad8a790f9838d5453718cf64841fd1affd2843eee772e878d0f2b0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/forcer",
+      "sha256": "98f1b81c1b04e65997e6761641f26320ef1b706e1d423b74ec763acba176a8cf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/forger",
+      "sha256": "8b820382754a784814d3eaa36fe625c9a281045efdac6373c8a1ccbfd6e6e8e5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/former",
+      "sha256": "c608ca6a21d5038def90bf433cf060236da9e2ecf537c5a75cd935c0afcbbe6b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/formuler",
+      "sha256": "cc05624c2d805cf124f8e966a6cbadd55c35e92de7acd6183fc05c27e636f76e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fouetter",
+      "sha256": "f104c13df21a1d1e5ebfc711aa705fe45d7553248a8d173ad5a0f40e2080eb7b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fouiller",
+      "sha256": "f097d7d9750b294be6254e05e7964215597be150acf0db08bdc2a0fd419df61c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fouler",
+      "sha256": "a9bdba8b4550e0e4b0ed48cf859d4a2f08f70b24943706cd594a8c0e4fa9a58d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fournir",
+      "sha256": "f540f00195114e57667b5f77c67251f210ac58705bc7bd61c1a99d382d4bec85"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/frapper",
+      "sha256": "f093644f4be0c94c3a04116cf0adf4036d0b00f85067a4fea9fdd1869348c85a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/freiner",
+      "sha256": "966bc59c22bde7775bd79796322066cd06e5f887c2c54e6d63e76804895b3f1d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/friser",
+      "sha256": "515ac5d0b1a7e9a217346912a0a588c5972d01fccd4206108140d839b0f04d6c"
+    }
+  ]
+}

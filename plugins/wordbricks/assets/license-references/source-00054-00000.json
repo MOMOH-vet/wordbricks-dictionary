@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9l%C3%A9ment",
+      "sha256": "50e67d59cfd1e0c1d9f2629d87fa82f5a8bbb59a30920cefcd3c4167e6526ad2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9v%C3%A9nement",
+      "sha256": "786bc02a848306860a703edbe506cbee9dfd7b8455a4bcbd17f08ed0e08dd11c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/actrice",
+      "sha256": "441c0e9899d05b91d4a29cdc469ffe18544b40d3d2e637eaf4cc7b7af52106a9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/alphabet",
+      "sha256": "21732b7ee0482894d5c413bae3b1b1929fcc3f34d5a41f983a1b02e6bd0ba960"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/alphabet",
+      "sha256": "c1e24c4ed8d7687a7ff87c8b7fef70a7672501a7635558d362e11e7f422f7943"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apparence",
+      "sha256": "6dbdef3ac32c1ba22b71886e9b700411dc78aef1473e5416f52526e5a2c17a8a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/baron",
+      "sha256": "b05da428a688af7bfa9b462dcef80d5e753e65ebfa3f8eb3fda5138ad90ad02a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/caisse",
+      "sha256": "1448861ecc3d7ba8bda2cd8377bab2f664f1f15584f2de59fcfeff0d39cf3bb7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/calligraphe",
+      "sha256": "b7fd31465c2f565c4e5244ba10c5f269dfc4ffee9c6e0388a9cb0bfda1f5668a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cerf-volant",
+      "sha256": "96d9478a398f23d56ab59f8c094317cccca5dfca3a36f54c912d4f28d6d09c25"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chimie",
+      "sha256": "9bf983e1c988a37abc020b0b8b4b49253b108d539209b779f2527b4694d3dad6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/citoyen",
+      "sha256": "6162f77155ae77a0c87afacbfa5671c2d92da76294eb2e17eee232b6e6b947be"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/comit%C3%A9",
+      "sha256": "1bc195d61eba062e27e38c86599c0684ee15e898c9fe6330c78cf9694391e764"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/courrier",
+      "sha256": "1fb5d94afee28fa57bcd7d6fae4bdc33b4cd903f1fdf5767765ee02ad267be8a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/d%C3%A9faut",
+      "sha256": "ff5b829b26a395978e4bc79f301c3bcbf8e82aeb5bd8ac27583381f8c503e1aa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/d%C3%A9lai",
+      "sha256": "bf16ab7b9541f7fbb6634f9a6aa1ce37d960cd72ab78b167766051c6ac37f3bd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dauphin",
+      "sha256": "d7c704bd804e9bff8f182d1b3f87167a5241f7cc857ede942c0b1a3242176227"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/enfler",
+      "sha256": "c90025b7ec2c1abfb6e5ffa4a890465561df3228bbf986fb08cec44d76b2dfe5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/examen",
+      "sha256": "9d025dc4e56b053b5d23a3597af4b0c1ae8684ea3fb7f367e7b843573fdffb4a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fr%C3%A8re",
+      "sha256": "371f44c1e67bf4e8e2fc132bebb209098fee0c6df83685f5d92dab33e63c3521"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/humidit%C3%A9",
+      "sha256": "f3197788686d74d24cf2e7a929e02dbff869cff7d0810b62917a50a8b32a99df"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/inqui%C3%A9tude",
+      "sha256": "14809d1ded6877bd433dcd1dc3fa784b669fbd7353e9bde5ad5748306770dc6d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/intestin",
+      "sha256": "03fb5b4d9af5ff38abd9342e7b44714c4a23e64c8de83b0d5de1ee121f180b10"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lampe",
+      "sha256": "b5e498b238c19650e1f1db89a2dda752525abe450b74b329ff92e5eb47526df0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lettre",
+      "sha256": "790aa76fd08496214cfea514d891a083afd978257c2774560dd60f7e25a7c79c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/loutre",
+      "sha256": "ab0c4909b05194eb9c206f91eefb5865cc71ed6cf8e47f6c45360891ef4a73d2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/m%C3%A8re",
+      "sha256": "ef0f95ea5562fd470e74d4743872ef748a6cd57e6f04fdd2e87edbbd350f5a69"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/marquise",
+      "sha256": "233ac580a30102b6c0cbcaadf1ecf7a754cbe2f54a4b674ebdaeec5a144d4a07"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/olive",
+      "sha256": "698e386556de5300661d8af6c74f33f8f864cb8692ab946c2c9d2eeac3f61e70"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/personnel",
+      "sha256": "2fe51470a7dac54530d34f32fbe1a1b0a9387402538ab76504b3b471244418cf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/propret%C3%A9",
+      "sha256": "9ee5205a2b225393fd880fcf4e736b6e1e186d62699891140ff52b250c5dd8bd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/recommandation",
+      "sha256": "39ae7ac52334efee34137b6a581fa7dc30a864fba5c5d00e328b13fd4629fd5d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sol",
+      "sha256": "59d2bacf8b4fbdbf239f3aef92e5f201e0b2778bda9b6fe2fec074b11a942aec"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/titre",
+      "sha256": "c32f247b500d47af54883a8239bec9fe4d767f9216469d194c46ce26c55b02c0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tuteur",
+      "sha256": "7bd88bd8e9d8e5fe0b05a75d46282b849b706dbc046cad620c0c88c141358ccf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/volost",
+      "sha256": "e02467dac80bd60fea628b7b39b7a3b0602fd2e8484dd7a241f89a6d212c6ac9"
+    }
+  ]
+}

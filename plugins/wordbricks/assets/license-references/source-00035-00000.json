@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/Christian",
+      "sha256": "23c9c4be787aeccb2b067c4e15be129b6a90ca2b87f8e5cc372d3ccb73637fca"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/December",
+      "sha256": "22c7c72e1f3f062803db7f632c9ebbb782ce3a53d5bbf027f4f8fd053a37c64e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Egyptologist",
+      "sha256": "d1e768e0893b69d7f03371635185a8116673f091501231a530067fc6fc85ac27"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/February",
+      "sha256": "2c9d355f4b2f69cc0214c46051fc1046c8d5658acb43599b6a258bfd49aebf6b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/November",
+      "sha256": "9868a3a64346c4f7b0c162488833aaa4db615553687964f16642cd360b4d246d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Semite",
+      "sha256": "9ca46f34ba426e55d4f1be733318accc44f4e963dc6f4125fbfa6b01ca7562c1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/able",
+      "sha256": "108e0d9a5aa76d7e9bf7318d372ffe1892a70c05f09383bcf7362d25e3d28745"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/adverb",
+      "sha256": "d9018a79d9c495066a0d2413e49b47cd8afe3f942b5db2e148550fcff3da2475"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/audience",
+      "sha256": "c3105b47f485e9182ffae8846fa25b798160895962088f6b198c24aeaaab6571"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/basketballer",
+      "sha256": "fd03730c22430d94ffe0bd8cb9574b03ccb0cc26ac9d550ed6a1039e4678e785"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bermoq",
+      "sha256": "8aa33e3dc15961460fc89a672131a50a4f655b58e45524379e2061fa31e5bbd1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/big",
+      "sha256": "97fdca41ad34b950b268ac49942d3745f88bd54ae24adfa0caf5e0e72f12cb52"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/black",
+      "sha256": "2ae535c293a34411af8e213e119f27d3d7979bb15f9a898614d355da609a5617"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/blue",
+      "sha256": "623d5e81eb4180b6571e28f134dc4d32eec6d3d5a3554c7799408cef6f36a8b3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bonnet",
+      "sha256": "43c8f479d85c531127a8508377c99dc670f0bfaa9e89c2b80c55b9e6fb31f3e6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bormoq",
+      "sha256": "562b9591cb8b34f4676b0c9ff9ad321d0183846ecfe184a15e3d305c09ae3d0d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/boshlamoq",
+      "sha256": "30219c3b4b619066cb36d42f885d3d4a302e00a6194a5d90ae9589d7ef29f8c3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/brave",
+      "sha256": "317eab4e1c5f12de5b49e0c297b9869e8130b00295205ec7bdbde3d3d57ed37a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bright",
+      "sha256": "1bc15d5382fc13cfe963343c61f7c347cd4f5da2cecc17436dca7bf9ba5e9991"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/brown",
+      "sha256": "b339b777ac35d782915c69b9765ce08b5184b18cf9d4639f52b3b2adca2baf50"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/build",
+      "sha256": "49fdb2295bc65765d58946d8f04ed29d3cc6ccb91091b674048ac70fbc06cd93"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/butterbrot",
+      "sha256": "b02149acaf76a4fabecfc9fac5414274e277b36f580088459e85c83b990a9652"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/button",
+      "sha256": "b740471f941a75f54327510fdbc8bc70044beb32e0663520191270561c0feb89"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/caliph",
+      "sha256": "6560fb7c9f968c2980985903b5ac32f8b9a13f7d29bdc17e68578cafaa9988bb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/calm",
+      "sha256": "844ab1c6ae841822dc263e3a2cde574f9c997f5b43370ef4d8597760c9543930"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/camp",
+      "sha256": "885c7419144d9b75c3d45c1c15bc1ce1c8ffdde768a1dce79aa0c4d90e7f3956"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cane",
+      "sha256": "6e01282a4e3c81ed83adba65e939cca79325c78dbcfe9c7433be6191b5c5d64c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/capitalism",
+      "sha256": "42a28bfbb523168190dcf8ccd2b9f953451cf37c9b4088a42a4864a49e0a7e8f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/careful",
+      "sha256": "97f78e1e32a4a60b1aead6097ebddea2e66acfc4fdd22bf295f4a79f06f700bd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cathedral",
+      "sha256": "e3893a5a343fdb8bb5e33c3b5c1315860e2bb19adc8c16233b05fbae86f8b880"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cathetus",
+      "sha256": "6c0f4f7902ebdc6b69b7cab5d687e0c1125c04272e531cd3869957870b36a750"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cell",
+      "sha256": "1656b9e47c11793992b7764db41292c8ce54c7d9850d8801f4b8c5e0a1e05ed8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/chairman",
+      "sha256": "2a7abd7bea60bbfe899cbd2ba5ac1d85f646dfbab7731a61320ee7a4342349a9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/change",
+      "sha256": "0ea325b8ecfd6e343f7eb340615ed09a1a7a0dcdd6c911e71df09df535f54568"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cholera",
+      "sha256": "95957217afbec72e948f1f6501166bfdd832d16ce71481b8ccfc4e6ee4d6b296"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cigar",
+      "sha256": "44aa3daa6d96e96369e8e850eca21dd4c040a7a577f71410df6986586201bca1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/clever",
+      "sha256": "66ab949f1c3d95832059c6407dc249042a5a5c19e7b6aafc5a79c3984328fb46"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/clinic",
+      "sha256": "8832e3c4e08bf846256bbf1aff1a5cea27852cef32698043fbcac8519b973dec"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/coalface",
+      "sha256": "b4eb1b171f62559d6356715630512fd4220ddd294f30dcf474f122d0d02a3709"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/coffeehouse",
+      "sha256": "ec1ee16a2fdb0e640b36249815bc3c6eb0078d15a5cac3ead65e0dc15fc13d0c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/coil",
+      "sha256": "f21ebe245c840f4aa1b9dd57fb4586b86ad7d91032b264f8415f54cac05f4adf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cold",
+      "sha256": "8b778acc7ab7a1e023511d8b1547a4d52b3f1cd64ec2186f99ff04e695db1c3b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/colleague",
+      "sha256": "b5ebe9f2c9377379b46dd9356b7621abe6d3240306e8d61399099871b7c6a6dd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/collection",
+      "sha256": "a44bab8f91f21b6a99a45b60524c005084fb4be40991d76ea51ac1327bcb34a4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/colonel",
+      "sha256": "f114996d63f4e6df46f56fd630dca573d229f08284a4a97753923289a84af494"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/come",
+      "sha256": "1f54a9bc7de19b76d52a69aec3d03638d883f2b2d61c724939f9248372100967"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/comma",
+      "sha256": "8f04cc278de2516ef3d2ad90b131cf9975091580f1804909af221b8a4755a7e7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/commodity",
+      "sha256": "f4831047add4053c3337bfc327e4843a8b5177a54b9231545447a312cefe58e0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/communist",
+      "sha256": "27471f6aed68100624898b462ee809c6e524f074074d40c6e11db3baf09f4526"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/competition",
+      "sha256": "3d9c631a7a797f94cd476241624cf8a412f5dea99f9eab948118d7cde137f27b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/conclusion",
+      "sha256": "46e7c53da0065e3e103abe967a569ed8d3b9e28f635dbd14395d236fb61844a1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/congress",
+      "sha256": "19aba08bb0aed0860ee0da4d2990cea5dc7022a139e0023ddca6d81cae67a2bf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/conqueror",
+      "sha256": "9465a68e2ffe4b32e7a22981b219c2d212200eab1128de1e7dc36605746a4229"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/content",
+      "sha256": "df2b2833a931db8a7c2f61bb09037a68b8736083621a931e3f3acfa79d960df4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/contour",
+      "sha256": "1008adf079a5fab56b110b58e9fc890de15129c2574b88700293d48075fbabdb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/contrast",
+      "sha256": "e5abee042e6df6ff14c02a0b988506a3a73fb04bf67aacd2bc62f82ce77564ce"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cord",
+      "sha256": "0ebfd9d1eebf2251383c28343814d0dc7056266d9b8b22827cc6728612741a80"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/corundum",
+      "sha256": "743cce096a30b9679c1a5e2aab86bbdf76969aa92ad3b3f6abffd59292eb3e47"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cradle",
+      "sha256": "9d017a54d4445af0fe04dfd211ee1b08e45fa94280b3ebd6ae06cba546a1dda6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cream",
+      "sha256": "3812ab992a2fba66090559c38b1ddc782e13ac4087d328066baa527d50f3c707"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/create",
+      "sha256": "1e35c8df331ba2dcba994847fe023fa61dab2e818122cc3775dc9c2cb5e28b3a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/crescent",
+      "sha256": "055b257c4f2ec8d712b9d2fa9c62dcdb5c63931e3977af7dbc889614bf412aa9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cruiser",
+      "sha256": "3ae1cba7a3291432bd71715a914689293268b8f83c025cee0185beb1b51552c1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cute",
+      "sha256": "093535e97519b15f7374a7a7f281c650ed713191e58e70092f1fd5727cdf6f21"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dancer",
+      "sha256": "854b0df2d4e46a5d947d7071e08059590fb45c9f2dd1bda6997cb3b7e7f2d065"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dark",
+      "sha256": "bede96eed67297b3dbb15116d7f090734e0a78b576dbfbb2a35d5f412e03a72c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/day",
+      "sha256": "7c12c77cafd67d7e950ae7b2b88f75c04800d1f5989e7ca586a2e7b5cdb7e361"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/declaration",
+      "sha256": "5c7090a488c621254de905349dc6e8b4432f3094043c842e86b52ff3597936f8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/deep",
+      "sha256": "5eb949435b283c595171fc2018b964cae22381bee3772434423056c7f934f0b4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dervish",
+      "sha256": "c50c4d86728f5ced5fcc05c11b0ac2047feb725d06d1692bca98ec0e71144dfb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dirty",
+      "sha256": "4bfb569221918f23652cb6921ae4bae7a097d996fd3956019c57d063511d1dfa"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/discrimination",
+      "sha256": "9959f360f2df307528aacb76a09c1bf244030be0d521a1cea73d69b6069eba96"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/disk",
+      "sha256": "f10407738411b4c3a6539204e2c310dd6c1fb5fbddbe08409e2fa3e78f7a2f2a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/district",
+      "sha256": "79e9dcb72bb22cc78b6fdd8fe8876e6293f1c9d550787c6cc85730da35b7fab1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/division",
+      "sha256": "e0719f6cd2d60860ef200608069133dc4f6c1437c0bf1f48c8421759dc69ffcf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/drink",
+      "sha256": "dbf29c1d28bc68847d8c14cf90324e4a24caa308a5be3ac6026daae697d95d9a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/early",
+      "sha256": "a7f64e584084c3182674680bc5187eb88777cb449d8fa57790255af9c5bf1fe0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/east",
+      "sha256": "370a655b4dce280fa67da648ead676e2b573b88fe22491640ec8ecebdc911f01"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/easy",
+      "sha256": "c527a08d974dc85a534aab62e133ef6cd5dd1d0d28d7802207bde1346fc0d1b7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/emir",
+      "sha256": "1e52143ffd6ab92e1533be9cd729cffe21a58f959084a628241a573204ddcb85"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/emirate",
+      "sha256": "94dd8a13ab4d5877c7782a6a2851a0f79c7b85d2c45a21b9d88db32abf48ca1f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/emperor",
+      "sha256": "7ecf208690499c0d06c523b26000420678909ce49396f24e7ddbe59cad69254b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/empire",
+      "sha256": "0d2088a81a50b606b38ad940a13bd3700b0082dc0d73511f156b239ee4eb66df"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/employee",
+      "sha256": "3e13a5dc38ab42cc3f737635fc3f3bcd59136dcebbbbc3e8d8594985e74d5f69"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/encyclopedia",
+      "sha256": "d6e593889d816936b66c1b9f454e526502a90fb23d34c50e5db3b702a06b6f65"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/enterprise",
+      "sha256": "75b63609d523abe6a53d4136c02b0d4045eb1ebbaf39e3a82cc51559873896a9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/epidemic",
+      "sha256": "b0d00a9ab42d8473dd79f63e4f76f3b863ec085550f1a837335b2df49e29c4cb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/epilogue",
+      "sha256": "92156ae3fbd18016cf88d630d049daad9386101addb8fc9b6a83258f0a89d0bc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/equilibrium",
+      "sha256": "7231a5e0fc7c609844141d120b115a93e5e03896866e515d5718ef157f4923f7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/eshitmoq",
+      "sha256": "9748f73f87ac596a9361216933e23042153896c68444746e557525d78fe2d991"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/essence",
+      "sha256": "2770cda6b71630a3d234488c87758c041fecbf0ac95a0cc2fae97d7b478279b7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/example",
+      "sha256": "e91769b9f9e7db48e4ddd0b7bf336e8ef581400bbb50990586f21b25b2e947a1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/exception",
+      "sha256": "25fcb1d856e9231f3b26908ba05a9946543e93356f2e3a03ddeba4922171b133"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/expert",
+      "sha256": "b9056659005839aa3ff8dc0a929a4aa6f06b33243314aa5eb892eaf5ca8586dd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/factory",
+      "sha256": "93f76a20fdf2c482ae2cf4ac5d27b7fde10e916613e2b336a2569be6aa31db93"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fair",
+      "sha256": "9108d8af0f23678ca03c0ebc340180301c69ee695601596b659332c4fca4031f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fast",
+      "sha256": "b74d5db28f73d687e3cae63f573826ada1a439486fa262f244c502a6712dde83"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/flat",
+      "sha256": "97f728b0cca377fe1e6a22357d3fd87562d5de9deb09675ce336bf4c3f972877"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/founder",
+      "sha256": "db2824e3005e3da4a50a77713bbcdeaadf02b44d88b0f5b5d1c7787d82a7f994"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fountain",
+      "sha256": "e22fa3caac3bacab7728841b38c45d9a1c4fe4059c1cd829675526519ba96dba"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fresh",
+      "sha256": "5a1b8d9e86362a80c4c0b614f5ea22ba9cd577296207e96221435eebc95f2e5f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fruit",
+      "sha256": "d16585537052cfbe0b5cbc09aa9989d2cf209c77ff5a04c2204b86c2090e5919"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/funny",
+      "sha256": "66e6542e917998466c4e7d2fa2aad4e34f4075fff7e37a4d959d221944e085d7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/galosh",
+      "sha256": "6ae6ba9920954a3323325cb74322ec35c2ad02d750bfeab0b62b3222b18cac84"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/generation",
+      "sha256": "1f18bed3d7e60af3cd325df943d9966689b8c855cf85cb880ce2fe30740660e5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gentle",
+      "sha256": "5f34fa6276bd5996c2b8560eda2ad9f21196a31918f8eb76ecdbf5f4edefdea9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/geography",
+      "sha256": "528175ff8b325241632b0cc3b9f56712929474ba65ba605cb2174279c14da5c0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ghost",
+      "sha256": "c19d9b310042a22b627c7e49d4d1dd39b788a755952c005dab8ec6d0564d722b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/go",
+      "sha256": "b64e661ccefec094c08b1f46402f5377cf97863dbfe18c65d8813c539f23b06c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/good",
+      "sha256": "f8e08a8dd38ca8a5592c698d0ec6beeae86573cd4a21dde07c3c391f007545ed"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/government",
+      "sha256": "9896f0dd9ca7dc41e2b6c1d6053f27cde061c5b9fa31a5fc333074b1235730c1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/governor",
+      "sha256": "4e472a9e4a117e9eb5c9ecd5564aed82f67c760831a34bf96e2fe41287aedb11"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/grade",
+      "sha256": "8b31b7fe391241f5f62dddb2118a774fc508710f0ffb04e6fe1d0f56074c2fcf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/grave",
+      "sha256": "1c8787c915d48f863761aacbdd27d092faa08a8d9f524c3d1fa8ee8c9d581611"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gray",
+      "sha256": "79155f3d36a62408942a232722eb63692e83e50a6d213819945ce2675ef4d791"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/green",
+      "sha256": "f861e840ce41edc924f349f9f1ca08c73bc5f0e9a185d67a73fe49001ba47760"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/grenade",
+      "sha256": "ccbeeac8269b19009abf4a4b645e02ac715789d8390e9e25e7b750a415a5ab90"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/guess",
+      "sha256": "179f1aa84c568cc819385ed58d420bdfe76bf8bd1b76d795bed5a64048ffcdd7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gymnasiast",
+      "sha256": "d9134ef4d0821b9fd6fc8ec476991a25f61353ba827d5abaa12c88aa5192aa77"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gymnasium",
+      "sha256": "9c53038a682420ff9b6a665e09b6d3c84f58e4a25ec5b1442540a5a9e740e162"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hadith",
+      "sha256": "124cb5ff910e26b492fb7e1ffc297c672c470c0681e9549aa2e849cfc08055d0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/happiness",
+      "sha256": "4232d3f4cc5e894c5229bc1f4534186bad92270f5a771caa87b092defc4a3d67"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/happy",
+      "sha256": "b53992b9665f8ac6524374e13f88e0ee61f54c645f9bc9b33a478f330252fe1d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hard",
+      "sha256": "ee1589cd3b30afae7d1f6b24b3492f53c6042fd80b0102eaf35dfd500e49ceee"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hatred",
+      "sha256": "594230e760cb55a3dda003f59071bb78a319308f39d9c1de7415d5b13cf463f5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hear",
+      "sha256": "371073af1d5505094c4cd762a520b68dd5e47127f15f647b7019adb0bf56e668"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hectare",
+      "sha256": "3537b4a63b1c37dfa6aaa951fa1f6a3902fd51cfae6097cd09689b82fce02b0c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/heir",
+      "sha256": "8685af57003db35f15aead1e73842a0795a70f71644bf292c5de238f39a1e03c"
+    }
+  ]
+}

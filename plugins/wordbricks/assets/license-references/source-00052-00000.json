@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://de.wiktionary.org/wiki/karam",
+      "sha256": "63b2f37055433538ebec7fd4411f8889919e15684d9569616200a57e96c9081f"
+    }
+  ]
+}

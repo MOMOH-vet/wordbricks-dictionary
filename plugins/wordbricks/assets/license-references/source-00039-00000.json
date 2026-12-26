@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/abadiyat",
+      "sha256": "0014c23732e4391a1cb6190f18a86b23535ffb62f79fd1e5da38ab0d190cabc7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/adash",
+      "sha256": "77dfe38b866be958cdcb76241b944c3e24aabbe730c54550dd74db0f37680b1f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/adyol",
+      "sha256": "876dc1cd39e94740064e189ae288ca92198b1959ca0a1d7137b1e6c37717060a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/age",
+      "sha256": "83caeed84f72491c82452e15dc1610676e33b14e3bf1fd46979d888c5092c010"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ajratmoq",
+      "sha256": "aae568396f0b1591cddfe5c659d1fd8ffd40fe92755b1818567a49cd076a48a7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/amirlik",
+      "sha256": "b4c39933ee685680fce15fb4e554390c6d76aba6e9f027c57b6a5e77f113ff69"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/archa",
+      "sha256": "fae7bf4985c0ee8e6e8e5aebe491a7d64f89d38a3dfd2652e2ddf0263c75c915"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arm",
+      "sha256": "dcd3671b2c85c990387813e8fd0d92c82e1c6265fcdb0d04e3d9477decd3f34a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asal",
+      "sha256": "09016001114d3deecd6e2641f5a7284617d79b5656e499956f07783934fc26a9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/authority",
+      "sha256": "97c62c66caa68513d71ef1795a9d497b882fe03a45a7ff4b672413af4dcaa37e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/avlod",
+      "sha256": "d4053f6841ea2f89866703f5f35b5df8c0fac8994ee2a3c5241cba061798a640"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ayol",
+      "sha256": "52b5ab303156b6b45cdd6aba81cf988fdb1d81f6a530af8cfce26328830123e9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bahs",
+      "sha256": "e7a5b8e80b3cd1aec8f55531959883382533c9eb7854ca5d88238cbe7cb2f582"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/banan",
+      "sha256": "935ab84c3b254932c5e4a12ccf887349e954d9ae227ce4ab6ec0d08425dca482"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/banana",
+      "sha256": "984f7970a14eb7ba6b917d6ed1922aba5076f913335f978f10acf4f14fe6edca"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/basketbolchi",
+      "sha256": "55a6ca6dcd9bfb726ca29e7b1cec3066f105ed84b84b7a1b628b06a2b24b113e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/baxt",
+      "sha256": "d4b2d1d3c97bba23cbffbfb5d5f552d9707ae43119db63759fa8c8a4d7a875a2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bayon",
+      "sha256": "4c2f1898f255aa699455f92ca3f5b8c2da45b45ae1b2c31febfc1191088bc1d7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/behi",
+      "sha256": "5f8fbf4f4e10c51c108a7f78b8d8bcd0b18ee27e0a7eb4f2cd6e24f9e7b5d784"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/benefit",
+      "sha256": "37794bb6b2c754fad2dc7d520e02c0995ff533761baebe489b7dac64c775edaf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/blanket",
+      "sha256": "2d99eb37b93d4dfc4100e4d697b2696266a86735a0e4eb446c197992b5165b29"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bo%CA%BBri",
+      "sha256": "2e7fb98b96a384dee32d9f9c987bc8325f068b23232585712fc62292d9faae3a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bo%CA%BByin",
+      "sha256": "a64cc3cea8411e9f5f64bc2b7ff7428870fc6634cc10d3d3866194d27e53a5e8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bosmoq",
+      "sha256": "e49810d6121e4c4fc12d5d6a0648bff6824a83e1771d8891e8c449a8b7b37be8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bread",
+      "sha256": "241f8d132c83da4b8087665fee2b757c28f42105537ecf10261f1d375def59ac"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/burga",
+      "sha256": "db98b6ad482d9b979a66975788293a2ce7e788c0bb7ad18e67ec5fd4e34d7075"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/buyurmoq",
+      "sha256": "4738588a64357e1a7f3487973bb082bcf56515ce45d8cd422af6331a9348d4b9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/caliphate",
+      "sha256": "b234a358b4e3fa7380bee611ee2e43c563dfc86f08127a871acf8133290aa5a7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/candle",
+      "sha256": "5af2b91f20a0c136ea98e4fa22e35e01bfe98907d7a34a3aefeffe36666df1db"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/chana",
+      "sha256": "8b4673777f5e7ff71691555e2f8fc906b208492b3c209b3786be269da10fca56"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/class",
+      "sha256": "7de934efbef3fbeed1206c8d707c5e1c87462b40d20487ee9384f9b460c4062e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/consciousness",
+      "sha256": "b17161d8185637d90dcc95b4a34f6108955bfbd7aa58c4c599a5723ebf877c49"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/contradiction",
+      "sha256": "e456e2d964a620ef97b544f8cb4b8a22fff82d54d65d546d15f980ea3ff05beb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/crop",
+      "sha256": "d633472a16a8dbd3d2db38fbfd78b10d3bbea3dc0418ba5c0d75f5364fb53aa4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dalil",
+      "sha256": "7535617fdb8f19629f9fc0b180a640456749cb11bda965886dda26194712abb3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dars",
+      "sha256": "428c87e387f3c461e04fc1b717f7c5ec2659d77087c17d05982bd52861d351e7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/darvesh",
+      "sha256": "86b99a12d34e896c66c89387f2956478e1b6defd770f92e6692abb6eb58f16d1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/davlat",
+      "sha256": "0211db9d4e029223dc288982bc6efa02aa35c207e12b0d513ce564574d192aa6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/davr",
+      "sha256": "008a2ac21501c55542b7e080be37ebcd5d0cba484c514e169d6805eaf73cb602"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/day",
+      "sha256": "4d463554f3d2bd0d81ea56dd6de02f2c3faa0b3f8c94b5b54019c37e33b55293"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/deafness",
+      "sha256": "6f68d1e73fffc0fb174e1219b0ddce5d582389dd79443a042e6cca4ed311767f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/deklaratsiya",
+      "sha256": "0e05073f24239c951b4be5e270ea101476ce46b6cb1d64ef6bf9408ee7535e9e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/despotism",
+      "sha256": "bafd891132ca44a8e1699c62fc3e1a6a222d2d64ef77e61d92a03d7afdbe96f5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dizenteriya",
+      "sha256": "d806eb3d27a780eea06ce3fcbb0cfa216c50a7699c3f132d4faba55834be7a43"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/do%CA%BBkon",
+      "sha256": "c301ddbf9bce208eaed9c6afda527a8133b2c9a0097cb7343d5cd447371f8960"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/do%CA%BBst",
+      "sha256": "ddd6f3ebd97d4f9576afb42c61a375f814d7021a700fb73d60006146cab64751"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/doira",
+      "sha256": "8021232e6349c3bc36192f5714c59392f994d58c24c7d85094a8988031f13f8a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dysentery",
+      "sha256": "79522b64381e1cce91ec5e139294711dc472c32800fa6a17166fa4e6de92661f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/economics",
+      "sha256": "372e1d3f9243a4eb7a8649ae9feb24e7c7823d96c6f6afe57ef88249a4a6ddf5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ekin",
+      "sha256": "f5a9ba477b93e9f3bed05f7e3e0c363ddb603da3b02719f082b4d8e958467134"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/el",
+      "sha256": "279344f0db0de6b2c5fc7d7429999a76472810f1008d6c34639f156dd5118e5f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/elak",
+      "sha256": "da658911687ce4fe53202d96595740ba0cafcb27e3f3472a14a9c1ac15e76428"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/emotion",
+      "sha256": "4a4eb0bfe9c65b4727b288f88318f1e42e73d67f676869ae327ac928fc0a5826"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/emotsiya",
+      "sha256": "d580bf7686d6780126a52822517817266203f1479f5f01b95a90231ca3cb1811"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/envy",
+      "sha256": "c9c2a47a5d3ef4c3fdef7e62dcf9f016d24ad805488f56de9931ef259da8a466"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/eternity",
+      "sha256": "b83f09aa65c51b33189f3b346b039d5d03c63c1c91043c96c578ffb9288cd04c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/evidence",
+      "sha256": "5290c66a0b63f9283797b7de4765de82a82d85c661a4e158c798d8bc14fbfcff"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/evolution",
+      "sha256": "dc70c018103fdff98f021bc8c27951f95c00900e3033dfeb654ea30ad9f5208d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/evolutsiya",
+      "sha256": "7aa58b0c2b0486adcfc93d1fe27c3ee609cf0916f21763ad82f78b2a944bc77f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/eye",
+      "sha256": "29990d392a77e7407d10b41a924ff4e32e9b99f5a471fbdef5c51254a1604843"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/face",
+      "sha256": "ebe38e716363d53b7687aa57c3a98b93e9cd2ebc555f7768668de86ad169d45b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fasl",
+      "sha256": "c4a363597ce953f6c0ed620e929514bcd4a58aaac33501ef0ec57ae872bce62f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/faylasuf",
+      "sha256": "c27693c8dafa7438d37e37c66cdb388fae9a617de194bcfef91124cd2df2deae"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/feeling",
+      "sha256": "640e8160b3e254f147b0b8e5972ab84b6c19358b53e933a00df0e5e8984364da"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fevral",
+      "sha256": "17193d5bb7b5594a74bbb9ebd46363e0e97e3a6b63003cec632a53dfb073c3d7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fikr",
+      "sha256": "0545fa1c968abdacb0591b2219d896e07c81bfbbef72de003761af26a71bc9e4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/film",
+      "sha256": "5ee732737acfc98b11d0b2e57ce7f5d6662207b657bfc6eab53f1046ba1f0b73"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/finances",
+      "sha256": "d61c77cc108aa9144dbebab195d14f3d528810c4239ecc7fc7749a982a0022e5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fontan",
+      "sha256": "2941fcfa286e54ebba95b7a0671d7b17bb35e6b077d4705e33343a506c348741"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fotih",
+      "sha256": "e6722b792c64a96b0c427e4e4106aac1a941233a27629c1f72543cd85563de18"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/friend",
+      "sha256": "52508d6063258af3dd957a5cb1e5050dafa701c36a3354613707fa6c56a870cc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gamburger",
+      "sha256": "5bd9d751eb654587d566200c5e68872ca3820f1f91d6c7c782a6b88283c453fd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/game",
+      "sha256": "9c472e6b5e25169a46bc7333db829ec19aa13e1ae5ba79cc06a12a44d762a268"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/garov",
+      "sha256": "05d6312115966a7d17f78ac93cc07ebb8d664dcf64eeb8e087da4aad74cc8e53"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gektar",
+      "sha256": "19316a9bcc9ba04ac513f2c5e5de1e8c814553310f3b9984a4fc9675c727f329"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/geografiya",
+      "sha256": "5dd5faefe7cf9596d8b0cf9a5f28376014decb15c15e24a958e12fcc3d364da2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gilam",
+      "sha256": "9e7737357275e61340be6ab32c07b6c13d4e9494bacbcd27d80cbafe8feda81b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/go%CA%BBsht",
+      "sha256": "c92e5466a96f1976c52319f5240f619b9d5042bec17064380ab04765258af901"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/group",
+      "sha256": "78c0a8a817afd5b105159f49645bd9e9025fb87c096124931aa9fff9338879c0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gunohkor",
+      "sha256": "da3406f02a960fcea1884104bb8cff3076223ea694a0982839226239203c446c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/guruh",
+      "sha256": "d68afea358d0eb1ae8a773914c1068b21175538eac15ef217e83d86583141213"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/guvoh",
+      "sha256": "89526fcd600dfe340c710a5d4d44885cd24054ad0533382093198a67e038e51c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hadis",
+      "sha256": "38819b2f7a21cfc892250660d6dedca88fd41833d22672df9a73789a95127d7d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/haqorat",
+      "sha256": "b28f51b749b0e5feae3e1177c92a7d314c1ab26d98fc88ff6842ebd2e2d5841c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hasad",
+      "sha256": "1c5b741289962bd51289d96378034bd63cf07b6941a61a3e6e3251477b0d13d8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hasharot",
+      "sha256": "396b9bd406a68ae9e2e59b792650098485e061bd0a2641fd90a646f0f3ebd679"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hayot",
+      "sha256": "b5ee29770ee87bb7e4890178c88aac0814c7f2fa995dec16e9a71d3fab42e849"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hayvon",
+      "sha256": "27b94c702ba3a19fb55f36ca02ebfdf02a5501e766143c33287fa573934d3804"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hid",
+      "sha256": "c2ac856f7e48376499642816c283d395d03d8e6ddfc0426f789011dea87ad9f0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hikmat",
+      "sha256": "ee8a01f3f4a0ad50e73b50a8680da1560b0b17075822b0fbda0e95edef9b3a89"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hilol",
+      "sha256": "1706eb95192285003d916ed0b0cc75c9dc82e21e34a2fe2a150bad469091f7f1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/his",
+      "sha256": "af1639f2969e85b45d412db48bc4a284a3bdd93b364ec423ecf2c89ed1437121"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hokim",
+      "sha256": "4fe785c6b9d734d7b3caced57b9a4f001045fa2941f9a19bcf9615857b342d13"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hokimiyat",
+      "sha256": "66f8d84301700a4be338c906556d49a04751d9bca067ee60485c62de1d50eeaf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/honey",
+      "sha256": "f15ca15c474fbe7d97b44504deac77327b24bde20ee89004b043a0befb99b076"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hovli",
+      "sha256": "a9bb599a731cf29b412cb3039a03d22d68816698ec3114cbc89271cf2cb1cd3e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hujjat",
+      "sha256": "516d514be29c279fa466ed0777b65b0d2474c1cd8774ce63485b4d2f45113faf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/humanity",
+      "sha256": "bb7e5b754c1543f1b1739d93446de6e403e04043e70de4a608388cdad105e6c7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hunger",
+      "sha256": "73a3d0bb38588403de72cd4ef704a1202d5e486dd90143859a98695e8a09a540"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/huquqshunos",
+      "sha256": "2c0c3bc292520a4ccf0618c12d3a2c9f204b26558901b93528b181f33a87147e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/immunitet",
+      "sha256": "742732618a67411e135ede1a60c0e8abc460279fe9347c95d57aecdb308217e5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/imzo",
+      "sha256": "3a43323046ce6f77a8dd3ccf83d778fb69a19be4b4701c8af1dcca96a13f4245"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/inflation",
+      "sha256": "19b9a807c6f87eae844d92973197abe4af0e31130a08f64cd21f017d22626446"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/inflatsiya",
+      "sha256": "9ccdb4e71b6c8987b20e996a70a8dc357592c92d8dc353721381c858a9b06c96"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/initiative",
+      "sha256": "2fe1d7e1cf338b778a0d128036181c688f2e5b3469c9807ae46a5088b35c1719"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/inqilob",
+      "sha256": "d2e58675a403e96adc6e154011c079ad9cf88e4a02484b823862269b457995ae"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/inshoot",
+      "sha256": "d3a4c8c45e72ee7149c14d9977b0e2d5701a192ed731a70c472344ed34702b43"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/insoniyat",
+      "sha256": "9fc3ac44a2d201d60d1006993f5016f061854b11cdd0d63357e9f2a956535faa"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/insult",
+      "sha256": "0c8b051c494467a05d1e4b2436b2c015b4f1fc207ab1e494a39128cb7c9c0f52"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/intention",
+      "sha256": "e68296633551c127f0231dfaff6f68256e7ca8927b96a65011ff75a9597283d0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/interfeys",
+      "sha256": "8a3fc42195fca44891b059c9e0ffb2a65b0459a7de5e41dbf5ec72349e934453"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/iqtibos",
+      "sha256": "37548e4d6ddf76b83a7105ba9767b866d4a6a3d0a4cb9c6cc6faab9eef2ac4dd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/iqtisodiyot",
+      "sha256": "9e01138de52b121745727c730c2999327f5b618401ebf2f83aa6115615fb0e7f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ishtirok",
+      "sha256": "b598592685657bc6189dea4a87783512199f3c410f2ce0740f2cbda704d22c36"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/istibdod",
+      "sha256": "140e6afe86b402ca80fd55f3f5fa9c6666770ed61147426132e5134c1bfc9630"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/istisno",
+      "sha256": "631348d11c4af44deb79c5867b43e1ed50ea5fd3fd36a77ba9ca334b39d48a86"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/izzat",
+      "sha256": "050ebb7d1962d58218e69449612be5056ba1d3346127a9d3f634f21c0406dac5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jadval",
+      "sha256": "5695b99b833a79b8f508969942b901c2de508969c6b3b1b592c878602c5f96e4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jarayon",
+      "sha256": "5e720d9ee0aee30f7ca5de2c366fd9e74aba05e236a6510d35da10be2207196b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jasad",
+      "sha256": "db6d14fe16507e5f367e0511bd546986379402f79cbc7b9af7c866180ef2df9d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/jazo",
+      "sha256": "44f470b4c500b44adaf42a52b0779b706f05effef4adb116761dfc8d11ff3e74"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/josus",
+      "sha256": "4adc39542e6f4808aba556881dcb55c3749314faffaab9b4cc3f3b0c8abd3c3d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/juma",
+      "sha256": "a80dc5752cbea6b81bdccedb9d9fae8797b76f57f1711f07c84ebd4e3d722500"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kalish",
+      "sha256": "3283d22723439df8301f5791c0d9f161e05c6a86d1715942895c33bc7f197925"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kapitalizm",
+      "sha256": "d2f7187b113c64e50b843453e52ea49c5c169d993045e7fce09342ebedf280bb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kapot",
+      "sha256": "c3ee1b3186604eb7eebec761f52fdb05a357df83ba4659daefa877111eb3ea34"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/karlik",
+      "sha256": "f6d28867cd6f8c962cb1a993ca7633ed9f791890234c41959e5dc2279c2c09e8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kinofilm",
+      "sha256": "da27099267846d80e5fc76394917d3c4ec1605971fddd6bf88244003ef45b2e4"
+    }
+  ]
+}

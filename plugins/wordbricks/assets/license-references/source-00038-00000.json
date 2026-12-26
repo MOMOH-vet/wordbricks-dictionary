@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://uz.wiktionary.org/wiki/посмотреть",
+      "sha256": "f62d7b5b957c9ed207e58d014038ee1a7aab6acbac9f0fcc4b040ef088e0a73c"
+    }
+  ]
+}

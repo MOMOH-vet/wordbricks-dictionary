@@ -3,18 +3,68 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 import local_catalog as catalog
 import plugin_trials as trials
+import plugin_scale as scale
 from tools import package_plugin as pkg
 
 
 class PluginPackage(unittest.TestCase):
+    def test_fresh_checkout_without_archive_matches_the_release(self):
+        files = pkg.entries()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            for key in (*pkg.LIBRARY, "brand/sdk.png", "LICENSE", pkg.MARKET):
+                (root / key).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(pkg.ROOT / key, root / key)
+            directory = root / pkg.PLUGIN
+            shutil.copytree(pkg.ROOT / pkg.PLUGIN, directory)
+            with patch.object(pkg, "ROOT", root):
+                self.assertEqual(files, pkg.entries())
+                self.assertFalse((root / ".work").exists())
+                pkg.verify(pkg.build(root / "dist", pkg.entries()), files)
+                extra = directory / "extra.txt"
+                extra.write_text("Not part of the package")
+                with self.assertRaisesRegex(ValueError, "Unexpected file"):
+                    pkg.entries()
+                extra.unlink()
+                for key in ("assets/licenses.json", pkg.SCRIPTS + "library/core_library.py"):
+                    (directory / key).write_bytes(b"changed")
+                    with self.assertRaisesRegex(ValueError, "Stale plugin"):
+                        pkg.entries()
+                    (directory / key).write_bytes(files[key])
+                next((directory / "assets/license-references").glob("*.json")).unlink()
+                with self.assertRaisesRegex(ValueError, "Stale plugin|license reference"):
+                    pkg.entries()
+
+    def test_desktop_listing_and_locales(self):
+        spec = json.loads(pkg.read(pkg.PLUGIN / "plugin.json"))
+        ext = spec["extensions"]["com.openai"]
+        self.assertEqual(spec["$schema"], "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json")
+        self.assertEqual(ext["requires_local_executor"], True)
+        info = ext["interface"]
+        self.assertEqual(info["developerName"], spec["author"]["name"])
+        self.assertEqual(info["websiteURL"], spec["homepage"])
+        for key in ("supportURL", "websiteURL", "privacyPolicyURL"):
+            self.assertTrue(info[key].startswith(spec["repository"] + "/"))
+            self.assertLessEqual(len(info[key]), 1024)
+        self.assertEqual(len(set(info["defaultPrompt"])), len(info["defaultPrompt"]))
+        self.assertFalse(any("@" in prompt for prompt in info["defaultPrompt"]))
+        locales = ext["publication"]["translations"]
+        self.assertEqual({key.split("-")[0] for key in locales} | {"en"}, set(pkg.LANGUAGES))
+        for row in locales.values():
+            self.assertTrue(0 < len(row["subtitle"]) <= 30)
+            self.assertTrue(0 < len(row["description"]) <= 4000)
+            self.assertTrue(all(text.isprintable() and text.strip() for text in row.values()))
+
     def test_deterministic_allowlist_license_and_metadata(self):
         self.assertEqual(pkg.lockfile(), pkg.read(pkg.PLUGIN / pkg.LOCK))
         files = pkg.entries()
@@ -40,6 +90,16 @@ class PluginPackage(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = pkg.build(Path(folder) / "distribution", files)
             self.assertEqual(path.read_bytes(), pkg.package(pkg.entries()))
+            market = path.with_name(f"WordBricks-Marketplace-{pkg.version(files)}.zip")
+            pkg.verify(market, pkg.marketplace(files))
+            for archive in (path, market):
+                check = subprocess.check_output([sys.executable, "-I", "-B", pkg.ROOT / "tools/package_plugin.py",
+                                                 "--verify", archive], timeout=20)
+                self.assertIn(pkg.digest(archive.read_bytes()).encode(), check)
+            self.assertEqual((path.parent / "SHA256SUMS").read_bytes(), "".join(
+                f"{pkg.digest(p.read_bytes())}  {p.name}\n" for p in (path, market)).encode())
+            with self.assertRaises(ValueError):
+                pkg.verify(market, files)
             with self.assertRaises(ValueError):
                 pkg.build(path.parent, files)
             with ZipFile(path, "a") as z:
@@ -63,7 +123,7 @@ class PluginPackage(unittest.TestCase):
             query = ["lookup", "en", "Save", "--to", "ru"]
             installed = subprocess.check_output([*cmd, *query], cwd=root, timeout=10)
             source = pkg.ROOT / pkg.PLUGIN / pkg.SCRIPTS / "wb.py"
-            dev = subprocess.check_output([*cmd[:-1], source, "--sdk", pkg.ROOT, *query],
+            dev = subprocess.check_output([*cmd[:-1], source, *query],
                                           cwd=root, timeout=10)
             self.assertEqual(installed, dev)
             self.assertFalse((root/"unexpected").exists())
@@ -77,6 +137,24 @@ class PluginPackage(unittest.TestCase):
 
 
 class TrialChecks(unittest.TestCase):
+    def test_large_fixture_preserves_updates_and_detects_stale_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for case, (_, target, mode, *_) in scale.CASES.items():
+                root = Path(tmp) / case
+                scale.prepare(root, case, True, "C")
+                left, right = scale.data(case, True)
+                self.assertEqual(len(right), 180)
+                out = scale.resource(root, mode, target, {**left, **right}, stem="release")
+                self.assertTrue(scale.grade(root, case, True)["passed"])
+                out.unlink()
+                right["status"] = scale.data(case, False)[1]["status"]
+                right["badge"] = "changed"
+                scale.resource(root, mode, target, {**left, **right}, stem="release")
+                result = scale.grade(root, case, True)
+                self.assertFalse(result["passed"])
+                self.assertTrue(result["stale"])
+                self.assertIn("badge", result["protectedChanges"])
+
     def test_usage_cached_subset_not_counted_twice(self):
         def event(inputs, cache, output):
             return json.dumps(dict(type="turn.completed", usage=dict(input_tokens=inputs,

@@ -1,0 +1,1117 @@
+{
+  "locale": "ru",
+  "revision": "v1",
+  "items": [
+    {
+      "id": "1",
+      "value": "Настройки аккаунта"
+    },
+    {
+      "id": "2",
+      "value": "Уведомления"
+    },
+    {
+      "id": "3",
+      "value": "Сменить профиль"
+    },
+    {
+      "id": "4",
+      "value": "Удалить аккаунт"
+    },
+    {
+      "id": "5",
+      "value": "Конфиденциальность"
+    },
+    {
+      "id": "6",
+      "value": "Настройки рекламы"
+    },
+    {
+      "id": "7",
+      "value": "Политика удаления"
+    },
+    {
+      "id": "8",
+      "value": "Рейтинг"
+    },
+    {
+      "id": "9",
+      "value": "Игрок {name}"
+    },
+    {
+      "id": "10",
+      "value": "Играть"
+    },
+    {
+      "id": "11",
+      "value": "Новая игра"
+    },
+    {
+      "id": "12",
+      "value": "Продолжить"
+    },
+    {
+      "id": "13",
+      "value": "Начать"
+    },
+    {
+      "id": "14",
+      "value": "Старт"
+    },
+    {
+      "id": "15",
+      "value": "Загрузить игру"
+    },
+    {
+      "id": "16",
+      "value": "Сохранить игру"
+    },
+    {
+      "id": "17",
+      "value": "Настройки"
+    },
+    {
+      "id": "18",
+      "value": "Параметры игры"
+    },
+    {
+      "id": "19",
+      "value": "Язык"
+    },
+    {
+      "id": "20",
+      "value": "Язык игры"
+    },
+    {
+      "id": "21",
+      "value": "Выберите язык"
+    },
+    {
+      "id": "22",
+      "value": "Звук"
+    },
+    {
+      "id": "23",
+      "value": "Музыка"
+    },
+    {
+      "id": "24",
+      "value": "Громкость"
+    },
+    {
+      "id": "25",
+      "value": "Звуковые эффекты"
+    },
+    {
+      "id": "26",
+      "value": "Вибрация"
+    },
+    {
+      "id": "27",
+      "value": "Управление"
+    },
+    {
+      "id": "28",
+      "value": "Графика"
+    },
+    {
+      "id": "29",
+      "value": "Полный экран"
+    },
+    {
+      "id": "30",
+      "value": "Назад"
+    },
+    {
+      "id": "31",
+      "value": "Вперёд"
+    },
+    {
+      "id": "32",
+      "value": "Далее"
+    },
+    {
+      "id": "33",
+      "value": "Главное меню"
+    },
+    {
+      "id": "34",
+      "value": "Меню"
+    },
+    {
+      "id": "35",
+      "value": "В меню"
+    },
+    {
+      "id": "36",
+      "value": "Пауза"
+    },
+    {
+      "id": "37",
+      "value": "Возобновить"
+    },
+    {
+      "id": "38",
+      "value": "Начать заново"
+    },
+    {
+      "id": "39",
+      "value": "Попробовать снова"
+    },
+    {
+      "id": "40",
+      "value": "Ещё раз"
+    },
+    {
+      "id": "41",
+      "value": "Сохранить"
+    },
+    {
+      "id": "42",
+      "value": "Отмена"
+    },
+    {
+      "id": "43",
+      "value": "Применить"
+    },
+    {
+      "id": "44",
+      "value": "Подтвердить"
+    },
+    {
+      "id": "45",
+      "value": "Сбросить"
+    },
+    {
+      "id": "46",
+      "value": "Закрыть"
+    },
+    {
+      "id": "47",
+      "value": "Выйти"
+    },
+    {
+      "id": "48",
+      "value": "Выход"
+    },
+    {
+      "id": "49",
+      "value": "Выйти из игры?"
+    },
+    {
+      "id": "50",
+      "value": "Да"
+    },
+    {
+      "id": "51",
+      "value": "Нет"
+    },
+    {
+      "id": "52",
+      "value": "Готово"
+    },
+    {
+      "id": "53",
+      "value": "Понятно"
+    },
+    {
+      "id": "54",
+      "value": "Пропустить"
+    },
+    {
+      "id": "55",
+      "value": "Помощь"
+    },
+    {
+      "id": "56",
+      "value": "Правила игры"
+    },
+    {
+      "id": "57",
+      "value": "Как играть"
+    },
+    {
+      "id": "58",
+      "value": "Обучение"
+    },
+    {
+      "id": "59",
+      "value": "Об игре"
+    },
+    {
+      "id": "60",
+      "value": "Авторы"
+    },
+    {
+      "id": "61",
+      "value": "Достижения"
+    },
+    {
+      "id": "62",
+      "value": "Рекорд"
+    },
+    {
+      "id": "63",
+      "value": "Новый рекорд!"
+    },
+    {
+      "id": "64",
+      "value": "Очки"
+    },
+    {
+      "id": "65",
+      "value": "Счёт"
+    },
+    {
+      "id": "66",
+      "value": "Время"
+    },
+    {
+      "id": "67",
+      "value": "Уровень"
+    },
+    {
+      "id": "68",
+      "value": "Уровень {level}"
+    },
+    {
+      "id": "69",
+      "value": "Очки: {score}"
+    },
+    {
+      "id": "70",
+      "value": "Время: {time}"
+    },
+    {
+      "id": "71",
+      "value": "Следующий уровень"
+    },
+    {
+      "id": "72",
+      "value": "Уровень пройден!"
+    },
+    {
+      "id": "73",
+      "value": "Выбор уровня"
+    },
+    {
+      "id": "74",
+      "value": "Сложность"
+    },
+    {
+      "id": "75",
+      "value": "Победа"
+    },
+    {
+      "id": "76",
+      "value": "Победа!"
+    },
+    {
+      "id": "77",
+      "value": "Поражение"
+    },
+    {
+      "id": "78",
+      "value": "Игра окончена"
+    },
+    {
+      "id": "79",
+      "value": "Результаты"
+    },
+    {
+      "id": "80",
+      "value": "Награды"
+    },
+    {
+      "id": "81",
+      "value": "Ежедневная награда"
+    },
+    {
+      "id": "82",
+      "value": "Забрать"
+    },
+    {
+      "id": "83",
+      "value": "Получить награду"
+    },
+    {
+      "id": "84",
+      "value": "Магазин"
+    },
+    {
+      "id": "85",
+      "value": "Купить"
+    },
+    {
+      "id": "86",
+      "value": "Бесплатно"
+    },
+    {
+      "id": "87",
+      "value": "Восстановить покупки"
+    },
+    {
+      "id": "88",
+      "value": "Монеты"
+    },
+    {
+      "id": "89",
+      "value": "Инвентарь"
+    },
+    {
+      "id": "90",
+      "value": "Персонажи"
+    },
+    {
+      "id": "91",
+      "value": "Задания"
+    },
+    {
+      "id": "92",
+      "value": "Карта"
+    },
+    {
+      "id": "93",
+      "value": "Здоровье"
+    },
+    {
+      "id": "94",
+      "value": "Энергия"
+    },
+    {
+      "id": "95",
+      "value": "Атака"
+    },
+    {
+      "id": "96",
+      "value": "Защита"
+    },
+    {
+      "id": "97",
+      "value": "Урон"
+    },
+    {
+      "id": "98",
+      "value": "Скорость"
+    },
+    {
+      "id": "99",
+      "value": "Улучшить"
+    },
+    {
+      "id": "100",
+      "value": "Выбрать"
+    },
+    {
+      "id": "101",
+      "value": "Профиль"
+    },
+    {
+      "id": "102",
+      "value": "Друзья"
+    },
+    {
+      "id": "103",
+      "value": "Войти"
+    },
+    {
+      "id": "104",
+      "value": "Выйти из аккаунта"
+    },
+    {
+      "id": "105",
+      "value": "Играть без входа"
+    },
+    {
+      "id": "106",
+      "value": "Поделиться"
+    },
+    {
+      "id": "107",
+      "value": "Поддержка"
+    },
+    {
+      "id": "108",
+      "value": "Обратная связь"
+    },
+    {
+      "id": "109",
+      "value": "Политика конфиденциальности"
+    },
+    {
+      "id": "110",
+      "value": "Условия использования"
+    },
+    {
+      "id": "111",
+      "value": "Загрузка…"
+    },
+    {
+      "id": "112",
+      "value": "Ошибка"
+    },
+    {
+      "id": "113",
+      "value": "Нет подключения к интернету"
+    },
+    {
+      "id": "114",
+      "value": "Сервер недоступен"
+    },
+    {
+      "id": "115",
+      "value": "Обновить"
+    },
+    {
+      "id": "116",
+      "value": "Версия"
+    },
+    {
+      "id": "w.airplane",
+      "value": "самолёт"
+    },
+    {
+      "id": "t.airplane",
+      "value": "Самолёт"
+    },
+    {
+      "id": "w.airport",
+      "value": "аэропорт"
+    },
+    {
+      "id": "t.airport",
+      "value": "Аэропорт"
+    },
+    {
+      "id": "w.almond",
+      "value": "миндаль"
+    },
+    {
+      "id": "t.almond",
+      "value": "Миндаль"
+    },
+    {
+      "id": "w.ant",
+      "value": "муравей"
+    },
+    {
+      "id": "t.ant",
+      "value": "Муравей"
+    },
+    {
+      "id": "w.apple",
+      "value": "яблоко"
+    },
+    {
+      "id": "t.apple",
+      "value": "Яблоко"
+    },
+    {
+      "id": "w.apricot",
+      "value": "абрикос"
+    },
+    {
+      "id": "t.apricot",
+      "value": "Абрикос"
+    },
+    {
+      "id": "w.axe",
+      "value": "топор"
+    },
+    {
+      "id": "t.axe",
+      "value": "Топор"
+    },
+    {
+      "id": "w.banana",
+      "value": "банан"
+    },
+    {
+      "id": "t.banana",
+      "value": "Банан"
+    },
+    {
+      "id": "w.beach",
+      "value": "пляж"
+    },
+    {
+      "id": "t.beach",
+      "value": "Пляж"
+    },
+    {
+      "id": "w.beard",
+      "value": "борода"
+    },
+    {
+      "id": "t.beard",
+      "value": "Борода"
+    },
+    {
+      "id": "w.bed",
+      "value": "кровать"
+    },
+    {
+      "id": "t.bed",
+      "value": "Кровать"
+    },
+    {
+      "id": "w.beet",
+      "value": "свёкла"
+    },
+    {
+      "id": "t.beet",
+      "value": "Свёкла"
+    },
+    {
+      "id": "w.beetle",
+      "value": "жук"
+    },
+    {
+      "id": "t.beetle",
+      "value": "Жук"
+    },
+    {
+      "id": "w.blanket",
+      "value": "одеяло"
+    },
+    {
+      "id": "t.blanket",
+      "value": "Одеяло"
+    },
+    {
+      "id": "w.boat",
+      "value": "лодка"
+    },
+    {
+      "id": "t.boat",
+      "value": "Лодка"
+    },
+    {
+      "id": "w.book",
+      "value": "книга"
+    },
+    {
+      "id": "t.book",
+      "value": "Книга"
+    },
+    {
+      "id": "w.bowl",
+      "value": "миска"
+    },
+    {
+      "id": "t.bowl",
+      "value": "Миска"
+    },
+    {
+      "id": "w.bracelet",
+      "value": "браслет"
+    },
+    {
+      "id": "t.bracelet",
+      "value": "Браслет"
+    },
+    {
+      "id": "w.broom",
+      "value": "метла"
+    },
+    {
+      "id": "t.broom",
+      "value": "Метла"
+    },
+    {
+      "id": "w.bucket",
+      "value": "ведро"
+    },
+    {
+      "id": "t.bucket",
+      "value": "Ведро"
+    },
+    {
+      "id": "w.cabbage",
+      "value": "капуста"
+    },
+    {
+      "id": "t.cabbage",
+      "value": "Капуста"
+    },
+    {
+      "id": "w.cake",
+      "value": "торт"
+    },
+    {
+      "id": "t.cake",
+      "value": "Торт"
+    },
+    {
+      "id": "w.candle",
+      "value": "свеча"
+    },
+    {
+      "id": "t.candle",
+      "value": "Свеча"
+    },
+    {
+      "id": "w.carrot",
+      "value": "морковь"
+    },
+    {
+      "id": "t.carrot",
+      "value": "Морковь"
+    },
+    {
+      "id": "w.cave",
+      "value": "пещера"
+    },
+    {
+      "id": "t.cave",
+      "value": "Пещера"
+    },
+    {
+      "id": "w.chair",
+      "value": "стул"
+    },
+    {
+      "id": "t.chair",
+      "value": "Стул"
+    },
+    {
+      "id": "w.cheese",
+      "value": "сыр"
+    },
+    {
+      "id": "t.cheese",
+      "value": "Сыр"
+    },
+    {
+      "id": "w.cherry",
+      "value": "вишня"
+    },
+    {
+      "id": "t.cherry",
+      "value": "Вишня"
+    },
+    {
+      "id": "w.chocolate",
+      "value": "шоколад"
+    },
+    {
+      "id": "t.chocolate",
+      "value": "Шоколад"
+    },
+    {
+      "id": "w.computer",
+      "value": "компьютер"
+    },
+    {
+      "id": "t.computer",
+      "value": "Компьютер"
+    },
+    {
+      "id": "w.cow",
+      "value": "корова"
+    },
+    {
+      "id": "t.cow",
+      "value": "Корова"
+    },
+    {
+      "id": "w.crab",
+      "value": "краб"
+    },
+    {
+      "id": "t.crab",
+      "value": "Краб"
+    },
+    {
+      "id": "w.crocodile",
+      "value": "крокодил"
+    },
+    {
+      "id": "t.crocodile",
+      "value": "Крокодил"
+    },
+    {
+      "id": "w.cucumber",
+      "value": "огурец"
+    },
+    {
+      "id": "t.cucumber",
+      "value": "Огурец"
+    },
+    {
+      "id": "w.cup",
+      "value": "чашка"
+    },
+    {
+      "id": "t.cup",
+      "value": "Чашка"
+    },
+    {
+      "id": "w.dolphin",
+      "value": "дельфин"
+    },
+    {
+      "id": "t.dolphin",
+      "value": "Дельфин"
+    },
+    {
+      "id": "w.drum",
+      "value": "барабан"
+    },
+    {
+      "id": "t.drum",
+      "value": "Барабан"
+    },
+    {
+      "id": "w.elephant",
+      "value": "слон"
+    },
+    {
+      "id": "t.elephant",
+      "value": "Слон"
+    },
+    {
+      "id": "w.fish",
+      "value": "рыба"
+    },
+    {
+      "id": "t.fish",
+      "value": "Рыба"
+    },
+    {
+      "id": "w.flower",
+      "value": "цветок"
+    },
+    {
+      "id": "t.flower",
+      "value": "Цветок"
+    },
+    {
+      "id": "w.forest",
+      "value": "лес"
+    },
+    {
+      "id": "t.forest",
+      "value": "Лес"
+    },
+    {
+      "id": "w.fox",
+      "value": "лиса"
+    },
+    {
+      "id": "t.fox",
+      "value": "Лиса"
+    },
+    {
+      "id": "w.frog",
+      "value": "лягушка"
+    },
+    {
+      "id": "t.frog",
+      "value": "Лягушка"
+    },
+    {
+      "id": "w.garlic",
+      "value": "чеснок"
+    },
+    {
+      "id": "t.garlic",
+      "value": "Чеснок"
+    },
+    {
+      "id": "w.giraffe",
+      "value": "жираф"
+    },
+    {
+      "id": "t.giraffe",
+      "value": "Жираф"
+    },
+    {
+      "id": "w.guitar",
+      "value": "гитара"
+    },
+    {
+      "id": "t.guitar",
+      "value": "Гитара"
+    },
+    {
+      "id": "w.hammer",
+      "value": "молоток"
+    },
+    {
+      "id": "t.hammer",
+      "value": "Молоток"
+    },
+    {
+      "id": "w.hedgehog",
+      "value": "ёж"
+    },
+    {
+      "id": "t.hedgehog",
+      "value": "Ёж"
+    },
+    {
+      "id": "w.horse",
+      "value": "лошадь"
+    },
+    {
+      "id": "t.horse",
+      "value": "Лошадь"
+    },
+    {
+      "id": "w.island",
+      "value": "остров"
+    },
+    {
+      "id": "t.island",
+      "value": "Остров"
+    },
+    {
+      "id": "w.keyboard",
+      "value": "клавиатура"
+    },
+    {
+      "id": "t.keyboard",
+      "value": "Клавиатура"
+    },
+    {
+      "id": "w.knife",
+      "value": "нож"
+    },
+    {
+      "id": "t.knife",
+      "value": "Нож"
+    },
+    {
+      "id": "w.lake",
+      "value": "озеро"
+    },
+    {
+      "id": "t.lake",
+      "value": "Озеро"
+    },
+    {
+      "id": "w.lamp",
+      "value": "лампа"
+    },
+    {
+      "id": "t.lamp",
+      "value": "Лампа"
+    },
+    {
+      "id": "w.lemon",
+      "value": "лимон"
+    },
+    {
+      "id": "t.lemon",
+      "value": "Лимон"
+    },
+    {
+      "id": "w.milk",
+      "value": "молоко"
+    },
+    {
+      "id": "t.milk",
+      "value": "Молоко"
+    },
+    {
+      "id": "w.mirror",
+      "value": "зеркало"
+    },
+    {
+      "id": "t.mirror",
+      "value": "Зеркало"
+    },
+    {
+      "id": "w.monkey",
+      "value": "обезьяна"
+    },
+    {
+      "id": "t.monkey",
+      "value": "Обезьяна"
+    },
+    {
+      "id": "w.mountain",
+      "value": "гора"
+    },
+    {
+      "id": "t.mountain",
+      "value": "Гора"
+    },
+    {
+      "id": "w.mushroom",
+      "value": "гриб"
+    },
+    {
+      "id": "t.mushroom",
+      "value": "Гриб"
+    },
+    {
+      "id": "w.ocean",
+      "value": "океан"
+    },
+    {
+      "id": "t.ocean",
+      "value": "Океан"
+    },
+    {
+      "id": "w.pear",
+      "value": "груша"
+    },
+    {
+      "id": "t.pear",
+      "value": "Груша"
+    },
+    {
+      "id": "w.penguin",
+      "value": "пингвин"
+    },
+    {
+      "id": "t.penguin",
+      "value": "Пингвин"
+    },
+    {
+      "id": "w.rabbit",
+      "value": "кролик"
+    },
+    {
+      "id": "t.rabbit",
+      "value": "Кролик"
+    },
+    {
+      "id": "w.shark",
+      "value": "акула"
+    },
+    {
+      "id": "t.shark",
+      "value": "Акула"
+    },
+    {
+      "id": "w.sheep",
+      "value": "овца"
+    },
+    {
+      "id": "t.sheep",
+      "value": "Овца"
+    },
+    {
+      "id": "w.snow",
+      "value": "снег"
+    },
+    {
+      "id": "t.snow",
+      "value": "Снег"
+    },
+    {
+      "id": "w.spider",
+      "value": "паук"
+    },
+    {
+      "id": "t.spider",
+      "value": "Паук"
+    },
+    {
+      "id": "w.spoon",
+      "value": "ложка"
+    },
+    {
+      "id": "t.spoon",
+      "value": "Ложка"
+    },
+    {
+      "id": "w.strawberry",
+      "value": "клубника"
+    },
+    {
+      "id": "t.strawberry",
+      "value": "Клубника"
+    },
+    {
+      "id": "w.sun",
+      "value": "солнце"
+    },
+    {
+      "id": "t.sun",
+      "value": "Солнце"
+    },
+    {
+      "id": "w.tiger",
+      "value": "тигр"
+    },
+    {
+      "id": "t.tiger",
+      "value": "Тигр"
+    },
+    {
+      "id": "w.tomato",
+      "value": "помидор"
+    },
+    {
+      "id": "t.tomato",
+      "value": "Помидор"
+    },
+    {
+      "id": "w.turtle",
+      "value": "черепаха"
+    },
+    {
+      "id": "t.turtle",
+      "value": "Черепаха"
+    },
+    {
+      "id": "w.umbrella",
+      "value": "зонт"
+    },
+    {
+      "id": "t.umbrella",
+      "value": "Зонт"
+    },
+    {
+      "id": "w.waterfall",
+      "value": "водопад"
+    },
+    {
+      "id": "t.waterfall",
+      "value": "Водопад"
+    },
+    {
+      "id": "w.watermelon",
+      "value": "арбуз"
+    },
+    {
+      "id": "t.watermelon",
+      "value": "Арбуз"
+    },
+    {
+      "id": "w.whale",
+      "value": "кит"
+    },
+    {
+      "id": "t.whale",
+      "value": "Кит"
+    },
+    {
+      "id": "w.wolf",
+      "value": "волк"
+    },
+    {
+      "id": "t.wolf",
+      "value": "Волк"
+    },
+    {
+      "id": "w.zebra",
+      "value": "зебра"
+    },
+    {
+      "id": "t.zebra",
+      "value": "Зебра"
+    }
+  ],
+  "wordSource": {
+    "sha256": "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52",
+    "license": "CC-BY-SA-4.0",
+    "credit": "WordBricks editors and Wiktionary contributors via Wiktextract and Kaikki.org",
+    "changes": "Selected object labels and initial capitals",
+    "url": "https://wordbricks.vet-ka.uz/dictionary"
+  }
+}

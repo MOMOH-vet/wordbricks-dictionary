@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://ru.wiktionary.org/wiki/цитировать",
+      "sha256": "d2afc5167d10d2a0c23aa19171751fbbfc51a187d0a7f9899fa13b866b1fc578"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/чистить",
+      "sha256": "686433a7f5b5be9eb2b74079d8a717222228f122fbaaa66f18572d744f3f5cab"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/шептать",
+      "sha256": "853c14ecdbd515e5efd1dcfc5848495eb44bc070c127d19f7fd58e027e08f8b5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/шить",
+      "sha256": "93bb94e433352fd1c26207d14f2b18cffe4db0f49bfa82335d2f7791b88cf6d9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/шифровать",
+      "sha256": "7cfead01e7fb03c14ba204f4ad55389268f42bc5580501188f9bb13e8a6e2a06"
+    }
+  ]
+}

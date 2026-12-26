@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/articulation",
+      "sha256": "b78949557955b8c2518af9bedefb7ca87c9b8458e9efacf4bc0bd36464609662"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/artifact",
+      "sha256": "8bcd6932c8ca07fc4995b3e819757485a9e3fc2613a32afd963eeebaf0a43182"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/artillery",
+      "sha256": "c3d64c83f34cfa95856abee0259e0b936b72503816e95c28f703c13f742765dc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/artilleryman",
+      "sha256": "df3f2990fcc4ff62cd152ecc0ee1316a895a3e7310edf51cbb27897728c917ed"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/artistic",
+      "sha256": "648d241ab00dffdbfecf410441d49a2584da4506c2c1ee06ce806d4f3f2b00b5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/artistry",
+      "sha256": "c49803e1699b9055bec7209704f7e5a938a662146d9f0b7a3e5965a32259ac65"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aryk",
+      "sha256": "3d85d993b3d81c738c769c966a3b5b23402be0730e12e96fc963b4e54c66aa52"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ascetic",
+      "sha256": "942246a7fc4f03113f917f483b53455a94ead58e40f923657aa5b2318a78c304"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asceticism",
+      "sha256": "05dc3ba90cf20d3e1bb0e8c1c9c3d451fed0eb99e83a20886a56431495711350"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ascomycete",
+      "sha256": "26cc10ba0089d3bafac7716e12211e2c1d21de413ab6a15bb9f2772492dd6c78"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ascorbic_acid",
+      "sha256": "8784b5a55b9252d960a79615abe70da14533e60ab31f1747ef4dc109fa6b81ee"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aseptic",
+      "sha256": "00ad6785a79a63afee283107be27fe03f64438cac366480427185c2a10ced6b6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asexual",
+      "sha256": "168e90c5c6e2237acca63481aaeb1488be71ad8990c72f575b05b1bb65efb689"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ashugh",
+      "sha256": "22be1d7b3f7c2cce97b88e740051b05805e24b9259e703210cbae0458ab8de4f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aspect",
+      "sha256": "d62e8dab182ea42344b59039b9f9d584ac71b568a29ac3d86447384251b14a6c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asphalt",
+      "sha256": "71d867d539350b26d8ede18f1f1ac91713a164447796b5aae627f60572d3d45a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asphaltic",
+      "sha256": "94e72d5a91baf2697dae0c1a74bd7d7533f1572c3b244f751d9e01ce908eec75"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asphyxia",
+      "sha256": "8c2febfe1b5225a345f0ad8eb6bcf4c9e67fc259b6bd19b488b14936b240a683"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aspirate",
+      "sha256": "e91b045398dbede13116bf4ae606031d7df87d6276c0d10ced98ca39ee57ba64"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aspirin",
+      "sha256": "936e135235458faf6b70a165baefd5411b5a9b7dad37984f1711d7b56c2cf7d1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/assembly",
+      "sha256": "2271b44610cef896602737b9b303b159dc70ec7e7d795ffac701463ebcca2aa3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/assess",
+      "sha256": "77da36fc929c312910b7460a4e033ffecd55cdc89b8ed076fc8bd5ea19f48f8f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/assessment",
+      "sha256": "4a3191db0058f741d10c6acd0695064900beeffc18817c38ef20c41e9e94c09c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/assignat",
+      "sha256": "0b595ae4d7a6ad8d41286e67f11ecb081cc9c420f63424b7f1ae8d90112fe193"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/assimilate",
+      "sha256": "04ff6d965b9f18e51c952488f9687642cef1da7000ffcd1a2fea586ad4b66ccd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/associate",
+      "sha256": "2c8e1d0cf803ad2a7ebd8e4a6e24f0f0a64c8c8af4a195f0516e4ef55ddba0d8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/association",
+      "sha256": "cd61e86b63c681374e26cc95e2c964d8876aa61fe109b8f7cdefa8264be81592"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/associative",
+      "sha256": "c06251036f677b3c391c15191cc3452a5661268e36899724025602994bbb49a3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/assonance",
+      "sha256": "407cee255591040b83ffa91cf774503c0db6afd0905fd6132bba5d687a1e5b14"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/astatine",
+      "sha256": "8795e173a66d2c8966e74fc467ac0e87275a73f0553e91b22158b873f13da7ff"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asthenia",
+      "sha256": "d0e9675b3ea8d707a8c012a950ae5ab40f2189015513810a1fa9c925ce364b78"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asthma",
+      "sha256": "93f6463c5e3933f7c5445e951226996314d1232c3ac1a930f95ebbfe7e600ce3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/astigmatism",
+      "sha256": "358b6c5bcfc31fe0e6282ffc440e891ab33f0a2d68c8d22cf6e04967f7bea79c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/astral",
+      "sha256": "421ddaf88be9d103f82702b56cf642a97ac00aca178549da63712e24f9451e65"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/astrobiology",
+      "sha256": "20464f550a839673cc0c322891d49b755b5e7a8c99b76a29687cc02bb90d783e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asymptote",
+      "sha256": "30612bf787d26a48185736b9a814d3f05a1911e2b9bc1c020576862e7dd44a61"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/asynchronous",
+      "sha256": "d685b13f892ab518172850ebb5c78f6191b445a40a729e25e5787f7ccfb648ab"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ataman",
+      "sha256": "ad2ca5318f81b5b0d2ebd21eab03a378fcda28a4ebfffc5599259934b53e0128"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atheist",
+      "sha256": "6fa3b4c57babab9753af19c9206260a8b8a059c0ee7b7b392c9b42c78a18502f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atheistic",
+      "sha256": "1112496b56bf6a2fd4154237c2facabbf31f1208ab8c3569451a5c59d4e235ce"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/athlete",
+      "sha256": "ca3f4034c8698bd380482665bc51950af1221e54149542d2222ac815771bb9f2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/athletic",
+      "sha256": "e34d45116725c979768794eef7a5d4645c9def1817222f0b8e2d334ae37e2483"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/athletics",
+      "sha256": "3adbb92912fcca453ff312c4e3c3e1cb76f1e8048883c91150b39b306c100705"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atlas",
+      "sha256": "d65f2d9bdb00ab82313a04a3160aec83a1573efb2d4df4eb1273630d5d90281b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atmosphere",
+      "sha256": "ae0ffc1740ed35e612158b1e00ac57a7eb50e78a1827fdee5701233dad2885f0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atmospheric",
+      "sha256": "c8833a8e438cc862a0d0e72d4a35f00005cabd94101e19e89a573cb3eb1876a2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atomic",
+      "sha256": "056fef663a54eded5dab26015bf1add43d6fb3ca0f7d5d1f076cb2ebbf58c317"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atomism",
+      "sha256": "e174989666d45f458a88bb8a95b800f597c8ed4fb1a6408ccb6d00c24824c5a0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atony",
+      "sha256": "5a208300764a65c18aede810f9abc1d7cea7b82df959c4e07aaf1ef516b77f97"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atrophy",
+      "sha256": "13ca3e3f8f1d9f350a1ff9353962f15eb591a25d044c2c61be4c7262974771f5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/atropine",
+      "sha256": "c21f30645e13b75ded10ae8f21e25abc78f2222a9056fd09f9bb257c29695a4b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/attaché",
+      "sha256": "971e768cd94dd2a5712b893bba0918a898c89c401d5562b406fc1af075776870"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/attack",
+      "sha256": "06eabe3b16c444c6ca48ee5b84d106c718b75d3e9bd8d32d8c6df13b7db815a5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/attribute",
+      "sha256": "0f446145bfbd472014f8bde46e8abddbba5afe05ca735f9d3ceb5ca498a112b1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/attributive",
+      "sha256": "5caa7de6ae36708d992eed3fd9fed2f38498e35eaac2d49785444d7c2c8bede9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/auction",
+      "sha256": "81243cf188b935ec3186c5f9ce31a8e839355fb3d3833c6770972a74f3c81f14"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/audience",
+      "sha256": "c9346e4706816c4f76b8bf2b79d1700fad9fb681f303e90f608bd617d910397b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/audit",
+      "sha256": "f37b48cf0906827b01df8987098f5e5c134fb49e22b9a59a1ec1807b3dbf113c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/auditor",
+      "sha256": "770279bad9a6a1e2b7458bab0f35313c20996532094619792ccf0eeb16e4c14c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aul",
+      "sha256": "1863fe60aa119fe6aba152003a2d5bcaaa3c60715c00b0935a86dca977ebddb2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/auscultation",
+      "sha256": "0a9f513f58a8ee5915e988d107ef82cad2793ac8e8e549d3df27e453370874d2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/authentic",
+      "sha256": "5cc500eb3846199f411db08f2254211b38de8bb2d0d464c9e943088889f9cae9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/authenticity",
+      "sha256": "c708b67efb49ff7c0dc42d98ddd68d1ba70dbfb41a0bd9f4884de068fe3e3360"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/author",
+      "sha256": "426d705f5bb50e67676ff222b9453e83875b69913f8febe396f7d38914a7702c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/autopsy",
+      "sha256": "f0310a1fb50cf428945f39af8d5d41cc44cfde7049acd1541f17bcfc95a94687"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/autotomy",
+      "sha256": "2d84a9954cbb2a2d289939248b23d7579d99c0d2df45da802259eb49e0115ac5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bang",
+      "sha256": "f7abec54151b3f4cfe13d14753f083c222703c4dd12ec49a7fc474702f6e09f7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bishop",
+      "sha256": "e649854c442b876463f701ace7ef424e3ecd5e2981538d6d98483c09fefe2c61"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bottlenose dolphin",
+      "sha256": "c183509da844c2fdfbfd6dbba1b9806f96bc388097d9dc196ef9e9134d1487ca"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/browse",
+      "sha256": "3caafd0ede376a16a0e1ca30873f3936af94ba4ac91bc75788bfd5337e69ead1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bump",
+      "sha256": "6c68c3fee3f220287f42181c56343ffc3db7ce25cd8da8fed72893dadbb548d7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/buy",
+      "sha256": "7063962ef5b8772bc95c26970260377eb4217e85ff1ff0e27aaf485d692b43a9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/certificate",
+      "sha256": "c0035aff7d4b08b006030047fa36399579146bad5172cb19f993ce16a1b9ba42"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/charm",
+      "sha256": "99ac90a7d7709873514f379fed6dcda3548c2ced0b1067eb598ec3f6fa95f530"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/competitor",
+      "sha256": "dc9b9ff0029fdfbd74a09f56822b42e5a94341e6682b20df441688a00b3fa855"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/crossbow",
+      "sha256": "36ae8c0fdca475376c828f2f27fd31a19250364382da92156411704f5fab32a3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/damage",
+      "sha256": "8db0e147effd4eef79389f2b524061acf24d8dfda350228bac52f26078afe6c9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/debase",
+      "sha256": "89be72ac7473aef8a20b849d3d09872d84baf62ca1b2fd856bb851d2a0e58b83"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/demarcate",
+      "sha256": "50bc8726c0f58a3c0bdd7c79278df328a2618704cd95930fb75a7b77bf286d55"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/doctoral",
+      "sha256": "65680405220ed81dcd24c67be12399700e32a96dea93227d7d9d9e19ae4e19b1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/end_of_the_world",
+      "sha256": "f119bdbb9724883a037279c94d22e912260d4800724d5c6a9193e044c1ffacf5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/episcopal",
+      "sha256": "64f7ae512043df905bb5c326d1eeb819808502a5c81586c4759574efca6f0c65"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/equipment",
+      "sha256": "9dcd5283c680d4431df2f168143b527767e3861b3dccf9b309f299e597f2982c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/exclaim",
+      "sha256": "d9977ae5aaf2a5eb1b6869e0f5fadc461ba41c8165bf1baff94fbff812efc9d6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fell",
+      "sha256": "960dbe098171d6551c821039b268eeebad4d2129d09274447a43cbeafda9932f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/financial",
+      "sha256": "94f62bff647ae3c1f95a529f83e45774373accc6241ad04363029347dfe638a2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/flaunt",
+      "sha256": "6bdbd5286816eaa742b9c067202d0e77eeedfec74b9cea884c45b0f0ff02ce80"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/flavoring",
+      "sha256": "68756adc6b5a58ab6b8b85df34987a48d417cdd083b4bb8a55050002efbce8da"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/flavouring",
+      "sha256": "5cb8ca92be2b5b93c1f189d505cec4b9f7fc8d41ac9420748b3df6e566982d79"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/forward",
+      "sha256": "75813ed81436d8b8971409ecbee296eb652dbc039f3b2e9b1cd1b9afd2f92369"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/halloo",
+      "sha256": "5008ff99e98c30c9b1108b4b1538c2e8ad932d1eade6583b917ade2203076dbf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hand_over",
+      "sha256": "350065a6ed3967dd6c6427c3683ebb6b457efcb08142520a82a7f8f6fa003240"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hang",
+      "sha256": "afb4aab7790ff0c086e90f97b89f00d075336006642e2ac21187615787417d3e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hardware",
+      "sha256": "51b164654c4b60e8ec97cee47916c1c79516e01d850716e7dc8d65593a84ac08"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hide",
+      "sha256": "3f29bd0134f60b85334685333e2f3a2ba7b3e3e09d5d61943102e4484237fa29"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/improve",
+      "sha256": "26fbfbcbe4f0168696a3a299e5f6e1ed95032b4c2825f850639d8094400b0af7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/increase",
+      "sha256": "2c0d479e32094af5284e73acad4840ad8e493ed4998e9509d0819427ad9cd119"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/intensify",
+      "sha256": "9595d39040c84cad06b647c611f9f6116a9e9be921d50f57c69b58afd86a5586"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/introduce",
+      "sha256": "351ddbf7371a79025127bdb6ecc4256d2d30221f32cce167c98a721c68a0d0a7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/join",
+      "sha256": "5234a42e4e1b8b0a38ca32274b012eb84826a381c88ec121079b473f6721e6c0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/juniper",
+      "sha256": "ca45d26b5d98a44b957dfb4ef1bdb4bc535058fedcb2d2ee63785ce6131d57ec"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/large",
+      "sha256": "e90daf73bd70f19761a341dcecbf0dd2060cc65aa36da0b4159b512a50a9339e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/lasso",
+      "sha256": "6e21f11d784f3ec2c795b4d7902f7a1f863a37a699d3dab8a64b9adc691352a1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/last",
+      "sha256": "39b250e742db98fdcdae1ed91dfe6004b76910dd40646f635e5ee384c15ec9c8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/lead_to",
+      "sha256": "a9ea4d17c793e73d64b223657d61c8c599c70ab311200b10821ab3b22096763a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/level_up",
+      "sha256": "87e0b509cfe9429c8f4a316eba8d7864f97d6b1a5c9c08e65d1e09b8ce93384d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/lower",
+      "sha256": "bbc0c91d546902fcde0d8bef99d16502f1117697356e9becc3f88a2c3ac3b89e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/misuse",
+      "sha256": "3fce966917f64bf258759b4b6c257a8267df630c2999674abfc55c9ff065e8d1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/nonsense",
+      "sha256": "fc8aad8d3b439b02543723a19447ec6da44fbb742246d17db0add8c9ea9275c5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/nuclear",
+      "sha256": "6ebf68fbe141a9af48692702060b1d04c82251a9210325404ec40943cb8bd288"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/operator",
+      "sha256": "8b26bfdc6b24cf76d5469a2acc017eadde974e11e0658b3682ffeb1839dffc84"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/overburden",
+      "sha256": "09e8467533ca778199ff608376411a8a2e43da27adb61904b954cd6a6d21d876"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/overconfidence",
+      "sha256": "f224189183ec00038a33853227b31c0614654104531f9aa4e6d60da0b6d623de"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/peanut",
+      "sha256": "c3af6bdaf5b5822da77f281b71ee48dae1361187f5ebe95f35a0c519680fa4e2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/performer",
+      "sha256": "6ee93fb166a15278d38c9b1856248f81e7ea4fc4c01fbf5e830ec64c974ee460"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/pharmacist",
+      "sha256": "93ab10f4df21d73ca44e3e721889bf65bf20dfae1e1fd632682179662a07fa93"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/postgraduate",
+      "sha256": "13d61a9fdb35ec6dbf1940571aba14709c42c620b23af61f629d4f136be4a7dc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/power",
+      "sha256": "31adaed3f8b8ba471c54a4911967e6b17e610b4f56dc3abda17cf6b601f205be"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/prisoner",
+      "sha256": "3f142a8f69a93dfc50a705d10f4d583ebf97920d2b73ccdc356706a05853fba6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/prop",
+      "sha256": "efda9e80950ea1cf66e4a0f02849f93933ffc8ec443124816c508928efd2a3ec"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/rank",
+      "sha256": "8e43b8519ccf6e2fb72cf9bd66a8e8a328cbaeba43e288b62b9e305941f20d1c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/rearguard",
+      "sha256": "2680bb2bcd377dfe4c551af826042c5ee3aa5438a2d4a51124836149ea9ca854"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/rebar",
+      "sha256": "25dfbd56dc31a65d758ac267951dffdea806c4c775146243dcb333899ae4488d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/release",
+      "sha256": "b1a107a852ee83f35803ff6d5162e46baeb0d6abf42f3d05fcce1f0a6e36cf3f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/rent",
+      "sha256": "d3faa1a3ba673acfde01eda00a327e8e8c1a0075a9e52ab349b447b29bdf622d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/rental",
+      "sha256": "24206c4e9dbb0fd8567ae9e9a99ef10ba1c21c6290fee261468b88bd4cacc92c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ride",
+      "sha256": "c9f865af5ccb8489823855161f2a55c028752b4d689ea74b15d3cce3b094bf16"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/satin",
+      "sha256": "914022c94daf4798b13ce8e40c2b0b09b22ebd6fd9611ef15b912ca7a0baa4e1"
+    }
+  ]
+}

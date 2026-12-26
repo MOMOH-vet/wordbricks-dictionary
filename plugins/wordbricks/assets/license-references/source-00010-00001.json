@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/ventilate",
+      "sha256": "3fea7f1d9655bc86370375c8bee9fd806ca92e8432a1773706568768afb00a89"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wait",
+      "sha256": "82fce073909fccb7a2a768948bf28585b1f816082aba99f48e92e0425891383e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/warn",
+      "sha256": "5450ebb10fba4df033b3b3d23f6fc4e7edf27b32b418d8461b90544fb71a0992"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/whisper",
+      "sha256": "a9776f1c04a6eaabd023ad9f59d2bb59dfc6422c114c96696db402a4d8e4270f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/whiten",
+      "sha256": "e62e28ae9b67ee4df5aaa13464a8f8764f3d386c9cb28c66da5a39799f66f3ce"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wound",
+      "sha256": "2b6a99676e950ab31be06f58c11361b5379f2c89ca078ab5889d25fd3dc4ba11"
+    }
+  ]
+}

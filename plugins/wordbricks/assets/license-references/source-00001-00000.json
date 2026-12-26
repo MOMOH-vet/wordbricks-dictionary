@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/%D0%B0%D1%81%D1%84%D0%B0%D0%BB%D1%8C%D1%82%D0%B8%D1%80%D1%83%D0%B5%D0%BC%D1%8B%D0%B9",
+      "sha256": "5e0047f0dab3e434475388252647aee4d3167cd0e0a5e9b1b6c187c873bf6f87"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/%D0%B0%D1%81%D1%84%D0%B0%D0%BB%D1%8C%D1%82%D0%B8%D1%80%D1%83%D1%8E%D1%89%D0%B8%D0%B9",
+      "sha256": "c098afb6a293431ee59ce769dd44caa8c48ac998f822b8221b594da4f22d0d85"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Afghan",
+      "sha256": "770fb8ce8119f6a11d8e27ad59a21511ce698908e15556a0a0d321f25bc3316a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Afghanistan",
+      "sha256": "370ebd71bfb032096a192ee956fd6e1383f67d352c25a69e56e5c49187061149"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/African",
+      "sha256": "869a22e93e8084940c9902d22ba2a69ec48a508600e7381fc7ce5ffc65f655f0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Africanist",
+      "sha256": "4c4dbc5ac177b0e454c89f3e539a0fdf18c0aa51030d4bbcdc85cca957c5d748"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Afrikander",
+      "sha256": "76a23f8c63efe707ef02018f8de008171a6702acd5cb6bd6df79d683e50c64de"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Afrikaner",
+      "sha256": "ca2b6e060151e3c8ae786869c14958ca1a3582474c8de01e67d24bf94dd5d0ef"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Arabic",
+      "sha256": "6354fb3a24ad02a57cd51f0f7013613b1ec1596dc004a4b45865b37c794ae69d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Arabization",
+      "sha256": "7e05a51603ed1ae1bbb3ebe298a4f19345dc8909560e75062fcc012ddeaf9061"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Arabize",
+      "sha256": "cdc2e43e3290660424ef62b45f2cc44160b253d0d41be52742b3f36833c9bdad"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Arabology",
+      "sha256": "a13d09f5d024a437a6d8be79036641a1ce1cd8ae065dad97201e8a170f07ea1a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Aramean",
+      "sha256": "2a69d307c13073eea7c7471ffe9bb17481fd9dbef168f530cdd1c9a2805140bb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Argentine",
+      "sha256": "7bd1898f1b6490bc43251af5b95aa19eefd57207d6ee331934b2321eb71b8f08"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Argentinian",
+      "sha256": "0166bada2ef1d37749a94533cef1f4069a35ba2ed8c6f6bbcbfbe5d497101fef"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Arkhangelsk",
+      "sha256": "3adc9a74f3aaee9673af97b360bd7595618a6eccdfe8e08bc8e506626f3c44cc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Armagnac",
+      "sha256": "4a11690ca91284a13fadfe757b4a985281f20649321994a7b364b43af8859e21"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Armenian",
+      "sha256": "660a8498df4069737f8e22e073a62071e0ad06f5b63456916a36cc32c13afc2b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Assyrian",
+      "sha256": "c4cb87a100493ad99d559d2849de8dc4c9317ff348b138865afc4d365c5ca37f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Astrakhan",
+      "sha256": "8657b256249b79f90776c82f2baf3fc918361afc141750acdd247d9b1b57145e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Athenian",
+      "sha256": "787a05f2821b95df5766b124973c77a6870403ea931f885493a973765e18f0bd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Athens",
+      "sha256": "dd92e83231d042978e349366ab140ac22020faf1adc3da60bf7be6000211751b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Atlantic",
+      "sha256": "57ad9298a0dda562847aad0220ada718a3cefb3cc3339cc9ab8fd039a68c5c83"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Atlantic_Ocean",
+      "sha256": "94c1b94e40e20e32707fe336f26ad972032e844d9845e82298bedf47fc41195d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/a posteriori",
+      "sha256": "3a7ed118676393f1d218a4a47de2848d9ed4d40fa093ab6347afea2945c21ec3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/a_posteriori",
+      "sha256": "3a7ed118676393f1d218a4a47de2848d9ed4d40fa093ab6347afea2945c21ec3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/a_priori",
+      "sha256": "02eefb6dca3328c80f4183b7a2e6552374b7e3bd1e39c9b26b41b6b88f208a66"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abandon",
+      "sha256": "f735b7abf07c847ce1bc75011c291522a1425fe7b9e9a53baf0eccc4bde2bbd4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abdicate",
+      "sha256": "f78cb7658c9c2354c66d14e36e16b4299a0747adec77a08a768c46e2f544025e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abhor",
+      "sha256": "9e1fe6c41b445e18fd99acac9f9e7e37b506622d60a3287cdac9f65cfdb3dd2b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abjure",
+      "sha256": "ce29495153cad741c3d503cb3f3c7a98f143cd885e37d5bbed16e193827b4129"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abnegate",
+      "sha256": "5c3a932195077f0399a377daba2b76201160f4b1174b071b7b232dbefdf2bd75"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abolish",
+      "sha256": "bb86fad33148092d5775fb08187a388829a4c164039a50f39c32b12339e15e7c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abominate",
+      "sha256": "aa20cbcd6a4c70796a57857517b143303db3e974d072408e05441c0b1d5d1a83"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abound",
+      "sha256": "5bf55722739ca7d4c5d8dd8e130504fe802d0855a5ae89c01c04591df65283ea"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abrade",
+      "sha256": "f1e1250131334a290188a9dc25aed384c7657e7273d8f427317c100b0b62f45d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abrogate",
+      "sha256": "f59cd68ee57b5369a5b117210001f381ddfdb3938929a76d56095013c9ceae7b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/absorb",
+      "sha256": "50961c8fee8293f554f1181ecb6db85e079ff2f449011b8ccc03d8db274faeb1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abstract",
+      "sha256": "e6d1825f4e6e7398cc6c79f14de95e85aafdb979cd7dfb67e73f266bcbc2098e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/accelerate",
+      "sha256": "407c6a99a4f7c7ab8235c4f37c5c7328dc23d87522f67003052a3737e3f73868"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/accept",
+      "sha256": "b0116efda3c041a64513795b50f2dd661fe0cb85538259f71020196553a4dda3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/accepter",
+      "sha256": "ca8dccc223408af585d2502d2759886c662bf176f7033e26a323488a373cd4b7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/acclaim",
+      "sha256": "7b341b4af54939cd40e9a7016c2fd47acaf496168df77291ef7bae1dc7ffcf17"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/accompany",
+      "sha256": "e5e37a9925d0a357bc02ca7961188731276e9aa5a68432e258f642e00da9beb1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/accomplish",
+      "sha256": "efe50023fd505d2d6f30949ff375dd26757b7c308bffe4044eaaafc7ad5fbf28"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/accumulate",
+      "sha256": "63700c5db44046ca7cb02c00fbb5c694dc36cf0e24f2b80cb714371231196cae"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/accuse",
+      "sha256": "18e39953e181fdff44d95f3826013273f67b75e80a05100f5fed97ecfca364f3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/accustom",
+      "sha256": "43183233ac41f9d5faa0324b92405596b019fcb839c31817dce30b03f3e157d5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ace",
+      "sha256": "b5c01640d521b2f4cca5550795da7ddc7bfe2ccab198bcae72f21b8c0ecd4eb9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/acetate",
+      "sha256": "281dc43af235393dcea53655b017981983c4193e838a387dc1b636e1b4a34d98"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/adapt",
+      "sha256": "90e7a374229836f8b28fbda641328ce82d7dbd4e496f6ca54aa0c18772f7e540"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aerobic",
+      "sha256": "fd3798deb54e0e9e090802ea5de25bac7dd341c9566f2263d84ff63d0f9f1d86"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aerobics",
+      "sha256": "f6778380e3a29a902c655bd43a8367a2ab40788660486aec74ea579fcd0ce97b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aerolite",
+      "sha256": "30ee8a8bc04af7b64c7d9d0da6651013bc17133e60041b5ec4e5b889dd33c2d7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aerometer",
+      "sha256": "2391b4244524f5f4e93209ecaa1d5251479b73b5e59a3103c42ff9eea44b7735"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aeronautics",
+      "sha256": "ffb5f4d31bf85074322bc6df45cc00a00b870feb855319ef944368c0eeb453b6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aeroplane",
+      "sha256": "da1b216fe4a806d75db594f1838859dc47c0c1d63bcbca30b3830fdbad27ce17"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aerosol",
+      "sha256": "47f54e17f64b6841d57d2554bdcb824e007abf819c54789b96fa94f452b9032a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aerostat",
+      "sha256": "028e7988841e111eee61b560ca1a293c7d905cdaf0997aad6bd12bbe1f5b0b1b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/affect",
+      "sha256": "053a6a564fc149dbc313477632586403c6d859df90b32b212b25904736f94dfd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/affective",
+      "sha256": "ea68b9cdb250fcd459c90276480f39d3087f3be3128971f72e4555e0a734b219"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/afferent",
+      "sha256": "1d5e6f9b3dd09ddfbb7456a633f2e586afec860b88c011240ca47150369442fc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aftershock",
+      "sha256": "4bc07e3113c05b40766675c44a9ef290cc353cdc2dfac4144439473d1a770ace"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ah",
+      "sha256": "6b978fbd649423f7bb95c5bb70872db0aae7753b585f50dc41ef72c20e75f8b0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/air_terminal",
+      "sha256": "6ac35fbc45a519346d2bf3806973d65d6507b691bc46b8fc44a279205fb9301c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/airfield",
+      "sha256": "88b9a8c853c943524eb5b8a3683781d41880acf84cd60bcf7398783be501e2bc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/all-important",
+      "sha256": "3d257cc1f7f9081f5c683e79f0e4455ec21520dc5c91332b0a40c7376456597b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/allocate",
+      "sha256": "f578d397b194efb21f74ce100850dcac35d47272f5954956b5971c3758a54f01"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apartment",
+      "sha256": "9232757e6fc553fc48b4f1085a56c889af3244a0c4a0c71feacec54632849de0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aperitif",
+      "sha256": "03585bcb11d30469a501e199fe6c42618f2d74c5cc2c42f6a2dbc5044bbecae9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aphasia",
+      "sha256": "e1bf6d4d388c4ec804dd3ef24147cc7e92761e2d0be92b56110f2e4d3e42ed8a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aphorism",
+      "sha256": "baba557d49b17b0d9891a9bf421abc54901d977b9680dec04240ada006803d62"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aphoristic",
+      "sha256": "865f7b1c1506ca86d505054c0ab4f29f75b206bf0c7d65e737187485f222a51b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aphrodisiac",
+      "sha256": "1d3b02e08ee81ea44c55820941d93956cefda281d64bd3488f262fcdf96a5cc2"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apical",
+      "sha256": "f6d575839bd3467c86254eec156b38c7106de7207a3d30124dae3069b685fd26"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apolitical",
+      "sha256": "50fb2fb261fb46749529e8894cd44f313fa5c792684eb0da4a3a50173394a171"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apologetics",
+      "sha256": "8f32f9ce0433f7dc06e6a24af33d14eee1679c3ca49387bad853a0a88a36fe1a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apologia",
+      "sha256": "150f7e61dfcbc77380ff5a2facf1f827bd64742bcbe80f17f21b9aa3a6f328c6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apologist",
+      "sha256": "42f1169602310ce306a078f59859b41cc695577a950305315a6872df04751e2d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apoplexy",
+      "sha256": "55b4863941dc06e06520d86b743fe22b4b64ee2bab6d94ec47f61a306e1075e8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apoptosis",
+      "sha256": "5458fd9254aebced4a193ad05c1b7b284f8bad3b26a8b6ed0e0ebc0823d28afc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apostolic",
+      "sha256": "a963a5eaf9b1c2c857e59ceb96f2393a5a94a198faaed50976789e66caaaadce"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apostrophe",
+      "sha256": "edcbedb310572628e6504362a7bd5cdafe1dee019db5fc5b2e1827acd136a1c5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apotheosis",
+      "sha256": "3db6862b0349b546f23c6fe1de07c6a6254148eb0dc7a91521f99fc7004a7541"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apparatchik",
+      "sha256": "8523542ce243cf87ce6c8971d80590623dfa81f6f2fe303febf2ade4783ded7d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/appeal",
+      "sha256": "86db488621d442494c77f6e11dcb351dee982861373ae9ef2aafc7b7a98c8e3b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/appellate",
+      "sha256": "61316aa7407bdd4c0cec51ae84fecb2f285d982cc874f55389cd3b70fc351f8d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/appendicitis",
+      "sha256": "2033041a327ce59151b8766c98819baf5993d7e011c4cf04d58b6a4281ea9835"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/appetite",
+      "sha256": "e05adf4ab3f5011c92eaec253cc03a5733464c2985d1eea1f883605f1e6fc4e6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/applaud",
+      "sha256": "f1c37f8c6f928ead69e382aa2853fe00709391fd3a92c72b607199f6a7006373"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/applique",
+      "sha256": "48622b4733c8f3db8427e750a203305a4918175dea2ae461cb0109b3b15b062f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/appliqué",
+      "sha256": "bf46ecd441ecc3ad83476cdbde311f1bb792fcba45b3b7f1a2a03332262e433a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/appointment",
+      "sha256": "49e0f0ca91511fee6b10e7e9e58cfbc17c0015ef6105e5f5098e264c58ef289b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/approbation",
+      "sha256": "ff3f4086e7df63e7ed3be8d126a6fd7f0f19629b334ab44301ec97d859b9f817"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/approve",
+      "sha256": "3232578f6fd8fa505c87bdc76acb3cdf90aee8c647dd05f8e0edd092b680f43d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arachidonic",
+      "sha256": "6e853b700f7d2991b9cf2122ddc0e507669b7fe498d00e4137301cb3e9d42ed0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arachidonic acid",
+      "sha256": "50b631f16565f775fae2c7213d0930f62405e1dd3bb66fd6bb19e3bfbd5d60b3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arachnophobia",
+      "sha256": "db766472e3bfcb71d75ac14a002b1bd328e983893b3eb5fd123274980d8862d5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arbitral",
+      "sha256": "3940512ccd4aedf6a38230f0e06c491a7a06ecde3551d5818f8300a8e2c0726e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arbitration",
+      "sha256": "fe7ba3e14de8386c4de3bedcc887eef0f028b696fd040fd3338092bfab195038"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arboretum",
+      "sha256": "0f60d8fed9825f77b6bd412bf10a404d09bfb7d9a4cce9637f448ddb99fa6a24"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arcade",
+      "sha256": "72d70152517226f40260626eab09cd841d9693af6453baacf89ff43a6d260195"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arch",
+      "sha256": "3239d78bee51921eb7c256883b6626896391e6aa9b2b67fa9ad6ca453b317adb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/archa",
+      "sha256": "cb0bb3c0bc1a1ef76c64fde2d906c616e049d5e22533d68a00acc185df1c497d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/archangel",
+      "sha256": "5f92c92ec9149852566d7b15e33fdfb4ce7a26ffad33bbc3b9ac3d15b14c321f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/archimandrite",
+      "sha256": "a49fbf4f524370f675cbb5e518cb65aaae996b2818d9052ef33c98ff988f71f0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/architrave",
+      "sha256": "34a541aa22dec542e43145a8067837a79ca4b28be27205e183cc80d8940c4631"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/archival",
+      "sha256": "4a18fc853e303b99ff81fe27c61346ec37e9c731fa10a6b999009a99acd9a332"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/archive",
+      "sha256": "01e17c7cd4facfe309a6ec3f93a8e702e1a4e88929f92974af97b7c0b2262b7d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/archiving",
+      "sha256": "3bd6c311b18432aa453f1f3a7b7ee67437bd3ac0c32b2496a4f9882a8e18ad67"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/are",
+      "sha256": "1278e38d4556e563b7336b570b0e90e8205dc938ca9d59c17686423cf7bbfb09"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arena",
+      "sha256": "e2781c5217fef48f08fb6dc2c2969e52846db7517a50a546b7952a484537105a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/argonaut",
+      "sha256": "76cb29e1a7dbe02fc6f9281b0f9151fdf6164a0ceaf8bf4e17b4d28a01f79632"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/argue",
+      "sha256": "4face7c633a7c7bb2a7f5c5a4729aeeca200a8d8c9c71bf1e91bb9bd2ba8bd45"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/argumentation",
+      "sha256": "95ce3aab12be53e502b9d96da4645e65c9f81b6534eef55f1ff3361b6aa49f57"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aria",
+      "sha256": "a7d6847f1e48a15c69e7c4fb1a6b39d91e0b9617c662067fb2e349429e16b45e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aristocracy",
+      "sha256": "d7e6957ed1f918e7f9a73ff1cbe667fb689cb98140cf375a9ce5cf8344cf9476"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aristocrat",
+      "sha256": "2346a1c339f1019d91f27abdb4d232e20cef42a618b0cadf47462de1fdf39dcd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arm_wrestling",
+      "sha256": "7207836308a171111f9dbd61740d1b2819b7d7f208a4b72e82270aed6dbd7714"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/armada",
+      "sha256": "b9efa7a19263e7bfd2df4b081482ec70fec6eb2fc5cd1d3af0684c1eeaadd074"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arpeggio",
+      "sha256": "659d0cbc4aa66948e2a09ab791d4d15305dd7404838c86bcba1a604d7440bbb6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arrack",
+      "sha256": "b94750b0a2978ea61223ca3f12757d441842182201412a5ad1a2fface410d0fd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arrange",
+      "sha256": "af70a5f70033e59432337f45529f1116723a09897e539777711ba3a4fb9d53d7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arrangement",
+      "sha256": "5a1dd168d064c9b178a7229a6a97897699c62cb86334927ff8dc5d3dcfbfca06"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arrest",
+      "sha256": "38f64b8703402e2244255f1f8d8aec65edc35c465a78f4665668a695f96402b6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/arrest",
+      "sha256": "f31fc81fafdc787dedbc6a1409a572a13d70114442aa7ec2984df821d8169e9c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/artel",
+      "sha256": "f4c35fb8972cd928622b58d8cae0509361c1223678700888042bc41372b49a36"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/artichoke",
+      "sha256": "55f1a7c65e6e089202c0129fc26f469cb28d6592ce3fc7e8751c88d896312654"
+    }
+  ]
+}

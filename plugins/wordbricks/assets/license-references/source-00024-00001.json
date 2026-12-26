@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/écorcher",
+      "sha256": "ee2639a697ab5090bea5880d4663718ff7acbdac748d971ec5afd00e5d1f9a14"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/écouter",
+      "sha256": "7738eb3b697297968964ce9c91dadd534cc1c70ae8427bcc3e51c350e31b6609"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/écraser",
+      "sha256": "0252936a836001d9807f6938134b906ebb883b7b2189ea66832805673f797dfb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/édifier",
+      "sha256": "9e93812f7753a9c834eea8d625a091c76e80749a1d638387ad92cad26f45ef80"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/éditer",
+      "sha256": "7de46af7a820894290e38a867818361d7e817913181af0ede70615cf927a31d9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/éduquer",
+      "sha256": "9041f01bcfdeccf8b10133c96ae06eec44466a866a1d3a0d92342317c79b062b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/égratigner",
+      "sha256": "0a887da571300b1e8f520adcf6683750e3d3cdee24a1ba050616b2e499addf19"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/élargir",
+      "sha256": "daef0a02d4d713458d281ddff98050f8bcd235babe813eed375deee094fdf6e1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/élever",
+      "sha256": "0c7cc5eb6e425a1e0c713a87f80b2ba5fcb64741b81bab39400da174290b3c88"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/éliminer",
+      "sha256": "9e414da1797499517454243aee874e8cc5fdf2633e608ff8d3e877c50e5b71bf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/éloigner",
+      "sha256": "3b90ad26cab55f4239f890a44b27a1bb976b9ca2aa08fce187e8cc4823dc4b89"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/émietter",
+      "sha256": "c226e0d27af9a082e0d73a658e0e231ab5f099d21c31b31e92232d95b8d6310a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/émouvoir",
+      "sha256": "0a598dcd59c5f4141f57370d1b6eb74ced440567a4614a988e1bc0f58cf8593e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/énoncer",
+      "sha256": "5a13071e58c5495410fbf1dfeac730b7f3f907c79b98ad04cc499af88775d48e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/énumérer",
+      "sha256": "c52214a7d1fade30812b2722a52cc4b940e53a6c5cd497258dc4a566f524b1fd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/épargner",
+      "sha256": "d92a3eaf24ee1e1f17630be752928fc7382fdccec1192b6163c1fa3fa5b41d24"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/épeler",
+      "sha256": "7fcb2e1108d7cd082969f132db26256cde4012dbc0a9a6550409986850088faf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/épicer",
+      "sha256": "b7bbfdfe2a1255292e6196be725c10ba3368c323418682256ec47d58d5ba622e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/éplucher",
+      "sha256": "5d3aed637cb3ab065d957617afa51a6fcdaae78caefb0c04978f57324f0e0b00"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/éponger",
+      "sha256": "d66c8fe853edc867f3f656a8d41fcdc0ef37ea59a884162f0d73baa6d8814d1c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/épuiser",
+      "sha256": "cc547c2cfd582bbc28ba055f510f154151a2fe414642eab3613754f5e218daf9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/équiper",
+      "sha256": "20274fc21937a5b627f0b99cc03d74cba05909b27a11820d5f7d4b69ea02ba79"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assainir",
+      "sha256": "cea8432a0662a37409f5298a72bd088c51c5cc934fd315a6a985d93e7ad64030"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assurer",
+      "sha256": "58d9bd80d785cdd77044ae383bb26e7ae637157f746e932974c839aafb171a16"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assécher",
+      "sha256": "f61906b372e546453e484862f848f7d3c66a567ebd0797c10548214068719cc2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/attraper",
+      "sha256": "9ccc906640af094dd725e9dff143eaf60c86a7ddf5082d1da8f3e49fa1071849"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/attrister",
+      "sha256": "094414d161fcea2f05cc9c56ef15a8437019d6b210808f549b3ea0d8eb2ff66f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/atténuer",
+      "sha256": "36eeffc4df2fc03034da742cbbc42f9d67e3f34dddf392e0f55d0d538516ef68"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aviser",
+      "sha256": "a06be01b2d36e5e18dd0e89461a695e6749a331e21dd09fbbe2916e3592069da"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bercer",
+      "sha256": "7c6d275509d45d188e4d9331fd7aff9a6aa734a489c9c1f38a3388e7056fff7f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/braiser",
+      "sha256": "0df3b5e1fa1fb96f3bd02773692924271692b4bcb2d19de2fb08328c467cc392"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/brancher",
+      "sha256": "af19fceddf844c18187ab0b96392957b6e2226b29752d294cd7c5f0ef72d60a0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/brouter",
+      "sha256": "8f18460859c7b825df33490b312fda82cc583d6e9604c94efe0bb02db855b87a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/capturer",
+      "sha256": "08dc021c38022f756e7b45c48756b95bbf5e945da80e3d471c7a964c09c3f559"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cartographier",
+      "sha256": "3aac129d83ee3092560b44a4e32733d54274cf91d2a3d572ee90e6d9ff26517b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/centrer",
+      "sha256": "a496a3ce82148ba836881dd234da649bf8405d1051f08a8f140cb3071317a9e2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cercler",
+      "sha256": "c2401ffe2540280d6f2fcd235f0263b1ca51579ac34fc2ac4eb21e4cc48a6ef5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chatouiller",
+      "sha256": "973c3839fa24914ce7e218090e7f855f5dab832669fd1dc56ede84146f3534ec"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chevaucher",
+      "sha256": "fc4347bad05922dead7491463781e9b2859b47e21ecab24ea6bddd363c7f53ed"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chiffonner",
+      "sha256": "a5395eae61622abe214b19d05ae62df3357ef455cf3b44400f3faaa7fab64e8e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chronométrer",
+      "sha256": "cd6b2597942920f93d9062b7c3d098ef178439ea67c22246b2034059b70af9a5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cibler",
+      "sha256": "5e75b2c67702b4c5156d68cf0ded7ef441489f0b9db3137a8ae597dd3545b7f2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ciseler",
+      "sha256": "5212289cf0ea84f309b8518d64fdc6eca0c524c66fc60a113746241a74e1d928"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/civiliser",
+      "sha256": "91226d19f2a5d41fb77a08c5f42afa72452f07763cff0ce4fdf8b70586370850"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/claquer",
+      "sha256": "b916f38cb4974ea93bd2bfb97bb1c091cc690037b23b5e7af0d1388522ce1321"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/collecter",
+      "sha256": "8b399e1ac8e9522ce67efcc575de0e6201dd939ef54dca338c0d57d427c9da92"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/compromettre",
+      "sha256": "4f4e598738762ab3529fa065fddf24831312746d12623ef491ec2a80ba6990cf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/confesser",
+      "sha256": "d54a2ebc597c48dc0fc55beb2afc4f9f997470524c0a30d70ef034ce5f762aba"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/configurer",
+      "sha256": "fa224348321b21efe580d19c4631bf975d3257f798ee49da53131f141ddac431"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/courtiser",
+      "sha256": "ca2d967ab46234e403314f59398fc3a93c9a82202c2e5a0d79e8ba62e41605de"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/drainer",
+      "sha256": "141a8b617aa2cf49f5f1bb5206cf1d5f8752697abf7bc43db41105af07fda03c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/débarquer",
+      "sha256": "b9876319f465c7e5e57741d1dad36a0f5555f3a8991ba0ef2251c9ece36574f5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/débrancher",
+      "sha256": "5269167fc1de1ee5f37b8868a575463a49a4a1ad1ce9220600d18df61f0338ee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/décaper",
+      "sha256": "9824898635d65a77fb4fce1324df14ede94d92a095c82bd9230b4b13fd4e84db"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/déchiffrer",
+      "sha256": "eba0a75d012d48129de2beff435f77377e9e34f103ef06e2385b0b4c72864512"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/déchirer",
+      "sha256": "9ac189b9c7217546a3b5c3275542d7f067179961a8e7ed401d297924996f3d90"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/décomposer",
+      "sha256": "2e2d076177006a618974d019718a93991602c851d404208ab17fc74da2a346d0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/décongeler",
+      "sha256": "0d5d429dbd2325228de69cfce715551cf0ec8816f1d3cf4345c111f8c7140af6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/décrocher",
+      "sha256": "87bb507c263e15eaadf4bf78f9c13c794d00f05e87c5842b3146862b616aff70"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dégrader",
+      "sha256": "18bb0ac65c7ef4340c104cc40a132e7c0579f0b3ff27861134d964a041aff60b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/déguiser",
+      "sha256": "67d9c2def898502b8118e72eabf6241f50970380ed46ae4cd9807fc359ec533f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/délimiter",
+      "sha256": "29175597443c8a25de5aad2622e0a030c667a20a39ceed86c332360c2cbc1301"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/démasquer",
+      "sha256": "e42807e8ffeadb93cf40bbae64687c61e75665cfa440617ad52707c5c4316680"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/démonter",
+      "sha256": "f4a073121975ed2bb680d19a64a9bea7805c204ed1473b09bdca6b169c2da0d1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dénouer",
+      "sha256": "f89f72ee8898a17e08652c2653328c94da38794a6d425869ecd0ed9ab198e13c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dépanner",
+      "sha256": "cb696a0081ecd1b1106335153fb879655e2991deb7ddb6288ddc5d76770b710f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dépeindre",
+      "sha256": "21da33e7a4d62901f992aca94db725d2f8dbaa6481b639de60d548e6be71c60b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/déplier",
+      "sha256": "2207c9344cb3638428e9d5183bfcc085921e510a2d19346da828d02686053db1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/déployer",
+      "sha256": "f969468849d2872280b5cb263175e3cde1dbbd4249a3353f2726b7b40f54eca9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dépoussiérer",
+      "sha256": "6605776e1650d1edf116658b92ff1c4bfe6f9894f0ac7934317e104d9fff6bb3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/déraciner",
+      "sha256": "a3f7dc0b1a8c78fa09038f5f873a7e0c35c026bf9b3892d75345d889ea13ad7d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/désamorcer",
+      "sha256": "6917956dc54c800ef597d23ec29ecb0cae72e265543215b4ba5f0c293d4ff5cc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/désigner",
+      "sha256": "0e87a7cd850e239ed7a27de14a114362962962f78badfc68ae668bac52ba1611"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/désinfecter",
+      "sha256": "4e6892dc5ecd1eaa9049455d30360c0cbc08f7eff649c189ec4b81f415cc9099"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/détacher",
+      "sha256": "e472f84f914ee65645d5eb47144aabd16cecdeda845407a72f7934a475526134"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/détailler",
+      "sha256": "bfd05f26eb0b342a7a17987c8bb5226337e7429215eb6d8752e628ce04fee812"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/détecter",
+      "sha256": "95b133df746d1adf691466d1c817707dca6506a183a967c619b47cd5844e182a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/détendre",
+      "sha256": "580ea3011a4b9c6558e44102b021259956f54b0bc9b14227a852e8f05c5fcf9f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/déterminer",
+      "sha256": "e37d0edd32b78a6e9c1a83d33b6101ac951e9e3623c754d3a3c280b8baf040bf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/déterrer",
+      "sha256": "ef32e81a888a1a2b4551355e25435d7d9a6d4d53064bc95110728c298378e6eb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/détourner",
+      "sha256": "17d62a7dbb7705aa91d40dbed965f274a386db7f8adc28b838f51f996df7c473"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/frotter",
+      "sha256": "ad24f2064e395bdd390dd405f335dc2fe949c3d24635e5520aac3c2fab84a063"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/glorifier",
+      "sha256": "cdf05fb5c6e01249e9c6965bb70183b4c631ed1254b8a98c92e0380c31dcf5ea"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/grignoter",
+      "sha256": "7dbee482228a68fb6d419a13ce207f7d0838bb438bcd92d26527edf1b3386cf2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/guetter",
+      "sha256": "7afc420641f710cfab249e6588409d59195515833be54f5f99a730e9bf643f6f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/guider",
+      "sha256": "eef3534fe883ced8830ff1e1e5f385ea5003518be2a02574363eeb4002d4c955"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/harmoniser",
+      "sha256": "fb93aba85d988ddbe425ed32c1396345c78445c44830a0c53823ec59f821b877"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/hisser",
+      "sha256": "077b1b60c781f7ee82fc2cad9f96d0e0b98b7a9c56b58732c41ece8f98f92e28"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/humidifier",
+      "sha256": "2e5a770002b29aec820a3d38a251a595521f34a10ee53fa0f090b64b44d80d96"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/humilier",
+      "sha256": "fa175732c48493f67db76896d21e89d885953178f32b91dc47733b29b8d1f608"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/hypnotiser",
+      "sha256": "ccd2bedeea23b783e17eb4d6a6f8d9e26bd786734d97418d918fbeb76d9fd0c4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/héberger",
+      "sha256": "9422d86cbe9c1d9be21dd5f52c901e0820541a4696e3f4b34bde10aeda84d662"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/illustrer",
+      "sha256": "526df2fbcd949a1ff12d793b5d4a177f59f559984819a74c858446eb58dde02d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/imprégner",
+      "sha256": "29a949ea03da942713f965e894caa89af852486a18dd56c4dc0e2bd1d66644b4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/inaugurer",
+      "sha256": "4a7f738a870c1d53971cd592b10e620bf1b2162890150e262e34cc0e80b6448d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/indemniser",
+      "sha256": "c94ecd6a1e5ce064bae51de07c495bf1bc261de5c2a802dfaa3248e941cd9ddc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/inquiéter",
+      "sha256": "1118a8aba3be038da6aa226e8e673e1253eeff12577c001b4d2d4091a4edfd1f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/inspecter",
+      "sha256": "3a3b8650cdd4e0dc2ade60f61b54d987e5a087846955082975ddfa53035ce72d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/isoler",
+      "sha256": "7eb0779a61c92a8ba94450511d8865c0e96aaa0eacd1dfcde985ae1edeed9b2a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/jalonner",
+      "sha256": "fec3df7c4e21c33c3db238bebc2faaa97839a9adad8a852486ac14f484c11282"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/masser",
+      "sha256": "a99ca43763c73a22cf0e569de3852fc778a571bc4b51f7696f987d11c2cd673d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mentionner",
+      "sha256": "952bf2f8d9e4bde3c2d516375e195942559b38bb719fb4424577c913c7447c91"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/modeler",
+      "sha256": "5cd341d78852c0e5bcf0ec03cb46fcdcab7f4fd5d67095ae5fc57d73709727cd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/moderniser",
+      "sha256": "3cea742184b6c4dddf8566725b31d4cf72e80d95a47e805fcd050a216ba6d4fb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/moudre",
+      "sha256": "95adc190623348f81b2f778d6356ed4a39111f1ba48c190cf596adcda19cb478"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mouler",
+      "sha256": "14b408772a2e5afcccf4fe38b239e75d1f467a80424384607458ac27b3205d4b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mâcher",
+      "sha256": "78f1ffeee20a0f8add57d0794013fa86bb17a83a1a50bfeff22991c44f3ef26d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/mémoriser",
+      "sha256": "9e4d5366f57184179975267ef5fd170bdcc42a13ea8a7df4cf8df3d1d306cf16"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/neutraliser",
+      "sha256": "38d03f82cf9dabdeb5dd864dd7827db38c53612f82eba95cdb31889d25ebdb81"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/niveler",
+      "sha256": "828f3f32458d0f59bb0ac2444e535d19c135bcbe2efa15d61bd6e24d090b72ff"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/normaliser",
+      "sha256": "67f96e213019feb58e14701a9c2a828ea70167db7cdd447d850d3d63bbfabddb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/omettre",
+      "sha256": "8e748bc82ce920dcf9bb70543342068657ca815a9b9b9857105d78e3b3c834fa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/optimiser",
+      "sha256": "fdc607d4055326216c323a724be99a6c8551817944d6e4a44d74392a9121c5e1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/paralyser",
+      "sha256": "4598bceec62b615826cc65b549192cde08e84f6bef4618e551952957074cd569"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/parcourir",
+      "sha256": "cb5b1fbd2a09b2acbc53a04a49930982a187b7e77b5757df5260fec6a6c9dd1a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/percevoir",
+      "sha256": "b313588de0d745f4c4b9cff2cceeecfc9045ea88947c324fd7a610d175d9ed60"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/perfectionner",
+      "sha256": "e912b100fb3e51dfcb262d1a7b61d3426c0479c1c1ec5301fa3c3a5e71760265"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/photographier",
+      "sha256": "74c8db9aa60e0847a23141c864c9f9668410d212442666477e81bde11392b849"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/piler",
+      "sha256": "c26c8de4b45fb121594e21dd9584ba672c48b08e6d5c7ca61b405b039d725296"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/piquer",
+      "sha256": "2bd5b5e542b5278bdf74d4c739cc585c4d823c50d6d991754188633a1dde7572"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/polir",
+      "sha256": "8f3cbfd04ac07ce5718750b88243d2f21feb43bf403c0840a9008e5ccbdb72f8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/presser",
+      "sha256": "0a5086a21b566ab965f8fe77730ab0a19b0b6967812b528b855f41e1c308b5d3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/propager",
+      "sha256": "002321beee0f8e7170e69a0464f627a328828583cfff47e809a9ad94c90932f8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/prélever",
+      "sha256": "0b71e4ea9446b43b9b800ffe6b106b7cc62f03b31622cc0948ae91355d5e2451"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pulvériser",
+      "sha256": "87737678ed6e1ce8c9f5dbc808b4528e4ae5e97a3d7a359a233b49b0ef3aefb4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/traverser",
+      "sha256": "1eff69bf2424e5d02fb975840a5eaf94a97083bfc7eca3fb864b550eba87e48b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tremper",
+      "sha256": "86be4ad684e2cd85bd420e67560eefb80d9a5539bb6c08203843daad260170ff"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tresser",
+      "sha256": "cf47ec5eec61016b4ccddcaf4483d507625d5c32b5e8d59922b0b93f53acfd8e"
+    }
+  ]
+}

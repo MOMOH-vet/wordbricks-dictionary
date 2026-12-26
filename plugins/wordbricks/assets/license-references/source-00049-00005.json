@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wa/watt.html",
+      "sha256": "6d56bb5b857e64831caaab4070b6525697c84c638730068a2fa65c2417ae5f23"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/we/weigh.html",
+      "sha256": "ed58f000ab6d138f6a6453504334563cb7dfb5ad9a9076114f74f881bd632287"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wh/white.html",
+      "sha256": "0af6ad99bcf0081afa373a583d7160bdff071a6bd509c0f55ae596c592ef9b04"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wi/wide.html",
+      "sha256": "b7ba4ba8d991d3a662ba53d2338d50167f8123728b815085721c8f1bc2d43922"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wi/will.html",
+      "sha256": "ba3af4e80ee370046f67769c8c1aee353b3e6c1a346807854584df826d087724"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wi/wind.html",
+      "sha256": "ebd01712a1653b696cee01bb7185ab1b1a24f2c6e1ffffda15ab07bdf062fee4"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wi/winner.html",
+      "sha256": "2857c6f0daceed7da54145563c38de6274bba271bacc20ddc0734a9ea35992ef"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wi/winter.html",
+      "sha256": "f6ccfdaa684081a92ab380368525352a12d7dd7fdc03d4f78bf0753b3b83bc24"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wi/wipe.html",
+      "sha256": "30c133d417c694cfe2f986952f3fadb0879bb18758571f9cdcfbfb6ee811000c"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wi/witness.html",
+      "sha256": "90c6fa8b5b15f030f734ff68cc52f4a31a854cb8efb50077477f55bbb09bd552"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wo/wolf.html",
+      "sha256": "a55ab1c398f0e6f877cb06d54393cd6f61eede0bbc3a3f0ad17b947c9caa2bc9"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wo/woman.html",
+      "sha256": "01bbeb40c91cbf7b42d23cda5971cd8ad9f2342a18c12d455d09725f29e8dadc"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wo/word.html",
+      "sha256": "b627135c7e88627cadd923fb6b84641082157dee93aa07650d169ec1441cda67"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wo/work.html",
+      "sha256": "dcf2043b2d04e015a7b9dc5a6155c6e00bb18c3b083b3afa6dc8189b247021d3"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wo/workbench.html",
+      "sha256": "509f09511fb06d633bb16a8cb672e141b5f6fb8728fc58462fcddbbdcace0810"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wo/worker.html",
+      "sha256": "eb59c63e773327e8c487e048f478d397cd9ba6b8b448881908109eb4ebcc5fdc"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wo/worm.html",
+      "sha256": "f3a47d0ec5e92f9d2dce3e245c01bcabba3d24d62992f6afb5e30261f45c0ddc"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wo/wound.html",
+      "sha256": "e8410a4bb94a4e7f6388e6ccf3c4ffdb5f24f57825ddfb8b18d1280618b1b6ba"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wr/write.html",
+      "sha256": "57230f27d842f5c3db7076b0d3bbace66d264fc9625c456d168cca5f563640e6"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/w/wr/writer.html",
+      "sha256": "0ac5810b5f715c5e0306e1ef8c00b1fc0ae377c0e2d674c45b3e2aa77e049ee2"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/y/ya/yard.html",
+      "sha256": "1bfe0f7ff15e892e606ead359abc7a0da24081fe59a1f21143560a5c3abe8796"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/y/ye/yellow.html",
+      "sha256": "3c5f95ea5c602dce9c4b07d13fea77ae0b0d55c3eb57637e0aa2e66b30ce2938"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/English/meaning/z/ze/zenith.html",
+      "sha256": "725ea132bd45bb9e4b7eb5b1e80b268ab2ff5845d57f625a9178c83a4e3b1119"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/French/kaikki.org-dictionary-French.jsonl",
+      "sha256": "9053b1845fb3e045fa1fbe3f749122fa43e21b49bfa741cadd50255ae6ca0126"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/Uzbek/kaikki.org-dictionary-Uzbek.jsonl",
+      "sha256": "322844ea7f177a6715cf539ee0bdf86a626535d193bb788e167ef0bfc2460a22"
+    },
+    {
+      "url": "https://kaikki.org/dictionary/downloads/ru/ru-extract.jsonl.gz",
+      "sha256": "fdcb978c76b660e0e43977bbf7487c812e6d42e965b0a73e3f5b4ba6981174c4"
+    }
+  ]
+}

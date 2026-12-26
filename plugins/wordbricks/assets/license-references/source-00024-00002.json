@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/trier",
+      "sha256": "eb28341135fee56af66c049848d2e2eb732fa0d2cb392f1aca273567548371da"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tromper",
+      "sha256": "a5cb1c39349ad5b5a0516a168f4916d0b46cb78c2605082ffeaf64b27bb1a728"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/trouver",
+      "sha256": "c7fcd24d606f8df14a98fbb88111ae188012ba07653742c8214227f052cca910"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/unir",
+      "sha256": "c472f9b50d46eb7b44e4c6a1fcce7935b7a878bc63d18bfe805888f43bbc8802"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/utiliser",
+      "sha256": "5700c5dd7876b3afe4abc83c1b1dfd58d905d709fafab5f3c73ef1c7e7115704"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vacciner",
+      "sha256": "0b1faed17ed3c3f50717f67889665def0fa3894e858b0ef3a1cfc350aa25d7cf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/valider",
+      "sha256": "b58830a6f18e977f46b905a7b82d67ff75d6deab040c46f62f24f68b47ee4520"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vendre",
+      "sha256": "de13b5aa8e1cf504a66b20e80cbea1882af592b92dfd24eadf078eb6be3d7bd2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vernir",
+      "sha256": "9b3d1150ef79789d1f8c2cbb2a8959a04b2c2da8a0e1ee00d488907260529258"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/verrouiller",
+      "sha256": "820bbd57c231ca968122fea488a2252af958ae642407110b2cef511a169dc8e2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/verser",
+      "sha256": "7f7cd7aee001aa1df284d7acf099a22a92cdec138879cd5583ec530fca3ddf5e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vider",
+      "sha256": "4398d524d0032156e014b4beb1b61774465d4e18252e3c0731b5efa45905f352"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/viser",
+      "sha256": "03bd93a6dc3a62251022b8e0a28c4be0799f75223c90c29da17318c68a7d6e75"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/visiter",
+      "sha256": "5f2907fd2493b59f50a6e511ab9f8cd92dda924c9dde0f08d347114d98d79b3f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/voler",
+      "sha256": "6916e00a270687379af85cbbd31d2359f2878a4371f9b438e9a90ceef4004a23"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/voter",
+      "sha256": "2537bd71c7d2188d6135dfd256cfa9122b56f3e0ed20f90b3503762693f8ac01"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vérifier",
+      "sha256": "875060f51068f89f5535827d54c589cb0bba58d23bc9b7bfeefd9ef520b13e6d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/écarter",
+      "sha256": "b62879e3f09413e84c1f18917ef0f247440477b242558ca6f33968bb05b8f335"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/échanger",
+      "sha256": "cdf6d236bbd9ba09d16a19b51ebd774d57b7c9a4388175506fe1ab80f3f66984"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/échauffer",
+      "sha256": "497ef4dd863de097a44869c1be17470189a4127288450efce1dbb987d5f86b96"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/éclairer",
+      "sha256": "d487b60e31e9cfa489c3ba73452a006682803b2220bac997cc58e9a229cb516b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/économiser",
+      "sha256": "9734d65ec5e834523b3791378198e06d4df19947535151517ded90d7a1829ad1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/écorcher",
+      "sha256": "f06fd82ddd803388d76018080fea696e2dc185dfc49a25fc4786b72bf9e4373d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/écouter",
+      "sha256": "7beb013009733c357f7f8465d8dd7da390fe6cc8a55f3ed60a44a3dfe255fa71"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/écraser",
+      "sha256": "b9c760d7b1b619f7faa2b1861c668b77b6a7462eb2b3cd1ecef294a1c9826c97"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/édifier",
+      "sha256": "7291e48d30e569df281d82ae2012ed87b1d37852730da311fe5c4b48c882fe28"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/éditer",
+      "sha256": "706a88895c3eb142e7b5b0454f162b42be27963742e95b7085cc5bf6a7178185"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/éduquer",
+      "sha256": "8c159add6f4fcbaf19b9300085256d6be2e6c7e257ec255e6eb6ffb1a0061e35"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/égratigner",
+      "sha256": "dfa7b7e682ddd45736e0059782234a33909ddb687a2a13cf0ae5b0c941af3933"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/élargir",
+      "sha256": "3082eccb79b4efe2b8d9d83f273f46fc1a8bef2e69773e4397a45fd963db206c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/élever",
+      "sha256": "552a41fcf730cb0975ce592d68127de6a2ed13467a48d9515d3f51408dd39ddd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/éliminer",
+      "sha256": "2b1f5625442f1220e1b4a84be11fccea9d5d51f39f9d2df69c3f96e54f462723"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/éloigner",
+      "sha256": "f631c41bcb13e5213d0ae5b4298c0b2fab5386a40ff8ff2be792a013e28f805c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/émietter",
+      "sha256": "c456d958bea9f0609c7f6555ec0141be244bcc0c57df29fe45596f059a9995eb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/émouvoir",
+      "sha256": "9a6f6cd54a688fff184f707edba2f4d5e931852e511825db103777838b51dbe5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/énoncer",
+      "sha256": "9f4afa9eeb74f9aecc71c9fdafb975c960c7f909379860ce93fcf3f63366db0f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/énumérer",
+      "sha256": "e6c79cc5959ed8e7ded79e8c07781c47504b21977a98a89654e52d5912195090"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/épargner",
+      "sha256": "ec943460ec0e29537b9b2e3a41580091d47aca931a9e8d940b7ca55e76defd4f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/épeler",
+      "sha256": "935be7d194ab02cabeb2cceafc5c5bc989dfab17b920193c2d3a1ae83b3a48cf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/épicer",
+      "sha256": "06a169ca5123a9768e9cd264be97d00d026e8f79d372278ceabe1172748fdb9f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/éplucher",
+      "sha256": "387d817648be8750817cdab56a3f2f4b318a74d98cf9b08faea72254e665ce23"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/éponger",
+      "sha256": "77dae5c9ad50e58ae3ed6fc6bd8ff134fea0ecdd5f50b1c6af8a40b28cfd2b7d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/épuiser",
+      "sha256": "374db04a31d6e566235f899e283b6f3c9b7e4e8fa8985ff3b69b1de6b3f758a9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/équiper",
+      "sha256": "02655cbc20c310036db056075fdd3ff0a4e812a03448a537a222c7ee2de35218"
+    }
+  ]
+}

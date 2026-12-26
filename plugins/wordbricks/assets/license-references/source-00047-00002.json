@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/uxlamoq",
+      "sha256": "1bd5f4aabe1d84e4dd205b2ddd5fdd961e7023f8e9bcb5f8a1d819abc1ef5040"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/uyg%CA%BBonmoq",
+      "sha256": "d2c20e27415fd467088b52586ad98dd129581dcc044a8ebc26732e6f5942973e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/uzum",
+      "sha256": "1d1aa4b6ac66c228173af3e599b01595a33bdc44979218c7b5b0406295645265"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/vanna",
+      "sha256": "a45ccd53d66a29efbc0117d00a5d890d965a95d3a020c63ed54086c88b3ae346"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/varrak",
+      "sha256": "3f15a82617b77dd40a52a61aab680469d639e56f9581c7f0a1364fd21fd75057"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/vatan",
+      "sha256": "319f42b23e37492b43385b1b08d5401d252ca6c813446dccabc9f6cc0211e77d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/vazifa",
+      "sha256": "4b2cdb139b1f9b1bfa498a299c27fc178555b8a7d6766fb855c8b4e19187066d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/vazn",
+      "sha256": "2546e29dc8366f35c01cf176b4523a691abab6a573ab3c97875b50097bbb75ec"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/vijdon",
+      "sha256": "9811fee94a95c530e288a44c07a0b9f7b1ee858709f2a3aeb187c0b23e045597"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/wake_up",
+      "sha256": "865e5f7b90640fbb8096f6e08fb99a5fc378f3d08def75b0a862fe5e8b2927de"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/witches",
+      "sha256": "1aa163a3c5b1492a75393a03cade8cbb1dfd030cc1aff3798c6c7d3eef1426f3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/with",
+      "sha256": "aed330f4f3699556248bc9b4ef1b3d9cec8221b5b769f462bf59842703988e8c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xarita",
+      "sha256": "863cd1359345e0a4f20b15da3eefcf249d16ab7db031222df3ffe6b52fb27f94"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xazina",
+      "sha256": "4a299bdc79011287c23db2f96c32ef021e1090f3c36ce369897cd5f3537d698c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xo%CA%BBroz",
+      "sha256": "1203cc5410789932570c1eda5950921f8fb744ad0fb6313b8a95ab72b043fcbd"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xohlamoq",
+      "sha256": "c960ed3d534a6f5bdab9a207051c687fd5ffb6033c656a7b4d5988bf3a883473"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/xotira",
+      "sha256": "409d7ffa8e6f8ab904997c04511fa311b0b01285424f2d8fbca8f93465fe3478"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yashamoq",
+      "sha256": "b44f35f15aceedbd7f4071e61afd1a9ce66b972150cab1ec7e06f1d4071634b9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yelka",
+      "sha256": "a92118dced0c66c0b7bea3feee95886b894ae5bf577d218499ec45f6619cdd79"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yig%CA%BBlamoq",
+      "sha256": "7ce6a97ba25be02a00991852e9333e198825a3b593a25a494b0179109fb91f0a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yo%CA%BBlbars",
+      "sha256": "d94c6c8696832e1659214593efa063db942e2980410ee46c79945d15a161423a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yomg%CA%BBir",
+      "sha256": "2259dd87ab9bf6b6083eaa45d11acc07d97732447a7796e3ed21a9e354334c69"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yotmoq",
+      "sha256": "d27aecbf89b0216029c77ac6b527b5269cdc8085648b1d55e50722b767772393"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yoz",
+      "sha256": "fd98a8fd7dd5bac205f774e8ada70e92ec1f56939031dea0defec0c80b1032d6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/yugurmoq",
+      "sha256": "aa43b95f452cba6128ca004a0b8ece22f8e8f1901e2c8a29e32fa10799cadba8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ziyorat",
+      "sha256": "62d44fc7fe8e827fa4ac307d6fd01c5f5158419bea02b9b0716c227e03abf7f3"
+    }
+  ]
+}

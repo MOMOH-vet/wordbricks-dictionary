@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9paule",
+      "sha256": "34509bcb48b175cf1135ae37921bb3de971739299d6b5c236c60fe19a6184c33"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9quipe",
+      "sha256": "f139c51f522c82b7eddc73be28903c8ca77a97802cbcbecca9503bb7793293fd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9tang",
+      "sha256": "6990eb67b3231404935a5674cd13fca8dd8fb0da30edd062b43b32593810c71c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9tat",
+      "sha256": "1a495a162ea1b73ffefc24cd9f52c8a556b575fcc873fa0616d8a71b42fb805c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9tudiant",
+      "sha256": "a6d290f011959ba94a0a8cc1fa840397ee54d37aef2cf02c087010438db9e4ca"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9vier",
+      "sha256": "ea078c1da9637312f4e957c163d5cfd0128f751785c47d72ae9c193ae07950e0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/%C3%A9crire",
+      "sha256": "8e561a9b52ac0ee9403166ac43c9f629dc3d750ec249f2db74e6a73921a458c4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/accomplir",
+      "sha256": "8de744a53180fafc554e91747ca5472473041f17134c1649bafc29de0d9c70df"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/accrocher",
+      "sha256": "b9e598989ad7e5ef00d2f15cd6514365f661665cc8c67f42d0021f676e8f4390"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/acheminer",
+      "sha256": "ef0c34b9e0806c37f7ac45e42d84d210bf3dcc2b6969f742cc623f92d04ed776"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/agencer",
+      "sha256": "375759347aa64a0efbb9e0fac3f6b27bfe39757fddc3655a88a60871ecacd8d8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/aller",
+      "sha256": "715cabd4ca754b11df30cecbe75894ab56c4be7049592db7ed2e161c2af5f94f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/allumer",
+      "sha256": "1ed5d4945443b6a528f66768238ec742825f0e7b2b145130277602caee23e4c8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/apposer",
+      "sha256": "b02ab9a44256acb3bfad5e8c72888fe7177b3296078261f3c91e3392444b049f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/apprendre",
+      "sha256": "e551616d0df2df9b6408e0c1263b9464f7d82fe278c5153f1d1a5b3f6c48094c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/appuyer",
+      "sha256": "5608a844a42255df8bc79092f2335a03e70cc46a922c1d97fb6092923191ba23"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/attraper",
+      "sha256": "52072f6fe2e965385e341add66be05d1ba955b78b98263120a086ebd9a8ffd79"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/augmenter",
+      "sha256": "49b6459f6e336e11b099969e54475b52de0dbf24c81ac116fe8cef982e627760"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/calculer",
+      "sha256": "332c931350e31322f03e62a76f73c9767e36fd480ec8161f5c88067d8c09915d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/cogner",
+      "sha256": "91559dcc55f63a815ba1d2d4f8be09bce3e9bf53023b784f802b5bd4b7a3ead0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/coiffer",
+      "sha256": "0c95b135c3b0be257c2be6c134d25704657bd30cdab6cecc33ef3305ab020682"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/commander",
+      "sha256": "ee52ed3cdf8b40ca6c5cf2ac7f309383ab568a9d1d37eae00286504d959d1ed7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/commencer",
+      "sha256": "8ae44907b81c08ac6fdff6d3d3f7ea33842bfcbdc3fbf18a46e5d942a0047584"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/consolider",
+      "sha256": "40143b68f2c25ec9186590f2713c74e8466b99d53c7c94bfad4127ebd3649974"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/construire",
+      "sha256": "a2b21c86d4e69404a395e4d1578d334f836457e2f7f95935bf41277c8344b4d9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/convaincre",
+      "sha256": "d5b1c4531f004cc6684090b4ba452ac0e988f6a564d6f52dc2244031d28a0357"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/courir",
+      "sha256": "c3cf1ee94bd3289a2ab85e0c974499f3b1689011d569310c948c14502c9798e1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/cr%C3%A9er",
+      "sha256": "57295365686259bad3def7880b5a821489b49edb531facc58e3eadb08ac688fd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/cueillir",
+      "sha256": "e9c73db53688831dbe669a8442bf0b415326c2ca229c6d4b1b62c96b3284be9a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/d%C3%A9penser",
+      "sha256": "e2f94d3bd07dd2f9f237a7c62737868d35c48b82c770db21ccf460c7c0df5995"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/d%C3%A9poser",
+      "sha256": "2ccbae24b057e33a3633c3135092afe01d1a4acb389c25c8ddf20bb1ec8e0277"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/d%C3%A9tacher",
+      "sha256": "e86fdad1608c8ee139c9bec6cd859ad33b87f33d5ff630e800563d3fa3eb80fb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/danser",
+      "sha256": "864c3d208de52386f8393e2cd79017cadfba796a31782ee5cf2541b3d231b4f7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/dormir",
+      "sha256": "026c07b927b12dedf0414cf8a35c3783f266cf74a9d9ff11201a43da8a7c7749"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/enseigner",
+      "sha256": "b6a388a5ccf699d2d35352613194f293ba301755cd664197a8613e065efdb587"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/entendre",
+      "sha256": "90c9c703ae2d20797f2eb95812fef13d980920646a08820ccd9d3dd342e01e3a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/enterrer",
+      "sha256": "68de73d504541b4d84c0215754fb0f2dd0e0dcbdefd0a8a4ffde7208dbb92843"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/envoyer",
+      "sha256": "27426a0a62d19ff4401bcfcbbaf85319ae55cbd2d6c39379392c357492302698"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/expliquer",
+      "sha256": "df69a0c20d3914ba322a441d647bc287270c26fbeb52296e5f7a1f7b96098bf6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/faire",
+      "sha256": "7a86513b89b0f9a1492de1942008fcb10be37ea692e9a0d99896169ac2c83c22"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/fendre",
+      "sha256": "4e6ddab8b774ce5c03cc3fa20425145e1706d42450eadfcebaad3c7678618a0b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/ficeler",
+      "sha256": "9b45c1d4ea5a5d102fda4c2ae3957817e35d7c87377be031ff0b2db10b625df9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/gonfler",
+      "sha256": "3316852c020e92c21e3f382ba7aff927bba866e61f59cc4409c450c4921abc2f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/installer",
+      "sha256": "2178dce6e82ab0a5c0292a126116cdd35929f7b867ffbe35a66901868e85c9be"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/jeter",
+      "sha256": "4c6b3a5944d44ab01dd159cbbcc5f6362f77a7537e6ffb4c156439ff068a751d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/lire",
+      "sha256": "92ab296d4043bbe15da39837d4a27748c3be9949a15303dd293ea5c3e563473a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/m%C3%A9langer",
+      "sha256": "83b5aae0602f321394b89fcb155dbfb6034318eec7fb36df10715dbbc5a48f25"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/marcher",
+      "sha256": "f3c69df4cc577adeeafcf36afb8dcfb30c49a73ea1db2e39caf0c24204e7520d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/montrer",
+      "sha256": "9e64cc0fd16de12890a3c39f3e4ff5bb8007051c60129bfa1b7f24bf2ddfd767"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/pardonner",
+      "sha256": "0440b4fd38aec096e4e85938f38d95db7eb9ac685ddd32a4679311510d10c1ad"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/pr%C3%A9parer",
+      "sha256": "383e311d07497a404a0f51a82ef3c23f8f0045d1cabd477be54ff0715e93feb3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/r%C3%A9citer",
+      "sha256": "890fdd459d9fb5318187579058b51141a3fc8e39f9e37bf892dc699cafc287b3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/r%C3%A9p%C3%A9ter",
+      "sha256": "d04e1a9111e4d343f7323bdf93349a7650a65b986cd3604971b83c10969d5310"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/rassasier",
+      "sha256": "b30b58f40f2eac156aa53bd676de69b8fdc3c8475410c9d576a8da5afa15aded"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/redistribuer",
+      "sha256": "8d0eaed05ce713ce81bda5811e42e54d8a6a6831f8b27bdf36affd2f29461f0d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/regarder",
+      "sha256": "4c5a4a3875bc83f7a644e74460e26dd322abb363d5ffd4f63b94cece96898f11"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/retrancher",
+      "sha256": "29a0afc92437a12dfed2bb938cef9c7e14cdf2de3f439d18b867220c3eaf0c9c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/sourire",
+      "sha256": "bb12d7ac22e52bcecbc26c8d6cb2d54e122d54f89880840345ac05cac4b74011"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/tirer",
+      "sha256": "3377691fd13b8671d29954930d7ae9a1ebcc2a8384594be1cb4708ce7f02db31"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/toucher",
+      "sha256": "a96f4583c7424b423ca60bf86cffe81320567373f1fcd0600a8f8f62544c07da"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/transporter",
+      "sha256": "caf45dc01082bedf0f2ae065da4ec17fe38e3ac0bea94a5f85a267e7ab451c1b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/utiliser",
+      "sha256": "7c4468c88769f6a923e76cde486704d3ab5d875d831bc7df671c885e61db035d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/vendre",
+      "sha256": "d74c663e1f21b8c1c6d04470d2aed897745d2fcdcafab372f3bfa43666393224"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/venir",
+      "sha256": "c9ea1c46ae4b96efc6f4032319705e0ea9f918ef2d7116376596f645fe4b20ba"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison%3Afran%C3%A7ais/voir",
+      "sha256": "38393bd2b47ae84d0667d7a1b95abfb0c60cfbcfc8b7e9d15b8fcc98d732db98"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/acteur",
+      "sha256": "e0ab711bf2ea05eb7d8ad238dbd06667a8431c42149724be8b52c45a956a6579"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/actrice",
+      "sha256": "8ff49bffbb2ca2c9ad7b6bc2726802058ce106cf7aaf84115fd4dca462b8e5c5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/adepte",
+      "sha256": "d49e0cf1fc13643200ec54417dc1856d766c2dc074cbfa36779b36b7a41d5122"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/allergie",
+      "sha256": "63af657475d3f9f9eeb7a9d8a0b880e3b32f00fe6644c47fd385f9e3d081a048"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/alliance",
+      "sha256": "9e774a10e6c47636c1ddcffa97db5eff08cc2cc31c83c4efa170042e166b811b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/amour",
+      "sha256": "484c79d3672b6b06373cf6ead84902cffab170102eda89d857a0d94914cbe025"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/analyse",
+      "sha256": "6bd135a992b2a6222d6d5e0b907c499c4522dfdd22761188ca8439673a0b0b08"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ananas",
+      "sha256": "f9563eb80945c7d1445ae7bc03231f461b002d89232a57f45a03ecce1f4edc5d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ange",
+      "sha256": "0db8573e6a40e30713683f4eaea37a9490249bf8aefee1ec9c89191c6f941aee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aoul",
+      "sha256": "a11c57f5fc9797f93e963f6d5e3647bd0ba5f50cddb9814af584c1bb9df1b397"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/app%C3%A9tit",
+      "sha256": "244de9a22594de002cafbba0891220779732f6ffd3f4a81a1a14dea7951378ca"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/apprendre",
+      "sha256": "99fd29ab4cd062d573370bc3914d81e2611731bc0e78798ae840759f46e7a533"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arme",
+      "sha256": "7b53aac8f847fd74db4abf72f3578f7e6d3d91a51458173720772ea9607ebf73"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/astrologue",
+      "sha256": "09dc15769b1420c75bc886063320e0cc6cb35765d571b3f61cfb8b0f648fee4a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/attraper",
+      "sha256": "787bbf7f16cc2a1246d0dd93b653b34f306a61ff64010a76b2a1dfe65dc4c02c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/augmenter",
+      "sha256": "ab4b7a3335532a93b1f9f9569069e0cd329176b5d0100c3b1d3779f62eea226f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/avenir",
+      "sha256": "894ac5aa6b4b68842324992408839e08823bf0e60e91acf5668861673fbd19ed"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/avion",
+      "sha256": "7c09a6ca66ab8333cde5a12870eb155c1d5851d1c116ecb76ab4286ff3c9ee8e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/baignoire",
+      "sha256": "ff3f6867ed7c3287aff1cba8fb6e354dba4e4d11d5d7005e6bbf49ae2bd69664"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bas-relief",
+      "sha256": "d21ee804b983929f992bd29582d461a0ee785d067e0687646a304d669eab0c9e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/besoin",
+      "sha256": "78952e5b36dd91dd14ef22acc70fc62d35b207e689240251ca5d53af69193566"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bi%C3%A8re",
+      "sha256": "174046a2aa8eb2f8b788762e4635a8bbd0e3c7611cc78cf7d0475b0122326dfc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bicyclette",
+      "sha256": "3c62585bb933b12a72d484d412e24f3d98a517d56a0f909a5a4fce1e47ec4869"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/biologie",
+      "sha256": "b98bc16c08011fae8cf11482f9420e5569d17825d53c64c107c2547258d88406"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bl%C3%A9",
+      "sha256": "37b5d5acb3237e191e8a1bb404f3dbb07da3a016dbf40a72ce92f8fb72e8beb6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bonbon",
+      "sha256": "a428d912fd6d3bcf26339bfb9e5cc79dc3ed3fcf6c20c2bdd530643104e29804"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/branche",
+      "sha256": "bfe2e17d49f7f8a76e6d68291929ff92dcba789aaf780841085a7d9d2b7904be"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/brasero",
+      "sha256": "5537d6324c36b029c5ced9ceb16efe19e80a76379de08b39cc4459191451f631"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/brouillard",
+      "sha256": "3a6d833e1f25b9e61860f839968484240f2d2089bd7768ecf7181880d5a3ff77"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bus",
+      "sha256": "263c2f4829015df74f6c8f8e787468b15f7fbe52c404607bb8ca81c2b818ffab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/c%C3%B4t%C3%A9",
+      "sha256": "e7cf73eb5c195bc40d6e9cf7843992ffb66e9b41f8a75d62c77f882e0a222455"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cahier",
+      "sha256": "c46e68ac33fe3a07122015dfa0bcf392385e84db80dde56f0e922a2f8f5fa59b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/calendrier",
+      "sha256": "dd31abe7ebef5348e58dcec182261b335b176b401fafc612f0f4dd5d7244b48e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/canard",
+      "sha256": "20d4eaafccecfea53583aae121962d74346940e7fdf057c847d36bb8e520f01e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/canard",
+      "sha256": "c97e3e7e3a38ff68c326a648b493fa601182f33dc3abe55a726e215f253b22b6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/carte",
+      "sha256": "0a34db156dbf198cfad5f8b77a5f8f3dc54fecefe4c6fbdb9088010f9ca32bde"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cat%C3%A9gorie",
+      "sha256": "b64d7deb159aa4ad506b37976dddce35c83c9805f40d6cc666470ecc0635da31"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ceinture",
+      "sha256": "c2b2dec4039676c37bb4d2b778ba338452a794336d5674157b29c40e58d0a10e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cerise",
+      "sha256": "2debc68987bd5e22c5b775f65cd2e4439a341f7ec555d641fe58fe9d90aea075"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chanson",
+      "sha256": "c3618a01da37dc8c653f72203a20d18549cf298b96af20079935e67525acf43e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chou",
+      "sha256": "34941769b77355c3ab82093669bd0d7b20ddd5ad699accf6956cc5692de51551"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ciel",
+      "sha256": "ceb89dbe17b4158c64b5567de7f2336bf7d7780e2dfa447feece5d76e1abd6a9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cin%C3%A9ma",
+      "sha256": "f4e9435b76a42cf17c7772d7b50674caa8293ac7e081abea9b153d38748774f5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/classification",
+      "sha256": "a5009c89d2201454c12530d4316168abb387275bff164d7b054fd525da258777"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/climat",
+      "sha256": "61133d023ab6ada6959d21c1186243b72edc01fb0cebf61995856286dbea4210"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/coffre",
+      "sha256": "53ef39008f388e36f47c7bba87090fd569838c977a513d887f6c9aaddce0cbf5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/commandant",
+      "sha256": "2189908214b1bdd7ee36b84ebc202744736b2afa81df3d311888da8eb1722236"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/comparaison",
+      "sha256": "55e03d618d7e2bac41629ec279700af8d24321c87e417b975e06b2e58851253d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/composition",
+      "sha256": "8b6d75eb1967547b0ecc1e1e59d25b463033751153865b817b0c560ecc654404"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/compteur_de_vitesse",
+      "sha256": "3098617ed0d2c9508cd74ad39210b6c430c95b02fa9113756cb52a8cca6fef11"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cons%C3%A9quence",
+      "sha256": "037bd5b924fbf8980c934f31541c6fd701937ff3be3359b1df1481a64782931d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/consolider",
+      "sha256": "7cc5e96928835495483ef78bfd9bc1522bac70cceac95376541fabeb2de73b93"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/consul",
+      "sha256": "26f0498757a48c0cdbdae50bb278248a6c05c2ca750dc76fc9882d0583810c68"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/continuation",
+      "sha256": "0fa7de4061b85a6306dedb8d937e30b35d4b9b61ccbadbd3d97614e87afd2e37"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/coq",
+      "sha256": "6f65cdc61b6689b8d45652b9326621499dbd84dceb8e3111dc9d2bd191fa468a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/courrier",
+      "sha256": "cf953bd4a443a589cbd0b85c60ef7320c18dfdadccde99793c8e7bb9891b8b58"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/coutume",
+      "sha256": "ffcbfb368b8ccedc4e0b5ed1816c9846dd3301a29ce86cfd0f12867ee69d8f3c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/couvercle",
+      "sha256": "18b54c5ef184301e343fe4fcdc5a4d22ee29f58d07414993987e928d39ec9343"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/crime",
+      "sha256": "ef5e4b416bbdd3362a0b596bc085d0b61d26fcb46f340df57ff9157204e5f529"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cueillir",
+      "sha256": "d51a113b8f84d2f1c5693cd4eddf3bc69421560e8728f0052299277be2182a63"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/culture",
+      "sha256": "fe35d54461b4246f0c060c8711c9e8737514f53e5753340576914d5a4413660d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/d%C3%A9penser",
+      "sha256": "27701fac3afc084b6026b83785053c1bd4f3561ede66fa095e2c233f3c0accfe"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/d%C3%A9poser",
+      "sha256": "85361bd41f733a7a7dabd931ef0608e397d22497e2c791669e267b32fcb8c9d3"
+    }
+  ]
+}

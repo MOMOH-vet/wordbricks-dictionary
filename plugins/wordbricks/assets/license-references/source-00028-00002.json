@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/soulager",
+      "sha256": "30e2633055d965a97481a7ea206ad98ff3e25405406d1c797a9015a2609cd2bf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/stabiliser",
+      "sha256": "41d994c820089768b4187d4f8e9263ab14fe6829bd174b243c09b90e180ea83f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/stimuler",
+      "sha256": "b42cfffe227f2caa61210e943d64b21c76cc3a40d625764663046a80a1aeac55"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/stériliser",
+      "sha256": "515f0c2c05f0d10c2c9a247bd5e9a47fb220516245c2ea124429eede2095ee8b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/submerger",
+      "sha256": "2ca2197574e3a1378762f28a8164bd71c399875f9022145ff520170ce7113fbb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/substituer",
+      "sha256": "0c2e7291c81def5e7d40170f7f866a6713b5de03404b7c113a2b02c1b4feaad1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/subtiliser",
+      "sha256": "b0b06e8747422f49eb2ba6299bbee2d60d3f95b17a84c0ec5a65ef6e4d06480d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/subventionner",
+      "sha256": "cbb68e8d77f67582205514bfcff4be0256c21f350e52de592b000e64ffe1a76e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/suggérer",
+      "sha256": "c6280f612cb7d978c4218c11137178f41f24c268872d85b5f8ad4e5ee2cffc94"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/superposer",
+      "sha256": "49769e0d997df320b85109903746f93dce0e6c5eae7316d49255a8e9d5f054f6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/supplanter",
+      "sha256": "83fc66ba3967596ff61041d35d233c66aebbb4375f0d64a70f80aa6f964a2693"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/supprimer",
+      "sha256": "15fe6ec04b5f885454b7758713ee6a5bcf7221605770fea160b5e08b2155bfd9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/suralimenter",
+      "sha256": "2f12fe57d633d3b6cb31a597a089522d486f7bc5a9ce87352a2cd510f89ef16d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/surcharger",
+      "sha256": "0b92fc4576d13290957aa6fbad9c6971f81392d382ad2d1a972e45c7e0d54a02"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/surmonter",
+      "sha256": "5830f11a171e56cab682cff102adef2ffb7fbe308b5adb52e7050e8a2b075b03"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/surnommer",
+      "sha256": "21b9db70233042254b352b9005e86ec2c8362213c11145b9ca66353c2260a207"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/surprendre",
+      "sha256": "69e939dfd16d8672099274d49fd299869e29cc4ad8d127a27e7d5d72b9eefd7b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/surélever",
+      "sha256": "198ed07723fcaadc7418680c5160b9ef98c0fd6ab38db418fbec10bc9e9f8f23"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/suspendre",
+      "sha256": "077fd2908335ed4fd7883df39a5da7fc48ee9388c0b9534610546e2ed07f7364"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/synchroniser",
+      "sha256": "1f4f5eb07a7712a274cb26688d10f5740d59e71c96e90d71b398255c080e6bda"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sélectionner",
+      "sha256": "4fcea4a11667d7bcc9f059dd8301ac45592eee01181874207bdd4bd56852bc07"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tacher",
+      "sha256": "fa05a3eda66c41ba5708f849fb4778f536387b062f449b452dd04995d5164ac5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tailler",
+      "sha256": "9dae629640d1ef0b633ec74f9bd2fd0963e304c7ec5af58decf16d363ae8d5f6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tapisser",
+      "sha256": "82b45125ed17bb809373f87bcd54e2bce8552c89c65fb24c611442072e4ee7a8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/teinter",
+      "sha256": "c47132145c67b0a675ff8e01d31a6beb5749e6908588c4b125e75a8eb1fbe081"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tempérer",
+      "sha256": "a3b71e9a03c935d743d1cd35f422ae1a5da1ecf6ca38349833ceb50dc6f2ad01"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tendre",
+      "sha256": "d5f1449dee46500b10cf6d48d493b311c8c02da9504d5683d2162c15bc8c8cb7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/terminer",
+      "sha256": "76560c3f870486baa22e52e8b69cfaf1790df02244145f2e7ca7718e84a3a268"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/terrasser",
+      "sha256": "d48b1cdb703072d0f11a7dee932bdda07faafba1b5ca3874061c6933bd5a2c01"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/terrifier",
+      "sha256": "ac616a95bac848397b7ae0115fa21ef374b8b3b57d91c1ad7fe53fe611077469"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tester",
+      "sha256": "993ae050581372f8abf6a924b324e8720eb4976d1ebdff63d49022e1482c05dc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/thésauriser",
+      "sha256": "54a47f95aee2e52db5c459af7cac527e0f0db32e4fd48fac134da97f4659acb1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tirer",
+      "sha256": "bf217fb9028288411019d6a013a5d6be2578c5a968c8e444f967e0535c126e3a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/titrer",
+      "sha256": "d2a8ef8d2e359966f78f0cdb6dc3f9474c31e71e9cf0d752d0851b013d2ef50a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tondre",
+      "sha256": "101dbb44b94aba5ea9c264e5f39a86cc1c1d05824b516219db9642aab224d736"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tortiller",
+      "sha256": "a69c06a37d11df4905939d88bdca26b1934283c3f8791bc32de5952bc19f1c2a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/totaliser",
+      "sha256": "f93f9670d074a306150b880f181123f9242a6764bee0887dba524a6f93fc69be"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/toucher",
+      "sha256": "96229a77f81bdc9ef57afc1b04b7d5d020088f237077da3979475c6f1987e5f1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tourner",
+      "sha256": "88abfde3e04fffe6056198ce1159cd4c44cf1b5aaeb70c0f6fde411b27f8de39"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/traiter",
+      "sha256": "23afbeac64b17de1900685799a4c2c1c4d219a41f6fee4e5ad9e812d14f3c862"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/transformer",
+      "sha256": "92ad745d325d5b61bd9f9c4faa0c3f9668a30215f1a71b2c41d2cded6f0e845b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/transmettre",
+      "sha256": "047b9e40b51813fe467cc9d0399ea09bae505b02abf37e58cbe8cc0cf6dc29b3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/transporter",
+      "sha256": "596406392321c242f40827e9a179cf2ecd43c668255fdd0ea5a6334330480337"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tuer",
+      "sha256": "7af3a32bf71f18916bf3019979c5d7006bad66bbf9c4a382236094bcd5223409"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/téléphoner",
+      "sha256": "bcdb51b18f423986fdbde44fbba00663a0966cac389f701563dd9310678b3f7b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/valoriser",
+      "sha256": "91f45aba016a01356673ee6205b772087f2376c1633499f526135bbe994f6637"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vanter",
+      "sha256": "6e2c20a089cd3c39776e62470e239e6cd69bdd90bac8d06445721eb86aae5118"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vaporiser",
+      "sha256": "b451eabcf8bc0251513343587e4f461b614175d96395c95bd28925dd66bb5190"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/venger",
+      "sha256": "ccdec8495e671c533eeabea2496c30bef7cb5940c1bb96dc99c5b05585a8252c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ventiler",
+      "sha256": "d86b45362019b7126f0b98ccc5a28b71294983ac33cf97d1900bf8422da98393"
+    }
+  ]
+}

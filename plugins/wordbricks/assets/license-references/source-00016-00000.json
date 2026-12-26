@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://ru.wiktionary.org/wiki/абак",
+      "sha256": "417f1233f440b63c2fd77cce9709c7e0a1eb41b2ce18cb1c1764e2878bdbf67b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/беспокоить",
+      "sha256": "ea618264498fd5f4a09f701978014aff88aabe427fe3e154cb8268ae5ca08d94"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/брать",
+      "sha256": "c0358003e7a045023f3b5d2ced37d3f1f12e0282c902966eb79025c4b60e9ba3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ввести",
+      "sha256": "bdabe7899dbe397faae7cfb091953a778783b911fab40499f05b6aee4b442bd8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/вводить",
+      "sha256": "4aef4f826c7399451cdab8453808c78e45abea0f60493d95aac55ed2f1097f01"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/взбивать",
+      "sha256": "b13316b23ace9b8ce441e7eacbe0ef9ce5f2bce2f81a4b6c726693b231be89b4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/взбить",
+      "sha256": "591aa0004317ef0bf5437156eaacb1170e43d91806daa770f189f9f77409f3a8"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/взламывать",
+      "sha256": "4024758da0203dc4e7fa284d4359fdd7defaac162d03e3e3ee8a28fd7e8bfb48"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/взломать",
+      "sha256": "02720c23fc2e15eaacf47535bd4d971c7b2582d7fad0ca1948e2862048ea44e9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/взять",
+      "sha256": "7acf8da2f6d2d195283a9ec60e5fc1ce8174b6acfd94bf92516861f41194df43"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/возбудить",
+      "sha256": "ca747fcfe8e3eee43de7d812ae13041204c6804b4f7f5337829cadb8fea231ed"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/возбуждать",
+      "sha256": "380207ea0056f2f7f518b5bdff9d87e97063018e182274b7d226920373f9337d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выдавать",
+      "sha256": "18064758ffb3aa09236530a6e654925fd49b266b607684b28fa3c1a4cdf15360"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выдать",
+      "sha256": "cc4ce5498d4ecb6aedfcbb48ba2d5a454cc4f2e1a2e25b23691249e172f2a8ab"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выйти",
+      "sha256": "bff646cb1420a36ff5b884c9b4569e39aa0249042b52f1c656157a8df8ff48f9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выковать",
+      "sha256": "df84ad573508ecf7d89e709ccdc0f672b8787e11b977a08e702296b1f49d2366"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выполнить",
+      "sha256": "df6453c7e11c8513bd6936a49060f4acb56c95ace68c44d3a9ef2286b9e5108c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выполнять",
+      "sha256": "84ff4cf62e9a2e970a63ebf87dc5c0d310c77d28275e7673ccecb0397747aa25"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выражать",
+      "sha256": "071724a7d84e88f32732459cbc4a67c643677c3e13b8578a868d9fef074aa2e2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выразить",
+      "sha256": "2445788ea5028d2c5bd3d2e5f8d88814db13ea1fa3a27fb7bbef4fe71120e956"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выставить",
+      "sha256": "480e7c2d2b18213f4ad32d8ea5c905f63bfbc70a324fcf8bb36defa0eacd8a4e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выставлять",
+      "sha256": "68601303487b0cab4a44ff79ae3e87ba5402bf48dc43d42c1c3e4a4bfa4e067b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/вытереть",
+      "sha256": "8fc7ee03cb753f7262f1c3a88bae4cc0eb1ac9c9dda7f2d6203576e557b6c76c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/вытерпеть",
+      "sha256": "c6784f84f96d73058b875f2e14dd445baaba69e35e5158699f72760dc12eeffa"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/вытирать",
+      "sha256": "fdc5b47600c27c5552d2368c0e43f7542986cb43b1d3a0e64201cce13c5235c0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/выходить",
+      "sha256": "a64e1de0967e1721f0c709bbe7dab92fbca3b8f39ffa8ec3d9c8a3c4f87f7d7b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/давать",
+      "sha256": "7846b496ed086e2a5745a676cdae81e7c89b843299e6669de762183df4c106f2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/давить",
+      "sha256": "e174dd2a53c758151d4d0c4b674a13869e7c5bf08ff31de453f92fbc17a1861a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/дать",
+      "sha256": "82cd461297dedb655c458e973bec64bfdf36f66736498fc7ae1db6727021780d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/делить",
+      "sha256": "628bf0eff0c1aa99a738f9514559398c06db5aa9b3f1d4b2502a91a5f5dc0cb5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/деформировать",
+      "sha256": "8476a966b8bf849af165888d437c616d24819236fd048fdacf78793e2bb06c0b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/диктовать",
+      "sha256": "d8b592f4511bf43121cf84ff8129b1ff46c09c714878f026646750d2dd535ed9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/доказать",
+      "sha256": "a1d41a909f612e08da555c8130ead959567cf9820b692fa4db4932526fe34216"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/доказывать",
+      "sha256": "dc519475fa53bc0ae3b574232b4423b25fec1db3dd59caecf8f01a387563d2a0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/забивать",
+      "sha256": "10efb7749a90a1655322ea60cb7841cc18ef5f2c5b31d03adc123c8273d1a1d2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/забить",
+      "sha256": "6ba852256e4d51296b453f892dd32ad90fcdb011794ae8a1eb00a95ea029347e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/завернуть",
+      "sha256": "aab5533744a4b863aaf4437eb2b779f252b10dddf6ebc89973b2a6958626a568"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/заворачивать",
+      "sha256": "d68116ff61e0e24280bc69bdd00809f75df2b248acfcdfdbe7427ca11857bb6c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/загромождать",
+      "sha256": "312216f33be84f6d8110b9ea15fc7f8cf098bcbf7ac43c1c54bda231175f2513"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/загромоздить",
+      "sha256": "2c9036276835858042fa45fa4eb0d0492c484c1379970add0296fe28efb6b498"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/закапывать",
+      "sha256": "2c56b13a0a72c57430ea8992ec51bf697e0732725fe2766f0e18c07299934b68"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/закопать",
+      "sha256": "1ad8d234b1ccf8e620aea870595ec6d0642c9c2e925a7baa0736918fe4cdb3fe"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/запереть",
+      "sha256": "d7f98b54bdd01837e1483b613cdae2dd74a6cb50532d5b6f74f49c8e0eefdc46"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/запирать",
+      "sha256": "17911607df6dc0aeddb47758998555ed8a735128984d58a558871b06c7e7c2a5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/запускать",
+      "sha256": "017443aee247528464e9a6a361e09af4adfe21178c31d06bff8a5873fc497553"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/запустить",
+      "sha256": "51904ac154ec6df3ff2db1f201f0a06e1121e4a49d556eda7944ea7121dae848"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/затормозить",
+      "sha256": "c01cfd8c18d67b89af6c6882ca822a603398f3190ee3127871394121271322c9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/зафиксировать",
+      "sha256": "2c4c9a63765b9b6f255737a6602dbcb466583ded28b7bb18cfd62211b6d07c27"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/захватить",
+      "sha256": "28b1140bfe405fea4336d738e6d8262917aa8c822136491f31fd53b68b9dff3f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/захватывать",
+      "sha256": "669607ad633b93ff0cafab4f24aada597dd4a446433fa3ff56ad5fad29f849b3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/защитить",
+      "sha256": "3fea9f58cafa7cdcb1008904a851481b401a83a992a5eaa2552d3f6398eaf319"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/защищать",
+      "sha256": "19399525e5a7bd401341e70cda96e4a6262c3a08d41772de7b0992b0dec75c04"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/играть",
+      "sha256": "a4fa198abc8c544abd5e7668a85f59aac0c311e95909d8aaa02f7df4e741a7da"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/извинить",
+      "sha256": "4ee995acbcd86a6b1426d18a176d1cf204d4236f7df2b1c42f079f16424f09b5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/извинять",
+      "sha256": "0cd9e890c9174911ae17bc29e89ac089c085e7d3dc0d965be03c292e2fa67f19"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/изучать",
+      "sha256": "31caccdc1215a5f29df79e95384fbb5964dda5780b097fc05a9c740034c30dcb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/изучить",
+      "sha256": "b645ba7f38e768fd96925d1d171763b09771c65337512f89bc6e0290aae56f5a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/исключать",
+      "sha256": "4804dd7fdafbaa0644cf27d1ce49ff87fab95948b2760427130e081bd78a9e9f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/исключить",
+      "sha256": "a39d71f65ec17b850d94a81183486bf1bc59db0fc22a98d8ef8b315501cd63e3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/использовать",
+      "sha256": "824af0288a07b1e5f0c8eaa9d494b82f5277bd476ee64baf34ecbb18194784d0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/исследовать",
+      "sha256": "c865b7115a0e81c272e5873a7074f18e6fb73ee98c20a92eab728bd0a2204a7b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/класть",
+      "sha256": "6c596e3397bb4d359a3c2e1e222964941eb5e184a68179e4ad228387df93cbad"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ковать",
+      "sha256": "542380e98828982b8bba44618466fdfe5b68ec271279f8a04ca442dbad1e84dd"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/косить",
+      "sha256": "0a682a3e2300f58f81ede637b18793ecc09c469aebacb580669060fa4b755700"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/красть",
+      "sha256": "ab9b9d3c1a1e12d7563abcab32e4d47221c492062d4749ab80503f678ae4639c"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/лепить",
+      "sha256": "ed72b28c2f94a6e50c08874f3c7f5dcc1be302d9c7473b936c7416d3caaeaf21"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/листать",
+      "sha256": "83475fd41764022af2616485a7748aeece20bcba28062b53d9e88fbb35d2a2ec"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/лишать",
+      "sha256": "e4f2b3df45e7eb7c79e06bfc09e1d9513ed80dc1fa04781c0ac852bb78a1edfb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/лишить",
+      "sha256": "a27af8ed748986c1cd81133b94f70828c9098811681ba1325c26f48ba2ad7aae"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/навести",
+      "sha256": "9302585a7ae1e6eef148e908a2efc37d6d30de2bf2b117e22cb44260d7072c79"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/наводить",
+      "sha256": "0955114b6b31ff934371b1546388014f4aa767d8e3fdddf2947fc5bc5a3542da"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/нанимать",
+      "sha256": "07325296d71fa11969a6562fe0e265018210e9469af35818f75b2e6a06fab1bb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/нанять",
+      "sha256": "1da2077a0cd11d18009f274368cdd4e2b1ab047ed40e4135f21b9191794224a3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/нарисовать",
+      "sha256": "75316f1d3f7b63dc367f7d7035751c65dc3f4721f73f1f4cd71a91283b4583ab"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/нарушать",
+      "sha256": "435b027bf25bdb6aae62b6dfc562ad84b26bfa15a524a859d900651e34f10ab7"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/нарушить",
+      "sha256": "70768d9352782f8326b745da677d7fdb267788fed109dba21f931671bc64bca2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обгонять",
+      "sha256": "55bfa2bc3c43c2f347fea1f946e8ea14fe1dd0af31256561b0260e46c098c9ea"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/облегчать",
+      "sha256": "1e4e414d1001acf8bf225232a0e44d8e488146a67c44cc9cef6e6800b2d4e7e0"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/облегчить",
+      "sha256": "b69d7dddf9dc3f46276659c281632a6796ec8d4159cd2db50d62cc9c53cde395"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обнаруживать",
+      "sha256": "98488ce93690461be5c11d3ddf8ac99f70ec9ff32cf870e0aef8fa264a075edd"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обнаружить",
+      "sha256": "783a2e21abb83c25c807f5de902c345c6518b448445fd1b165bf8b646ff12333"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обогатить",
+      "sha256": "e34e4635ddf0fcdcd865f1f3e6cc96dd6e05704c6035505488101d8652a26c96"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обогащать",
+      "sha256": "5caa3550c7bf86ac89155ae839ed4e2de85b3764cae0a8e1b684747d6f757c02"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обогнать",
+      "sha256": "b6e5aad5e5bb5783f4e994de70d36ee4163d2f5771d471d1d70f1d7a6e3f81bb"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ободрить",
+      "sha256": "8e9f980e37948eb6a3a11446b020eee3b2866fbe4835a036e5e31974f0054899"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ободрять",
+      "sha256": "7b55c448345c1d541657a0a4952063953903e3a25de86bf0936b32a467654f40"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обрабатывать",
+      "sha256": "a3ccef4562e10b20445993bad875128f1e66a2fc5f9cb0b562e736b799a2817b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обработать",
+      "sha256": "84442e5d339420794aa2c04664e50a06f087313b9eb50dc41df57b8f0ef9432f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/образовать",
+      "sha256": "bc4f1bc451127af326dba5232b0cbc6136face6fef61fd61d3d105bb0c97ed47"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/образовывать",
+      "sha256": "2610bb5d859ce4766a07dbcfeb637a3d580f85ef1ef18f65ca2a32ce551029b4"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обрамить",
+      "sha256": "ad512570466662eaeb483a9b927928cbd2ec6c025270fb1ff465ba0b97f03b9e"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обрамлять",
+      "sha256": "fc6da1e1e0b4d154851efca2a973023e2d9714e4c51e68a80a8774aea34b824b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обсудить",
+      "sha256": "e9eabfe7c522fb6064e7a04cd4dbda3bf34f634bab3cceeeded2542a63672455"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обсуждать",
+      "sha256": "49e846f38b718bfad71fb08ffd9a27223f5faeb48febb067e345a380d639a952"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/объяснить",
+      "sha256": "c3915821f9a30d4cfc7d2abc317f58e7ff166e3177b7fa88e2e1e40d154da0f2"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/объяснять",
+      "sha256": "e345ab06c6e81ca25a2c96808e031a8f73ca7f6e35ef15fbb21a7ccf9d79a247"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обыскать",
+      "sha256": "944d385a27cef6127469a75e1509d09ec4182b7904685aa02791cdaae0032402"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/обыскивать",
+      "sha256": "04b249e75e2a61b7b13f89f27ebb770509796fea179398c109c6dd1d616379a1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/оказать",
+      "sha256": "fff921b3e4dc7a459888d4a404f7f78788ae35fd25ff3c054ebe30d58dd6674a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/оказывать",
+      "sha256": "5b116d03f3ea1d67c68898c7e0235989a2d394718a3082c8c2e53c24869547e1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/описать",
+      "sha256": "1dbd51790e88b22b2127a673e94db70d7af8e86e13df89b7407389f8e8fb3a4b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/описывать",
+      "sha256": "d6b4f72564ea1974b386db1bd9abb943c9636e7ca903337e5df3bfa01a84cb80"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/определить",
+      "sha256": "5007c2edbc3fe80572f498f4cd1fa1b5e77dca717cc28bbe589cfcb5f7e0ec7d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/определять",
+      "sha256": "ddf562f1c2c0f9f51e99545d3eeb7d8705dc874576ded00bdfcd7db0f1b5eee1"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/ослабеть",
+      "sha256": "fb91a8717bce44e9b58f9ebc6a8434d80b9851a32ce23397db513c13280f2c90"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/отклеивать",
+      "sha256": "81be8671834b50513169913fd31e42704fe9481e550eec109d2a4e3f614a80e5"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/отклеить",
+      "sha256": "f0d61a52b7e6a5b49a9bb001b9f6f3c948487ac58a8ce831879f84d995ec2a63"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/отклонить",
+      "sha256": "ef022fab2e99f126cceadbaf6a906b12ec84e6d15c4b6cb177d7a66e181a107d"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/отклонять",
+      "sha256": "fb4ad5f108d555131b573bc87d0922299ed72f2d8838300f15cece77e60395f9"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/отключать",
+      "sha256": "781d052bdd0301070a26dbc8e061420863a42d0a5ba4be7b45f3246d8dd42c70"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/отключить",
+      "sha256": "436f4ebc469ae2af8a25f2848a12f78b0616ee8a2ec3aaf7bb3b1bcaeec97873"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/отправить",
+      "sha256": "b1e689e2ebdc41d24da0c239121c3e6aaea99b5b1e0d8fa66a6185a0ed6b5bfc"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/отправлять",
+      "sha256": "9d8d542f0e99c8f7f1ac195e7eb9e4b9bd86a9feffde1fb80ab121e1017c4f35"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/отфильтровать",
+      "sha256": "7a1c0167e06849b4d7ec7f785669fbb960ec275f96c809f01ee86cfff16d5b54"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/переваривать",
+      "sha256": "49266ab47d4198f161081283e710867b0a0bac68f29293dc14aa03513766ef52"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/переварить",
+      "sha256": "3190017ec9babb3b1fdc1b32a3da69e5edefb12674874dfb0c0889433d73d918"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/перевезти",
+      "sha256": "268c44042510e9318a731520bbaf9414716a42ed86fbec7d75903df48eb9531f"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/перевозить",
+      "sha256": "b807a50dc5040e70556c0150f10afda4065a07aa1cd9ecfbae29ee20cd7f6768"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/перевязать",
+      "sha256": "12a24d8118fa78cf1ffc4bb88ec16f44896b4b53b09474821347f1538b1fed8a"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/перевязывать",
+      "sha256": "e43f0fa9e853f262c9eee6e2c80403cc7ab8d894984efc2ca6a39f701cd3e9af"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/передвигать",
+      "sha256": "a6731b72616f6529d5124bc59ef6200705135b68fdb5b057dac483c2310d4606"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/передвинуть",
+      "sha256": "7e9a100d03daa273edeb231e7a0289d409ee448128dba07bacaf56d56092ae86"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/перенести",
+      "sha256": "1c93008039cbe121d6d85690e3b6a9a1b3b93d9db6332640bf1b2e368fe90189"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/переносить",
+      "sha256": "9a14ceaf1bc2bd2c46e16eda3a61f85ee164371e7c2f3d2d9bff22e89e013b9b"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/побеспокоить",
+      "sha256": "4d5ce82dcb81b6ff4690bb626e5d11c8af593a08965a256056f2f1829ec98a44"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/повредить",
+      "sha256": "498c7a18ab64445300fb8cc8b183ed284adec783d310a7e0bcbdbb9e99df8c57"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/повреждать",
+      "sha256": "4cff1764ee9c39730a52fc3885476980779940eb0c9e5a7bbb917dab9b5d0ad3"
+    },
+    {
+      "url": "https://ru.wiktionary.org/wiki/поговорить",
+      "sha256": "c91e7daa68e2f8bc3ec18c93c9290f2680a8a9cbcc54d9764127e0c9fba3292f"
+    }
+  ]
+}

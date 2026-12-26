@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/toucher",
+      "sha256": "e58f0e7b0d1f921f08b314c5493d9b56b69fe9a3d9099f3989e5488602a43fb1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/train",
+      "sha256": "b3e110d850378de9d0f4a73d9a99cf5f189c0e83583e439012d2727bda7d1c66"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/transat",
+      "sha256": "ed972fced83ed2228393216b7bf8c33be4fc02505b8e5aac23e8e30924bbc353"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/transporter",
+      "sha256": "4025c6aef463aff166c417daa3dec1bd44f34ebf12006f0b62e9f6478477f5e1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/unanimit%C3%A9",
+      "sha256": "1e63dab4eaf6a5e260e20e2f753f9ab8707677de00a1a60c0d1986d97cac27d2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/utiliser",
+      "sha256": "8c19989ad9d77b4f7aa7dc0fb0f28165196bb8b47671ebb901f78d974ba3aba9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/v%C3%A9rit%C3%A9",
+      "sha256": "757a6088b0152f5d55b4c8abdd4cedcf3941f012611336c4ef1a3f4d941bf2e6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/valise",
+      "sha256": "3894ec44adc4dd63e805ccc31c2b5da7b27b97041bc617c2c895f712e7ea65e9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vendre",
+      "sha256": "f1541e98544d6ac3fac14f0eb86d7d14664655c469f36b4fdbfaf63c3fc5f1be"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/voisinage",
+      "sha256": "19985844250ebecca5f8c7201d4ed5035bcd66cdc8674960fd6040d79ecf7fd0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vol",
+      "sha256": "5c470713a8435e5a2b6bb602976a7a29cf8c6a636508eb15debb2cc524caaf40"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/volont%C3%A9",
+      "sha256": "a116654d06c62755960673bd3193677af62aac8195ffac8307d83b07ad1bdff5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/volume",
+      "sha256": "d9b835d6c392d8372f9325471f340b364238c8333c11aff67431350f44432aa2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/voyage",
+      "sha256": "031a775f695cd8829b54b6f84f63c9038fcf53cbba43e44a9fbb3a6e039ebfdc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/zoo",
+      "sha256": "7616a180ea7ca0afbb0cf4407d51ad0e05254c709a18d22022fc45dc0e609fed"
+    }
+  ]
+}

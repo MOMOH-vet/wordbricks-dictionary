@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/arrimer",
+      "sha256": "b8a02303f83d274c2c10e91b22710c8a89b644b3704e5d71085dcb890be81b18"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arrondir",
+      "sha256": "7fed2b3d5495edfbe76fb99ab6e9beb3c7679c22ec952d95ef623d1b5b686343"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arroser",
+      "sha256": "1e082257b0070be9ecbf2dd016932d235187ef5250e160aaefff7e78c0b4a4d3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/articuler",
+      "sha256": "aa48bf5561b75cdab93b6bfaffff60b857b168027e5df621237d88692d073f64"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/asperger",
+      "sha256": "a2e3e16215af91c383fde872beba7a24ed7ae69947e5a3b5913e1c88efc88efe"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assaisonner",
+      "sha256": "34e04e4d9b1869e94fe08cdaa6ae4c538102818ddb46a56cb4845cf279993ae2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assembler",
+      "sha256": "d6b620a08b450cce2b6b76fdfe4aa8672a962995d2becbf937bd9bfd7fc6a531"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/asservir",
+      "sha256": "2cde6b30b8610008a1838e20e8e228adfbd6719381d6005e54c62638920d8884"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assiéger",
+      "sha256": "f08936cc4041737db6486ea0d099b79029beb63dc217552dc66f1a019725988e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/assombrir",
+      "sha256": "d89849b40488031665bd4dd7ef9faa04027472e8185ff7acd03e570b1a996e86"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aster",
+      "sha256": "527bba36fb47e5150090ae275cfb26762bf59cf4b26f22bd793731480a7f1875"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bactérie",
+      "sha256": "8b084a7336fea3dc41c6fcea8a0e3834eff2050bf5dd13ccca739f8e1d1fe0c7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bactérien",
+      "sha256": "2dc8e29068b21f878c3fe62306e58ddac668686159bdcfe3a5cdc5c6e3b0ea31"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/baguette",
+      "sha256": "d8aba89f53986e73bcd77d47b310c55a507a279fc836240467ea62e7e92b2a98"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/balalaïka",
+      "sha256": "b66e314020d8fc6595f5ffc499204000723cd7588828f968dd01c9ccb7618b5a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/balise",
+      "sha256": "fe95603674c4e8c640e0fbdf93cd8d812ae863a524b2ad0b51395cee38d7532b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ballerine",
+      "sha256": "0623b8f51f9f6a1bbcd388346fcfc7a9d43123dfe3914ff668623206c432f02e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ballet",
+      "sha256": "ff8950b61ed3967c0ee315a12b29d56317c6c215b104ebf46369ff9cb3cf5461"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bambou",
+      "sha256": "cd0fdfcd3fba485907d5270cf7c895409398f00f41cb5023f373364a13d53777"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/banal",
+      "sha256": "19bbf478ffa7c4d54e9458aa953fe9e1242bc3707523941abba8570a95c74b82"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bande",
+      "sha256": "cd1211db736f20adc6d38de0af1baecac9d34837674acc7c453371a67fd554ab"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/basaltique",
+      "sha256": "44c4a6274e5740668be8e9e4cb9af9bf4c83d109b92e10b11e31a64cdcab30b2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/basilic",
+      "sha256": "92b91d925d00de115a5ecd616d79d1068fae892a95c27af5c66c2814694761b6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bouteille",
+      "sha256": "7ce462c9ed4ead86aca151d53f1eba0cef0173d34fb8211a6a3a51c336a6afc4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cramoisi",
+      "sha256": "81e882188c5fbc1422e8a494393ac88c744fd2c7acf97beb8134adfd1ce0cf96"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/kayak",
+      "sha256": "64783c7ae9e249cf9fd9ef7ce488538fbd026071fc5cc9a228618e2fdf635521"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/octet",
+      "sha256": "4fa0e254f7526ef1717d6dec334813b69e2f8acf6dde07cb7a8c88321733c48f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pourpre",
+      "sha256": "694cfd54155bdab9cc8c47fef9fd45998257919a677badf6964ced7edad047af"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/réservoir",
+      "sha256": "f46c337588f0c77945316715f42f281e1848570996710c8a0f9e587e95660152"
+    }
+  ]
+}

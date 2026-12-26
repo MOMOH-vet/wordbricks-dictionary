@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://en.wiktionary.org/wiki/April",
+      "sha256": "20217a4ac0239858ef78cc1ecee0b8e1f3a121aa63703fc068c90429e1cd4009"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/Friday",
+      "sha256": "724756fa5554656682f2540799c81ff689778dceab8e735e0fb5bdbe0acc4fb8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/July",
+      "sha256": "0f204d5fe92c2863fdf391569337b0fbdd26d4a6633be840315a07e791439105"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/June",
+      "sha256": "9027029cf4fdcef72cd08f12645118a6b1443034ac460e10c9ffa32398cfe0ad"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abdomen",
+      "sha256": "1b7756ac1a9e0ead4a5c209b8a0c8cb2e891537117d142dad3d032322231b653"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/abdomen",
+      "sha256": "8a30ba12e93ccd743ad48c32c2a057673f34ce3bda608b80199a41fe9a3cea41"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aeroplane",
+      "sha256": "2f0a6fd63ee467b55018ce1b3e76731dc1b5a2f87ad7c76c1f424a870c0b817b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/air",
+      "sha256": "c94959f837ae520afd98906ceb3e5fd750f283621cef4b652306325632dc4c8e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/album",
+      "sha256": "a884d47dab2d6dceab251e7da87c7491ea6d176f2d501dfdeeff9e7295532c34"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/algorithm",
+      "sha256": "4909003a493e1989929fae598f2939b7b44cddd4c9320f0cf5b99924bdf8cddb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ambassador",
+      "sha256": "05a97f6c893d78a1616d50f57fed1df87bef42278da93507fb8722bf215b2a12"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ancestor",
+      "sha256": "2d1a9bbd23616d07980316c215cf7e956f7e92079c520c16eae8eb52218c65ca"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/animal",
+      "sha256": "a2ee90f7c47facc34bfd2ad5b89d7eec34665647bec26c99706e894b1326cc9f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/aorta",
+      "sha256": "a7a10460cfc34dc34bcb417f59f36393cec70529a3712c47cb60f836be4aaa17"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/apple",
+      "sha256": "79689d353e7491474ff17f2541bcfa816fe1b4015d2ed27e788028ebd0fce560"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/archipelago",
+      "sha256": "5a08eca0e496ff0f87a2b68b4c989f85d1f2b857ccedd753707b0d620257a195"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/army",
+      "sha256": "cec1f84ba8916dbab0013f731cb4355f664b3b3b088714b72b065ad194720700"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/artery",
+      "sha256": "c8b031689c92a4c4798416aff0a8b7c797232c7afa127eb422b0c163cc919304"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/article",
+      "sha256": "62bdb6b1a6dfab39d33f73626e9760fb48204a74cf163e204f3df9fca09057f5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/artist",
+      "sha256": "e7520bffce2469528effd23731d2eda078575636ccfdc8f74cc3e95c840c24e5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/author",
+      "sha256": "ff7a896f21f20cd93ff2ca0cbaf0b4f87e2600f3054f5a7f9a62748f491a88d0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/autumn",
+      "sha256": "79e65ac24695670c0638600d4b3e3a5dbcae1905d83582fe08f5197a5c5a7ddc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/avoid",
+      "sha256": "c264bbffe45e1d94ab62d891ca835343ef5ea4ada445025ad5a1bdc2291fadf5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/back",
+      "sha256": "4fe4e7e5bc2e7b419bc44a10d755858ac2b6ee815252a11734480a1fd532ae26"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/basket",
+      "sha256": "a0ffb4007f8bd5d501e905fa44ced6d658c11e44764ad041e401cc9431b04f21"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bear",
+      "sha256": "8ca6f033175508dd3b90cf6f1e7a69fbe862c26785d6ca6354eafe1c185be5a9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/beryllium",
+      "sha256": "e57e4627d0f1cc13c5d03a24038c33996361a92af9c83740efae88672d22e4eb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bird",
+      "sha256": "08a95a90aff03fad5c8750274049b8e9a2da451a1fd5d779654cdb4b3e218d96"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/blood",
+      "sha256": "d903274e82af374d63641fec660e437531312aab9d85d58f5736325b7cc283e8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bone",
+      "sha256": "6f34cc362a00470ca33a8ea755e57814c58ed2433ab21e90919cf9b28eb72137"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/book",
+      "sha256": "8147559c37fb908765da9473657135eaa4d0bc9400feb661588748435ae038ce"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bottle",
+      "sha256": "8284f0d33ecca78d20d8705d5f313d4cb959642fcd5f0e15c3f981f8291c02d6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/brain",
+      "sha256": "4cb2fe5ce77b24697e5c8a3a042c2c2d1924f1534afcb4e3c6375cc623718ece"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bride",
+      "sha256": "8f030ad5e94860f6550d2770eca11d331054fc7be02cb49ced4e438a6e88e6b7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/bucket",
+      "sha256": "0cf3264aa9ffb503038eb838ef4a252a1aaf338a6930274a15a683d3a7052587"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cable",
+      "sha256": "f344a213fe3c4ad2455470762c3c96559676b53d9fd0f75783f004464028aad3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cadmium",
+      "sha256": "9971912d09a0badf011129c618dfc6f2cd2c50c46f58998479dad1fec39bc037"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/calf",
+      "sha256": "7bdad85695a5058868265650bca2ec3ffb572d54fcdb2bb0476db503a7348117"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/capital",
+      "sha256": "f6c1a9f0cc435124df1714bcc3db2ab2c13965e0359abd7f51d2e48fcb65866d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/car",
+      "sha256": "010c738c339708035a42001af3c172fb5bbd0cac14711922be2e794b8bab38e6"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cardiologist",
+      "sha256": "a320291f3d0c20de2819c244ef35358d8d522858ad5f213ccdebd2c8cdb652ab"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/carpet",
+      "sha256": "f848d20809eaaf5841455c6523ea7d0470c34d2091b74ddf2bd1870d40b68ef8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cat",
+      "sha256": "96a90c6e05c1a7922dba2abeeddb9e7f1c5eadcfd3c27e624ee43e7a216e5901"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/center",
+      "sha256": "9c37935ae8dd844f425b46ae3eb19cd8e29b599a24a01aea28238e1da3e766cc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/chair",
+      "sha256": "a085d82e392414b9c2ca6123878f122bdb537f2188d202ea95a99374b3686a6b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/child",
+      "sha256": "b08bd42b3be99377248e1ec02dd77e74efff43c3ccab8ba1979062c630211d8d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/chocolate",
+      "sha256": "26f98e4eca3f6dd09fd44f7a919de1fc212b2fc7992d2c51a8396877616bb676"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cigarette",
+      "sha256": "57e5943c3932f2cb797b10a761c4072d371f48aa2fd48e857e4e626e362e13f4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/city",
+      "sha256": "9d4b3574158120982cfa972eef899829ce5fdcde47705189b092e28175255015"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/clothes%20iron",
+      "sha256": "8b21b546b6cde6096be3ef5ad51d449e2024fd6de21a93de7d7783d4f2931c34"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cloud",
+      "sha256": "8ee695fdcb7fb273ce5f68f73af323a5240d07385bb442bc3b09406b94d482e0"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/coffee",
+      "sha256": "866f8fa54cfdd4058c18bd3bfa8726203ee1d19b2f2b349f3bf46158a6b88cdb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/color",
+      "sha256": "97ffcc212e9304dc3bc1d294df4f9d0369b45d8b8b8ccc9d510094f092deae8e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/corpse",
+      "sha256": "87b5733b17c7796529e76c06e10ae96942d2315b145d88662078acb1eb56ef50"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cotton",
+      "sha256": "f927265457653d3c859b7df3e116137bbd71db2f160bbd28ab1576b7166b4fb8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/crocodile",
+      "sha256": "121acc7a5d5fc3902d07340eba3e28b584931b681dcdf684d545a4e48d391071"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cucumber",
+      "sha256": "2d1923881de51b2122403ad6a741533f73260174edf1d98bfac0abf8bece28da"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/cupboard",
+      "sha256": "476ead8eaaec3d3faef8c2f77d59e656fcecc62fc35f1b6fd2223bd0e04298a5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dad",
+      "sha256": "8d5f2b460dc1d5c8fd73b48c7b289a1c9762172d4ec1358e8578615e700f27a7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dance",
+      "sha256": "4aef1ac784d7adfccbf1b784c7399533d98a16f7e5e8fea755bd7f5c601564ad"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/danger",
+      "sha256": "1e1bfe576d99e5aa202b3dfeea120653cfa218c7dbd112ca076fe1167b35f752"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/debt",
+      "sha256": "d0174eb8a045d1ac4abeb36caa1cb8ee918c9f0006ae86ca4420836472fbd6af"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/delete",
+      "sha256": "b1b01a5a67fe0793098a0fa3da0a3868a356d7f3464ae98a65a4ff1fbd5a0dde"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/digit",
+      "sha256": "0f5d43fa0445fc144b6464c52dd5c68a87dc3dd70e0ce0636fb4a3b28b078c5f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/director",
+      "sha256": "f9d60fdf3b7d874502be43840b75bbc93f3cafb0ab286a526168cca43caacf14"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/distance",
+      "sha256": "1d4b242bb60bdf4962a7738c9a06255dda0008508b59143d8e79c3f5287a0f41"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/doctor",
+      "sha256": "a003aef873a877fba0f5aba5d11106c5c0febcfe3ec08e36c854d57cc90f1351"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/document",
+      "sha256": "a265c7798f728b887bb0f98668e897a82a07f2e0a4d9d3c61f56b9cc32f71739"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dog",
+      "sha256": "13e54400f4c6919b398aa1a45e7ca8f99242dc1e4987ea243dff7dfe287fcd22"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/donkey",
+      "sha256": "60d5ce05d83cdf1a35a29f85fa4c3514b0343708e291d173397db272b42b231d"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/door",
+      "sha256": "17387aaf61d2ce008b64ef802f8057649abefd8dd92cb0d97a59e0df26516e35"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dough",
+      "sha256": "b3675b1c2dadb64914cf15d25ac41a7bd98d621dd610ed453d5f2bb7f4bf2a2a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/dream",
+      "sha256": "8b27a7a4f8f659ef736f9894a5a2187bed4e8410ed06fbff17b73f00c658147a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ear",
+      "sha256": "f48942a343b0369e0b3dd01222548d24c9832083f5edf4ad3a2c866b65472187"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/editor",
+      "sha256": "4bcefda16a8d4153569964f50e77d2e3138e3c0715ee29a9b322d4ad2e4b3054"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/egg",
+      "sha256": "78106e44421d72022d30e89a3819b383262857c4084f16429c4800fbf73fc318"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/eggplant",
+      "sha256": "8f64ba190a3d43ad3c2b0026d540b01b878f2cf82208d01bb59938b533adc096"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/elephant",
+      "sha256": "ace796d6808957b9e9d852919d13e20b29aaa48242f01f23ab7b2af0ab520d5a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/elevator",
+      "sha256": "430395143c448088d9ee06b0a6c1879aa5f1e037f1fe92eea939e7b8ae172d4b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/enemy",
+      "sha256": "46f610ecaf93603e2cca51c8a93cb551d5c4c3408b066af92cf7c762513dae1f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/engineer",
+      "sha256": "f2f414b25e4b69ff68b26788fb4f885f7549e437ba6cfa517d7072d3b0988ebf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/epoch",
+      "sha256": "59f6b073b3e3b7bf6efad880c9d2faceb528001e6e688840d6a434f80becea0f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/eternity",
+      "sha256": "bfb838da8dcbfa0da2be9a468f30ce31661c12fd7493a881bdbf44fae0c7b5a8"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/expand",
+      "sha256": "ece06201ca90f062b35f228b7c0262dbedf18a9b7105b61b22b7a72b7c5679a5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/extinguish",
+      "sha256": "fa5ac579e2654347502baf08c52244f622d854109504481f44ed2e1c084699f5"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/family",
+      "sha256": "a9ae7470c60f40346e029ab7760b49442b12b9b1977632ef49233e644ca4fce7"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/field",
+      "sha256": "59468da8877ce334468170f3e0341a7d0aaf3dc7dea195e6e4b31a7ff551e059"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/film",
+      "sha256": "6af8c00cdf79a332bc294cb62d7cc8111bf13c1b82ce28296f7670d20222bcc4"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/finger",
+      "sha256": "01346d9951551eb966c71a659c97417865e9be07132632846e5e4f41c7852f34"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fingernail",
+      "sha256": "33cd593205d2018ecdeb66c9e72a4c1438096f6ccedd4ac18018021dbc9332e9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fish",
+      "sha256": "8b94c332489b2d2b47854bccaa34aad107e55e251d8626c341fc63abecdc993e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/flag",
+      "sha256": "2f6f4f3519f80e8b3554bc1a29d496f375bc60b121424ce3e38f220ce8d061ef"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/flea",
+      "sha256": "9d8544cfb3c52127e958a83e09222da13001b0c95e01b620c212e11d3796928e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/flower",
+      "sha256": "a2250b4844cd7f8273ee5573e660e9c9585c552caa09ab2b82d2c255afd01b05"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fly",
+      "sha256": "5eaa87b17cf65e57e7c5c2820d17fe98407b016beab9f8e0950d59af75bbb873"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/footballer",
+      "sha256": "e24f3b712fbc8830b611f8a2ff981512205979ebc1453948333c7e91e8ed8549"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/fox",
+      "sha256": "128a764f9b648dbd5c36e953c626969d9bac47105f395b0cdd3c030c139db581"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/galaxy",
+      "sha256": "b724dc34a2f5dd4066495f0f4963cd18ef12ade3fed28b630dea1950559f891c"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gallium",
+      "sha256": "8f196ce49aa5de279800d5667d54fa19d23f0482e0b5c52210c9b8ffa8aee141"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/glass",
+      "sha256": "9452aaf1c9e172881fac6e8f606a7c83f71ef23996ac5570774c398c10f277b1"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/glaze",
+      "sha256": "764a93688f79ece6fef8fc59a0eab4885643f5b1505b2a8db2b28d0d8992f7ea"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/goal",
+      "sha256": "a56a47ef43ba15737ce38301135b8b17c41abdd172625404eef30733500ff537"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/god",
+      "sha256": "50af3fff329251d0614eb4f3dfe47d57188b440c8931b0a71f6088a3ac21d321"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/gold",
+      "sha256": "4bace2020d07ddfeda16f830589fa3dadf9de7da1fe43382f939f5762f86fed9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/granary",
+      "sha256": "f62234fd3040ae7d5ba2bfa70ee9df052c35dfa689e31e6bc59cbaa18f5be93e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/graphite",
+      "sha256": "c6011fa089019b1b6ad3daa9921fb6bbb4ee0ca21bab2acb641c0077aaf37b8e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/habit",
+      "sha256": "5d8fed8a8138ed1b8bf32bd842f28a78ff3d1ce35b575d83e095ef54a48e72b9"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hamburger",
+      "sha256": "df20f3d4a9cf81b38d91ff608ec628b70753c9def00a0858d2d7d2110eee6caf"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/harness",
+      "sha256": "04ca574a484cc7958a8b9c7642fa5aefe9fd1fee203a3b2cf01ebfd196de9a89"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/head",
+      "sha256": "04d5ef12bcbb8557eee36744e84e2d1e86744358f84c62332788f22e5ed85b52"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/heart",
+      "sha256": "c8636c195d6c128db3b70a46e8c5d4d67124c4d515d6d79c2eb516d82852285e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/helicopter",
+      "sha256": "2a6fd4c35a30d8f04b9f396a47008009753c281cc8a77106b98b5559323f9d0f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/helium",
+      "sha256": "919c96ad71471666609e179febcdc263516dd307fd1907f33b9dcc4f19ccdd9e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/historian",
+      "sha256": "86384070491a16677bc6d7f523179a1e77d99f07357506837c540bde900db30a"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hope",
+      "sha256": "28b076cb94c0fd6ddee3610f9420506667f02fa8448af09f5ffa501344a0abcc"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/horizon",
+      "sha256": "9ef556e81269cf496e14d0fe55de80832e5c2ceec1a74d600bc30daa9f74be6b"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hospital",
+      "sha256": "38cb5fb00287e461d64cd9fb760ff8b278d215a8406a128313837b25503da265"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/hydrogen",
+      "sha256": "d805bbaf61124382c6ea6e5062b37a8fb23c24ed2d2a475b89c072fd58c26f44"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/ice",
+      "sha256": "82842d94d5de37473465f81aa7d74d0834c90eb0bc2ed95d72c6c2fb85b87ebb"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/importance",
+      "sha256": "e08034678f645db1de6b43139ae11cda2523abbfcc8073201490abe8e256304e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/insect",
+      "sha256": "457e24bf1eed316b43b008e57de0591c52ec26abf0aab26de400ad82bb49242f"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/invigorate",
+      "sha256": "1861ae5d65f4379936006ed9de0e9d22715bc416dc2ae6f2e9cc146b30572daa"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/iron",
+      "sha256": "e057247805bd807cd3feef3ed4398bf476b8d63153df7cfba40bb45eb8504797"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/island",
+      "sha256": "51909902b6a82d25ca8f3b8636016657c7175b5b90c6503a636cd5cd0582ecda"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/joke",
+      "sha256": "c7b50c141f590b8177afcda52fabdc09403d5144c0ecbf41f6f016bd9ca65578"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/judge",
+      "sha256": "a67f60e88d43a93310e41798ac6764aff1c67ad7b50a90303e9b2a55a736767e"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/key",
+      "sha256": "28f5eb2455deac37998ce9c4d00bc538b03c6f992041ee1b2379923cce954eb3"
+    },
+    {
+      "url": "https://en.wiktionary.org/wiki/kidney",
+      "sha256": "606ba2d7198f0f8c17807dab9ea9153786aac98fe1080edb087289d72acc41b6"
+    }
+  ]
+}

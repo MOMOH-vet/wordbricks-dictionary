@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A2ge",
+      "sha256": "5fa9c09006d6d7561c8173002c2b3e89181a5bc2f8feb6376761527329f295a2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9conomie",
+      "sha256": "b791734db213ac4c025e6c264e3cd2075d70ee372fdc06d75e32ba6fca0e08f6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9motion",
+      "sha256": "cf7676011e4c57382313111eaf21cc007cf6a276cb0fa693ca02f6f5113a1430"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9ternit%C3%A9",
+      "sha256": "d17a5c284bda4d2c8debd40b69fc723af35b0a7246bca3ec85c9038fefdd88fc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9volution",
+      "sha256": "160d36e5361f3d8936224e8da070fdf4395f5ee9bbdbee0f9fdbcb338b871d54"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C5%93il",
+      "sha256": "76bc6b37d8c47e49ccb073446080ca58e1ceaf991c16d5de56e970234d4685fa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ami",
+      "sha256": "dfc405ce5f9773650de230fb54d17e039b84a2cc4b1618b6c19b2f69db37fe13"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/argent",
+      "sha256": "f8fa41e5e8c8a6696c7a68c3e638705ca6cf3da91e0aefbd7a391349e2756fad"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/autorit%C3%A9",
+      "sha256": "829acb0fee58a7f2bac5741f1215000e963a6dce85a2648fe6dc79ef8316cdd6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/avantage",
+      "sha256": "d2d6c8a31a9ec4a79247d240d0655ded8cacb39be95b1995a66fa8cdb3fcba59"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/banane",
+      "sha256": "c72ab79a48b665df5b5d2a40a96412e7ab918e91a1d77abfa4740c30c4ec6bdc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bouche",
+      "sha256": "8513e3009448acd3f999451674cefc76bcdaeb002cf3098a60ca4e2dbd76e926"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bougie",
+      "sha256": "dbc1be3f32538e3c91126bdaf2b04e7713800e7937d4f7bf4e034ca0e397beb6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bras",
+      "sha256": "89bf97911c564988b06c806b630c3a2f73d5d1155abffbefed851c4db9c91f85"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/califat",
+      "sha256": "2b136d7935e696118794849b6dbeb22085f6123ca8c7cbf9b16613b939d39b92"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/calomnie",
+      "sha256": "9e9e6ca3c8fe0c175165a19a8a61675dc87bae2bd629ac2a0e8d829ec841a4ec"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/classe",
+      "sha256": "ec3254cebe38473f7e75e898506711f6df5f24449227b31a8bee9a03f4b58383"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/coing",
+      "sha256": "3e88cdae2d3b28b48065bbc933e0c5687e06ba86f46e2a2e5d8ad24ee26a4302"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/conscience",
+      "sha256": "16ebcaf9fd6c65dd0bf55f53b2bfd2e1732520654b6c8f91a6c093d2214ba77a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/contradiction",
+      "sha256": "aaffb462dab83cfd60c02a7ea1043fd9ea2f6060a1db56653a4eb0d42548e4fb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cou",
+      "sha256": "82f8c3bb09ffbb51213c87f2f1f6d443726d9b5db0e210b4aa7f43d81fd76d43"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cour",
+      "sha256": "a11e67de2a285aadeaf8314c40c2e66ae01b950cd9a4b8be4599a4cc853c7443"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/couverture",
+      "sha256": "4c3f6b6929c41ca6e99b75fa82e3440266056972a45efd03e99200d64e7164aa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/d%C3%A9bat",
+      "sha256": "69c4656aac268a3da9897fd06c09a6c31b0f7cb2e0370c785be129cd8eff7326"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/despotisme",
+      "sha256": "d2a6668dc49618b9888ff6e78144cec2c222ddefc824550a4b67d9806e8dd0f2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dysenterie",
+      "sha256": "cccd606ff150e2dbaada89e6f0543b32ca47dbe744a5667874098854bbb9abac"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/envie",
+      "sha256": "545059779e53be90e5d44798875df3dfab8e63c681c3fa809f9e4e42fb16669c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/faim",
+      "sha256": "8428f7ce9c6d7a147c2a14af8ac6494a326ee53c2a62d5524dcd51ac5589f558"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/femme",
+      "sha256": "8f619f18ac6791341ceb8f8c57edf0b0449a639bebb04c2c4754a4120cc84398"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fils",
+      "sha256": "e0eab78280a8af69d81963784dd2c5d4f9738912469295f1a7227015d8ec6c08"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/finance",
+      "sha256": "7a7b1f53db123acd3eac22bb79199ca8de0c34e1b6dbced5814d28841ae56240"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/finances",
+      "sha256": "94777561c2f8e995b2ed0e1b7186d6157c2a59c57b04acf3a76f01f6d22b698a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/gr%C3%A8ve",
+      "sha256": "4c0cf1b403f9fe1817d213e38c893bccdd4b45bb0b6ecb815b2576549273a4ef"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/groupe",
+      "sha256": "dc301e90eae0441f75307f54d6d2cc8fc43bb9f8583aa6faaa7011906ca27fc2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/humanit%C3%A9",
+      "sha256": "566a6cb552c9c58494cdcf2f43685757b212dd2ec0b9b86bc78e30f443e86167"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ill%C3%A9galit%C3%A9",
+      "sha256": "adaee6b211583d30b17a54eff351840e806c0f6b4da47d932c4ee28431861707"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/inflation",
+      "sha256": "db1fa3a1d77b2bcc154f71e2b23aa110c7ec9be536d1d1a0a249dc24d8bd20a3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/initiative",
+      "sha256": "1f3c7aa619ea880c59c034d18e7aedd29fb1d55ebc34543ad00047c96b40fc26"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/instant",
+      "sha256": "dc599d5f50453722bc266a30b12e9e4a5fbe09942a716e763e466600b0376a08"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/insulte",
+      "sha256": "976c9681c134894cb188a2a5469e844c9d82f52be0c0794cea72e6e5b2b163b1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/intention",
+      "sha256": "013fd807482087b12d93b5a30dd372c68f5cecc4aac951e43dc3c54317f319cc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/jeu",
+      "sha256": "b281666975daaf975ad7c6507f1aef0e8bb01fa9d12e090f5deafbb4e629398a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/jour",
+      "sha256": "f02238b8842db8de9b1f67f7cad63dd722ceb635ef660e147b9b8b8b95fc1a99"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/lac",
+      "sha256": "47cc1fe43b5b05c07c7c8ae4e17171d973a319abf6af42852a67de4e3499ccf8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/le%C3%A7on",
+      "sha256": "2e61e2d683413381c3cd561cc03b57b589a203c88419dd6c9d8f1b9651f9d64d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/loup",
+      "sha256": "3a82bd94f17fa471156f56632d7cf70af890c12d79c05e4ff55d771f655304ee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/m%C3%A9tabolisme",
+      "sha256": "6243f7317de7e6a0e6da614a836054f8600b8e89a6d6cf77df8b593a72d0831d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/magasin",
+      "sha256": "67a87b2f6ba5b2547dd1d9c1ffdad126763f5a3908926156369f4b330afe1a01"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/miel",
+      "sha256": "ad89babd499ffd8424b094f90a1ba5a0a9e81451b65fbeb72ec94e7c9dbe3ca0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/montagne",
+      "sha256": "0a735dce335c368a3b7ab20c115c2392457fcb8e7eb72aa7946b3656e2a15575"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/moquerie",
+      "sha256": "b1acb85edc80d829836c55d5e6db49964e70866bfe9ccba72bb50317262c1c6c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/n%C3%A9gociation",
+      "sha256": "2aecda9f396605b341302aff204af7e2602aa703f2db9753da2f1f8d9dc5a89c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/nuit",
+      "sha256": "ae62bbe6600b7926c78004b9dfc316b474c7037af329abd328649c6b14693d26"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pain",
+      "sha256": "1f9a66f860ecfdcffe1aad0ae6310b051488a7591388d2af301dc627336ee620"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pantalon",
+      "sha256": "36e611a0844271edf32863790724267958dcb7da6e10c2ee98dcd8a6b2c164fd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/paresse",
+      "sha256": "fa23a8f1deb4861e59a75eb17f6c821995c470aab98f5d7dd14a738a78a694d3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/participation",
+      "sha256": "6e5ec82012d1cb008c54178ca54bf8a7e3c5d5ac515da5aedad17829b02f1f2c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/peau",
+      "sha256": "0320aa60e0f96feeb21c2c0ebbd79202176ee3787741cfcfaec005531570c2aa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/pens%C3%A9e",
+      "sha256": "32a5efbf387ea936277b8bc81f9e42d4bd5c569327a9730960b3852620c71851"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/phare",
+      "sha256": "01312ea69f48d5ec1211c3cc9e6176ae0f1fa2d4271012ba9b72896c917037ee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/plaisir",
+      "sha256": "0b83cfea9a40b0cd1a7fd1f297aeecee5a4f7db823099d5be0d73fa5a6e10f6b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/police",
+      "sha256": "85316cfd7e701131ffa6d1641c3a4cacf0fa827c2c633dfc0f4b792a9faf452f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/politique",
+      "sha256": "daf5f8c243dcfb345a122b1ef367a05e731bf05edeff70bd8945542c25e25484"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/preuve",
+      "sha256": "7c17973e3cdd1a2cbbec653f7ff5272c3de292b5a9e86e3988b9e1947f2d121c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/processus",
+      "sha256": "f6536c6b8f229e94b4da01859ed955d88193af401532df37671e20e6f08a2a12"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/r%C3%A9pertoire",
+      "sha256": "02552852da66a644917e0ad0e33210542cafc2111f6e22a7698478e01e37cdc8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/rationalisme",
+      "sha256": "929983b30dfc6a0130b3710000282fef8d2a33c693d0d7e5b566564a991df52e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/respect",
+      "sha256": "d0f172b33bf77fadb110bb794664a6831305ca53cc43a194d4c172456fb3cdc4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/route",
+      "sha256": "742a816e2e85b269a56389996e6d8b6ebb90ce6d5aa250266576663599856b49"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sagesse",
+      "sha256": "86d350f472aeaa7fc6d415652f3435dba676ed53e900ca18830004ca34f9b679"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/saison",
+      "sha256": "44ff9f9914756b849f207d9f60f13df6664e8bf27cd67423af012d2d71a3da7e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/secret",
+      "sha256": "1aa8802ab1d918fd6e81eb415a864f2be9adfdbfa604f09e846efb495832edf3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/semis",
+      "sha256": "3baacbc60dc7f50f49fce1ee99cc2f56dfcce3a7a9e16f7d1ad350fd71ecb925"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/sentiment",
+      "sha256": "e2b890980ad9d15674d21e8dd95f1c24d976629cf278b2ed7456d5cdfa7c04dd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/situation",
+      "sha256": "cbc0a8c6976f8607345d5b39ae354e69f4fa37d8dca90de17c1bf5c5c810db1a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/style",
+      "sha256": "5e971b1f403bc813d03bd661d88ef8c7ab6398147cfc0bb4729dfdc6fde3789b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/surdit%C3%A9",
+      "sha256": "24d88f2691266db1edd1814722ab1caaf379d03ea682f7d1cd3d4060473e6fdb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/t%C3%A9moin",
+      "sha256": "82e1b976203034f2032d5b11be5eae3128f35cd88986f2a39de9a026f9977845"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/table",
+      "sha256": "b502d727185137a1bbe7e40e0fab573cb68e42a769201ddbec27757b48f12f90"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tamis",
+      "sha256": "44058feedec37e81cf1e98eaa176053c0dd90cf7e96a7312111d6b8cb925d52b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/temps",
+      "sha256": "808a590696e9906838975297e230161a0e716b8c6477099972b9c40d29214574"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/tra%C3%AEneau",
+      "sha256": "1a032ef763cf1eae32ab5e95ea64c1528b3e5b2734e6b7f0534a80d98e665247"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/viande",
+      "sha256": "5f6e1521d646ad2f46c7330a59f514e1baac7a620abcbb2dc87d7970dcf56e05"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/vie",
+      "sha256": "c6a516b2bd3b70f3e99e8e12dac1df4ab39f0403fb78e55a61d46718c022d524"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/visage",
+      "sha256": "2d9d1f46d7e7aa5295f602b8461e984c20e071af3e2893e041ed9f7d00bd033d"
+    }
+  ]
+}

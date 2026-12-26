@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/Afghan",
+      "sha256": "eafe31b98fef25a0048bb301421642a95e6ccfb795bf99454d62787feeb32a59"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Afghane",
+      "sha256": "049d84247f67a75005db3a4828c2fc1e0bdd23237838792806b92bbd5d7bd04e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Afghanistan",
+      "sha256": "5adfb6ac38c349fa26e18dff5d2a6622372601b1666ae27fda8cc103a748b986"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Africain",
+      "sha256": "939cf908132268297a3ba3e1b05c58e8cd54d61b917879b51866b5dad614950b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Africaine",
+      "sha256": "c40994cd9b994a45f0127d177fb412ca485e5d36a1888e39c66ce037f5ec4a2d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Araméen",
+      "sha256": "2e358d5a6768a545771b3a9721a234165db7aa91abe5f63ae31b3c532e339878"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Argentin",
+      "sha256": "6e45d586ba91f082f4f27ad138e0131234de24c113952ee595b99d44a9876442"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Argentine",
+      "sha256": "e71bed8d7653e1c632631d066feb2e1f94fad607bb041e3df48acb5dcd2ebe2d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Arkhangelsk",
+      "sha256": "61f5534475bbc62c205afad9222f8ec99bf6e29e338fdcfc079e5d682c88f62b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Arménien",
+      "sha256": "c6249a2fc8ddf97523306948f2896ff55fad923d4a9d0c767dde796d928f478c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Arménienne",
+      "sha256": "c291b66b6a1a596721f1da4cf0b45e11e3f4cffba52cecbd518f42be8ba81feb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Assyrien",
+      "sha256": "5bea2f8bc192e4420f51924e32130672dbbd8809e261ca491e83340bc67a7f44"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Assyrienne",
+      "sha256": "c63c0ca4cbbeb3ac230185c82ffdd96f44396a46abf00862c0291927ab1af213"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Astrakhan",
+      "sha256": "26aacf66c40fa1b9bb03f00255b74a0487f9931ba15d9edc3b36caecf826b810"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Athènes",
+      "sha256": "06300a75679250c9864a9b3bf10943290b40dc29c39d44964157e7b98a2b9529"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Athénien",
+      "sha256": "b1b121f4b210d7cfde90f887160c9ce4eff9ea32282efc33f2b27a227dc8c993"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:fran%C3%A7ais/asphalter",
+      "sha256": "d579fa3beba525148ee00606e7a4eb2456c288cb83183298137b0f6b27ae6d53"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abader",
+      "sha256": "a6cf7b9592605df9b84b97f0e38d8f623a87cba3f97ac64113ff16e5759bafb1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abaisser",
+      "sha256": "a2e202e1581afeca2284c8f915b9b45ec3af8badaa2da33448f3c7db5f6a033f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abaloger",
+      "sha256": "b649d5276a6bfa0d1daa78e30b392614752ca7cbb92e74250b5cb5b14596cd81"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abalourdir",
+      "sha256": "ffb2805e8f2e09f0ad1000be44ae8d0fa7092d3d91291daf675a70b4a570bb2f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abandonner",
+      "sha256": "d78dff8bdd7cd5128de10b4074c5892a702953d19af481a23ada1b2cb2d7b6fa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abasourdir",
+      "sha256": "da5416fe63899e58a7dd8242e8cb2edeb431fe3af707945d4b0eaf116001d428"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abattre",
+      "sha256": "05138ccd4b3cef6cac937537ba51c16216845e3d3e46ab0e5e237bef1009adc3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abdiquer",
+      "sha256": "f025743643bf657b00f2dfaf536b96882726edad4f5dac9f4950f94fd530c556"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/aberrer",
+      "sha256": "af24cc68093b934d5d0972486152e3e916a3e7d21342aa23e4e350151f58668d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abhorrer",
+      "sha256": "57a3b58c0fa6033bdfd5cd74b8090d14047c92e1ac22c52749e9e3e08bbf8e5f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abimer",
+      "sha256": "61317308612bc96abe6324cb714ccbe184694050e9ddbf6808ed5670b3d77cf4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abjurer",
+      "sha256": "70949bb60b18e25a8511cd461ea36775c7de8e6b43e5f2f196c747a454ea3af8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abluer",
+      "sha256": "9a91d051acddb89a745fab74c8a3ecba245c8a5ac69ffc439cd5150683769da8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abnéguer",
+      "sha256": "2ac14da9f88d93fd382e20c58b0ec4fa72c9491a3458307b477a00c7569c5842"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abolir",
+      "sha256": "71847f698792f08db37cc933921850a4e75802d3f627dff3cfe3738e5e567765"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abominer",
+      "sha256": "d942dc8210be6b9e117fbf58d27de249d48e49878f77fa7f6719aef9748b1dfa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abonder",
+      "sha256": "229f01d2982f794a6f4e6099d26818aee47ad1386dbf18c80cf99fb6bff24110"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abonner",
+      "sha256": "46970619c2d504386e54e119bf67157dc9a1e2880ea53a9b16343517aa1750e5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abonnir",
+      "sha256": "481afe7b997492d270dbbbd89c4232aaeb2495cc527805291364a02c474a4b80"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/aborner",
+      "sha256": "a9301abce3d6d0bbb5959668b0cde6d0a3049380ffd3546316ead526e6e364d8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/aboucher",
+      "sha256": "ace3a8a7ac97c8ae0e28df403f795b2d667ee2156245dee6b8dc2a1a4b316d8e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abouler",
+      "sha256": "133eb251dc98ed67a73752a35daa019fb8bd3c31ea687674e0f50b5104560698"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abouter",
+      "sha256": "3e9afa2b2611dd8690e67addfe2bbc85d3d8c8a376416e7c5668bfb409ad87ee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/aboutir",
+      "sha256": "f09dd71aeab341da350589d5284524487245b6522b8c1b5c731f7d0d94c61e25"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abraser",
+      "sha256": "15fddf48bd74f00798c7a9fbd9613cc5172365c30eab96911e1ad48cb24e30cb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abreuver",
+      "sha256": "edeb1b9450ca4d76d355c014b3f9e71bd35ede4a5f229e88163cd916b30e92ef"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abriter",
+      "sha256": "4cef67ffdc4749a6948ff39918848a2abc4a8c9309914f1bb1170955e220ace4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abroger",
+      "sha256": "a6bfb7152a6c7a403a7f785fade53e132a68e3ecf4c23c87f1641dfc99b521c8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abroutir",
+      "sha256": "434d41bb525da97b3a9308399119c0b6379d86753d5bb5b5e4a14ddb7249f98e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abrutir",
+      "sha256": "860af8a89c95c467d7f595eff35dc311698a371397c7de4cb03ad704734ca7d9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abréger",
+      "sha256": "fff145e42dc0614e63a0044bd7e8bfb91a4b6837fd37f5ed7140017ede62309c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abrévier",
+      "sha256": "cf41d03d6b03fdb4e32d545a225de06fefadaa522cf35a00d84bfc7047df5663"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/absconder",
+      "sha256": "62914e942f9492a6326c6ff452e3a73fe34ecbe3e3c22bf9ad591645d47c5b34"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/absorber",
+      "sha256": "cc21e56f35f167b395f251a1d2b8d7a308ea6e29dc84b5a2668f4034d5da1d42"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abstraire",
+      "sha256": "74874e491535ae4af9f2d95f258509e791df14000276335544519377a17e858b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abuser",
+      "sha256": "77bec1f0d0df62eb27c50c11e527f09f3ee0a7b8f2dceb2978a6599d5eedde69"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abâtardir",
+      "sha256": "b8384ad4e10559fb31664f9aaaf8b3dbc170341330c8c6ec3e841986362a4337"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abéliser",
+      "sha256": "20ec2de4a3a0ca745af18a769a329c32e6584227bf9f4cdfe97a33b082641a28"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abêtifier",
+      "sha256": "ee970502abd7c2270c0f3a0a6e934f6344e38c370bfcb7a3035e6eedd5cbeb8c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abêtir",
+      "sha256": "5d7df369c28e820ef6addf1ec14fb4f2528fddf9ab8ff701a26cf2ef03fd96fc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/abîmer",
+      "sha256": "7a249ccbaf334f3cce97cfe40a961fdf68cdb90fdabb35c6183a5dc049aaad0d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accabler",
+      "sha256": "f4ae6eb49ddf4663cedb6e1896863482cac0604eb5d6cc87e66392df80ecdda4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accaparer",
+      "sha256": "6240841914f7352eb1ca9f7748d64d2472b84ac1526b284ad63508a5b11f40a4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accentuer",
+      "sha256": "139453572e7c63a5116d9b3cb6865391a5baafcd5d2e4a86b787e2032e645cc8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accepter",
+      "sha256": "4ed2f4dc35011bc09a4eedbc33fd813d5aa9ef247c87e269e5e80f65201c7b76"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accidenter",
+      "sha256": "56342e43cfa2800b803b28c44de925de0e5b3bdf2c4c0c9d398580d25ab51159"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/acclamer",
+      "sha256": "def19ba61efa97a854ddc9f4a55483ad6cbb5cc659ebac92a84880864ebb0115"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accoler",
+      "sha256": "e094c77cef560b1c074fc74f6394772cc26f08f4ed135b61d7b1ceff8a5629cf"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accommoder",
+      "sha256": "fa74721c7a52201c8826edcb4f81c56ecf254f63a47cb1d94d18b80aba0ab326"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accompagner",
+      "sha256": "59fc5870aad756f524da9fbc687edabf79d836ee620e6ffb1144ad4ce4e146c1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accomplir",
+      "sha256": "8de744a53180fafc554e91747ca5472473041f17134c1649bafc29de0d9c70df"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accorder",
+      "sha256": "2df60c9a9989d1f88b037d344fea5e6de59a097138cdd028683220e1f8150411"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accoter",
+      "sha256": "d19835a774ddeb8832a21df459e2861bdaae3e1ccd4e2724f4d08b7a5c7c5e1f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accoutumer",
+      "sha256": "deebe0a3d99f939c6bd7438f800162d525375a27583cafa38d825e4ce31992d2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accrocher",
+      "sha256": "b9e598989ad7e5ef00d2f15cd6514365f661665cc8c67f42d0021f676e8f4390"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accroitre",
+      "sha256": "6bf02e300930823bddafaa4f128f89cece1331f87608d1ae3086a5f954b4bb87"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accumuler",
+      "sha256": "99da0ac781ccd2136b0cf59fa2bb3358a7d375eaac39e9427bb1b5ad5aaa61e4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accuser",
+      "sha256": "8bbd2a8e1669bb15aac7e446b1672763557da4846b3f715c8addf4063998501a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/accélérer",
+      "sha256": "cc8a579fa4667e5d8c90ce14bc8c88f1da6f9bdfa2b6b3e80dee30e856bf2f7e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/acheminer",
+      "sha256": "ef0c34b9e0806c37f7ac45e42d84d210bf3dcc2b6969f742cc623f92d04ed776"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/afficher",
+      "sha256": "f36032c591483a9fad868ea3832395cecebc23abe232613602daa23514146216"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/allouer",
+      "sha256": "9e189815c59eb08fb57ed9bcd7f7c0dc4e2af601c4a447d2d6abda7d8f3acd48"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/applaudir",
+      "sha256": "7fbc57c00e9cbbad37155c93fa8d1c605174e732bcac0b29effd73c7e5a7fbb2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/approuver",
+      "sha256": "9675c0f506f829f2a9bdf28d8c32a5ace4afb47b7f28b54d8f320aac300fe844"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/arabiser",
+      "sha256": "0ca6d6940d5387b84d0bd4f1f3780cab4cc910c6f5e7f0664c88f17e22f99abd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/archiver",
+      "sha256": "b511786ce22b4697b39c4d0bfc02030714942059159aa78672112ca6df76c5eb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/argumenter",
+      "sha256": "0580db5b659902efb88dbd1ba1a502afff919aaa0bf99b128f3fcd0fd17afbc1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/arranger",
+      "sha256": "208515ea8e3c05e6fc79189d85e677b706f66050e42140d046eb8628c5b0163e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/arrêter",
+      "sha256": "2f30fe1f1e6c5177cabde7a93e5e86bd2ad3167bf6c4786e5483881e30757427"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/aspirer",
+      "sha256": "66921679022a495f1acfe6c2d27d6cdfa7efb5c48b72bf9c09da1eb2cecfe1ad"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/assimiler",
+      "sha256": "27897d2d81dbe981ac6e9be98aa2514f61b3a0437238fde0e411590982101260"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/associer",
+      "sha256": "cfb52804bd9726ddee4857c2dcf28f3b11cb63e66cf56dcced87d20ccfd8431d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/attaquer",
+      "sha256": "d2dbf73903dc33a46de0b206393bb2a72ed85bdca5b874157acbcd48e54b18af"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/crier",
+      "sha256": "3d35c20f88428701991a3e04af7cf333e70f42ce3f1fbefb8593180e12215de4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/faire",
+      "sha256": "1c24a792f3e5c3f0f341ab1caaba8338c6614679a36b0cc1ccecc9fd69cd4d44"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/louer",
+      "sha256": "ccc788d9becc9fd1c23cfa48cac41930314b3877ec09378a0f47ca9aa7652119"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/monter",
+      "sha256": "4772930ad6cf513c33b5a3c9c4975744de9865c36ddbe7e3b47cc262e111dcf8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/remonter",
+      "sha256": "632d5684f6c809c18ba1dbefca46a4afa8347eb9369f941afdfe8907bdd7fb87"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/s’écrier",
+      "sha256": "5f9761f267871d22b120e834c454230271f48ac43914262745d35660c7c7d6c0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/évaluer",
+      "sha256": "4e0c1529addb4788163c7fab1fa4c6d3493900001dfe0ea87575e023bf78dcd2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/a posteriori",
+      "sha256": "cef979d380027924cfe7249d273835b2479660ae159a6f95a3e5b5c5e60a7789"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/a_posteriori",
+      "sha256": "cef979d380027924cfe7249d273835b2479660ae159a6f95a3e5b5c5e60a7789"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/a_priori",
+      "sha256": "5ba5f786383f516bb1067ecc68b161ef5131e7801e8a277d1ce637f0112ee3c1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abader",
+      "sha256": "362f56f0f657a877d0107a971353047df085e20f2e1f17368b622e3e70964099"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abaisser",
+      "sha256": "2ad64aaa37d815edf16112e5678095163db8b96ccf20e8fb1f53eab1ebbb652a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abaloger",
+      "sha256": "58ef73baa1e2a85e6fb964ca3a147c96d83cb1c975b8ba366a54519520397896"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abalourdir",
+      "sha256": "c4b0907a0c61b0511ef3e73db0bec9921ac1c01d632930e7978b36dad6bbb92d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abandonner",
+      "sha256": "ac68633fbb3d2c4ec76608c0d335f530fe4d19584e8cb71395abadc31cc7e95f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abasourdir",
+      "sha256": "75de7d27afe2c91ab9b04bf9412e4b338fa0533c01b1193a63d33bd74f27bd01"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abattre",
+      "sha256": "1674f50cbdbfa77f7db909305dc3544115fb6e9c13db881f29233111f32a01d1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abdiquer",
+      "sha256": "6f1cf21ca7147d5f6f199af0d1401039e5bb02c0f07c7e48a65d8eafaea98cb2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aberrer",
+      "sha256": "5cb77bdfcc9a8b58c147af8b98dc97cc21ba8fb35625edba38e8b3cd2fb5a8c1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abhorrer",
+      "sha256": "62659b6082b9a630d6d5c4f4aa25ba51d675df60c0624e8121ce5965883d3a4a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abimer",
+      "sha256": "08cd2e4ee69c3e3727f6e69627b6137707716809b09013952162c109830cf6e9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abjurer",
+      "sha256": "a338a4fddbb099a5e1c11f5f7c5df4f6eabb44db3ac45cf10e04fd9243c04815"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abluer",
+      "sha256": "26193af85d2634e092f1f4a7bc80de2edfe2405850497cb509cf8d4f218f95a4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abnéguer",
+      "sha256": "08554f42c23d57c6a3d4e21c53c782077ef94d5d3acfb9872e8907823750d979"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abolir",
+      "sha256": "8989acb2570d38039fa4da0edb5f68afa80e470b781b835a7c9f8b57f5070735"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abominer",
+      "sha256": "e63dbbda305f1899df7b41493203757bf26813794a52f845f8813b4a3ccab9be"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abonder",
+      "sha256": "4f4fdef3f46145be4f56cb88132697c8a5e6f64b1bc9bc5035227c1b88886d5d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abonner",
+      "sha256": "059016d97ab3ddb8cf0cac38e9494530457584d0e6be6cb1d6e247c9c42f7bc4"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abonnir",
+      "sha256": "8a3236e89f4a27a5a7eadf93ebb37e11abb0063b0787e92a5be211314db5e742"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aborner",
+      "sha256": "20ec09ba13a7cf215a02ded422cd6ecf62ee370789254e381c40a5d3da3a6553"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aboucher",
+      "sha256": "e394f29e6b572ee6f4a327a55237b26f3abade7b60528d19cc2b771151372229"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abouler",
+      "sha256": "fda052f961aa6138f5b004b37192c95b8190423c8fbc4e58836ff4acc701d24d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abouter",
+      "sha256": "185bf9fddbde97152e9f77b1d182cb719d5cf3142cc9f67e6ee7ff24bc63cda0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aboutir",
+      "sha256": "38e2ac8cc510c8d79d946685d370004286ae811a8a6a94af93793df3aa579b7f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abraser",
+      "sha256": "097f8b0886f17a5e5f500d4ea40fb5df1a9b1035437beb7f28cabe2c7fdac8cd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abreuver",
+      "sha256": "56a8a1225e7721ed5f094bb1d2c627995f603823a5b61b83e6cec6db8fa2a3ec"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abriter",
+      "sha256": "e0b45f661b3db2372a8d2d5f85f374fd8042f5e068f89e72a142d197424532fb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abroger",
+      "sha256": "5ec88796e8383f7d165e99c59978a5b101be1cc7ffa3a559fc44c01749bc0511"
+    }
+  ]
+}

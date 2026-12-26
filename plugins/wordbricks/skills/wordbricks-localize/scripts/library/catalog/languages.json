@@ -1,0 +1,21 @@
+{
+  "format": "wordbricks.languages.v1",
+  "version": 1,
+  "languages": [
+    {"code":"ru","nativeName":"Русский","ui":"catalog","ocr":["rus"]},
+    {"code":"en","nativeName":"English","ui":"catalog","ocr":["eng"]},
+    {"code":"fr","nativeName":"Français","ui":"catalog","ocr":["fra"]},
+    {"code":"uz","nativeName":"Oʻzbekcha","ui":"catalog","ocr":["uzb"]},
+    {"code":"de","nativeName":"Deutsch","ui":"catalog","ocr":["deu"]},
+    {"code":"ja","nativeName":"日本語","ui":"catalog","ocr":["jpn","jpn_vert"]},
+    {"code":"kk","nativeName":"Қазақша","ui":"catalog","ocr":["kaz"],"bundled":true}
+  ],
+  "cues": {
+    "ru": "я ты он она мы они вы мы и в на не есть это как где что для или когда здесь привет здравствуйте сегодня читать глава мой моя меня зовут письмо книгу русский текст текстом нужно свяжитесь мне нас спасибо новый доброе утро",
+    "kk": "мен сен ол біз сіз олар және менің сәлем рахмет рақмет бұл тіл кітап кітапты қазақша қалай қайда жаңа мәтін бүгін тарау оқыңыз",
+    "en": "the and a an my i is in of to what has with you we she he it can please this hello hi thanks world chapter book read new today text contact call email name good morning",
+    "de": "ich du er sie es das die der und oder ist bitte ein eine zu guten morgen hallo danke welt deutsch kapitel buch lesen heute mein neue neuer",
+    "fr": "je tu il elle nous vous le la les des une pour et du est au bonjour merci salut monde chapitre livre lire nouveau nouvelle mon texte français",
+    "uz": "men siz ular salom rahmat dunyo yangi til qandaysiz bugun matn kitob kitobni bob bilan va bu uchun qanday nima yaxshi kerak"
+  }
+}

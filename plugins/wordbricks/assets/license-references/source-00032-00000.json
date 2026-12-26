@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.11.28.1.1",
+  "references": [
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%89tat",
+      "sha256": "41ed378d309738b61747e86b40b48fa8fa54d9495757f15226cc87929d7370b0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A2ne",
+      "sha256": "92d3e0f47c95481fe71a487c6d4787434b07f9ade2bbb79b69e2b45211737b01"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9cole",
+      "sha256": "6f83c3497734f4fd0c44edc727792c3c1d3a4cb25cc5c7c7b21f45184f52289e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9cureuil",
+      "sha256": "13e5e6be55fc945d32cfd2969212be4daa1d96aa160e95ba2e9c45aa6f8a2b8d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9l%C3%A9phant",
+      "sha256": "fa8e7d7e40239df0c691cfbb86d15b66fec63a36eb101b4dfd58cef9a6b3c699"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9p%C3%A9e",
+      "sha256": "f704f5491c14aa25438c61966f1bc41d2452665b027fe92b665fd80b357e14d7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9poque",
+      "sha256": "aa1c4ef963edc3137aab0beea238b7aee95e38a64460743acf6322ad5e8aaf6a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9t%C3%A9",
+      "sha256": "21edf6ceb3c099900c38c22afae6660699c963ec4cfb88e71b163195383f5b80"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9ternit%C3%A9",
+      "sha256": "84882f9fe47def625ae8d9a11571488d29a2dafc3fde4840a9715324d2412ea1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%A9toile",
+      "sha256": "0f9f508118f7a95be089a816dae9a176aded84d16e61efff5f329a83343d9752"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C3%AEle",
+      "sha256": "7cde912e1b8eab5775cfa23b4135b824d845c64bad999119f03ccbbbf5bb950e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/%C5%93uf",
+      "sha256": "9f584c7100c2f71b54769bd7f01b9175611078e8af561d1ae5c4c253eb250ef9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/supprimer",
+      "sha256": "77d25bcbe0cce7f1029182a43dc042deda5bd6f952c58b274d045d591330fc4b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tamiser",
+      "sha256": "4ddfe34c7e1b263e1901dd6e00f90e65053d61a614c3765c1830ec536058dfc7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tisser",
+      "sha256": "f5b618cdc6c55ba5e45c18b63a9886da38ff7b51bf8ded86e8785c7db7df73b9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tracer",
+      "sha256": "a9ae7650364ab5be1bba2358effb4d7ed06fb7ab0306ab9960f133f8f27be640"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tracter",
+      "sha256": "a1a1ab06d461bf693a37343352dc8c70f20b8f190be466341c99ec3eb6802b5b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/transférer",
+      "sha256": "2f5bb2c3e2ffc48b7407ded2b4aefb97785083c65b138426f23c8c8cd82a74c6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/transpercer",
+      "sha256": "4c1972174617dfb1512dabe5b227b5560f60137e47de1537a6f7bfc9d5dc043f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/tripler",
+      "sha256": "1ce0258eb90482bd9d28279ea91c397266dca593508c4d53b1fbe3422450e420"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/violer",
+      "sha256": "93aa49923a1606ba591783d1076f9ff67ddf51120e18965dd0bdad20c2778957"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/vitrer",
+      "sha256": "e93ce5865d4dd8313c6068b41ac3f8256f9e351a4df2799e16a5ebb21696147d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/vivifier",
+      "sha256": "c40cbf6e325d957b8b404717427a6daf759592230dcd1070f6069deb3a44c569"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/voiler",
+      "sha256": "346dd27a5dc0f67c24e8830f7b2c1c90cd9c101e11720b7be3bbcbf97ef12e05"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/éteindre",
+      "sha256": "cd6cb9d01d1120c962cd5893d049bba4d1b366d3cf45694cab4af2dbde96f078"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/étoffer",
+      "sha256": "481c4e90cac0d1789cda6bf8203b452f70ed510809e85acfa80545a2f633697e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/étouffer",
+      "sha256": "25081cb93368f9cc967f6749b4c2b3464023b36839fb9a58135b22d0c18fe8a2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/Conjugaison:français/éviter",
+      "sha256": "e87eb16dd85d41533110c7a3edbf5f9c7d4a4015dfcf7097c19ff6043837b69b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/a%C3%A9roplane",
+      "sha256": "799503352185a99010df2e7f64ba77483ff347ed2e086888a41b0b473377e0e5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/abdomen",
+      "sha256": "5207a8e374ca1f8b6614adcba30ca53e59fba2f699a042f2bca20b151a1c08ee"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aile",
+      "sha256": "f528c84deae3cdf64cbd11f911fdf5f9f8ce627bafd001f4e8946e33fbd2da11"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aimant",
+      "sha256": "6af69174e9af70b7c5021d63f10c3cecdb1b7a03b55abf3299386759f8cdd987"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/air",
+      "sha256": "4247ef2cfe0a0de824572fc5e2a7b64b598c5c850ccff19b7efc860a3acdfd4a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/album",
+      "sha256": "9b19f1599c188c3bd550a94ff00e65cc6c8ea54f1bdcde0aae8aac45d09140b7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/algorithme",
+      "sha256": "0b26e77922823e5261f2c444362b4b704f40ab66544281f770a9a6ba5c35e3d5"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ambassadeur",
+      "sha256": "7e178e597f47074874956b3d5f28a3219b5d958de4c9412afcf2e75c3dacbe6b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/an",
+      "sha256": "f705372bd44a8937d04be67caf21acef906491eca04622ddd24e7049953ae111"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/anc%C3%AAtre",
+      "sha256": "d2bfc81511db6711dddb233a27a0ea0fd827c76445104414f6a350b2ccedf05d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/animal",
+      "sha256": "8c7c40f6704b31f45a4a3026b29a3d862ed6fb7c14d63332ef3cf3032ee86f4d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aorte",
+      "sha256": "dc81f33fc4ecac727ce2dced312b7d1972f5d8f475a0c92edda397c9eb01d994"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arbre",
+      "sha256": "9d6ed9704d161394e7f2d69901a5d5bf19aa5a87b795261afc5caf0f0523d93a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arc-en-ciel",
+      "sha256": "d0baa8c480a6748ea56aeec0da515c5941ee3dffeaf887ef8b6cc073051f8e9f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/archipel",
+      "sha256": "21f6227f6ef54e6efaea8eb4b206616110863a157fb02fdcc241023aeebf05fd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/argent",
+      "sha256": "ec629077f13498f555f2423c409194d0f6aa5df70b624e7295e36155f364b710"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/arm%C3%A9e",
+      "sha256": "ec528f343f77436c8f03e14445a4e03c8a4a448ebad21878dfedd7251c287061"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/armoire",
+      "sha256": "701d6b51e7fb119c5ff20e41e255bfeecd7d990e49629f5cc20ae888f21cd465"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/art%C3%A8re",
+      "sha256": "e693af8617053645ecdec3fa52c44ed0062ef361baf6bbedd09279bc717f65d6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/article",
+      "sha256": "5e42f5e0df920afd0170dde8c836e8b98cf3f538a10000b15006eee91c4fdce1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/artiste",
+      "sha256": "8adf9ebd09b7e291af2f934444f88578747d5eea60398732e71b033a07db2275"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ascenseur",
+      "sha256": "8281edf37d4a5c43f5b16458f4e72a8e16ff2684e5750083882160d83e556345"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/atelier",
+      "sha256": "46cf4db2a41218efc973e77349e14badb2215d14d18ea8113ed23bd1f6f1cb50"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/aubergine",
+      "sha256": "119a64305e1693580afe3740204a6813049d27b49b853722c940b02efdd7c1cb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/auteur",
+      "sha256": "b10c6527a1e95928ce927cc5afa31384c12f81083cac7bc3678042e5cb2b9320"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/automne",
+      "sha256": "b2d095e2ebabe16585d3129c4276d442f0ae40eb12e8e5457cf9a6f33d00e5c7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/avril",
+      "sha256": "9f4b1aabc4629d536f61f55c5ac0777ed6bc136d3e7458a68f8df345bba4741c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/b%C3%A9n%C3%A9fice",
+      "sha256": "d4f41c47377fa1c526d775d8627846f8f5d1fcb747366fc22ae0f2d63d700f69"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/b%C3%A9ryllium",
+      "sha256": "9f6fbcad453f51781c1d416c2ce9a53c444f472ddb93500d0a455561c868c128"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/biblioth%C3%A8que",
+      "sha256": "bfd31e559ce89fc079a337d05214db2e04bf4fb28e386272a7d73c7daa0a84ec"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/blague",
+      "sha256": "543d43856110fe9ebb70e6d8d4357e62b41ff7bdf20e96a49d9ea0bd78d95c70"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/bouteille",
+      "sha256": "6ed74f03b5d916c54d4b37579bf6d514ecb5911f46d8293e451425a4b7d0150c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/brouette",
+      "sha256": "583bb944c885f535b6e16ad0ff8d6efd5b194f4b4e6d7bf081097542610cda30"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/but",
+      "sha256": "438106cc9c01b4e3b0fe1a8b6ba874ca374f66b57a20ea1c508288d13a003c3d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/c%C3%A2ble",
+      "sha256": "2846d988ffb4f2cda4a335c72d94ae1bfafadf1995191d2c7461c32751bba1c3"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/c%C5%93ur",
+      "sha256": "3f7658c3f92ad4494d5dcf3b6a0284baaa4f71cd3bde1c3878274eb6ae6b30c0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cadavre",
+      "sha256": "63a32a559f1ab69388118b3f735e81d3d0b7f7d618d30876be38dd8909a35189"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cadmium",
+      "sha256": "1f9d83f96bec3f6e00766e7f7b0e3980b7c3d438aee671e4b390b2d5b43e98b9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/caf%C3%A9",
+      "sha256": "a0f4b655eacc5b930ba7f1dde7d7712d15816178b209026870895e7a07bf6640"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/capitale",
+      "sha256": "29aab57e8a96261586fb35ced2a84d8f101e71d335f846cf868f315edcd9748b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cardiologue",
+      "sha256": "74aa50697ad0fb277fa1809541267d39e8af5f31f26eb700ef4a61d2b21e993b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/centre",
+      "sha256": "ae2c8809c11dc2fe6f8bd4b29fbce2b23a1b23eecd7f2278399b2ef53b6e3d8e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cerveau",
+      "sha256": "ff2d83506e835ec26842f72140e1ae76cbb83a67119e7a639d877f85885a8344"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chaise",
+      "sha256": "cb701c1a2fda412fb161b68a41f7b0569f1abce9709505456b986b8de0422318"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/champ",
+      "sha256": "1c7851216e016ad8a61f5a006ee4594f080313eeb0bf76ff59c3740be22e0dbc"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chat",
+      "sha256": "d4e116ce6ff2fc9c653c2dbbee4e6d181c89dd5d6b7bf82cb1ffff688040e1eb"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chien",
+      "sha256": "fa3ab3c75b0c82378fc7b1dbd69d43264a2938311d7715e6e0a7e55e7c4042d8"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chiffre",
+      "sha256": "8639b8557c81e4db40bdadb655ea1cb662ba66044f2102bbc8560acfa78e56e6"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chirurgien",
+      "sha256": "d4d4b722628bd8a69954a37c36cd4ff505e03b4dd3c29f1738dc330718150c2f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/chocolat",
+      "sha256": "230d3ce9b2bfcfcdfebde0c300096c6d026d3c61a81b7c1e16f1e093645a9980"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cigarette",
+      "sha256": "79bd069f0b49701a6d5ffdb10666e9c568b2913d11773e55ddb764d14712fa3f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cl%C3%A9",
+      "sha256": "c9988c95f9d2989ac40cf4bef68ee8632ca3b85c8e071dd50dd4a438d1333238"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/concombre",
+      "sha256": "80c127db6a72c9a965b0b4fe8b338dc8758eb86f97e96fc53e65c43c8825a685"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/coton",
+      "sha256": "17da339030699f6b605c097a574a8c9dc6a3c2f9e6d5bced0521f22503cd6caa"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/couleur",
+      "sha256": "9bd576df1ef41682f209c8129161b2e6c494fc9282207905604568e4a23e5d2a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/couteau",
+      "sha256": "04099fcee878f4bab54db36047bf3f6ea3f2f5a2cd1b8ca669b8a912b0a2e723"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/crocodile",
+      "sha256": "e4bea023fba67909834af4ed7b479c214d239c4a5c933adcb494c07655b39cb2"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/cuill%C3%A8re",
+      "sha256": "087d74d71fa1ea126b95e05b3a3ed4f7c8fba9528afe677bcd0db3b867095965"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/danger",
+      "sha256": "b09b939f7d3efd831569b52d89157d9ef64c6fe60fcb6f118a3b40269abfe946"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/danse",
+      "sha256": "4ba9eddb2e8a9415783c426e17d7cfdbb3b93730ba81033d5768fda9eafc6f13"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dette",
+      "sha256": "3400267e0ddfda5c5cb4b32b62dd04301f2395a01a70674703187a1ce9f47478"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dieu",
+      "sha256": "f7ba4272178e1f8480028614baa89fe996e9cdc4d08eac71b6bd8d14ee06a04e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/directeur",
+      "sha256": "1810649df0f98976567f94e0380d9ac2d5fc2fbdb674504e820dc942ca2fa851"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/distance",
+      "sha256": "9ceffdb2d8ee4bcb898009b3c59b61c95f6dd28bfc41633560cb935552b3b561"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/document",
+      "sha256": "23a9891bdef3066b40902d1dadffe21ac4834f73d0438368447f7091aa3366a7"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/doigt",
+      "sha256": "4cfff4a49032d6af3a37dbd10154a2d6ec15c2466d33251ae7a276a4e291e692"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/dos",
+      "sha256": "cd67559653e70cc80db30009aaca4fde0b4b86cf263e83b4decbb0d96a7ac6e9"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/drapeau",
+      "sha256": "93b761b73fb9288e42b98d70ff2db04593c3838ad21e8ba1f3ef262d30ceba64"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/eau",
+      "sha256": "b6d1bd1508022b143a71517e718a86a98da138edd12e68d3590907ec4c46a3ec"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/enfant",
+      "sha256": "30889c367af13f43b37fabd5a3bb054f79ac8d97b6558000c27e03d180d64e30"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ennemi",
+      "sha256": "4b1163fdd9bba5989081246747b26beed2f53152596988b664b11c3ddcc112f0"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/espoir",
+      "sha256": "e6d7c53df3e4abda5e5bcc347d84d5a157b2c251c088664951eda13e16995c86"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/famille",
+      "sha256": "b0d2159e6db2ef2272ffc80c97b353372cb494996b161c36f50d47adda33c145"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fen%C3%AAtre",
+      "sha256": "04b9ddbff77b6195bf49ed42150257f62d466f2a615a8633cccde6491e412a6a"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fer",
+      "sha256": "aa245634e3284ea54167ef65e817cf12592e539a6b661f8c656ed7d626c06efd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fer%20%C3%A0%20repasser",
+      "sha256": "cc56f42c5aef46e4cc89ab09a639dd820addd30182a58d0e86f35563db481c5e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fil",
+      "sha256": "98aceefe715b9c4531d9f19c4d3b3ee5e4d653a91f8f97d5681598c528778bce"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/film",
+      "sha256": "f454489b861ff717f81c7bbb66bce30eca03cd50a16f44d47b7cd7a24dc9cc7c"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fleur",
+      "sha256": "3f97ba33bbf0bc01f1dd4a7c2aac8905e52dbe2c91e0078eca8cbe2f1a694160"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/footballeur",
+      "sha256": "38be5aadabf9087199cd2cb335e2ed9f26b360d54175a67756268153e2c954fd"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/fuseau",
+      "sha256": "827d484bee462c75f337f1f60392ed535ba215395781a3062c0fdb132dda246e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/gage",
+      "sha256": "b5943182a3de9deb5eee06f05427137f6de787f209b36428bbd459ec91fb992d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/galaxie",
+      "sha256": "1dec5285f19925e7fc7aab37c09a53810cef4e28e473a97013f953a0d9508e7d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/gallium",
+      "sha256": "e2219514740ba2a887650436685e96e7980fca25b4d79d79f1f2fb700282742d"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/glace",
+      "sha256": "2b784121b99e3b74664bf2bfdff77d247a9b99871a3a536e8f49cbb4d58cae32"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/graphite",
+      "sha256": "442d84e8e7d131c6e04c84ce6e2cd02447c25de0a99c34f6e57df36ea50ece0e"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/grenier",
+      "sha256": "cd6c1b78852ed3a872d260c51125f77adf1cf4d50158cc6789969bcf2b5c3368"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/h%C3%A9licopt%C3%A8re",
+      "sha256": "f97191a9cdbe3914215be2ff1a5327dcdcbfbdb9e27540b516dfa5a268755e50"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/h%C3%A9lium",
+      "sha256": "bc66dbe5a31d9b397819409e656b8412c3ba47a6fbf98521338dc329bd494e12"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/h%C3%B4pital",
+      "sha256": "02b1be1b7117068e5d1af049770817a43410e8d2078ce51452bda893c41f8d66"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/habitude",
+      "sha256": "32049e5ac7c142801a68bc1f348a0917c4a566875fb3766c9b006ef1a572d688"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/hamburger",
+      "sha256": "244697d78c3b70ac0865b9e9a6672b0bf4c6cd23445da94071a23e4094ede95b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/harnais",
+      "sha256": "9d5666a14f35455b2a07e0c61abc3e4a76747262c65fc8cf2bf4286c473303c1"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/historien",
+      "sha256": "bd0247ecaaeab03d6cd1eaac78d8027f7b5dae93533149bfa5ed565c70954b62"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/hiver",
+      "sha256": "9cea04b956f1e3e9b4d74bf5f683cffbdc229f3b8ebbabf2ceddabf8a723d920"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/homonyme",
+      "sha256": "bdf5cdf2fee73bc4e82163dec5f28827b794ece916b28628543e8b21fe15604b"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/horizon",
+      "sha256": "5cdfa5ecd68c12f48cc0e83dd26ebc52f4734cc8890cbb42dea94c73ae6a7483"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/hydrog%C3%A8ne",
+      "sha256": "87995d91db092cfb6e69b857518f74b9023fc489e74e2f4d0edcea39e503e01f"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/importance",
+      "sha256": "eab951e731e50e8e9589d01974738276badfdcba6994006ca2391895eeface70"
+    },
+    {
+      "url": "https://fr.wiktionary.org/wiki/ing%C3%A9nieur",
+      "sha256": "8fc5b1f88a17596d8fda9876857fed9f7983c8355606f287794fc4958ffeefd1"
+    }
+  ]
+}
