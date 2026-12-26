@@ -6,6 +6,7 @@ import urllib.parse
 from wordbricks import VERSION, DIGEST, LANG, Dictionary, audit, encode, sha, key, download
 
 from diagnostics import REPO
+from local_catalog import unique_keys
 TITLE = "WordBricks pilot v1"
 
 
@@ -79,13 +80,6 @@ def verify_issue(book, number):
     if not any(result[k] for k in ("verifiedReports", "reviewOnly", "directions")):
         raise ValueError("No valid open contribution found")
     return f"#{number} is a valid open submission. Eligible for tally. No publication implied."
-
-
-def unique_keys(pairs):
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError("Repeated fields")
-    return obj
 
 
 def majority(group, uncertainty=None):

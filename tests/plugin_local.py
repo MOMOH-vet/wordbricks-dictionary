@@ -1,15 +1,48 @@
-"""Opt-in macOS smoke check. Local CLI only, no conversations, account or network."""
+"""Install and exercise a real Codex plugin in an offline, disposable macOS profile."""
+import argparse
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
+import time
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools import package_plugin as package
+
 ID = "wordbricks@wordbricks-local"
 SKILL = "wordbricks:wordbricks-localize"
+
+# A standalone viewer in a separate process with only the standard library.
+# Run after both the installed plugin and its marketplace have been removed.
+VIEWER = """
+import json, sys, tkinter as tk
+from pathlib import Path
+ru, en = [json.loads(Path(p).read_bytes()) for p in sys.argv[1:]]
+root = tk.Tk()
+try:
+    labels = {k:tk.Label(root) for k in ru if not k.startswith('@')}
+    for widget in labels.values():
+        widget.pack()
+    def select(data):
+        for k, widget in labels.items():
+            widget.configure(text=data.get(k, ru[k]).format(level=7))
+    buttons = [tk.Button(root, text=code, command=lambda d=data:select(d))
+               for code,data in (("RU",ru),("EN",en))]
+    for button in buttons:
+        button.pack()
+    for i,data in ((0,ru),(1,en),(0,ru)):
+        buttons[i].invoke()
+        root.update()
+        assert all(w.winfo_ismapped() and w.cget("text")==data[k].format(level=7) for k,w in labels.items())
+finally:
+    root.destroy()
+"""
 
 
 def discover(command, options):
@@ -31,7 +64,7 @@ def discover(command, options):
                     result = msg["result"]["data"][0]
                     if result["errors"]:
                         raise RuntimeError(result["errors"])
-                    return [s["name"] for s in result["skills"] if s.get("pluginId") == ID and s["enabled"]]
+                    return [s for s in result["skills"] if s.get("pluginId") == ID and s["enabled"]]
             raise RuntimeError("Missing skills/list response")
         finally:
             proc.stdin.close()
@@ -39,7 +72,7 @@ def discover(command, options):
             timeout.cancel()
 
 
-def check(tmp):
+def check(tmp, archive=None, screen=False):
     codex = shutil.which("codex")
     if not codex or not Path("/usr/bin/sandbox-exec").exists():
         raise SystemExit("Requires macOS sandbox-exec and Codex CLI with local plugin add/remove")
@@ -56,27 +89,80 @@ def check(tmp):
         return json.loads(subprocess.check_output([*command, "plugin", *args, "--json"],
                                                   **options, timeout=15))
 
-    market = tmp / "sdk"
-    index = Path(".agents/plugins/marketplace.json")
+    market = tmp / "WordBricks offline"
+    index = package.MARKET
     (market / index.parent).mkdir(parents=True)
     shutil.copyfile(ROOT / index, market / index)
-    source = ROOT / "plugins/wordbricks"
-    shutil.copytree(source, market / "plugins/wordbricks")
+    files = package.entries()
+    if archive is None:
+        archive = package.build(tmp / "artifacts", files)
+    package.verify(archive, files)
+    with ZipFile(archive) as bundle:
+        bundle.extractall(market / package.PLUGIN)
     assert discover(command, options) == []
     plugin("marketplace", "add", str(market))
-    for _ in range(2):
+    app = tmp / "Лаборатория & UI"
+    app.mkdir()
+    source, host = app / "app_ru.arb", app / "app_en.arb"
+    reference = dict(save="Сохранить файл", level="Уровень {level}", exit="Выход",
+                     door="Замок", palace="Замок", skip="Назад")
+    source.write_text(json.dumps(reference), encoding="utf-8")
+    host.write_text(json.dumps(dict(exit="Return to port", skip="")), encoding="utf-8")
+    before = source.read_bytes(), host.read_bytes()
+    durations = []
+    for attempt in range(2):
+        start = time.perf_counter()
         installed = Path(plugin("add", ID)["installedPath"])
+        durations.append(round(1000 * (time.perf_counter() - start)))
         assert installed.is_relative_to(tmp / "CODEX_HOME")
-        for path in source.rglob("*"):
-            if path.is_file():
-                assert (installed / path.relative_to(source)).read_bytes() == path.read_bytes()
-        assert discover(command, options) == [SKILL]
+        for key, data in files.items():
+            assert (installed / key).read_bytes() == data
+        skill, = discover(command, options)
+        assert skill["name"] == SKILL
+        assert Path(skill["path"]).resolve() == (installed / package.SKILL / "SKILL.md").resolve()
+        run = [*command[:-1], sys.executable, "-I", "-B", "-S", installed / package.SCRIPTS / "wb.py"]
+
+        def helper(*args, run=run):
+            return json.loads(subprocess.check_output([*run, *args], **options, timeout=12))
+
+        assert helper("lookup", "ja", "城", "--to", "de")["core"][0]["translation"] == "Burg"
+        inputs = [source, "--to", "en", "--authored", host]
+        report = helper("preview", *inputs, "--pending", "10")
+        assert {r["key"] for r in report["pending"]} == {"palace", "door"}
+        target = report["targets"]["en"]
+        assert target["protected"] == target["library"] == 2
+        answers = tmp / f"answers{attempt}.json"
+        prepared = helper("prepare", *inputs, "--out", answers)
+        assert prepared["pending"] == {"palace":"Замок", "door":"Замок"}
+        template = json.loads(answers.read_bytes())
+        assert template == {"revision":target["revision"], "values":{}}
+        template["values"].update(door="Lock", palace="Castle")
+        answers.write_text(json.dumps(template))
+        result = app / f"draft{attempt}_en.arb"
+        assert helper("draft", *inputs, "--answers", answers, "--out", result, "--strict")["created"]
+        assert helper("verify", source, result, "--to", "en", "--authored", host)["checked"] == 6
+        assert before == (source.read_bytes(), host.read_bytes())
+    assert (app / "draft0_en.arb").read_bytes() == result.read_bytes()
     plugin("remove", ID)
     assert not installed.exists() and discover(command, options) == []
     plugin("marketplace", "remove", "wordbricks-local")
-    print("PASS install, rediscovery, removal:", SKILL)
+    shutil.rmtree(market)
+    assert not list((tmp / "HOME").glob(".wordbricks*"))
+    output = json.loads(result.read_bytes())
+    assert output == {"@@locale":"en", "save":"Save file", "level":"Level {level}", "exit":"Return to port",
+                      "door":"Lock", "palace":"Castle", "skip":""}
+    if screen:
+        subprocess.run([*command[:-1], sys.executable, "-I", "-B", "-S", "-c", VIEWER, source, result],
+                       **options, check=True, timeout=15)
+        print("PASS standalone RU / EN / RU after plugin removal")
+    print("PASS offline install, discovery, CLI preview/draft, repeat, uninstall and independent resources",
+          SKILL, "add/reinstall ms", durations)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--zip", type=Path, help="Previously built plugin to verify and exercise")
+    parser.add_argument("--tk", action="store_true", help="Exercise standalone UI after uninstall with Python Tk")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
-        check(Path(folder).resolve())
+        check(Path(folder).resolve(), args.zip, args.tk)

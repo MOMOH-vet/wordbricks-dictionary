@@ -1,0 +1,411 @@
+"""No model, live user profile, project installation or network required."""
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from zipfile import ZipFile
+
+import local_catalog as catalog
+import plugin_trials as trials
+from tools import package_plugin as pkg
+
+
+class PluginPackage(unittest.TestCase):
+    def test_deterministic_allowlist_license_and_metadata(self):
+        self.assertEqual(pkg.lockfile(), pkg.read(pkg.PLUGIN / pkg.LOCK))
+        files = pkg.entries()
+        spec = json.loads(files["plugin.json"])
+        interface = spec["extensions"]["com.openai"]["interface"]
+        self.assertTrue(spec["extensions"]["com.openai"]["requires_local_executor"])
+        for field, n in (("displayName",30), ("shortDescription",30), ("developerName",80),
+                         ("longDescription",4000), ("category",80)):
+            self.assertTrue(0 < len(interface[field]) <= n, field)
+        self.assertTrue(0 < len(interface["defaultPrompt"]) <= 3)
+        self.assertTrue(all(len(p) <= 128 for p in interface["defaultPrompt"]))
+        for field in ("composerIcon","logo"):
+            icon = files[interface[field].removeprefix("./")]
+            self.assertTrue(icon.startswith(b"\x89PNG") and len(icon) < 5 * 1024 * 1024)
+            self.assertTrue(48 <= int.from_bytes(icon[16:20],"big") <= 4096)
+            self.assertEqual(icon[16:20], icon[20:24])
+        self.assertEqual(json.loads(files["assets/licenses.json"])["licenseId"], "CC-BY-SA-4.0")
+        self.assertIn("LICENSE", files)
+        self.assertIn("assets/NOTICES.md", files)
+        self.assertEqual({key for key in files if key.endswith(".py")}, {
+            pkg.SCRIPTS + name for name in ("wb.py", "library/core_library.py", "library/local_catalog.py")})
+        self.assertFalse(any(key.startswith(".") or ".." in key or "mcp.json" in key for key in files))
+        with tempfile.TemporaryDirectory() as folder:
+            path = pkg.build(Path(folder) / "distribution", files)
+            self.assertEqual(path.read_bytes(), pkg.package(pkg.entries()))
+            with self.assertRaises(ValueError):
+                pkg.build(path.parent, files)
+            with ZipFile(path, "a") as z:
+                z.writestr("foreign.txt", b"extra")
+            with self.assertRaisesRegex(ValueError, "unexpected"):
+                pkg.verify(path, files)
+            path.write_bytes(b"wrong archive")
+            with self.assertRaisesRegex(ValueError, "pinned"):
+                pkg.entries(path)
+
+    def test_tampering_refused_before_sdk_import(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with ZipFile(io.BytesIO(pkg.package(pkg.entries()))) as z:
+                z.extractall(root)
+            scripts = root / pkg.SCRIPTS
+            shadow = scripts / "library/local_catalog"
+            shadow.mkdir()
+            (shadow/"__init__.py").write_bytes(b'open("unexpected","w").close()')
+            cmd = [sys.executable, "-I", "-B", "-S", scripts / "wb.py"]
+            query = ["lookup", "en", "Save", "--to", "ru"]
+            installed = subprocess.check_output([*cmd, *query], cwd=root, timeout=10)
+            source = pkg.ROOT / pkg.PLUGIN / pkg.SCRIPTS / "wb.py"
+            dev = subprocess.check_output([*cmd[:-1], source, "--sdk", pkg.ROOT, *query],
+                                          cwd=root, timeout=10)
+            self.assertEqual(installed, dev)
+            self.assertFalse((root/"unexpected").exists())
+            (scripts/"library/local_catalog.py").write_bytes(b'open("unexpected","w").close()')
+            p = subprocess.run([sys.executable, "-I", "-B", "-S", scripts / "wb.py",
+                                "lookup", "en", "Save", "--to", "ru"],
+                               cwd=root, capture_output=True, timeout=10)
+            self.assertEqual(p.returncode, 2)
+            self.assertIn(b"Unexpected SDK", p.stderr)
+            self.assertFalse((root/"unexpected").exists())
+
+
+class TrialChecks(unittest.TestCase):
+    def test_usage_cached_subset_not_counted_twice(self):
+        def event(inputs, cache, output):
+            return json.dumps(dict(type="turn.completed", usage=dict(input_tokens=inputs,
+                              cached_input_tokens=cache, output_tokens=output)))
+        records = [event(100,80,30),event(60,40,12)]
+        self.assertEqual(trials.usage(records),
+                         dict(turns=2,input_tokens=160,cached_input_tokens=120,output_tokens=42,
+                              uncached_input_tokens=40))
+        for bad in ([],[event(10,11,2)],[event(None,0,0)],records+['{"type":"turn.failed"}']):
+            with self.assertRaises(ValueError):
+                trials.usage(bad)
+
+    def test_grader_detects_stale_and_unsafe_output(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "trial"
+            trials.prepare(root, "shelf", "py", True)
+            target = root / "release_en.py"
+            target.write_bytes((root / "first_en.py").read_bytes())
+            result = trials.grade(root, "shelf", "py", True)
+            self.assertTrue(result["stale"] and result["unchanged"])
+            self.assertEqual(result["missed"], ["status"])
+            target.write_text("raise RuntimeError('Do not run')", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                trials.grade(root, "shelf", "py", True)
+
+
+class PluginCLI(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.install = Path(tmp.name)
+        with ZipFile(io.BytesIO(pkg.package(pkg.entries()))) as z:
+            z.extractall(cls.install)
+        cls.cmd = [sys.executable, "-I", "-B", "-S", cls.install / pkg.SCRIPTS / "wb.py"]
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.source = self.root / "ui_ru.arb"
+        self.host = self.root / "ui_en.arb"
+        self.out = self.root / "generated_en.arb"
+
+    def save(self, path, data):
+        path.write_bytes(catalog.encode(data))
+        return path
+
+    def call(self, *args, fail=False, data=None):
+        env = dict(HOME=str(self.root), LOCALAPPDATA=str(self.root), PATH=os.environ["PATH"])
+        if "SYSTEMROOT" in os.environ:
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        p = subprocess.run([*self.cmd, *args], input=data, capture_output=True, cwd=self.root, env=env, timeout=12)
+        if fail:
+            self.assertEqual(p.returncode, 2, p.stdout[:150])
+            self.assertFalse(p.stdout)
+            return json.loads(p.stderr)["error"]
+        self.assertEqual(p.returncode, 0, p.stderr[:150])
+        self.assertFalse(p.stderr)
+        return json.loads(p.stdout)
+
+    def test_batch_and_pagination(self):
+        pair = {"from":"ru","to":"en","text":"Замок"}
+        items = [dict(pair, sense="lock"), dict(pair, sense="castle")]
+        self.assertEqual([r["text"] for r in self.call("batch", data=catalog.encode(items))], ["Lock","Castle"])
+        for bad in ([], {}, [dict(pair, path="game")], [pair]*65, [dict(pair, limit=True)],
+                    [dict(pair, sense="lock", concept="lock")]):
+            self.call("batch", data=catalog.encode(bad), fail=True)
+        self.call("batch", data=b"[" + b" " * 524288, fail=True)
+        source = self.save(self.root/"ui.json",{"door":"Замок","home":"Замок","next":"Далее",
+                       "note":"x"*1001,"@door":{"description":"cabinet"}})
+        args = ["preview",source,"--from","ru","--to","en","--compact"]
+        self.call(*args,fail=True)
+        a = self.call(*args,"--pending", "2")
+        b = self.call(*args,"--pending", "2","--offset","2")
+        self.assertEqual(a["pending"], {"en":{"door":"Замок","home":"Замок"}})
+        self.assertEqual(a["hints"], {"door":"cabinet"})
+        self.assertIn("context",a["flags"]["en"]["home"])
+        self.assertEqual((a["more"],b["more"],b["truncated"]),(1,0,True))
+        self.assertEqual(b["pending"],{"en":{"note":"x"*1000}})
+        self.assertEqual(a["targets"], b["targets"])
+        self.assertEqual(b["targets"]["en"]["library"],1)
+
+    def test_prepare_keeps_revision_local_and_enforces_it(self):
+        source = self.save(self.source,dict(door="Замок",home="Замок",other="Далее"))
+        path = self.root / "review.json"
+        args = [source,"--to","en"]
+        first = self.call("prepare",*args,"--pending","1","--out",path)
+        self.assertEqual(len(first["pending"]),1)
+        self.assertEqual(first["more"],1)
+        self.assertNotIn("revision",str(first))
+        ticket = json.loads(path.read_bytes())
+        self.assertEqual(ticket,{"revision":self.call("preview",*args)["targets"]["en"]["revision"],"values":{}})
+        self.save(path,dict(ticket,values=dict(door="Lock", home="Castle")))
+        self.call("prepare",*args,"--out",path,fail=True)
+        create = ["draft",*args,"--out",self.out,"--strict","--answers",path]
+        self.assertNotIn("revision",str(self.call(*create)))
+        self.assertEqual(json.loads(self.out.read_bytes()),{"@@locale":"en","door":"Lock","home":"Castle","other":"Next"})
+        self.out.unlink()
+        self.save(source,dict(door="Замок",home="Замок",other="Назад"))
+        self.call(*create,fail=True)
+        self.assertFalse(self.out.exists())
+
+    def test_metadata_type_conflict_and_partial_authored_details(self):
+        self.save(self.source, {"coins":"Монеты {n}", "@coins":{"placeholders":{"n":{"type":"int"}}}})
+        for invalid in ({"n":{"type":"String"}}, {"other":{}}, {"n":1}):
+            self.save(self.host, {"coins":"Coins {n}", "@coins":{"placeholders":invalid}})
+            self.call("draft",self.source,"--to","en","--authored",self.host,"--out",self.out,fail=True)
+            self.assertFalse(self.out.exists())
+        self.save(self.host, {"coins":"Coins {n}", "@coins":{"placeholders":{"n":{"example":"2"}}}})
+        self.call("draft",self.source,"--to","en","--authored",self.host,"--out",self.out,"--strict")
+        self.assertEqual(json.loads(self.out.read_bytes())["@coins"]["placeholders"],
+                         {"n":{"type":"int","example":"2"}})
+
+    def test_all_directions_and_no_setup(self):
+        ui = json.loads(pkg.read("catalog/ui.json"))
+        expressions = json.loads(pkg.read("connect/expressions.json"))
+        terms = {**ui["items"], **{f"line{i}":r for i,r in enumerate(expressions) if len(r)==7}}
+        languages = ui["languages"]
+        for pos, src in enumerate(languages):
+            path = self.save(self.root / f"{src}.json", {k:row[pos] for k,row in terms.items()})
+            for j, target in enumerate(languages):
+                if j == pos:
+                    continue
+                with self.subTest(src=src, target=target):
+                    dest = self.root / f"{src}_{target}.json"
+                    report = self.call("draft", path, "--to", target, "--strict", "--out", dest)
+                    self.assertEqual(report["targets"][target]["library"],len(terms))
+                    self.assertEqual(json.loads(dest.read_bytes()), {k:row[j] for k,row in terms.items()})
+        self.assertEqual(len(list(self.root.iterdir())), 49)
+
+    def test_ambiguity_and_lemma_never_become_ui_edits(self):
+        report = self.call("lookup","ru","замок","--to","kk")
+        self.assertEqual({r["conceptId"]:r["translation"] for r in report["core"]},
+                         dict(lock="құлып", castle="қамал"))
+        self.assertNotIn("text",report)
+        self.assertEqual(self.call("lookup","ru","Мир","--to","en","--sense","ceasefire")["text"],"Peace")
+        self.assertEqual(self.call("lookup","ja","はし","--to","fr","--sense","bridge")["text"],"Pont")
+        row = self.call("lookup","ru","кошками","--to","ja")["core"][0]
+        self.assertEqual(row["lemmaTranslation"],"猫")
+        self.assertNotIn("translation",row)
+        self.assertTrue(self.call("lookup","ru","Мир","--to","en","--sense","bad")["matched"] is False)
+        self.call("lookup","ru","Мир","--to","ru",fail=True)
+        self.save(self.source, dict(a="Замок", b="Замок", c="кошками", name_hero="Назад"))
+        summary = self.call("preview",self.source,"--to","en")
+        self.assertEqual(summary["targets"]["en"]["pending"],4)
+        self.assertNotIn("Замок",str(summary))
+        selected = self.call("preview",self.source,"--to","en","--pending","1","--offset","1")
+        self.assertEqual(selected["pending"][0]["key"],"b")
+        self.assertEqual(selected["more"],2)
+        self.call("draft",self.source,"--to","en","--out",self.out,"--strict",fail=True)
+        self.assertFalse(self.out.exists())
+        self.call("draft",self.source,"--to","en","--out",self.out)
+        self.assertEqual(json.loads(self.out.read_bytes())["a"],"Замок")
+
+    def test_metadata_authored_empty_and_multi_language_revision(self):
+        source = {"@@locale":"ru","back":"Назад","keep":"Выход","door":"Замок",
+                  "page":"Страница {Page} из {TOTAL}", "@page":{"description":"page",
+                  "placeholders":{"Page":{},"TOTAL":{}}},"@door":{"description":"inside"}}
+        host = {"@@locale":"en_GB","keep":"","back":"To port","@page":{"description":"leaf"}}
+        self.save(self.source,source)
+        self.save(self.host,host)
+        untouched = {p:p.read_bytes() for p in self.root.iterdir()}
+        args = [self.source,"--to","en","--authored",self.host]
+        record = self.call("preview",self.source,"--to","en","kk","ja","--authored",self.host)
+        rev = record["targets"]["en"]["revision"]
+        self.assertEqual(self.call("preview",*args)["targets"]["en"]["revision"],rev)
+        self.assertEqual(untouched,{p:p.read_bytes() for p in self.root.iterdir()})
+        answer = self.root / "answers.json"
+        for values in (dict(door="Lock",back="Back"),dict(door="Lock",keep=None),dict(door="Lock",extra=None),
+                       dict(door="Lock",page="Page {Page}"),dict(door="Lock",page=1)):
+            self.save(answer,dict(revision=rev,values=values))
+            self.call("draft", *args, "--answers", answer,"--out",self.out,fail=True)
+            self.assertFalse(self.out.exists())
+        self.save(answer,dict(revision=rev,values=dict(door="Lock")))
+        self.call("draft",*args,"--answers",answer,"--out",self.out,"--strict")
+        actual = json.loads(self.out.read_bytes())
+        self.assertEqual(actual,{**source,**host,"door":"Lock","page":"Page {Page} of {TOTAL}",
+                                 "@page":{**source["@page"],"description":"leaf"}})
+        old = self.out.read_bytes()
+        self.call("draft",*args,"--out",self.out,fail=True)
+        self.assertEqual(self.out.read_bytes(),old)
+        self.assertTrue(all(p.read_bytes()==data for p,data in untouched.items()))
+        self.out.unlink()
+        for data in ({**source,"@door":{"description":"outside"}},{**source,"door":"Мост"}):
+            self.save(self.source,data)
+            self.call("draft",*args,"--answers",answer,"--out",self.out,fail=True)
+        self.assertFalse(self.out.exists())
+
+    def test_fresh_and_approved_reuse_with_context_change(self):
+        old = self.save(self.root/"old_ru.json",dict(a="В маяке",b="Туман",c="Замок",d="Назад",e="Назад"))
+        approved = self.save(self.root/"old_en.json",dict(a="At the lighthouse",b="Mist",c="Castle",d="Aft",e="Aft"))
+        self.save(self.source,{"a":"В маяке","b":"Снег","c":"Замок","@c":{"description":"gate lock"},
+                              "d":"Назад","e":"Назад","new":"Замок"})
+        self.save(self.host,dict(d="Go back"))
+        result = self.call("draft",self.source,"--to","en","--authored",self.host,"--reuse",old,approved,
+                           "--pending","5","--out",self.out)
+        self.assertEqual(result["targets"]["en"]["reused"],2)
+        values = json.loads(self.out.read_bytes())
+        self.assertEqual(values["a"],"At the lighthouse")
+        self.assertEqual(values["d"],"Go back")
+        self.assertEqual(values["e"],"Aft")
+        self.assertNotEqual(values["b"],"Mist")
+        self.assertEqual(values["c"],values["new"])
+        self.assertEqual(values["c"],"Замок")
+
+    def test_reuse_preserves_approved_original_blank_and_notes(self):
+        self.save(self.source, {"@@locale":"ru","brand":"Пауза","quiet":"Подпись",
+                "name_scout":"Скворец","page":"Глава {number}",
+                "@page":{"description":"chapter", "placeholders":{"number":{"type":"int"}}}})
+        prior = self.root / "old_ru.arb"
+        prior.write_bytes(self.source.read_bytes())
+        self.save(self.host, {"@@locale":"en","brand":"Пауза","quiet":"","name_scout":"Starling",
+                "page":"Chapter {number}","@page":{"description":"chapter title",
+                "placeholders":{"number":{"example":"3"}}}})
+        args = [self.source, "--to", "en","--reuse", prior,self.host]
+        template = self.root / "review.json"
+        self.assertEqual(self.call("prepare", *args, "--out", template), {"pending":{}})
+        error = self.call("draft", self.source,"--to","en","--answers",template,"--out",self.out,fail=True)
+        self.assertIn("--reuse",error)
+        self.assertFalse(self.out.exists())
+        self.assertEqual(self.call("draft", *args, "--out", self.out, "--strict")["targets"]["en"]["reused"],4)
+        result = json.loads(self.out.read_bytes())
+        self.assertEqual([result[k] for k in ("brand","quiet","name_scout")], ["Пауза","","Starling"])
+        self.assertEqual(result["@page"], {"description":"chapter title",
+                         "placeholders":{"number":{"type":"int","example":"3"}}})
+        self.out.unlink()
+        prior_en = json.loads(self.host.read_bytes())
+        prior_en["@page"]["placeholders"]["number"]["type"] = "String"
+        self.save(self.host,prior_en)
+        self.call("draft",*args,"--out",self.out,"--strict",fail=True)
+        self.assertFalse(self.out.exists())
+
+    def test_verify_independent_candidate_without_modifying_files(self):
+        self.save(self.source, {"save":"Сохранить", "badge":"Значок","b":"Замок",
+                   "level":"Уровень {level}","@level":{"placeholders":{"level":{"type":"int"}}}})
+        self.save(self.host, {"badge":""})
+        known = self.save(self.root/"old_ru.arb",{"b":"Замок"})
+        prior = self.save(self.root/"first_en.arb",{"b":"Fortress"})
+        args = ["verify",self.source,self.out,"--to","en","--authored",self.host,"--reuse",known,prior]
+        valid = {"@@locale":"en","save":"Save","badge":"","b":"Fortress",
+                 "level":"Level {level}","@level":{"placeholders":{"level":{"type":"int"}}}}
+        original = self.save(self.out,valid).read_bytes()
+        result = self.call(*args)
+        self.assertEqual(result["checked"],4)
+        self.assertEqual(result["counts"],{"protected":1,"reused":1,"libraryMatch":2})
+        self.assertEqual(self.out.read_bytes(),original)
+        for bad in ({"b":"Castle"},{"badge":"New"},{"unexpected":"X"},{"level":"Level {n}"},
+                    {"@level":{"placeholders":{"level":{"type":"String"}}}},{"@@locale":"ja"}):
+            self.save(self.out,{**valid,**bad})
+            self.call(*args,fail=True)
+        del valid["level"]
+        self.save(self.out,valid)
+        self.call(*args,fail=True)
+
+    def test_flag_old_translation_after_edit_and_report_other_drift(self):
+        old = self.save(self.root / "old_ru.arb", {"status":"Полка заперта","menu":"Назад"})
+        approved = self.save(self.root / "first_en.arb",{"status":"Shelf locked","menu":"Go back"})
+        self.save(self.source,{"status":"Полка открыта","menu":"Назад"})
+        args = ["--to","en","--reuse",old,approved]
+        path = self.root / "review.json"
+        self.call("prepare",self.source,*args,"--out",path)
+        self.save(path,dict(json.loads(path.read_bytes()),values={"status":"Shelf locked"}))
+        report = self.call("draft",self.source,*args,"--answers",path,"--strict","--out",self.out)
+        self.assertEqual(report["unchangedAfterEdit"],1)
+        check = ["verify",self.source,self.out,*args]
+        result = self.call(*check)
+        self.assertEqual(result["unchangedAfterEdit"],1)
+        self.assertNotIn("recheckKeys",result)
+        self.assertEqual(self.call(*check,"--pending","10")["recheckKeys"],["status"])
+        doc = json.loads(self.out.read_bytes())
+        self.save(self.out,dict(doc,menu="Back"))
+        failed = subprocess.run([*self.cmd,*check,"--pending","10"],cwd=self.root,capture_output=True,timeout=10)
+        self.assertEqual(failed.returncode,2)
+        details = json.loads(failed.stderr)
+        self.assertEqual((details["changedKeys"],details["recheckKeys"]),(["menu"],["status"]))
+        self.save(self.out,dict(doc,status="Shelf unlocked"))
+        self.assertNotIn("unchangedAfterEdit",self.call(*check))
+
+    def test_connected_sdk_priority_and_stale_key(self):
+        manifest = catalog.manifest("ru",["en","de"])
+        manifest["overrides"] = [
+            dict(source="ru",locale="en",id="a",original="Назад",value="Aft"),
+            dict(source="ru",locale="en",id="b",original="Мост",value="Bridge"),
+            dict(source="ru",locale="en",id="c",original="Выход",value="Quit")]
+        pin = self.save(self.root/"wordbricks.json",manifest)
+        self.save(self.source,dict(a="Назад",b="Замок",c="Выход"))
+        self.save(self.host,dict(c="Depart"))
+        r = self.call("draft",self.source,"--to","en","--authored",self.host,"--project",self.root,"--out",self.out)
+        data = json.loads(self.out.read_bytes())
+        self.assertEqual((data["a"],data["b"],data["c"]),("Aft","Замок","Depart"))
+        self.assertEqual(r["targets"]["en"]["stale"],1)
+        self.call("preview",self.source,"--project",self.root,"--to","fr",fail=True)
+        self.assertEqual(pin.read_bytes(),catalog.encode(manifest))
+
+    def test_reject_mismatch_invalid_files_and_never_execute_input(self):
+        self.save(self.source,dict(k="Уровень {level}"))
+        for alternate in ({"k":"Level"}, {"k":"Level {level}", "@k":{"placeholders":{"x":{}}}}):
+            self.save(self.host,alternate)
+            self.call("draft",self.source,"--to","en","--authored",self.host,"--out",self.out,fail=True)
+            self.assertFalse(self.out.exists())
+        self.call("preview",self.source,"--to","de","--authored",self.host,fail=True)
+        module = self.root / "ui_ru.py"
+        for raw in ('open("surprise","w").close()', 'UI_TEXT = {"a":"x","a":"y"}',
+                    'UI_TEXT = {"x":str("name")}'):
+            module.write_text(raw)
+            self.call("preview",module,"--to","en",fail=True)
+        module.write_text('UI_TEXT = {"x":"Назад"}', encoding="utf-8")
+        for name in ("local_catalog.py","core_library.py","sitecustomize.py"):
+            (self.root/name).write_text('open("surprise","w").close()')
+        result = self.root/"ui_ja.py"
+        self.call("draft",module,"--to","ja","--out",result,"--strict")
+        self.assertEqual(catalog.read_strings(result)[1],dict(x="戻る"))
+        self.assertFalse((self.root/"surprise").exists())
+        plain = self.save(self.root/"messages.json",dict(k="Далее"))
+        self.call("preview",plain,"--to","en",fail=True)
+        self.assertEqual(self.call("preview",plain,"--from","ru","--to","en")["targets"]["en"]["library"],1)
+        plain.write_text('{"k":"x","k":"y"}')
+        self.call("preview",plain,"--from","ru","--to","en",fail=True)
+
+    @unittest.skipIf(os.name=="nt", "No Windows symlink privilege required")
+    def test_dangling_links_and_identical_output_are_refused(self):
+        self.save(self.source,dict(x="Закрыть"))
+        self.out.symlink_to("elsewhere")
+        self.call("draft",self.source,"--to","en","--out",self.out,fail=True)
+        self.assertFalse((self.root/"elsewhere").exists())
+        self.call("draft",self.source,"--to","en","--out",self.source,fail=True)
+        self.assertEqual(json.loads(self.source.read_bytes()),dict(x="Закрыть"))
+
+
+if __name__ == "__main__":
+    unittest.main()

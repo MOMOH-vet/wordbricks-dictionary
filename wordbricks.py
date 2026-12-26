@@ -10,7 +10,6 @@ from http_body import checked_body
 from diagnostics import record, REPO
 from instance import data_folder
 import collections
-from contextlib import contextmanager
 import hashlib
 import io
 import json
@@ -18,7 +17,6 @@ import os
 import random
 import re
 import time
-import tempfile
 import ssl
 import sys
 import unicodedata
@@ -26,23 +24,12 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-PUBLICATION = json.loads((Path(__file__).resolve().parent / "catalog/dictionary.json").read_bytes())
-VERSION = PUBLICATION["version"]
-DIGEST = PUBLICATION["basic"]["sha256"]
-ORIGIN = "https://wordbricks.vet-ka.uz/data/dictionary/"
-URL = ORIGIN + VERSION + "/wordbricks-basic.zip"
+from local_catalog import (DIGEST, ORIGIN, PUBLICATION, SLOTS, URL, VERSION, dictionary_config,
+                           encode, enough_translations, search_key, sha, staged_result, validate_message)
+
 BLOCKS = 32
 CACHE = data_folder()
 LANG = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")
-SLOTS = re.compile(r"\{[a-zA-Z][a-zA-Z0-9_]*\}")
-
-
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def encode(value):
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -63,24 +50,6 @@ def download(url, limit):
     if len(data) > limit:
         raise ValueError("Too large")
     return data
-
-
-def dictionary_config(full=False):
-    basic = {"version": VERSION, "url": URL, "sha256": DIGEST, "rows": "pairs.jsonl",
-             "metadata": "dataset.json", "licenses": ["licenses.json", "license-references/"]}
-    if full:
-        base = ORIGIN + VERSION + "/"
-        detail = PUBLICATION["detailed"]
-        basic.update(manifest=base + "manifest.json", manifestSha256=PUBLICATION["manifestSha256"],
-                     detailed={"url": base + detail["file"], "rows": "entries.jsonl",
-                               **{k: detail[k] for k in ("byteCount", "entryCount", "composition", "sha256")}})
-    return basic
-
-
-def search_key(text):
-    # nfkc-lower-apostrophe-v1, identical to the public dictionary index.
-    text = unicodedata.normalize("NFKC", text).lower()
-    return " ".join(text.translate(str.maketrans({c:"'" for c in "’ʼ‘`ʻʽ"})).split())
 
 
 def display_sense(entry):
@@ -175,22 +144,6 @@ class WordCatalog:
                     continue
                 results.append(entry)
         return results, len(pages) > 4
-
-
-@contextmanager
-def staged_result(path, data):
-    """Flush the complete file before publishing it under its final name."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    f = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
-    temp = Path(f.name)
-    try:
-        with f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        yield temp
-    finally:
-        temp.unlink(missing_ok=True)
 
 
 def save_result(path, data):
@@ -347,21 +300,6 @@ def next_audit(previous=None, fetch=download, *, checkpoint=lambda: None):
     book.prepare()
     book.release = {"version": version, "manifest": current["manifestSha256"]}
     return book
-
-
-def validate_message(source, target):
-    for text in (source, target):
-        if not isinstance(text, str) or not text.strip() or len(text) > 1000:
-            raise ValueError("Invalid string")
-        if re.search(r"[{}<>\x00-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]", SLOTS.sub("", text)):
-            raise ValueError("Only plain text and simple {name} placeholders supported")
-    if sorted(SLOTS.findall(source)) != sorted(SLOTS.findall(target)):
-        raise ValueError("Placeholder mismatch")
-
-
-def enough_translations(translated, total):
-    """Keep the distribution threshold identical for local and product packs."""
-    return 0 < total and 0 <= translated <= total and 2 * translated >= total
 
 
 def build(source, memory, output):

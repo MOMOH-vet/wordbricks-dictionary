@@ -1,0 +1,19 @@
+{
+  "files": {
+    "catalog/core.json": "e1eda303d933d2f7c6e8a8f0638381d2233219f9df346f1985d6bc40852dc642",
+    "catalog/dictionary.json": "8af52946507735f7b98aa3402b7479a89bf025433d3400a2968b6eaa76d82c28",
+    "catalog/languages.json": "a4e00293aa4b22e1a0259ef6393cfc3dae355a8e41b3da6a7a32f5c3713fdaec",
+    "catalog/ui.json": "5071a91ab158919c565450019d17a7a40c89732f18f64e76cd894616bd253f0e",
+    "catalog/v1/de.json": "a8aadc49b692b704f34141ba2a1da7219b107e22eae06da0ef31653ba09e4cc4",
+    "catalog/v1/en.json": "f2adde6c266b679dbef87d60ddb2c09e9d962a5733b902afc0de87afcd097d1c",
+    "catalog/v1/fr.json": "24a1ec4fe2e1946312958d03e9d1f47c3b398566c5d414a8cc0fecdb08b1fbb8",
+    "catalog/v1/ja.json": "5c54f2f17b0975ccd01a758842a236ee6a66c901baf551fa00f829dd789d7056",
+    "catalog/v1/kk.json": "100e348a99ff8efb902578ffba5fdeaae0185ef4131e955c78352110ec34dda6",
+    "catalog/v1/ru.json": "fcb776d9f0bcb1dce8c670bbd3baaada3f01fef72ac2f9827c59e1fc701d9d40",
+    "catalog/v1/uz.json": "c1c72e8bbd3e41f7e443727b17b645feaaa4b08390b4ab1d8d5d7b8ad9e13c14",
+    "connect/expressions.json": "82736994436f3c5698ea3f09d37f3eb1a221ac0420488012974ec6a132dbee1f",
+    "connect/games.json": "277d238cf4ee9187524a331d612c44bfa52d20382fba931c2a1f8de2c0db69f6",
+    "core_library.py": "3192d3c1256818db47c432fbcdf6cbd217ed3a1dbab0582616ec63380a3731a9",
+    "local_catalog.py": "76752853d36528898da3e4ba3532d4e5d1c9fbd43f263c93e7670dd62a7c0800"
+  }
+}

@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import unicodedata
 
-from wordbricks import PUBLICATION, VERSION, encode, search_key, sha, staged_result
+from local_catalog import PUBLICATION, VERSION, encode, search_key, sha, staged_result
 
 CATALOG = Path(__file__).resolve().parent / "catalog"
 PACK = CATALOG / "core.json"

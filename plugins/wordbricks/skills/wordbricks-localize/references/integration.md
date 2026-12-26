@@ -1,0 +1,11 @@
+# Host integration
+
+Use the native locale files and formatter when the project has them. The helper accepts flat string maps in JSON, ARB and single-assignment literal Python `UI_TEXT` modules. It never imports those modules. For an unsupported resource, use an explicitly scoped temporary flat map with stable keys and the same original strings. Keep source files intact. Convert back through the host's own tooling and check the resulting interface. For C++, Unity, Web and Flutter projects with an existing SDK consult that version's `CONNECT.md`.
+
+Use language-specific host overrides first, including an intentionally blank translation. Resolve remaining text by stable key and exact original before substituting parameters. Leave any unknown value in the source language. Preserve proper names and do not infer genders, plurals or missing senses from dictionary hits. Show identical labels in different contexts separately. Check truncated preview text against the original before deciding.
+
+When a trusted SDK is already connected, preserve its `wordbricks.json`, catalog revision, enabled languages, word-label policy, content tools and author glossary. Use `project.py --review` with the actual source and authored resources. Apply reviewed SDK edits through its revision-checked `--apply` batch. A plugin preview revision belongs to the helper only. For a new SDK connection requested by the user, use the verified SDK's read-only `--plan` first. Never silently change a pin or treat a catalog example as the user's app. Check [SDK distribution and verification](https://github.com/MOMOH-vet/wordbricks-dictionary/blob/v0.28.0/SECURITY.md) before any separately requested installation.
+
+If implementing a switch, load validated resources outside the render loop. Persist the user's selection if appropriate, refresh visible controls and test source → target → source. Verify restart with cached data, first launch without a network, unavailable translations, a changed source and two keys with the same text. Check a working pack survives a bad update. The app must run with the plugin removed.
+
+No helper output is sent to WordBricks. Information passed to Codex is part of its session. Keep the output small and scoped. For shared dictionary data preserve the credit and notices in the plugin's `assets/NOTICES.md`.

@@ -1,18 +1,38 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "wordbricks",
-  "version": "0.1.0",
-  "description": "Connect WordBricks language packs to a game, app or website and check the resulting UI.",
-  "author": { "name": "MOMOH-vet" },
+  "version": "0.2.2",
+  "description": "Reuse WordBricks translations in game, app and website interfaces. Check local resources and prepare reviewed updates in seven languages.",
+  "author": {
+    "name": "MOMOH-vet"
+  },
+  "homepage": "https://wordbricks.vet-ka.uz/dictionary",
   "repository": "https://github.com/MOMOH-vet/wordbricks-dictionary",
-  "license": "MIT",
+  "license": "MIT AND CC-BY-SA-4.0",
+  "keywords": [
+    "localization",
+    "i18n",
+    "WordBricks",
+    "ARB",
+    "games",
+    "translation memory"
+  ],
   "extensions": {
     "com.openai": {
+      "requires_local_executor": true,
       "interface": {
-        "displayName": "WordBricks",
-        "shortDescription": "Integrate and check UI language packs",
+        "displayName": "WordBricks Localization",
+        "shortDescription": "Reuse UI translations locally",
+        "longDescription": "Check a game, app or website against the bundled WordBricks library. Preview coverage, inspect ambiguous terms and create a separate draft for ARB, flat JSON or literal Python UI_TEXT. Preserve existing translations and named placeholders. Supports English, French, German, Japanese, Kazakh, Russian and Uzbek. Requires Python 3.10+ on your computer. The helper works offline. Codex processes the information shared in your session. Review AI-assisted translations in context before shipping.",
+        "developerName": "MOMOH-vet",
+        "category": "Developer Tools",
+        "websiteURL": "https://wordbricks.vet-ka.uz/dictionary",
+        "supportURL": "https://github.com/MOMOH-vet/wordbricks-dictionary/issues",
+        "composerIcon": "./assets/wordbricks.png",
+        "logo": "./assets/wordbricks.png",
         "defaultPrompt": [
-          "Inspect this project's UI strings and show WordBricks coverage before making changes."
+          "Use $wordbricks:wordbricks-localize to check UI translations and show missing keys without editing files.",
+          "Используй $wordbricks:wordbricks-localize для перевода интерфейса на английский. Сохрани мои правки."
         ]
       }
     }
