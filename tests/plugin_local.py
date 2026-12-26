@@ -128,8 +128,8 @@ def check(tmp, archive=None, screen=False):
         assert Path(skill["path"]).resolve() == (installed / package.SKILL / "SKILL.md").resolve()
         run = [*command[:-1], sys.executable, "-I", "-B", "-S", installed / package.SCRIPTS / "wb.py"]
 
-        def helper(*args, run=run):
-            return json.loads(subprocess.check_output([*run, *args], **options, timeout=12))
+        def helper(*args, run=run, stdin=None):
+            return json.loads(subprocess.check_output([*run, *args], input=stdin, **options, timeout=12))
 
         assert helper("lookup", "ja", "城", "--to", "de")["core"][0]["translation"] == "Burg"
         inputs = [source, "--to", "en", "--authored", host]
@@ -138,14 +138,20 @@ def check(tmp, archive=None, screen=False):
         target = report["targets"]["en"]
         assert target["protected"] == target["library"] == 2
         answers = tmp / f"answers{attempt}.json"
-        prepared = helper("prepare", *inputs, "--out", answers)
+        review = "-" if attempt else answers
+        prepared = helper("prepare", *inputs, "--out", review)
         assert prepared["pending"] == {"palace":"Замок", "door":"Замок"}
-        template = json.loads(answers.read_bytes())
+        assert prepared["senses"] == {"Замок": {"castle":"Castle", "lock":"Lock"}}
+        template = prepared["review"] if attempt else json.loads(answers.read_bytes())
         assert template == {"revision":target["revision"], "values":{}}
         template["values"].update(door="Lock", palace="Castle")
-        answers.write_text(json.dumps(template))
+        payload = json.dumps(template).encode()
+        if not attempt:
+            answers.write_bytes(payload)
         result = app / f"draft{attempt}_en.arb"
-        assert helper("draft", *inputs, "--answers", answers, "--out", result, "--strict")["created"]
+        assert helper("draft", *inputs, "--answers", review, "--out", result, "--strict",
+                      stdin=payload if attempt else None)["created"]
+        assert answers.exists() == (not attempt) and not (tmp / "-").exists()
         assert helper("verify", source, result, "--to", "en", "--authored", host)["checked"] == 6
         assert before == (source.read_bytes(), host.read_bytes())
     assert (app / "draft0_en.arb").read_bytes() == result.read_bytes()

@@ -9,7 +9,7 @@
 | Resources | ARB, flat JSON string maps and Python modules containing only a literal `UI_TEXT` dictionary |
 | Languages | English, French, German, Japanese, Kazakh, Russian and Uzbek, in any direction |
 | Requirements | A local Codex client with plugin support and Python 3.10 or newer. The helper uses the standard library. |
-| Cost | The plugin is free. Model usage counts against your own plan. [Measurements and limits](LOCALIZATION_PLAN.md#испытания-с-моделью) |
+| Cost | The plugin is free. Model usage counts against your own plan. [Measurements and limits](LOCALIZATION_PLAN.md#бета-030-на-проектах-по-180-строк) |
 | Publisher | [MOMOH-vet](https://github.com/MOMOH-vet) · [WordBricks by Vetka](https://wordbricks.vet-ka.uz/dictionary) |
 
 This is a GitHub beta. The SDK release and the OpenAI directory review are separate. No desktop SDK, API key, WordBricks account or MCP server is needed for the helper.
@@ -35,7 +35,7 @@ If you have no Git client, download [WordBricks-Marketplace-0.3.0.zip](https://g
 
 Extract into a new folder. Keep the hidden `.agents` directory and `plugins` together. Replace the first install command with `codex plugin marketplace add "/absolute/path/to/extracted-folder"`. Keep this folder until you remove the marketplace.
 
-The smaller **WordBricks-Localization-0.3.0.zip** has `plugin.json` at its root. It is the portable package for compatible importers. The two ZIPs contain the same plugin.
+The **WordBricks-Localization-0.3.0.zip** has `plugin.json` at its root. It is the portable package for compatible importers. The two ZIPs contain the same plugin.
 
 ## Try a real resource
 
@@ -45,7 +45,7 @@ Put [context_ru.arb](examples/context_ru.arb) in an empty project. Run a read-on
 
 The example has five labels. One has a library match. Four need a decision. Two say “Замок” and mean different things. For a separate draft, try this follow-up.
 
-> Run wb.py prepare, draft and verify for context_ru.arb. Save a new draft_en.arb. Use Lock on the door and Castle on the map. Keep the character's nickname, the {name} parameter and ARB notes. Report the verification result.
+> Run wb.py prepare, draft and verify for context_ru.arb. Save a new draft_en.arb. Use prepare --out - and draft --answers - so only the new resource is written. Use Lock on the door and Castle on the map. Keep the character's nickname, the {name} parameter and ARB notes. Report the verification result.
 
 For a later update, provide the approved **previous source and translation** as a pair with `--reuse`. Use `--authored` only for choices that must stay fixed, even when the original changes. [Commands for all three steps](CONNECT.md#что-происходит-в-проекте) · [Run the helper directly](#прямой-запуск)
 
@@ -53,7 +53,7 @@ Check wording on screen. A dictionary match alone cannot choose a sense. Complex
 
 ## Установка
 
-**WordBricks Localization 0.3.0** — бесплатная бета для Codex на компьютере. Внутри есть библиотека для семи языков и помощник на Python 3.10+. Он работает с ARB, плоским JSON и словарём `UI_TEXT` из строковых литералов Python. Отдельно устанавливать SDK не требуется. Вызовы модели расходуют лимит вашего тарифа. Экономия токенов зависит от задачи.
+**WordBricks Localization 0.3.0** — бесплатная бета для Codex на компьютере. Внутри есть библиотека для семи языков и помощник на Python 3.10+. Он работает с ARB, плоским JSON и словарём `UI_TEXT` из строковых литералов Python. Отдельно устанавливать SDK не требуется. Вызовы модели расходуют лимит вашего тарифа. [Проверка расхода](LOCALIZATION_PLAN.md#бета-030-на-проектах-по-180-строк) показала, что для коротких правок помогает повторное использование, но общий вход с кэшем может вырасти.
 
 1. Выполните [две команды установки](#install) в профиле Codex, где хотите использовать плагин. Без Git можно распаковать [архив Marketplace](#install-from-a-download) и указать путь к папке с `.agents` и `plugins`.
 2. Сохраните путь `installedPath` из ответа. Откройте новый чат в папке проекта. Выберите **WordBricks Localization** в списке навыков.
@@ -63,7 +63,7 @@ Check wording on screen. A dictionary match alone cannot choose a sense. Complex
 
 Из пяти строк «Играть» берётся из библиотеки. Остаются два значения слова «Замок», имя и приветствие. Если в истории нет запуска `wb.py`, укажите точный путь к навыку из `installedPath`.
 
-> Открой навык по точному пути `<installedPath>/skills/wordbricks-localize/SKILL.md`. Запусти его scripts/wb.py с prepare, draft и verify. Переведи context_ru.arb в новый draft_en.arb. На двери нужен Lock, на карте Castle. Сохрани прозвище, {name} и описания. Покажи результат проверки.
+> Открой навык по точному пути `<installedPath>/skills/wordbricks-localize/SKILL.md`. Запусти его scripts/wb.py с prepare, draft и verify. Переведи context_ru.arb в новый draft_en.arb. На двери нужен Lock, на карте Castle. Сохрани прозвище, {name} и описания. Для работы без временного файла используй `prepare --out -` и `draft --answers -`. Покажи результат проверки.
 
 Когда появится новая редакция, передайте предыдущий оригинал и утверждённый перевод вместе. Для `--authored` оставьте только фиксированные варианты автора. Они сохраняются даже после изменения оригинала. Проверьте перевод на экране, особенно имена, контекст и формы множественного числа. [Как обновлять перевод](CONNECT.md#что-происходит-в-проекте)
 

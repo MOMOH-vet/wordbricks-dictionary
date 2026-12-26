@@ -237,6 +237,39 @@ class PluginCLI(unittest.TestCase):
         self.assertEqual(b["pending"],{"en":{"note":"x"*1000}})
         self.assertEqual(a["targets"], b["targets"])
         self.assertEqual(b["targets"]["en"]["library"],1)
+        review = self.call("prepare", source, "--from", "ru", "--to", "en", "--out", "-")
+        self.assertEqual(review["senses"], {"Замок": {"castle": "Castle", "lock": "Lock"}})
+        self.assertEqual(review["review"]["values"], {})
+        self.assertEqual(review["pending"]["door"], review["pending"]["home"])
+
+    def test_stdin_review_is_bounded_revision_checked_and_leaves_only_the_draft(self):
+        self.save(self.source, {"save": "Сохранить файл", "door": "Замок", "closed": "Скрыть"})
+        self.save(self.host, {"closed": ""})
+        args = [self.source, "--to", "en", "--authored", self.host]
+        prepare = ["prepare", *args, "--out", "-"]
+        draft = ["draft", *args, "--out", self.out, "--answers", "-", "--strict"]
+        initial = self.call(*prepare)
+        self.assertEqual(initial["pending"], {"door": "Замок"})
+        self.assertEqual(set(self.root.iterdir()), {self.source, self.host})
+        ticket = initial["review"]
+        answers = dict(ticket, values={"door": "Lock"})
+        for raw in [b"", b"x" * (4 * 1024 * 1024 + 1), b'{"values":{},"values":{}}',
+                    catalog.encode(ticket), catalog.encode(dict(answers, revision="old")),
+                    catalog.encode(dict(ticket, values={"door":"Lock", "closed":"Show"}))]:
+            self.call(*draft, fail=True, data=raw)
+            self.assertFalse(self.out.exists())
+        self.save(self.source, {"save": "Сохранить файл", "door": "Замок", "closed": "Скрыть",
+                                "@door": {"description": "on the map"}})
+        self.call(*draft, fail=True, data=catalog.encode(answers))
+        self.assertFalse(self.out.exists())
+        review = self.call(*prepare)["review"]
+        review["values"] = {"door": "Castle"}
+        payload = catalog.encode(review)
+        self.assertTrue(self.call(*draft, data=payload)["created"])
+        self.assertEqual(set(self.root.iterdir()), {self.source, self.host, self.out})
+        self.assertEqual(self.call("verify", self.source, self.out, *args[1:])["checked"], 3)
+        self.call(*draft, fail=True, data=payload)
+        self.assertEqual(json.loads(self.out.read_bytes())["closed"], "")
 
     def test_prepare_keeps_revision_local_and_enforces_it(self):
         source = self.save(self.source,dict(door="Замок",home="Замок",other="Далее"))

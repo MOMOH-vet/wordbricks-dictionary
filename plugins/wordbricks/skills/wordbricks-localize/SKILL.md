@@ -22,17 +22,19 @@ Use the actual filenames. Start with `prepare` to see only gaps. Apply the same 
 - `--reuse original_ru.arb first_en.arb` uses an approved previous source and translation for unchanged keys. Keep this pair separate from current manual choices.
 - Add `--from ru` for an unlabeled source and `--project ROOT` only for a connected project with `wordbricks.json`.
 
-Choose unused paths in the workspace for the review and the new output.
+For short updates use stdin. Choose an unused output path in the workspace.
 
 ```sh
-python3 -I -B -S "/path/to/wb.py" prepare ui_ru.arb --to en --authored ui_en.arb --out .wb-review.json
+python3 -I -B -S "/path/to/wb.py" prepare ui_ru.arb --to en --authored ui_en.arb --out -
 ```
 
-Fill only `values` in the created file, e.g. `{"door":"Lock","fort":"Castle","name_hero":null}`. Use hints and flags. Preserve parameters. Keep names, unknowns and complex ICU unchanged with null. For truncated items inspect the original. If there are more gaps, page with `preview --pending 50 --compact --offset 50` and the same inputs.
+Fill `review.values` for **pending keys only**, e.g. `{"door":"Lock","fort":"Castle","name_hero":null}`. Leave protected and reused keys out. Preserve parameters. Use `hints`, `flags` and `senses` to resolve each occurrence in context. Keep names, unknowns and complex ICU with null. Read specific source entries only when truncated or unclear. Page additional gaps with `preview --pending 50 --compact --offset 50` and the same inputs.
+
+Send just the filled `review` object as UTF-8 JSON on draft's stdin with the exact revision. Never run resource text as shell code. To use a private review file instead, use `prepare --out .wb-review.json` and `draft --answers .wb-review.json` with a new path. Edit only its `values` and remove your temporary review after verification.
 
 ```sh
-python3 -I -B -S "/path/to/wb.py" draft ui_ru.arb --to en --authored ui_en.arb --answers .wb-review.json --strict --out draft_en.arb
+python3 -I -B -S "/path/to/wb.py" draft ui_ru.arb --to en --authored ui_en.arb --answers - --strict --out draft_en.arb
 python3 -I -B -S "/path/to/wb.py" verify ui_ru.arb draft_en.arb --to en --authored ui_en.arb --pending 20
 ```
 
-A stale revision requires fresh preparation. Review `recheckKeys` for old wording after edits. Confirm meaning, protected values and unchanged inputs. Remove only your temporary review. Report reuse, gaps and checks. Integrate only as requested. For other formats, SDK connections and language switching see [host integration](references/integration.md).
+A stale revision requires fresh preparation. Review `recheckKeys` for old wording after edits. Confirm meaning, protected values and unchanged inputs. Report reuse, gaps and checks. Integrate only as requested. For other formats, SDK connections and language switching see [host integration](references/integration.md).

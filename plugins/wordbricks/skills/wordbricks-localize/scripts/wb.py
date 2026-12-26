@@ -61,6 +61,12 @@ def resolver(lib, source, target):
     return lib.lookup(lib.manifest(source, [target], words=False), target, for_export=True)
 
 
+def senses(lib, source, target, text):
+    spelling = lib._line_key(text)
+    return {key: row[target] for (code, key, normalized), (row, _) in lib._line_library()[0].items()
+            if code == source and key and normalized == spelling}
+
+
 def lookup(lib, core, source, text, target, *, sense=None, concept=None, limit=6):
     require(isinstance(text, str) and 0 < len(text) <= 1000 and text.strip()
             and type(limit) is int and 1 <= limit <= 20, "Check lookup text and limit.")
@@ -73,8 +79,7 @@ def lookup(lib, core, source, text, target, *, sense=None, concept=None, limit=6
     if not concept and kind != "original":
         response.update(kind=kind, text=value)
     if not sense and not concept and kind == "original":
-        variants = {key: row[target] for (code, key, normalized), (row, _) in lib._line_library()[0].items()
-                    if code == source and key and normalized == lib._line_key(text)}
+        variants = senses(lib, source, target, text)
         if variants:
             response["senses"] = variants
     if not sense and len(lib.search_key(text)) <= core.QUERY_LIMIT:
@@ -172,13 +177,18 @@ def make_plan(lib, stamp, args):
 def reviewed_values(lib, path, revision):
     if not path:
         return {}
-    require(lib.regular(path, MAX_BYTES) and path.suffix.lower() == ".json", "Expected a review JSON file.")
-    doc = json.loads(path.read_bytes(), object_pairs_hook=lib.unique_keys)
+    if path == Path("-"):
+        raw = sys.stdin.buffer.read(MAX_BYTES + 1)
+        require(len(raw) <= MAX_BYTES, "Review JSON too large.")
+    else:
+        require(lib.regular(path, MAX_BYTES) and path.suffix.lower() == ".json", "Expected a review JSON file.")
+        raw = path.read_bytes()
+    doc = json.loads(raw, object_pairs_hook=lib.unique_keys)
     require(isinstance(doc, dict) and set(doc) == {"revision", "values"}
             and isinstance(doc["values"], dict), "Expected the prepare template. Edit only its values object.")
     require(doc["revision"] == revision,
             "Review revision mismatch. Repeat the same source, target, --authored, --reuse and --project "
-            "options as prepare. If the inputs changed, prepare a new review file. Do not copy the revision.")
+            "options as prepare. If the inputs changed, prepare a fresh review.")
     return doc["values"]
 
 
@@ -261,7 +271,9 @@ def publish(lib, stamp, args, revisions, data, checked):
     # Publish complete bytes only, with an atomic no-replace operation.
     with lib.staged_result(dest, data) as tmp:
         require(make_plan(lib, stamp, args)[-1] == revisions, "Inputs changed during export.")
-        if checked is not None:
+        # Recheck mutable files before publishing. A stdin document was
+        # already read once into memory and has no path to re-open.
+        if checked is not None and args.answers != Path("-"):
             require(reviewed_values(lib, args.answers, revisions[args.to[0]]) == checked,
                     "Review changed during export.")
         os.link(tmp, dest)
@@ -330,12 +342,18 @@ def preview(lib, stamp, args):
             result["truncated"] = True
         result["more"] = max(0, len(issues) - args.offset - len(selected))
     if args.action == "prepare":
-        # Keep the full revision in the local template. It need not go
-        # through the model, nor be copied by hand into a second command.
-        require(args.out.suffix.lower() == ".json", "Use a new JSON file for review.")
         template = {"revision": revisions[target], "values": {}}
-        publish(lib, stamp, args, revisions, (json.dumps(template, indent=2) + "\n").encode(), None)
+        if args.out == Path("-"):
+            result["review"] = template
+        else:
+            require(args.out.suffix.lower() == ".json", "Use a new JSON file for review.")
+            publish(lib, stamp, args, revisions, (json.dumps(template, indent=2) + "\n").encode(), None)
         result["pending"] = result["pending"].get(target, {})
+        # Offer each ambiguous expression once. Each control stays pending
+        # until its meaning has been reviewed in context.
+        for text in dict.fromkeys(row["original"] for row in selected if "context" in row["issues"]):
+            if len(text) <= 256 and len(choices := senses(lib, source, target, text)) > 1:
+                result.setdefault("senses", {})[text] = choices
         if "flags" in result:
             result["flags"] = result["flags"][target]
         del result["from"], result["targets"]
@@ -383,9 +401,10 @@ def parser():
             p.add_argument("--compact", action="store_true", help="Group pending key/text pairs by language")
             p.add_argument("--offset", type=int, default=0)
         if action != "preview":
-            p.add_argument("--out", required=True, type=Path)
+            p.add_argument("--out", required=True, type=Path,
+                           help="New review JSON file or - for stdout" if action == "prepare" else "New draft file")
         if action == "draft":
-            p.add_argument("--answers", type=Path, help="Review JSON bound to the target revision")
+            p.add_argument("--answers", type=Path, help="Review JSON bound to the target revision, or - for stdin")
             p.add_argument("--strict", action="store_true", help="Require a decision for every unresolved string")
     return cli
 
