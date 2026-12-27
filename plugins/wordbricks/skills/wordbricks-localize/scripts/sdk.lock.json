@@ -13,8 +13,8 @@
     "catalog/v1/uz.json": "c1c72e8bbd3e41f7e443727b17b645feaaa4b08390b4ab1d8d5d7b8ad9e13c14",
     "connect/expressions.json": "82736994436f3c5698ea3f09d37f3eb1a221ac0420488012974ec6a132dbee1f",
     "connect/games.json": "277d238cf4ee9187524a331d612c44bfa52d20382fba931c2a1f8de2c0db69f6",
-    "core_library.py": "3192d3c1256818db47c432fbcdf6cbd217ed3a1dbab0582616ec63380a3731a9",
-    "local_catalog.py": "76752853d36528898da3e4ba3532d4e5d1c9fbd43f263c93e7670dd62a7c0800"
+    "core_library.py": "4f66ebccb7e308932e4e57b7d11bbbe9392bf94ac03f647edfa72eb771253c60",
+    "local_catalog.py": "9fbf5ba43cb488ca78cc48556b9089c3bf3eb7fd07cc6d5ae813dd37b3029c90"
   },
   "noticesSha256": "5ed298382ea8d90015ae62bf99bdfcc7e2f636d4d4328ce053bf909ec8355ed2"
 }

@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import instance
+import game_project
 import project as p
 import setup_guide
 import weekly
@@ -31,6 +32,65 @@ class Edits(unittest.TestCase):
         self.batch = dict(revision=p.review(self.folder, self.arb)["revision"],
                           changes=[change("doorLock", "Lock"), change("mapCastle", "Castle"),
                                    change("nickname", "Bryklia", "Брыкля")])
+
+    def test_core_review_is_read_only_and_approval_is_scoped_to_one_key(self):
+        before = self.file.read_bytes()
+        plain = p.review(self.folder, self.arb)
+        run = subprocess.run([sys.executable, "-B", "project.py", str(self.folder),
+                              "--review", "--core", "--arb", str(self.arb)],
+                             check=True, capture_output=True, timeout=12)
+        result = json.loads(run.stdout)
+        self.assertTrue(result["coreVersion"])
+        self.assertEqual(result["revision"], plain["revision"])
+        self.assertEqual(result["summary"], plain["summary"])
+        self.assertEqual(self.file.read_bytes(), before)
+        self.assertFalse(any("core" in row for row in plain["rows"]))
+        rows = {r["id"]:r for r in result["rows"] if r["locale"] == "en" and "core" in r}
+        self.assertEqual(set(rows), {"mapCastle", "doorLock"})
+        for row in rows.values():
+            self.assertEqual(row["value"], "Замок")
+            self.assertIn("missing", row["issues"])
+            self.assertEqual({v["conceptId"]:v["translation"] for v in row["core"]},
+                             {"castle":"castle", "lock":"lock"})
+            self.assertTrue(all(v["sense"] for v in row["core"]))
+        self.assertIn("doorLock", p.build_ui(self.folder, self.arb)["languages"]["en"]["missing"])
+        p.apply_changes(self.folder, self.arb, dict(revision=result["revision"], changes=[change("doorLock", "Lock")]))
+        after = p.review(self.folder, self.arb, core=True)
+        remaining = {(r["locale"], r["id"]) for r in after["rows"] if "core" in r}
+        self.assertNotIn(("en", "doorLock"), remaining)
+        self.assertIn(("en", "mapCastle"), remaining)
+        self.assertIn(("fr", "doorLock"), remaining)
+        self.assertEqual(p.translated(self.arb, p.read_config(self.folder), "en")["doorLock"], "Lock")
+
+    def test_core_respects_authored_text_names_placeholders_and_word_opt_out(self):
+        source = self.folder / "ui_ru.json"
+        source.write_bytes(p.encode(dict(name_owner="Маяк", menu="Маяк", other="Замок",
+                                         boats="Лодками", boat="Лодка", sentence="Мой маяк",
+                                         slot="Маяк {number}", large="ы" * 257)))
+        author = self.folder / "ui_en.json"
+        author.write_bytes(p.encode(dict(other="Tower")))
+        result = p.review(self.folder, source, core=True, authored=[author])
+        options = {r["id"]:r["core"] for r in result["rows"] if r["locale"] == "en" and "core" in r}
+        self.assertEqual(set(options), {"menu"})
+        self.assertEqual(options["menu"][0]["translation"], "lighthouse")
+        p.connect(self.folder, "ru", ["en"], words=False)
+        with patch("core_library.bundled", side_effect=AssertionError):
+            self.assertEqual(p.review(self.folder, source, core=True), p.review(self.folder, source))
+
+    def test_ui_export_drops_only_implicit_legacy_links(self):
+        self.arb.write_bytes(p.encode(dict(play="Играть")))
+        for detailed in (False, True):
+            config = p.read_config(self.folder)
+            config["dictionary"] = p.dictionary_config(detailed)
+            original = p.encode(config)
+            self.file.write_bytes(original)
+            output = self.folder / f"ui-{detailed}.json"
+            result = p.build_ui(self.folder, self.arb, destination=output)
+            self.assertTrue(result["ready"])
+            self.assertEqual(self.file.read_bytes(), original)
+            exported = json.loads(output.read_bytes())
+            self.assertEqual(exported.get("dictionary"), config["dictionary"] if detailed else None)
+            self.assertEqual(p.lookup(exported,"en")("play","Играть")[0], "Play")
 
     def test_input_estimate_credits_only_independent_exact_translations(self):
         from tools.library_benchmark import benchmark
@@ -468,6 +528,8 @@ class Edits(unittest.TestCase):
 def runtime_fixture(folder):
     """Build shared input for the five language adapters, without network access."""
     folder.mkdir(parents=True, exist_ok=True)
+    game_project.attach(folder, "en", "ru", length=5, difficulty=1)
+    game_project.attach(folder, "fr", "uz")
     with tempfile.TemporaryDirectory() as tmp:
         build = Path(tmp)
         p.connect(build,"ru",["en","de","fr","ja","kk","uz"])

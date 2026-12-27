@@ -79,7 +79,25 @@ def snapshot(notices):
 
 def refresh(archive=None):
     """Explicit maintainer operation. Never download or remove files."""
-    generated = snapshot(notices_from_archive(archive))
+    if archive is None:
+        # A code-only refresh must keep every previously reviewed license byte.
+        notices = tracked_notices()
+        previous = json.loads(read(PLUGIN / LOCK))
+        current = json.loads(lockfile(notices))
+        require(current["noticesSha256"] == previous["noticesSha256"]
+                and current["files"]["catalog/dictionary.json"] == previous["files"]["catalog/dictionary.json"],
+                "License changes require the verified source archive")
+        # New reviewed rows can share the existing notices only when the
+        # attribution and source edition still agree with the locked copy.
+        name = "catalog/core.json"
+        old = read(PLUGIN / (SCRIPTS + "library/" + name))
+        require(digest(old) == previous["files"][name], "Unverified previous Core license")
+        old_meta, meta = (json.loads(data)["metadata"] for data in (old, read(name)))
+        require(all(old_meta[k] == meta[k] for k in ("baseVersion", "baseManifestSha256", "sources")),
+                "License changes require the verified source archive")
+    else:
+        notices = notices_from_archive(archive)
+    generated = snapshot(notices)
     for name in generated:
         dest = ROOT / PLUGIN / name
         require(dest.resolve() == dest and (not dest.exists() or dest.is_file()), f"Unsafe output: {name}")

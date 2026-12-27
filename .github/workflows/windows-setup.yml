@@ -49,14 +49,14 @@ jobs:
           name: release-files
           path: files
           digest-mismatch: error
-      - name: Check refusal, clean install, upgrade from 0.28.0 and loaded DLL without system Python
+      - name: Check refusal, clean install, upgrade from 0.29.0 and loaded DLL without system Python
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $temp = $env:RUNNER_TEMP
           $old = Join-Path $temp 'previous.zip'
-          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.28.0/WordBricks-Windows-x64.zip' -OutFile $old
-          if ((Get-FileHash $old).Hash -ne '8412941e704fc64296421238635e29e52f48f7fa2b2483748e115e0b227bbceb') { throw 'Wrong baseline ZIP' }
+          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.29.0/WordBricks-Windows-x64.zip' -OutFile $old
+          if ((Get-FileHash $old).Hash -ne 'e69bc5d3cd3adb0ac567dbda9f8661dc56ab17b8dfa181d3b89a6a83e9032148') { throw 'Wrong baseline ZIP' }
           Expand-Archive $old -DestinationPath "$temp/previous"
           Expand-Archive files/WordBricks-Windows-x64.zip -DestinationPath "$temp/candidate"
           $new = (Get-ChildItem "$temp/candidate" -Directory).FullName
@@ -71,7 +71,7 @@ jobs:
             $state = "$env:LOCALAPPDATA/WordBricks"
             $app = "$state/SDK"
             if ($mode -eq 'upgrade') {
-              Push-Location "$temp/previous/WordBricks-0.28.0-Windows-x64"
+              Push-Location "$temp/previous/WordBricks-0.29.0-Windows-x64"
               'yes' | & ./runtime/python.exe -B -X utf8 install.py
               if ($LASTEXITCODE) { throw 'Baseline installation failed' }
               Pop-Location
@@ -80,11 +80,11 @@ jobs:
               $before = (Get-FileHash "$state/.work/project.json").Hash
               [IO.File]::WriteAllBytes("$state/desktop-auto-update",[Text.Encoding]::ASCII.GetBytes("auto`n"))
               $choice = (Get-FileHash "$state/desktop-auto-update").Hash
-              if (!(Test-Path "$state/notice-0.28.0")) { throw 'Missing prior notice' }
+              if (!(Test-Path "$state/notice-0.29.0")) { throw 'Missing prior notice' }
               'no' | & "$new/runtime/python.exe" -B -X utf8 "$new/install.py"
               if ($LASTEXITCODE -ne 3 -or (Test-Path "$state/notice-$($expected.sdk)")) { throw 'Upgrade refusal ignored' }
               $unchanged = Get-Content "$app/wordbricks-package.json" -Raw | ConvertFrom-Json
-              if ($unchanged.sdk -ne '0.28.0') { throw 'Refused upgrade replaced the old SDK' }
+              if ($unchanged.sdk -ne '0.29.0') { throw 'Refused upgrade replaced the old SDK' }
             }
             Push-Location $new
             'yes' | & ./runtime/python.exe -B -X utf8 install.py
@@ -99,6 +99,21 @@ jobs:
             if ($LASTEXITCODE) { throw 'Unexpected packaged runtime or missing desktop dependencies' }
             $probe = (& ./Windows.cmd doctor) -join ' '
             if ($LASTEXITCODE -or !$probe.Contains("SDK $($expected.sdk) Python $($expected.runtime.version) ") -or !$probe.Contains('GUI ready')) { throw 'Wrong running version' }
+            @'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import game_project, project
+          with TemporaryDirectory() as tmp:
+              root = Path(tmp)
+              project.connect(root, 'ru', ['en'])
+              source = root / 'ui_ru.json'
+              source.write_bytes(project.encode(dict(door='\u0417\u0430\u043c\u043e\u043a')))
+              review = project.review(root, source, core=True)
+              assert {s['conceptId'] for s in review['rows'][0]['core']} == {'castle', 'lock'}
+              game_project.attach(root, 'en', 'ru', length=5, difficulty=1)
+              assert game_project.inspect(root)['packs'][0]['pairCount'] == 232
+          '@ | & ./runtime/python.exe -B -X utf8 -
+            if ($LASTEXITCODE) { throw 'Offline Core labels or game packs failed in the installed runtime' }
             if ($mode -eq 'upgrade' -and (Get-FileHash "$state/.work/project.json").Hash -ne $before) { throw 'Project links changed' }
             if ($mode -eq 'upgrade' -and (Get-FileHash "$state/desktop-auto-update").Hash -ne $choice) { throw 'Update choice changed' }
             if ((Test-Path "$state/help.json") -or ($mode -eq 'fresh' -and (Test-Path "$state/desktop-auto-update"))) { throw 'Unexpected consent' }

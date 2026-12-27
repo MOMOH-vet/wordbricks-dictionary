@@ -1,6 +1,25 @@
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {WordBricks} from '../web/wordbricks.mjs';
+import {WordBricks, loadGame} from '../web/wordbricks.mjs';
+const gameIndex = JSON.parse(await readFile('.work/game/wordbricks.game.json'));
+const seen = [];
+const readGame = file => {seen.push(file); return readFile('.work/game/' + file);};
+const level = await loadGame(gameIndex, 'en-ru-l5-d1', readGame);
+assert.deepEqual(seen, ['wordbricks-en-ru-l5-d1.json']);
+assert.equal(level.pairs.length, 232);
+assert.equal(level.pairs[0].translation, 'актёр');
+assert.equal(level.pairs.at(-1).conceptId, 'zebra');
+assert.equal((await loadGame(gameIndex, 'fr-uz', readGame)).pairs.length, 2158);
+await assert.rejects(loadGame(gameIndex, 'en-ru-l5-d1', async file => {
+  const raw = await readGame(file);
+  raw[0] ^= 1;
+  return raw;
+}), /checksum/);
+const altered = structuredClone(gameIndex);
+altered.packs[0].file = '../../another.json';
+await assert.rejects(loadGame(altered, 'en-ru-l5-d1', readGame), /Invalid game resource/);
+await assert.rejects(loadGame(gameIndex, 'fr-ru', readGame), /Missing/);
+assert.equal(seen.length, 3);
 const complete = new WordBricks(JSON.parse(await readFile('.work/game/ui.json')));
 const offline = ()=>{throw Error('Unexpected download');};
 assert.deepEqual(complete.locales,['ru','en','de','fr','ja','kk','uz']);

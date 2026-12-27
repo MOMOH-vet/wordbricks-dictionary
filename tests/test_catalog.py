@@ -46,7 +46,7 @@ class CatalogTest(unittest.TestCase):
             calls.append(name)
             self.assertLessEqual(len(assets[name]),limit)
             return assets[name]
-        with patch.dict(w.PUBLICATION,manifestSha256=digest):
+        with patch.object(w, "BASE_MANIFEST", digest):
             reader = w.WordCatalog(get)
             self.assertEqual(reader.lookup("ru"," ЛОДКИ ",target="en"),([row],False))
             self.assertEqual(reader.lookup("ru","лодки",target="en",basic=True),([],False))

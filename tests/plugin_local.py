@@ -139,7 +139,10 @@ def check(tmp, archive=None, screen=False):
         assert target["protected"] == target["library"] == 2
         answers = tmp / f"answers{attempt}.json"
         review = "-" if attempt else answers
-        prepared = helper("prepare", *inputs, "--out", review)
+        prepared = helper("prepare", *inputs, "--out", review, "--core")
+        assert set(prepared["core"]) == {"door", "palace"}
+        assert all({item["conceptId"]: item["translation"] for item in options}
+                   == {"castle": "castle", "lock": "lock"} for options in prepared["core"].values())
         assert prepared["pending"] == {"palace":"Замок", "door":"Замок"}
         assert prepared["senses"] == {"Замок": {"castle":"Castle", "lock":"Lock"}}
         template = prepared["review"] if attempt else json.loads(answers.read_bytes())

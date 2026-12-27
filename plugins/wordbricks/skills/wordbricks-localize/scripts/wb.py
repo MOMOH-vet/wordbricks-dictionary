@@ -171,7 +171,7 @@ def make_plan(lib, stamp, args):
     # single language draft, while binding answers to text and context.
     revisions = {code: lib.sha(lib.encode([stamp, source, code, raw, authors.get(code),
                  [row for row in rows if row["locale"] == code]])) for code in targets}
-    return source, raw, authors, rows, revisions
+    return source, raw, authors, rows, scope, revisions
 
 
 def reviewed_values(lib, path, revision):
@@ -231,7 +231,7 @@ def recheck(result, rows, values, limit=None):
 def verify(lib, stamp, args):
     """Check a finished resource without trusting its producer or running its code."""
     target = args.to[0]
-    source, raw, authors, rows, _ = make_plan(lib, stamp, args)
+    source, raw, authors, rows, _, _ = make_plan(lib, stamp, args)
     _, actual, data = resource(lib, args.candidate, target)
     require(not args.candidate.samefile(args.source), "Expected a separate target file.")
     counts, values, changed = Counter(), {}, []
@@ -279,8 +279,8 @@ def publish(lib, stamp, args, revisions, data, checked):
         os.link(tmp, dest)
 
 
-def preview(lib, stamp, args):
-    source, raw, authors, rows, revisions = make_plan(lib, stamp, args)
+def preview(lib, core, stamp, args):
+    source, raw, authors, rows, scope, revisions = make_plan(lib, stamp, args)
     draft = args.action == "draft"
     target = args.to[0]
     checked = reviewed_values(lib, args.answers, revisions[target]) if draft else {}
@@ -326,6 +326,12 @@ def preview(lib, stamp, args):
             result["targets"][lang]["revision"] = revision
     if args.pending:
         selected = issues[args.offset:args.offset + args.pending]
+        if getattr(args, "core", False) and (not args.project or "wordSource" in scope):
+            # Only preview this page. Suggestions never become accepted answers.
+            library = core.bundled()
+            result["coreVersion"] = library.version
+            for row, options in library.label_options(source, selected, scope.get("names", {})):
+                result.setdefault("core", {}).setdefault(row["locale"], {})[row["id"]] = options
         if args.compact:
             result["pending"] = {}
             for row in selected:
@@ -349,6 +355,8 @@ def preview(lib, stamp, args):
             require(args.out.suffix.lower() == ".json", "Use a new JSON file for review.")
             publish(lib, stamp, args, revisions, (json.dumps(template, indent=2) + "\n").encode(), None)
         result["pending"] = result["pending"].get(target, {})
+        if "core" in result:
+            result["core"] = result["core"][target]
         # Offer each ambiguous expression once. Each control stays pending
         # until its meaning has been reviewed in context.
         for text in dict.fromkeys(row["original"] for row in selected if "context" in row["issues"]):
@@ -389,6 +397,8 @@ def parser():
         p.add_argument("--authored", type=Path, default=[], action="append")
         p.add_argument("--reuse", type=Path, nargs=2, metavar=("OLD_SOURCE", "APPROVED_TARGET"))
         p.add_argument("--project", type=Path, help="Only for an existing project with wordbricks.json, never the SDK folder")
+        if action in ("preview", "prepare"):
+            p.add_argument("--core", action="store_true", help="Offer local Core meanings for the pending page")
         if action == "verify":
             p.add_argument("candidate", type=Path)
             p.add_argument("--pending", type=int, choices=range(1, 101), metavar="N",
@@ -427,8 +437,9 @@ def main():
                 sys.stderr.buffer.write(lib.encode(result) + b"\n")
                 raise SystemExit(2)
         else:
-            require(args.pending or not (args.offset or args.compact), "Use --pending with --offset or --compact.")
-            result = preview(lib, stamp, args)
+            require(args.pending or not (args.offset or args.compact or getattr(args, "core", False)),
+                    "Use --pending with --offset, --compact or --core.")
+            result = preview(lib, core, stamp, args)
         sys.stdout.buffer.write(lib.encode(result) + b"\n")
     except (ValueError, OSError, TypeError, KeyError, RecursionError, UnicodeError) as exc:
         # Avoid echoing paths, contents or invalid source fragments.

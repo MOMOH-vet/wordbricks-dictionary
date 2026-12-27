@@ -1,6 +1,6 @@
 # WordBricks Localization
 
-**[Установка и пример на русском](#установка)** · [GitHub beta 0.3.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/wordbricks-plugin-v0.3.0) · [Privacy](#privacy) · [Support](#support)
+**[Установка и пример на русском](#установка)** · [GitHub beta 0.4.0](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/tag/wordbricks-plugin-v0.4.0) · [Privacy](#privacy) · [Support](#support)
 
 **Keep approved UI translations when your game, app or website changes.** WordBricks checks the current text against a built-in library, keeps manual choices and shows which strings still need context. Write a draft to a new file and verify it before merging.
 
@@ -19,7 +19,7 @@ This is a GitHub beta. The SDK release and the OpenAI directory review are separ
 Check `codex plugin add --help` and `python3 --version`. On Windows use `py -3 --version`. In the Codex profile where you want the plugin, run the following commands once. They add a marketplace and install a pinned release.
 
 ```sh
-codex plugin marketplace add MOMOH-vet/wordbricks-dictionary --ref wordbricks-plugin-v0.3.0 --sparse .agents/plugins --sparse plugins/wordbricks
+codex plugin marketplace add MOMOH-vet/wordbricks-dictionary --ref wordbricks-plugin-v0.4.0 --sparse .agents/plugins --sparse plugins/wordbricks
 codex plugin add wordbricks@wordbricks-local --json
 ```
 
@@ -31,15 +31,17 @@ Look for an actual `wb.py lookup` command and the two senses **castle** and **lo
 
 ### Install from a download
 
-If you have no Git client, download [WordBricks-Marketplace-0.3.0.zip](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/wordbricks-plugin-v0.3.0/WordBricks-Marketplace-0.3.0.zip) and [SHA256SUMS](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/wordbricks-plugin-v0.3.0/SHA256SUMS) from the same release. Compare the archive's SHA-256 with its entry before extracting. Use `shasum -a 256 WordBricks-Marketplace-0.3.0.zip` on macOS, `sha256sum` on Linux or `Get-FileHash .\WordBricks-Marketplace-0.3.0.zip` in PowerShell. If the digest differs, stop.
+If you have no Git client, download [WordBricks-Marketplace-0.4.0.zip](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/wordbricks-plugin-v0.4.0/WordBricks-Marketplace-0.4.0.zip) and [SHA256SUMS](https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/wordbricks-plugin-v0.4.0/SHA256SUMS) from the same release. Compare the archive's SHA-256 with its entry before extracting. Use `shasum -a 256 WordBricks-Marketplace-0.4.0.zip` on macOS, `sha256sum` on Linux or `Get-FileHash .\WordBricks-Marketplace-0.4.0.zip` in PowerShell. If the digest differs, stop.
 
 Extract into a new folder. Keep the hidden `.agents` directory and `plugins` together. Replace the first install command with `codex plugin marketplace add "/absolute/path/to/extracted-folder"`. Keep this folder until you remove the marketplace.
 
-The **WordBricks-Localization-0.3.0.zip** has `plugin.json` at its root. It is the portable package for compatible importers. The two ZIPs contain the same plugin.
+The **WordBricks-Localization-0.4.0.zip** has `plugin.json` at its root. It is the portable package for compatible importers. The two ZIPs contain the same plugin.
 
 ## Try a real resource
 
 Put [context_ru.arb](examples/context_ru.arb) in an empty project. Run a read-only check first.
+
+In 0.4.0, add `--core` to `prepare` or to `preview --pending 20` to see offline meanings for missing labels. Compare the sense with the description for each key. The answer template stays empty until you make a choice.
 
 > Use $wordbricks:wordbricks-localize and its wb.py preview to check context_ru.arb for English. Show the missing keys and hints. Keep files unchanged.
 
@@ -53,7 +55,7 @@ Check wording on screen. A dictionary match alone cannot choose a sense. Complex
 
 ## Установка
 
-**WordBricks Localization 0.3.0** — бесплатная бета для Codex на компьютере. Внутри есть библиотека для семи языков и помощник на Python 3.10+. Он работает с ARB, плоским JSON и словарём `UI_TEXT` из строковых литералов Python. Отдельно устанавливать SDK не требуется. Вызовы модели расходуют лимит вашего тарифа. [Проверка расхода](LOCALIZATION_PLAN.md#бета-030-на-проектах-по-180-строк) показала, что для коротких правок помогает повторное использование, но общий вход с кэшем может вырасти.
+**WordBricks Localization 0.4.0** — бесплатная бета для Codex на компьютере. Внутри есть библиотека для семи языков и помощник на Python 3.10+. Он работает с ARB, плоским JSON и словарём `UI_TEXT` из строковых литералов Python. Отдельно устанавливать SDK не требуется. Вызовы модели расходуют лимит вашего тарифа. [Проверка расхода](LOCALIZATION_PLAN.md#бета-030-на-проектах-по-180-строк) показала, что для коротких правок помогает повторное использование, но общий вход с кэшем может вырасти.
 
 1. Выполните [две команды установки](#install) в профиле Codex, где хотите использовать плагин. Без Git можно распаковать [архив Marketplace](#install-from-a-download) и указать путь к папке с `.agents` и `plugins`.
 2. Сохраните путь `installedPath` из ответа. Откройте новый чат в папке проекта. Выберите **WordBricks Localization** в списке навыков.
@@ -68,6 +70,8 @@ Check wording on screen. A dictionary match alone cannot choose a sense. Complex
 Когда появится новая редакция, передайте предыдущий оригинал и утверждённый перевод вместе. Для `--authored` оставьте только фиксированные варианты автора. Они сохраняются даже после изменения оригинала. Проверьте перевод на экране, особенно имена, контекст и формы множественного числа. [Как обновлять перевод](CONNECT.md#что-происходит-в-проекте)
 
 ### Прямой запуск
+
+Флаг `--core` показывает варианты для пропусков в `prepare` и `preview --pending 20`. У слова «замок» проверьте описание ключа. Для двери подходит `lock`, а для здания на карте — `castle`. Выбор сохраняется только после вашего решения. В подключённом проекте действует настройка «Слова из словаря».
 
 Проверить библиотеку можно и без запроса к модели. В распакованном **Marketplace** откройте терминал в папке с `plugins`. В Windows замените `python3` на `py -3`.
 

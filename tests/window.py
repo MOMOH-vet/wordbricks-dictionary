@@ -1,5 +1,7 @@
 """Exercise real Tk controls and the tray bridge. No browser or external submission."""
 import faulthandler
+import gc
+import threading
 import json
 from pathlib import Path
 import sys
@@ -53,6 +55,17 @@ class SimulatedCapacity(workload.Capacity):
 host = Host()
 developer.Capacity = SimulatedCapacity
 requests = []
+collection_threads = []
+
+
+class Cycle:
+    def __init__(self):
+        self.back = self
+
+    def __del__(self):
+        collection_threads.append(threading.current_thread())
+
+
 
 
 def available(previous, *, checkpoint):
@@ -60,6 +73,8 @@ def available(previous, *, checkpoint):
     requests.append(previous)
     if previous:
         return None
+    if sys.platform == "darwin":
+        Cycle()  # Must not be finalized by the worker expanding game rows.
     book = wordbricks.Dictionary()
     book.prepare()
     book.release = {"version":book.version, "manifest":"a" * 64}
@@ -131,7 +146,6 @@ def ready(app):
         search = next(w for w in widgets(win) if type(w) is tk.Entry)
 
         def change():
-            import gc
             gc.collect()
             root.update_idletasks()
             assert picker.current() == 0 and picker.get() == "English", picker.get()
@@ -615,7 +629,7 @@ def ready(app):
         assert tab.cget("image")
         assert app.ui.style.layout(tab.cget("style"))[0][0] == "Button.padding"
         assert (line["bg"] == developer.PRIMARY) == (key == "help")
-    assert "МБ" in app.downloads["basic"].cget("text")
+    assert not app.downloads
     assert tuple(app.rows) == ("ai", "effort", "turbo", "login")
     assert all(a.winfo_rooty() < b.winfo_rooty() for a,b in zip(
         (app.ai_check, app.effort_picker, app.turbo_check), (app.effort_picker, app.turbo_check, app.login_check)))
@@ -859,19 +873,82 @@ def ready(app):
     visible(app.search)
     visible(app.add_words)
     assert not app.license.cget("text").endswith("↗")
+    assert not app.downloads and not app.archive_panel.winfo_manager()
+    visible(app.archive_button)
+    with patch("desktop_home.archive_metadata", side_effect=FileNotFoundError), patch.object(app, "problem") as problem:
+        app.archive_button.invoke()
+        problem.assert_called_once_with(app.t("archiveError"))
+        assert not app.downloads
+    app.archive_button.invoke()
+    assert set(app.downloads) == {"basic","detailed"}
+    assert "МБ" in app.downloads["basic"].cget("text")
     with patch("webbrowser.open") as browser:
         for key, control in app.downloads.items():
             control.invoke()
             browser.assert_called_with(wordbricks.ORIGIN + wordbricks.VERSION + "/" + wordbricks.PUBLICATION[key]["file"])
+    app.archive_button.invoke()
+    assert not app.archive_panel.winfo_manager()
     assert root.tk.splitlist(app.word_language.cget("values"))[-3:] == (
         "Deutsch", "日本語", "Қазақша")
     exported = folder / "exported-core.json"
     with patch.object(developer.filedialog, "asksaveasfilename", return_value=str(exported)):
         button(root, "Сохранить Core (JSON)").invoke()
     assert json.loads(exported.read_bytes())["version"] == developer.core_library.bundled().version
+    preview_book = wordbricks.Dictionary()
+    with patch.object(developer, "background", lambda window, task, done: done(preview_book, None)):
+        for code in ("en", "de", "fr", "ja", "kk", "uz", "ru"):
+            app.set_language(code)
+            visible(app.game_export)
+            assert app.game_export.winfo_width() >= app.game_export.winfo_reqwidth()
+            app.game_export.invoke()
+            win = dialog()
+            visible(button(win, app.t("save")))
+            assert win.winfo_reqwidth() < app.ui.px(560)
+            assert win.winfo_reqheight() < app.ui.px(580)
+            button(win, app.t("cancel")).invoke()
+    del preview_book
+    resource = folder / "game-en-ru.json"
+    with patch.object(developer.filedialog, "asksaveasfilename", side_effect=["", str(exported), str(resource)]):
+        app.game_export.invoke()
+        picker = dialog()
+        check_actions(picker, app.t("save"))
+        save = button(picker, app.t("save"))
+        def wait_for_export():
+            deadline = time.monotonic() + 8
+            while picker.winfo_exists() and save.instate(["disabled"]):
+                assert time.monotonic() < deadline, "Game export did not finish"
+                root.update()
+                time.sleep(0.01)
+        wait_for_export()
+        src, dst, length, level = [w for w in descendants(picker) if isinstance(w, ttk.Combobox)]
+        for field in (src, dst, length, level):
+            visible(field)
+        def choose_game(field, value):
+            values = root.tk.splitlist(field.cget("values"))
+            field.current(values.index(value))
+            field.event_generate("<<ComboboxSelected>>")
+            root.update()
+        choose_game(src, "English")
+        assert src.get() not in root.tk.splitlist(dst.cget("values"))
+        choose_game(dst, "Русский")
+        choose_game(length, "5")
+        choose_game(level, "1")
+        assert any(w.cget("text") == app.t("gamePairs", count="232")
+                   for w in descendants(picker) if isinstance(w, tk.Label))
+        save.invoke()
+        assert picker.winfo_exists() and not resource.exists()
+        save.invoke()
+        wait_for_export()
+        assert picker.winfo_exists() and json.loads(exported.read_bytes())["version"]
+        assert any(w.cget("text") == app.t("coreSaveError")
+                   for w in descendants(picker) if isinstance(w, tk.Label))
+        save.invoke()
+        wait_for_export()
+        assert not picker.winfo_exists()
+        wordbricks.export_game(resource, "en", "ru", length=5, difficulty=1, check=True)
     app.quick_word.insert(0, " лодки ")
     fixture = [{"terms": {"en": "boats", "ru": "лодки"}, "sense": "boat"}]
-    with patch.object(developer.WordCatalog, "lookup", return_value=(fixture, False)) as lookup, \
+    with patch.object(developer.FormReader, "lookup", return_value=(fixture, False)) as lookup, \
             patch.object(developer, "background", lambda window, task, done: done(task(), None)):
         app.search.invoke()
         lookup.assert_not_called()
@@ -896,15 +973,15 @@ def ready(app):
     query.insert(0, "boat")
     result = next(w for w in descendants(search) if isinstance(w, tk.Text))
     fixture = [{"terms": {"en": "boat", "ru": "лодка"}, "sense": "boat"}]
-    with patch.object(developer.WordCatalog, "lookup", return_value=(fixture, False)) as lookup, \
+    with patch.object(developer.FormReader, "lookup", return_value=(fixture, False)) as lookup, \
             patch.object(developer, "background", lambda window, task, done: done(task(), None)):
         button(search, "Найти").invoke()
-        lookup.assert_called_once_with("en", "boat")
+        lookup.assert_not_called()
     assert "лодка" in result.get("1.0", "end")
     button(search, "Қазақша").invoke()
     query.delete(0,"end")
     query.insert(0,"Алма")
-    with patch.object(developer.WordCatalog, "lookup", side_effect=AssertionError("Core is local")), \
+    with patch.object(developer.FormReader, "lookup", side_effect=AssertionError("Core is local")), \
             patch.object(developer, "background", lambda window, task, done: done(task(), None)):
         button(search, "Найти").invoke()
     assert "яблоко" in result.get("1.0","end") and "алма" in result.get("1.0","end").lower()
@@ -913,7 +990,7 @@ def ready(app):
     button(search, "Français").invoke()
     query.delete(0, "end")
     query.insert(0, long_row["terms"]["fr"])
-    with patch.object(developer.WordCatalog, "lookup", side_effect=AssertionError("Legacy index limit")), \
+    with patch.object(developer.FormReader, "lookup", side_effect=AssertionError("No form for this headword")), \
             patch.object(developer, "background", lambda window, task, done: done(task(), None)):
         button(search, "Найти").invoke()
     assert long_row["terms"]["ru"] in result.get("1.0","end")
@@ -1080,6 +1157,44 @@ def ready(app):
         button(editor, "Скопировать промпт").invoke()
         assert json.loads(write.call_args.args[0].splitlines()[-1])[-2:] == ["--json", str(app.source)]
     editor.destroy()
+    # Core suggestions are local and independent from machine drafts. Picking a
+    # meaning cannot change the same text on a different screen.
+    demo = folder / "Два значения"
+    demo.mkdir()
+    config_file = developer.project.connect(demo, "ru", ["en"])
+    before = config_file.read_bytes()
+    arb = demo / "context_ru.arb"
+    arb.write_bytes(Path("examples/context_ru.arb").read_bytes())
+    editor = developer.preview.edit_project(app, demo, arb, background=immediate)
+    grid = next(w for w in descendants(editor) if isinstance(w, ttk.Treeview))
+    mode = next(w for w in descendants(editor) if isinstance(w, ttk.Combobox)
+                and "Варианты Core" in root.tk.splitlist(w.cget("values")))
+    choose_game(mode, "Варианты Core")
+    for action in ("Отмена", "Сохранить"):
+        entries = {grid.item(i, "values")[0]:i for i in grid.get_children()}
+        assert set(entries) == {"doorLock", "mapCastle"}
+        grid.selection_set(entries["doorLock"])
+        button(editor, "Изменить").invoke()
+        form = root.grab_current()
+        check_actions(form, "Сохранить")
+        choice = next(w for w in descendants(form) if isinstance(w, ttk.Combobox))
+        apply = button(form, "Подставить")
+        visible(apply)
+        assert apply.instate(["disabled"])
+        choose_game(choice, "2. lock")
+        assert any("запирающее" in w.cget("text") for w in descendants(form) if "text" in w.keys())
+        _, target = [w for w in descendants(form) if isinstance(w,tk.Text)]
+        assert not target.get("1.0", "end-1c")
+        button(form, "Для всего проекта").invoke()
+        apply.invoke()
+        assert target.get("1.0", "end-1c") == "lock"
+        assert button(form, "Для всего проекта").instate(["disabled"])
+        assert config_file.read_bytes() == before
+        button(form, action).invoke()
+    assert [grid.item(i,"values")[0] for i in grid.get_children()] == ["mapCastle"]
+    checked = developer.project.translated(arb, developer.project.read_config(demo), "en")
+    assert (checked["doorLock"], checked["mapCastle"]) == ("lock", "Замок")
+    editor.destroy()
     app.settings.invoke()
     form = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
     button(form, "Отвязать").invoke()
@@ -1166,9 +1281,55 @@ def ready(app):
         guide.destroy()
     other = folder / "Second"
     other.mkdir()
+    def finish_game_link():
+        form = root.grab_current()
+        save = button(form, app.t("save"))
+        def wait_until(done):
+            deadline = time.monotonic() + 10
+            while not done():
+                assert time.monotonic() < deadline, "Linking the Core game pack stalled"
+                root.update()
+                time.sleep(0.01)
+        wait_until(lambda: not save.instate(["disabled"]))
+        fields = [w for w in descendants(form) if isinstance(w, ttk.Combobox)]
+        for field, value in zip(fields, ("English","Русский","5","1"), strict=True):
+            choose_game(field, value)
+        save.invoke()
+        wait_until(lambda: not form.winfo_exists())
+        root.update()
     with patch.object(developer.filedialog, "askdirectory",return_value=str(other)):
         app.add_words.invoke()
-        dialog().destroy()
+        button(dialog(), app.t("cancel")).invoke()
+        assert not list(other.iterdir())
+        app.add_words.invoke()
+        finish_game_link()
+        assert not (other / "wordbricks.json").exists()
+        assert (other / "wordbricks-en-ru-l5-d1.json").read_bytes() == resource.read_bytes()
+        assert developer.game_project.inspect(other)["packs"][0]["pairCount"] == 232
+        linked = dialog()
+        selector, pack = [w for w in descendants(linked) if isinstance(w, ttk.Combobox)]
+        assert "en-ru-l5-d1" in pack.get()
+        with patch.object(root, "clipboard_clear"), patch.object(root, "clipboard_append") as write:
+            for i, name in enumerate(developer.setup_guide.GAME_CLIENTS):
+                selector.current(i)
+                selector.event_generate("<<ComboboxSelected>>")
+                visible(button(linked, "Сохранить файл SDK"))
+                button(linked, "Скопировать код").invoke()
+                assert "en-ru-l5-d1" in write.call_args.args[0]
+                assert "wordbricks.game" in write.call_args.args[0]
+                root.update()
+        button(linked, "Далее").invoke()
+        probe = button(linked, "Проверить наборы")
+        visible(probe)
+        probe.invoke()
+        deadline = time.monotonic()+10
+        while probe.instate(["disabled"]):
+            assert time.monotonic() < deadline
+            root.update()
+            time.sleep(0.01)
+        assert any("Все данные совпадают с Core" in str(w.cget("text"))
+                   for w in descendants(linked) if isinstance(w, tk.Label))
+        linked.destroy()
         guide = app.guide("phrases")
         button(guide, "Другой проект").invoke()
     form = root.grab_current()
@@ -1177,10 +1338,11 @@ def ready(app):
     visible(button(guide, "Скопировать код"))
     guide.destroy()
     assert len(app.projects) == 2 and app.folder == other.resolve()
-    assert app.config["dictionary"]["detailed"]["rows"] == "entries.jsonl"
+    assert "dictionary" not in app.config and other.resolve() in app.game_packs
     with patch.object(developer.filedialog, "askdirectory",return_value=str(folder)):
         guide = app.guide("words")
         button(guide, "Другой проект").invoke()
+        finish_game_link()
         visible(button(guide, "Скопировать код"))
         guide.destroy()
     app.restore_project()
@@ -1240,7 +1402,11 @@ if "--only-help-test" in sys.argv:
         projects.assert_not_called()
         agents.assert_not_called()
 else:
+    enabled = gc.isenabled()
     developer.main(ready)
+    assert gc.isenabled() == enabled
+    if sys.platform == "darwin" and enabled:
+        assert collection_threads and all(t is threading.main_thread() for t in collection_threads)
     assert not errors, errors
     assert finished
     subprocess.run([sys.executable,"-B",str(Path(__file__).resolve()),"--only-help-test"],

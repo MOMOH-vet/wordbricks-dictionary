@@ -7,6 +7,28 @@ class Packs {
     static void Require(bool condition) { if (!condition) throw new Exception("Pack check failed"); }
     static void Main() { Test().GetAwaiter().GetResult(); }
     static async Task Test() {
+        var gameIndex = File.ReadAllBytes(".work/game/wordbricks.game.json");
+        int reads = 0;
+        Func<string,byte[]> gameRead = name => {
+            if (++reads == 1) Require(name == "wordbricks-en-ru-l5-d1.json");
+            return File.ReadAllBytes(".work/game/" + name);
+        };
+        var level = GamePack.Load(gameIndex, "en-ru-l5-d1", gameRead);
+        Require(reads == 1 && level.pairs.Length == 232 && level.pairs[0].translation == "актёр");
+        Require(level.pairs[231].conceptId == "zebra" && level.sources.license.EndsWith("/by-sa/4.0/"));
+        Require(GamePack.Load(gameIndex, "fr-uz", gameRead).pairs.Length == 2158);
+        try {
+            GamePack.Load(gameIndex, "en-ru-l5-d1", name => {
+                var bytes = gameRead(name);
+                bytes[0] ^= 1;
+                return bytes;
+            });
+            throw new Exception("Accepted corrupt game bytes");
+        } catch (InvalidDataException) {}
+        try {
+            GamePack.Load(gameIndex, "fr-en", gameRead);
+            throw new Exception("Accepted unknown game pack");
+        } catch (InvalidDataException) { Require(reads == 3); }
         var root = "examples/packs/";
         var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
         var client = new Languages(File.ReadAllBytes(root+"manifest.json"), folder);

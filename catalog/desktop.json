@@ -315,22 +315,40 @@
     "kk": "Іздеу"
   },
   "libraries": {
-    "ru": "Скачать библиотеки",
-    "en": "Download libraries",
-    "fr": "Télécharger les bibliothèques",
-    "uz": "Kutubxonalarni yuklab olish",
-    "de": "Bibliotheken herunterladen",
-    "ja": "ライブラリをダウンロード",
-    "kk": "Кітапханаларды жүктеу"
+    "ru": "Библиотеки",
+    "en": "Libraries",
+    "fr": "Bibliothèques",
+    "uz": "Kutubxonalar",
+    "de": "Bibliotheken",
+    "ja": "ライブラリ",
+    "kk": "Кітапханалар"
+  },
+  "archives": {
+    "ru": "Архивы прежних версий",
+    "en": "Legacy archives",
+    "fr": "Archives des anciennes versions",
+    "uz": "Avvalgi versiyalar arxivlari",
+    "de": "Archive früherer Versionen",
+    "ja": "旧版のアーカイブ",
+    "kk": "Алдыңғы нұсқалар мұрағаты"
+  },
+  "archiveError": {
+    "ru": "Описание архивов недоступно. Словарь Core работает без него.",
+    "en": "The archive list is unavailable. Core still works.",
+    "fr": "Liste des archives indisponible. Core reste utilisable.",
+    "uz": "Arxivlar ro‘yxati mavjud emas. Core usiz ham ishlaydi.",
+    "de": "Archivliste nicht verfügbar. Core funktioniert weiterhin.",
+    "ja": "アーカイブ一覧を表示できません。Core は引き続き使えます。",
+    "kk": "Мұрағаттар тізімі қолжетімсіз. Core онсыз да жұмыс істейді."
   },
   "libraryHint": {
-    "ru": "В обоих архивах есть русский, английский, французский и узбекский.",
-    "en": "Both archives include Russian, English, French and Uzbek.",
-    "fr": "Les deux archives couvrent le russe, l’anglais, le français et l’ouzbek.",
-    "uz": "Ikkala arxivda rus, ingliz, fransuz va o‘zbek tillari bor.",
-    "de": "Beide Archive enthalten Russisch, Englisch, Französisch und Usbekisch.",
-    "ja": "どちらのアーカイブにもロシア語、英語、フランス語、ウズベク語を収録しています。",
-    "kk": "Екі архив те орыс, ағылшын, француз және өзбек тілдерін қамтиды."
+    "ru": "Архивы для прежних версий содержат русский, английский, французский и узбекский.",
+    "en": "Legacy archives include Russian, English, French and Uzbek.",
+    "fr": "Les archives précédentes couvrent le russe, l’anglais, le français et l’ouzbek.",
+    "uz": "Avvalgi arxivlarda rus, ingliz, fransuz va o‘zbek tillari bor.",
+    "de": "Die bisherigen Archive enthalten Russisch, Englisch, Französisch und Usbekisch.",
+    "ja": "旧版のアーカイブにはロシア語、英語、フランス語、ウズベク語が含まれます。",
+    "kk": "Бұрынғы мұрағаттарда орыс, ағылшын, француз және өзбек тілдері бар."
   },
   "basic": {
     "ru": "Основная",
@@ -387,13 +405,31 @@
     "kk": "Жобадағы сөздік"
   },
   "gameDesc": {
-    "ru": "Добавьте словарь в игру или приложение отдельно от локализации.",
-    "en": "Use the dictionary on its own in a game or app.",
-    "fr": "Ajoutez le dictionnaire indépendamment de la localisation.",
-    "uz": "Lug‘atni o‘yin yoki ilovaga alohida ulang.",
-    "de": "Binden Sie das Wörterbuch unabhängig von der Übersetzung ein.",
-    "ja": "ローカライズとは別に辞書だけをアプリやゲームに追加できます。",
-    "kk": "Сөздікті ойынға немесе қолданбаға бөлек қосыңыз."
+    "ru": "В проект попадут выбранные пары из Core и список наборов для игры без сети.",
+    "en": "Add the selected Core pairs and an index of offline word packs to your project.",
+    "fr": "Ajoutez les paires de Core choisies et un index des packs hors ligne au projet.",
+    "uz": "Loyihaga Core’dan tanlangan juftliklar va oflayn to‘plamlar ro‘yxati qo‘shiladi.",
+    "de": "Die ausgewählten Core-Paare und die Liste der Offline-Pakete werden ins Projekt übernommen.",
+    "ja": "選んだ Core の単語ペアとオフライン用パックの一覧をプロジェクトに追加します。",
+    "kk": "Жобаға Core ішінен таңдалған жұптар мен офлайн жинақтар тізімі қосылады."
+  },
+  "gameLinkError": {
+    "ru": "Проверьте доступ к папке и файлы наборов. Существующие правки сохранены.",
+    "en": "Check folder access and word pack files. Existing edits have been kept.",
+    "fr": "Vérifiez les droits du dossier et les packs. Vos modifications sont conservées.",
+    "uz": "Jildga kirish huquqi va to‘plam fayllarini tekshiring. Tahrirlaringiz saqlandi.",
+    "de": "Prüfe Ordnerzugriff und Wortpakete. Vorhandene Änderungen bleiben erhalten.",
+    "ja": "フォルダーの権限とパックを確認してください。既存の編集内容は保持されています。",
+    "kk": "Қалтаға кіру рұқсаты мен жинақтарды тексеріңіз. Өзгерістер сақталды."
+  },
+  "gameListError": {
+    "ru": "Набор сохранён. Не удалось добавить проект в список SDK. Подключите его повторно.",
+    "en": "Pack saved. Could not list the project in the SDK. Connect it again.",
+    "fr": "Pack enregistré. Impossible d’ajouter le projet à la liste du SDK. Reconnectez-le.",
+    "uz": "To‘plam saqlandi. Loyiha SDK ro‘yxatiga qo‘shilmadi. Uni qayta ulang.",
+    "de": "Paket gespeichert. Projekt fehlt in der SDK-Liste. Verbinde es erneut.",
+    "ja": "パックは保存済みです。SDK の一覧に追加できませんでした。再接続してください。",
+    "kk": "Жинақ сақталды. Жоба SDK тізіміне қосылмады. Оны қайта қосыңыз."
   },
   "attach": {
     "ru": "Подключить к проекту",
@@ -1474,6 +1510,69 @@
     "de": "Projekt aus der Liste entfernen? Dateien und Übersetzungen bleiben erhalten.",
     "ja": "一覧から削除しますか？ファイルと翻訳は残ります。",
     "kk": "Жобаны тізімнен алып тастау керек пе? Файлдар мен аудармалар сақталады."
+  },
+  "gameExport": {
+    "ru": "Слова для игры",
+    "en": "Game words",
+    "fr": "Mots pour le jeu",
+    "uz": "O‘yin uchun so‘zlar",
+    "de": "Spielwörter",
+    "ja": "ゲーム用の単語",
+    "kk": "Ойын сөздері"
+  },
+  "gameTarget": {
+    "ru": "Язык перевода",
+    "en": "Target language",
+    "fr": "Langue cible",
+    "uz": "Tarjima tili",
+    "de": "Zielsprache",
+    "ja": "翻訳先の言語",
+    "kk": "Аударма тілі"
+  },
+  "gameLength": {
+    "ru": "Длина слова",
+    "en": "Word length",
+    "fr": "Longueur du mot",
+    "uz": "So‘z uzunligi",
+    "de": "Wortlänge",
+    "ja": "単語の長さ",
+    "kk": "Сөз ұзындығы"
+  },
+  "gameLevel": {
+    "ru": "Сложность",
+    "en": "Difficulty",
+    "fr": "Difficulté",
+    "uz": "Qiyinlik darajasi",
+    "de": "Schwierigkeit",
+    "ja": "難易度",
+    "kk": "Күрделілік"
+  },
+  "gameAny": {
+    "ru": "Без фильтра",
+    "en": "Any",
+    "fr": "Sans filtre",
+    "uz": "Filtrsiz",
+    "de": "Alle",
+    "ja": "指定なし",
+    "kk": "Сүзгісіз"
+  },
+  "gamePairs": {
+    "ru": "Доступно пар — {count}",
+    "en": "Available pairs — {count}",
+    "fr": "Paires disponibles — {count}",
+    "uz": "Mavjud juftliklar — {count}",
+    "de": "Verfügbare Paare — {count}",
+    "ja": "利用できるペア数　{count}",
+    "kk": "Қолжетімді жұптар — {count}"
+  },
+  "gameHint": {
+    "ru": "В JSON войдут слова и переводы из Core для игры без сети. Сохраните файл в ресурсах проекта.",
+    "en": "The JSON contains Core words and translations for offline play. Save it with your project resources.",
+    "fr": "Le JSON contient des mots de Core et leurs traductions pour jouer hors ligne. Ajoutez-le aux ressources du projet.",
+    "uz": "JSON faylida internetsiz o‘ynash uchun Core so‘zlari va tarjimalari bo‘ladi. Faylni loyiha resurslarida saqlang.",
+    "de": "Die JSON-Datei enthält Wörter und Übersetzungen aus Core für das Offline-Spiel. Speichere sie in deinen Projektressourcen.",
+    "ja": "オフラインで遊べるように、Core の単語と訳を JSON ファイルに保存します。プロジェクトのリソースに追加してください。",
+    "kk": "JSON файлына желісіз ойнауға арналған Core сөздері мен аудармалары кіреді. Файлды жоба ресурстарына сақтаңыз."
   },
   "coreExport": {
     "ru": "Сохранить Core (JSON)",

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "wordbricks",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Reuse WordBricks translations in game, app and website interfaces. Check local resources and prepare reviewed updates in seven languages.",
   "author": {
     "name": "MOMOH-vet"
@@ -38,7 +38,7 @@
         ]
       },
       "publication": {
-        "release_notes": "First GitHub beta. Includes the offline library, source notices, a read-only coverage check, a separate draft and verification of approved translations.",
+        "release_notes": "Optional offline Core meanings for missing labels in preview and prepare. Compare senses in context and approve each key before export.",
         "translations": {
           "ru-RU": {
             "subtitle": "Готовые переводы интерфейса",

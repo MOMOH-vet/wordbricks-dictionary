@@ -6,7 +6,7 @@ import cloud
 import dialogue_pool
 import pool
 import weekly
-from wordbricks import PUBLICATION, encode, sha, save_result
+from wordbricks import BASE_MANIFEST, encode, sha, save_result
 
 CATALOG = Path(__file__).resolve().parent / "catalog/cloud-v2.json"
 
@@ -19,7 +19,7 @@ def catalog():
         raise ValueError("Task catalog checksum mismatch")
     import json
     spec = json.loads(raw)
-    if spec["dataset"] != weekly.DIGEST or spec["manifest"] != PUBLICATION["manifestSha256"]:
+    if spec["dataset"] != weekly.DIGEST or spec["manifest"] != BASE_MANIFEST:
         raise ValueError("Different cloud catalog")
     return spec
 
@@ -346,7 +346,6 @@ def receipt_summary(root, week, *, verify=None, expressions=False):
     """Local files only. Old acknowledgements have no date or position count."""
     from collections import Counter, defaultdict
     from datetime import datetime, timedelta
-    from wordbricks import VERSION
     start = datetime.combine(week, datetime.min.time(), weekly.ZONE)
     end = start + timedelta(days=7)
     groups = defaultdict(dict)
@@ -386,8 +385,8 @@ def receipt_summary(root, week, *, verify=None, expressions=False):
         if expressions != (page == dialogue_pool.PAGE):
             raise ValueError("Wrong receipt catalog")
         if not expressions and not page.startswith("b") and book is None:
-            # Do not let archive() download or populate a participant's cache.
-            book = weekly.Dictionary(data=(root.parent/(VERSION+".zip")).read_bytes())
+            # The pinned Core game profile is local, including on a fresh install.
+            book = weekly.Dictionary()
         if not queue_page or queue_page.week != page:
             queue_page = select(page,book,week)
         rows = [row for _,row in sorted(group.values(),key=lambda item:item[0])]

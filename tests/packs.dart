@@ -4,6 +4,34 @@ import 'dart:io';
 import '../dart/wordbricks.dart';
 
 Future<void> main() async {
+  final index = await File('.work/game/wordbricks.game.json').readAsString();
+  final seen = <String>[];
+  Future<List<int>> readGame(String file) {
+    seen.add(file);
+    return File('.work/game/$file').readAsBytes();
+  }
+  final pack = await loadGame(index, 'en-ru-l5-d1', readGame);
+  assert(seen.single == 'wordbricks-en-ru-l5-d1.json');
+  assert(pack['pairs'].length == 232);
+  assert(pack['pairs'].first['translation'] == 'актёр');
+  assert(pack['pairs'].last['conceptId'] == 'zebra');
+  assert((await loadGame(index, 'fr-uz', readGame))['pairs'].length == 2158);
+  try {
+    await loadGame(index, 'en-ru-l5-d1', (file) async {
+      final bytes = await readGame(file);
+      bytes[0] ^= 1;
+      return bytes;
+    });
+    throw StateError('Accepted altered game data');
+  } on FormatException catch (e) {
+    assert(e.message.contains('checksum'));
+  }
+  try {
+    await loadGame(index.replaceAll('wordbricks-fr-uz.json', '../a'), 'fr-uz', readGame);
+    throw StateError('Accepted altered game reference');
+  } on FormatException catch (_) {
+    assert(seen.length == 3);
+  }
   final cache = await Directory.systemTemp.createTemp('wb-');
   try {
     final complete = WordBricks(

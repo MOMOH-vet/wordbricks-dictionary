@@ -191,7 +191,8 @@ def proposed_config(root, previous, source, languages, words=None):
         elif previous and previous.get("names"):
             raise ValueError("Restore wordbricks.names.json or explicitly clear with {}")
         if previous:
-            config["dictionary"] = previous["dictionary"]
+            if "dictionary" in previous:
+                config["dictionary"] = previous["dictionary"]
             if previous.get("overrides"):
                 config["overrides"] = previous["overrides"]
     return config
@@ -255,6 +256,8 @@ def connections():
 
 
 def remember(folder, target, source=None, *, words=False, content_only=False):
+    import game_project
+
     folder = folder.resolve()
     saved = connections()
     other = []
@@ -266,17 +269,24 @@ def remember(folder, target, source=None, *, words=False, content_only=False):
                 source = link.get("arb")
         else:
             other.append(link)
-    if content_only or target == content_path(folder):
+    if target.name == game_project.NAME:
+        if target != game_project.path(folder) or not game_project.inspect(folder, verify=False):
+            raise ValueError("Проверьте подключение слов для игры")
+        item = dict(prior, folder=str(folder), target=prior.get("target",str(target.resolve())),
+                    game=True, localization=bool(prior.get("localization")), arb=prior.get("arb"))
+    elif content_only or target == content_path(folder):
         item = dict(prior, folder=str(folder), target=prior.get("target",str(target.resolve())),
                     content=True, localization=bool(prior.get("localization")), words=bool(prior.get("words")),
                     arb=prior.get("arb"))
     else:
         config = read_config(folder)
         item = {"folder": str(folder), "target": str(target.resolve()), "localization": "source" in config,
-                "words": "detailed" in config["dictionary"],
+                "words": "detailed" in config.get("dictionary", {}),
                 "arb": str(Path(source).resolve()) if source else None}
         if prior.get("content") or content_path(folder).is_file():
             item["content"] = True
+        if prior.get("game"):
+            item["game"] = True
     data = encode([item, *other])
     if len(data) > LINK_LIMIT:
         raise ValueError("Список проектов заполнен")
@@ -326,10 +336,17 @@ def snapshot(folder, source, authored=()):
     return config, labels, raw, host, sha(encode(inputs))
 
 
-def review(folder, source=None, *, authored=()):
+def review(folder, source=None, *, authored=(), core=False):
     """Show exact matches and candidates for human or agent review, never infer a sense."""
     config, labels, raw, host, revision = snapshot(folder, source, authored)
-    return dict(revision=revision, **report(config, source, labels, raw, host))
+    result = dict(revision=revision, **report(config, source, labels, raw, host))
+    if core and source and "wordSource" in config:
+        from core_library import bundled
+        library = bundled()
+        result["coreVersion"] = library.version
+        for row, options in library.label_options(result["source"], result["rows"], config.get("names", {})):
+            row["core"] = options
+    return result
 
 
 def distribution_language(code, translated, total):
@@ -394,6 +411,10 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
     tables = {src: labels}
     # Do not ship stale edits, source descriptions or an author's private name list.
     output = {k:v for k,v in config.items() if k not in ("names", "languages", "overrides")}
+    # Older projects included a basic archive link even for UI-only setup.
+    # Keep explicit --words integrations and leave the input manifest untouched.
+    if "detailed" not in output.get("dictionary", {}):
+        output.pop("dictionary", None)
     output["languages"], output["overrides"] = [], []
     for pack in config["languages"]:
         lang = pack["locale"]
@@ -615,7 +636,10 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("source", nargs="?", help="Source language code or ARB file")
     parser.add_argument("languages", nargs="*")
-    parser.add_argument("--words", action="store_true", help="Link the full and basic dictionaries")
+    parser.add_argument("--words", action="store_true", help="Compatibility only: link the historical archives")
+    parser.add_argument("--game", nargs=2, metavar=("FROM","TO"), help="Attach one offline Core game pack")
+    parser.add_argument("--length", type=int, help="Source word length for --game")
+    parser.add_argument("--difficulty", type=int, choices=(1,2,3), help="Game generation class for --game")
     parser.add_argument("--word-labels", action=argparse.BooleanOptionalAction, default=None,
                         help="Include reviewed individual words, on for new projects")
     parser.add_argument("--cpp", action="store_true", help="Also export the offline C++17 header")
@@ -623,9 +647,11 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--content-only", choices=tuple(PATHS), help="Install content with its own project languages")
     mode.add_argument("--with-content", choices=tuple(PATHS), help="Configure interface and content together")
-    mode.add_argument("--plan", action="store_true", help="Preview localization setup without writing")
+    mode.add_argument("--plan", action="store_true", help="Preview localization or --game setup without writing")
+    mode.add_argument("--check-game", action="store_true", help="Rebuild and compare every attached game pack")
     mode.add_argument("--support", action="store_true", help="Preview anonymous totals without strings or paths")
     mode.add_argument("--review", action="store_true", help="Print a local translation review as JSON")
+    parser.add_argument("--core", action="store_true", help="Show candidate Core senses in a source review")
     mode.add_argument("--check-ui", action="store_true", help="Check all product keys in every configured UI language")
     mode.add_argument("--export-ui", type=Path, help="Build a complete standalone offline UI manifest in a new JSON file")
     mode.add_argument("--apply", type=Path, help="Apply checked project translations from a JSON batch")
@@ -647,7 +673,28 @@ if __name__ == "__main__":
         parser.error("--reuse-ui requires --check-ui or --export-ui")
     if args.since and not args.review:
         parser.error("--since requires --review")
-    if args.plan or args.review or args.support or args.apply or args.export_arb or args.check_ui or args.export_ui:
+    if args.core and not (args.review and strings):
+        parser.error("--core requires --review and --arb, --json or --python")
+    if not args.game and (args.length is not None or args.difficulty is not None):
+        parser.error("--length and --difficulty require --game")
+    if args.game or args.check_game:
+        import game_project
+
+        if (args.source or args.languages or strings or args.authored or args.words or args.cpp
+                or args.word_labels is not None or args.content_only or args.with_content or args.review
+                or args.support or args.apply or args.export_arb or args.check_ui or args.export_ui
+                or args.game and args.check_game):
+            parser.error("Select only --game FROM TO [--plan] or --check-game")
+        try:
+            if args.check_game:
+                result = game_project.inspect(args.folder)
+            else:
+                result = game_project.attach(args.folder, *args.game, length=args.length,
+                                             difficulty=args.difficulty, preview=args.plan)
+            print(json.dumps(result, ensure_ascii=False))
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+    elif args.plan or args.review or args.support or args.apply or args.export_arb or args.check_ui or args.export_ui:
         if args.cpp or args.words or (not args.plan and (args.source or args.languages or args.word_labels is not None)):
             parser.error("Separate project setup from review, export and edits")
         try:
@@ -666,7 +713,7 @@ if __name__ == "__main__":
                 if not result["ready"]:
                     raise SystemExit(1)
             elif args.review:
-                result = review(args.folder, strings, authored=args.authored)
+                result = review(args.folder, strings, authored=args.authored, core=args.core)
                 if args.since:
                     if not regular(args.since, 32 * 1024 * 1024):
                         raise ValueError("Нужен отчёт до 32 МБ")

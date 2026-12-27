@@ -38,6 +38,12 @@ def archive_bytes(source):
         raise ValueError("Desktop update exceeds installed clients' size limit")
     with tempfile.TemporaryDirectory() as tmp:
         update.unpack(SDK, archive, Path(tmp))
+        # Check the new runtime here without changing the historical bootstrap
+        # requirements for old signed versions and rollback.
+        for name in ("catalog/core.json", "catalog/core-game.json", "catalog/languages.json", "core_library.py",
+                     "core_assets.py", "game_project.py", "project.py", "local_catalog.py", "wordbricks.py"):
+            if not (Path(tmp) / name).is_file():
+                raise ValueError("Incomplete Core runtime: " + name)
     return archive
 
 

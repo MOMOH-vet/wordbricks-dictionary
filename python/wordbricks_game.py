@@ -1,4 +1,4 @@
-"""Standalone game adapter. No desktop app, dictionary, PyPI packages or account."""
+"""Standalone UI and offline game adapter. No desktop app, PyPI packages or account."""
 import hashlib
 import json
 from pathlib import Path
@@ -10,6 +10,43 @@ import threading
 import urllib.request
 
 _LIMIT = 4 * 1024 * 1024
+
+
+def load_game(manifest, pack_id, read):
+    """Open just one pack from the trusted game index. read(name) returns local bytes."""
+    if not isinstance(manifest, bytes) or len(manifest) > 262144:
+        raise ValueError("Invalid game index")
+    index = json.loads(manifest)
+    if (not isinstance(index, dict) or index.get("format") != "wordbricks.game.project.v1"
+            or not isinstance(index.get("packs"), list) or not 1 <= len(index["packs"]) <= 512
+            or not isinstance(pack_id, str) or not re.fullmatch(r"[a-z]{2}-[a-z]{2}(?:-l[1-9][0-9]{0,2})?(?:-d[123])?", pack_id)):
+        raise ValueError("Invalid game index")
+    matches = [p for p in index["packs"] if isinstance(p, dict) and p.get("id") == pack_id]
+    if len(matches) != 1:
+        raise ValueError("Missing or duplicate game pack")
+    item = matches[0]
+    selection = item.get("selection")
+    if not isinstance(selection, dict):
+        raise ValueError("Missing game selection")
+    expected = (str(selection.get("source")) + "-" + str(selection.get("target"))
+                + ("-l" + str(selection["length"]) if selection.get("length") is not None else "")
+                + ("-d" + str(selection["difficulty"]) if selection.get("difficulty") is not None else ""))
+    name = "wordbricks-" + pack_id + ".json"
+    size = item.get("byteCount")
+    if expected != pack_id or item.get("file") != name or type(size) is not int or not 0 < size <= _LIMIT:
+        raise ValueError("Invalid game resource")
+    raw = read(name)
+    if not isinstance(raw, bytes) or len(raw) != size or hashlib.sha256(raw).hexdigest() != item.get("sha256"):
+        raise ValueError("Game pack checksum mismatch")
+    data = json.loads(raw)
+    if (not isinstance(data, dict) or data.get("format") != "wordbricks.game.v1"
+            or data.get("edition") != index.get("edition") or not data.get("edition")
+            or data.get("catalogVersion") != index.get("catalogVersion") or not data.get("catalogVersion")
+            or not isinstance(data.get("selection"), dict) or data["selection"] != item.get("selection")
+            or not isinstance(data.get("pairs"), list) or not data["pairs"]
+            or len(data["pairs"]) != item.get("pairCount") or data.get("pairCount") != len(data["pairs"])):
+        raise ValueError("Wrong game pack")
+    return data
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

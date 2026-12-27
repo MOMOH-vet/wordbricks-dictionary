@@ -337,7 +337,7 @@ def edit_project(app, folder, source, *, background):
     import project
     import setup_guide
 
-    report = project.review(folder, source)
+    report = project.review(folder, source, core=True)
     drafts = {}
     ui, p = app.ui, app.ui.px
     title = compact_name(folder.name, 38)
@@ -364,8 +364,9 @@ def edit_project(app, folder, source, *, background):
     entry.pack(side="left", fill="x", expand=True, ipady=p(7), padx=p(10))
     if source:
         ui.button(search, "Перевести", lambda: suggest()).pack(side="right", padx=(p(8), 0))
+    modes = ["Все строки", "На проверку", "Мои правки"] + (["Черновики"] if source else [])
     mode = ttk.Combobox(search, state="readonly", width=15, font=ui.font(14), style="W.TCombobox",
-                        values=["Все строки", "На проверку", "Мои правки"] + (["Черновики"] if source else []))
+                        values=modes)
     mode.current(0)
     mode.pack(side="right")
     surface = tk.Frame(body, bg=PAPER)
@@ -440,11 +441,13 @@ def edit_project(app, folder, source, *, background):
             if group == 2 and (row["kind"] not in ("project", "key") or
                                row["kind"] == "project" and row["id"]):
                 continue
-            candidate = suggestion(row)
-            if group == 3 and not candidate:
+            candidate = suggestion(row) if group != 4 else None
+            options = row.get("core", ())
+            if (group == 3 and not candidate) or (group == 4 and not options):
                 continue
-            if find and find not in (candidate or "").casefold() and not any(
-                    find in row[k].casefold() for k in ("id", "original", "value", "description")):
+            if (find and find not in (candidate or "").casefold() and not any(
+                    find in row[k].casefold() for k in ("id", "original", "value", "description"))
+                    and not any(find in option["translation"].casefold() for option in options)):
                 continue
             count += 1
             if count > 500:
@@ -454,10 +457,13 @@ def edit_project(app, folder, source, *, background):
                 status = "Устарело"
             elif "context" in row["issues"]:
                 status = "Нужен контекст"
+            if options:
+                status = "Выбор смысла" if len(options) > 1 else "Вариант Core"
             tags = ["alternate"] if count % 2 == 0 else []
-            if candidate or row["issues"]:
-                tags.append("draft" if candidate else "attention")
-            values = [row["id"] or "—", row["original"], candidate or row["value"],
+            if candidate or options or row["issues"]:
+                tags.append("draft" if candidate or options else "attention")
+            variants = " / ".join(item["translation"] for item in options) if group == 4 else ""
+            values = [row["id"] or "—", row["original"], candidate or variants or row["value"],
                       "Черновик" if candidate else status]
             table.insert("", "end", iid=str(i), values=[" ".join(x.split()) for x in values], tags=tags)
         if count:
@@ -468,6 +474,9 @@ def edit_project(app, folder, source, *, background):
         info = f"Найдено {count}" if count else "Совпадений нет. Можно добавить свою строку."
         if group == 3 and not count:
             info = "Здесь нет черновиков. Проверьте другой язык или вернитесь ко всем строкам."
+        if group == 4:
+            info = (f"Найдено {count}. Откройте «Изменить» и выберите значение. В проект попадёт только сохранённый перевод."
+                    if count else "Нет пропусков с подходящими вариантами Core. Проверьте поиск и язык.")
         if count > 500:
             info += ". Показаны первые 500. Уточните поиск."
         note.configure(text=info, fg=MUTED)
@@ -475,6 +484,9 @@ def edit_project(app, folder, source, *, background):
     def load(new, code=None):
         nonlocal report
         report = new
+        mode.configure(values=modes + (["Варианты Core"] if "coreVersion" in report else []))
+        if mode.current() < 0:
+            mode.current(0)
         codes = report["languages"]
         picker.configure(values=[project.NAMES[c] for c in codes])
         picker.current(codes.index(code) if code in codes else 0)
@@ -484,7 +496,7 @@ def edit_project(app, folder, source, *, background):
 
     def refresh():
         try:
-            load(project.review(folder, source), locale())
+            load(project.review(folder, source, core=True), locale())
             app.restore_project()
         except (ValueError, OSError):
             note.configure(text="Проверьте настройки проекта и исходный файл.", fg=RED)
@@ -584,10 +596,48 @@ def edit_project(app, folder, source, *, background):
         if row and row["description"]:
             ui.label(panel, row["description"][:240], 13, MUTED, wraplength=p(430),
                      justify="left").pack(anchor="w", pady=(0, p(8)))
-        candidate = suggestion(row)
+        candidate = suggestion(row) if mode.current() != 4 else None
         target = area("Черновик для проверки" if candidate else "Перевод",
                       row["value"] if row and row["kind"] != "original" else candidate or "", stale)
         whole = tk.BooleanVar(form, value=not key)
+        if row and row.get("core"):
+            options = row["core"]
+            bar = tk.Frame(panel, bg=PAPER)
+            bar.pack(fill="x")
+            ui.label(bar, "Из Core", 14, INK, True).pack(side="left")
+            senses = ttk.Combobox(bar, state="readonly", width=18, font=ui.font(14), style="W.TCombobox",
+                                  values=[f'{i}. {item["translation"]}' for i, item in enumerate(options, 1)])
+            senses.pack(side="left", fill="x", expand=True, padx=p(8))
+            meaning = ui.label(panel, size=13, color=MUTED, wraplength=p(430), justify="left")
+            meaning.pack(anchor="w", pady=(p(5), p(8)))
+
+            def use_option():
+                if senses.current() < 0:
+                    return
+                target.delete("1.0", "end")
+                target.insert("1.0", options[senses.current()]["translation"])
+                if len(options) > 1 or "context" in row["issues"]:
+                    whole.set(False)
+                    switch.configure(state="disabled")
+                    show_scope()
+                target.focus_set()
+
+            insert = ui.button(bar, "Подставить", use_option)
+            insert.pack(side="right")
+
+            def show_meaning(*_):
+                index = senses.current()
+                insert.configure(state="normal" if index >= 0 else "disabled")
+                meaning.configure(text=options[index]["sense"][:180] if index >= 0
+                                  else "Сверьте значение с описанием строки.")
+                ui.fit(form)
+
+            if len(options) == 1:
+                senses.current(0)
+            else:
+                senses.set("Выберите значение")
+            senses.bind("<<ComboboxSelected>>", show_meaning)
+            show_meaning()
         if key and not stale and row["kind"] not in ("key", "project"):
             switch = ttk.Checkbutton(panel, text="Для всего проекта", variable=whole,
                                      style="Edit.SDK.TCheckbutton", cursor=ui.select)

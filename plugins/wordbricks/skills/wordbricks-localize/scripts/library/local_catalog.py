@@ -12,9 +12,11 @@ import stat
 import tempfile
 import unicodedata
 
-PUBLICATION = json.loads((Path(__file__).resolve().parent / "catalog/dictionary.json").read_bytes())
-VERSION = PUBLICATION["version"]
-DIGEST = PUBLICATION["basic"]["sha256"]
+# Frozen identifiers in Core v1, installed v1 UI labels and outstanding review
+# receipts. Their meaning must not change when an archive moves or is retired.
+VERSION = "2026.11.28.1.1"
+BASE_MANIFEST = "f3bce5f4a4b7f758322d7cbbfd4424444e8635842f65647134380afe177b573b"
+DIGEST = "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52"
 ORIGIN = "https://wordbricks.vet-ka.uz/data/dictionary/"
 URL = ORIGIN + VERSION + "/wordbricks-basic.zip"
 SLOTS = re.compile(r"\{[a-zA-Z][a-zA-Z0-9_]*\}")
@@ -40,13 +42,32 @@ def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
 
 
+def archive_metadata():
+    """Open the historical download descriptors only for explicit compatibility operations."""
+    path = CATALOG.parent / "dictionary.json"
+    if not regular(path, 8192):
+        raise ValueError("Invalid historical dictionary metadata")
+    data = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+    if (sha(encode(data)) != "52d722a010c88025da5ac9109dbab160df9d209107a257f1b6189f2a46467a57"
+            or data["version"] != VERSION or data["manifestSha256"] != BASE_MANIFEST
+            or data["basic"]["sha256"] != DIGEST):
+        raise ValueError("Unexpected historical dictionary")
+    return data
+
+
+def __getattr__(name):
+    if name == "PUBLICATION":  # older SDK users import this as a dict
+        return archive_metadata()
+    raise AttributeError(name)
+
+
 def dictionary_config(full=False):
     basic = {"version": VERSION, "url": URL, "sha256": DIGEST, "rows": "pairs.jsonl",
              "metadata": "dataset.json", "licenses": ["licenses.json", "license-references/"]}
     if full:
         base = ORIGIN + VERSION + "/"
-        detail = PUBLICATION["detailed"]
-        basic.update(manifest=base + "manifest.json", manifestSha256=PUBLICATION["manifestSha256"],
+        detail = archive_metadata()["detailed"]
+        basic.update(manifest=base + "manifest.json", manifestSha256=BASE_MANIFEST,
                      detailed={"url": base + detail["file"], "rows": "entries.jsonl",
                                **{k: detail[k] for k in ("byteCount", "entryCount", "composition", "sha256")}})
     return basic
@@ -231,7 +252,6 @@ def manifest(source, languages, *, words=True):
         packs.append(entry)
     config = {"format": "wordbricks.phrases.v1", "source": source,
               "catalog": EXTENDED if extended else COMMIT if words else PHRASES_ONLY, "revision": CATALOG.name,
-              "dictionary": dictionary_config(),
               "originals": [{"id": k, "value": v} for k, v in source_labels(source, original).items()],
               "languages": packs}
     if words:
@@ -326,8 +346,10 @@ def read_config(folder):
             if "overrides" in previous:
                 overrides(previous)
                 expected["overrides"] = previous["overrides"]
-            if "detailed" in previous["dictionary"]:
-                expected["dictionary"] = dictionary_config(True)
+            # Older UI manifests carry a compatibility link to the game
+            # archive. Verify it if present without adding it to new UIs.
+            if "dictionary" in previous:
+                expected["dictionary"] = dictionary_config("detailed" in previous["dictionary"])
         else:
             expected = {"format": "wordbricks.dictionary.v1", "dictionary": dictionary_config(True)}
         if previous == expected:

@@ -433,7 +433,9 @@ class Theme:
         return submit
 
     def divider(self, parent, gap=14):
-        tk.Frame(parent, height=self.px(1), bg=BORDER).pack(fill="x", pady=self.px(gap))
+        line = tk.Frame(parent, height=self.px(1), bg=BORDER)
+        line.pack(fill="x", pady=self.px(gap))
+        return line
 
     def label(self, parent, text="", size=14, color=INK, bold=False, **kw):
         return tk.Label(parent, text=text, font=self.font(size, bold), fg=color, bg=parent["bg"],

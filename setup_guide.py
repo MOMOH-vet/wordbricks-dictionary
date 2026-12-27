@@ -7,6 +7,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from desktop_style import PAPER, CLOUD, MUTED, INK, PRIMARY, RED, language_flag
 import project
+import game_project
 import connect_install
 import offline_models
 import desktop_update
@@ -30,13 +31,29 @@ PLATFORMS = {
         "в начале .cpp, остальные строки вставьте в функцию. Выбранные языки работают без сети."),
 }
 WORDS = {
-    "Поиск на Python": ("LOOKUP", "Вызывайте lookup после ввода слова. В каждом результате есть значение "
-                       "и перевод. Для слов с разными значениями учитывайте conceptId."),
+    "Поиск на Python": ("LOOKUP", "Встроенный Core работает без сети. Смотрите match, чтобы отличить "
+                       "перевод формы от начального слова или примера. Смысл выбирайте по conceptId."),
     "Кроссворд на Python": ("PAIRS", "Для генерации уровней используйте игровые пары. Сохраните conceptId "
-                            "загаданного слова, чтобы показать верный перевод. Первый запуск скачает базовый набор."),
-    "JSON для других движков": ("EXPORT", "Скопируйте созданный level.json в ресурсы игры. Читайте word и translation "
-                                  "по conceptId. Сохраните лицензии из базового архива. Подробности в CONNECT.md."),
+                            "загаданного слова, чтобы показать верный перевод. Пары уже есть в SDK."),
+    "JSON для других движков": ("EXPORT", "Скопируйте level.json в ресурсы игры. В массиве pairs читайте word "
+                                  "и translation по conceptId. Сохраните редакцию и сведения об источниках из sources."),
 }
+
+GAME_CLIENTS = {
+    "Сайт на JavaScript": "Сохраните модуль рядом с наборами. Вызовите из модуля на HTTPS-сайте. "
+                          "Для работы без сети включите файлы в кэш сайта.",
+    "Unity (C#)": "Сохраните адаптер в Assets. Вызовите при подготовке уровня. "
+                  "Список и файлы наборов уже находятся в Assets/Resources.",
+    "Flutter (Dart)": "Добавьте crypto и файлы наборов со списком в flutter.assets. Импортируйте адаптер, "
+                      "dart:typed_data и package:flutter/services.dart. Вставьте в async-метод.",
+    "Python": "Сохраните адаптер и example.py рядом с wordbricks.game.json.",
+}
+
+
+def game_example(choice, item):
+    syntax, adapter, _ = PLATFORMS[choice]
+    key = game_project.pack_id(item["selection"])
+    return (GAME_CLIENTS[choice], block("<!-- GAME_CLIENT -->", syntax).replace("en-ru-l5-d1", key), adapter)
 
 
 # Keep installed content adapters separate from the UI renderer examples.
@@ -214,6 +231,7 @@ def open_guide(app, topic, initial=0):
     footer.pack(fill="x", pady=(p(12), 0))
     tabs = []
     selected = {}
+    selected_games = {}
 
     def line(text, *, size=14, color=MUTED, bold=False, gap=9):
         label = ui.label(panel, text, size, color, bold, justify="left", wraplength=p(510))
@@ -260,32 +278,30 @@ def open_guide(app, topic, initial=0):
             ui.label(cell, value, 20, INK, True).pack(pady=(p(5), 0))
         ui.label(row, "→", 22, PRIMARY, True).grid(row=0, column=1)
 
-    def connect():
+    def connect(game_folder=None):
         win.withdraw()
-        if words:
-            linked = app.choose_words()
-            win.deiconify()
-            if linked:
-                render(1)
+        if game_folder:
+            selected_games.pop(game_folder, None)
+            form = app.game_export_window(game_folder, lambda: render(1))
         else:
-            form = app.choose(lambda: render(1))
-            if form is True:
-                if app.folder in app.embedded:
-                    win.destroy()
-                    app.embedded_status(details=True)
-                else:
-                    win.deiconify()
-                    render(1)
-                return
-            if form is None:
+            form = (app.choose_words if words else app.choose)(lambda: render(1))
+        if form is True:
+            if app.folder in app.embedded:
+                win.destroy()
+                app.embedded_status(details=True)
+            else:
                 win.deiconify()
-                return
+                render(1)
+            return
+        if form is None:
+            win.deiconify()
+            return
 
-            def restore(event):
-                if event.widget is form and win.winfo_exists():
-                    win.deiconify()
+        def restore(event):
+            if event.widget is form and win.winfo_exists():
+                win.deiconify()
 
-            form.bind("<Destroy>", restore, add="+")
+        form.bind("<Destroy>", restore, add="+")
 
     def start():
         illustration()
@@ -293,8 +309,9 @@ def open_guide(app, topic, initial=0):
         listed = listed_folder()
         line("Папка проекта" if current else "Выберите папку проекта", size=17, color=INK, bold=True)
         if words:
-            line("В wordbricks.json появятся ссылки на словарь и контрольные суммы. "
-                 "Для кроссворда можно взять только пары для уровня. Для поиска есть словоформы.")
+            line("Выберите два языка, длину слова и сложность. В ресурсах проекта появятся "
+                 "слова для игры без сети и список наборов wordbricks.game.json. "
+                 "Повторите подключение, чтобы добавить другой набор.")
         else:
             line("Интерфейс переводит меню и кнопки. Подключите ARB или JSON для сверки своих строк "
                  "или добавьте замены в «Переводах».")
@@ -364,25 +381,37 @@ def open_guide(app, topic, initial=0):
             caption = current.name if len(current.name) <= 20 else current.name[:19] + "…"
         ui.label(tools, caption, 16, INK, True, wraplength=p(234), justify="left").pack(side="left")
         installed = [] if words else installed_content(current)
-        options = list(WORDS if words else PLATFORMS) + installed
+        packs = app.game_packs.get(current) if words else None
+        options = list(GAME_CLIENTS if packs else WORDS if words else PLATFORMS) + installed
         if not words and installed and not app.config:
             options = installed
         picker = ttk.Combobox(tools, state="readonly", values=options, width=23,
                               style="W.TCombobox", font=ui.font(14))
         picker.pack(side="right")
         index = 0
-        if current and not words:
+        if current and (not words or packs):
             if (current / "Assets").is_dir() and (current / "ProjectSettings").is_dir():
                 index = 1
             elif (current / "pubspec.yaml").is_file():
                 index = 2
             elif (current / "pyproject.toml").is_file():
                 index = 3
-            elif any(current.glob("*.uproject")):
+            elif not words and any(current.glob("*.uproject")):
                 index = 4
         if installed:
             index = options.index(installed[0])
         picker.current(options.index(selected[current]) if selected.get(current) in options else index)
+        if packs:
+            row = tk.Frame(panel, bg=PAPER)
+            row.pack(fill="x", pady=(0, p(10)))
+            choices = [item["id"] for item in packs]
+            latest, key = getattr(app, "latest_game_pack", (None, None))
+            key = selected_games.get(current, key if latest == current else None)
+            pack_picker = ttk.Combobox(row, state="readonly", width=28, style="W.TCombobox", font=ui.font(14),
+                        values=[item["id"] + "    " + app.t("gamePairs", count=item["pairCount"]) for item in packs])
+            pack_picker.pack(side="left")
+            pack_picker.current(choices.index(key) if key in choices else 0)
+            ui.button(row, "Добавить набор", lambda: connect(current), "Link").pack(side="right")
         note = line("")
         code_box = ui.card(panel, gap=10, fill=CLOUD, radius=11, inset=(13, 10))
         font = {"darwin": "Menlo", "win32": "Consolas"}.get(sys.platform, "DejaVu Sans Mono")
@@ -425,18 +454,23 @@ def open_guide(app, topic, initial=0):
 
         def select(event=None):
             selected[current] = picker.get()
-            instructions, source, path = example(picker.get(), app.config, app.content)
-            is_python = words or picker.get() == "Python"
+            if packs:
+                item = packs[pack_picker.current()]
+                selected_games[current] = item["id"]
+                instructions, source, path = game_example(picker.get(), item)
+            else:
+                instructions, source, path = example(picker.get(), app.config, app.content)
+            is_python = picker.get() in WORDS or picker.get() == "Python"
             launch.pack_forget()
             kit = model_folder(picker.get(), app.content)
             if kit:
                 launch.configure(text="Скопировать путь к моделям", command=lambda: copy(launch, str(kit)))
                 launch.pack(side="right")
             elif is_python:
-                if words:
+                if words and not packs:
                     instructions += " Сохраните example.py в папке SDK."
                 shell = "PowerShell" if sys.platform == "win32" else "терминал"
-                place = "SDK" if words else "проекта"
+                place = "SDK" if words and not packs else "проекта"
                 if python_command():
                     instructions += f" Скопируйте команду и вставьте в {shell} в папке {place}."
                     launch.configure(text="Команда запуска", command=lambda: copy(launch, python_command()))
@@ -459,9 +493,22 @@ def open_guide(app, topic, initial=0):
                 fit()
 
         picker.bind("<<ComboboxSelected>>", select)
+        if packs:
+            pack_picker.bind("<<ComboboxSelected>>", select)
         select()
 
     def verify():
+        if words and folder() in app.game_packs:
+            current = folder()
+            line("Проверка игровых наборов", size=17, color=INK, bold=True)
+            line("SDK заново соберёт каждый набор из встроенного Core и сверит содержимое файлов без сети.")
+            line(str(current), bold=True)
+            check = ui.button(panel, "Проверить наборы", lambda: app.check_game_packs(current, check, status), "Action")
+            check.pack(anchor="w", pady=(0, p(8)))
+            status = line("")
+            line("Запустите игру без сети. Проверьте чтение нужного набора и возврат к сохранённой партии. "
+                 "Сохраняйте редакцию, версию каталога, идентификатор набора и conceptId каждой пары.")
+            return
         if not words and (selected.get(folder()) in CONTENT or app.content and not app.config):
             line("Проверьте Connect", size=17, color=INK, bold=True)
             expected = content_sample(app.content)[3]

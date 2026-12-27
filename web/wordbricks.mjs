@@ -1,4 +1,38 @@
 // Web, WebView and JavaScript games. Static data only. Call from a secure context.
+const sha256 = async data => {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+};
+
+// The game bundles its own trusted manifest. No requests are made by this adapter.
+export async function loadGame(index, id, read) {
+  if (index?.format !== 'wordbricks.game.project.v1' || !Array.isArray(index.packs) ||
+      !index.packs.length || index.packs.length > 512 || typeof id !== 'string' ||
+      !/^[a-z]{2}-[a-z]{2}(?:-l[1-9][0-9]{0,2})?(?:-d[123])?$/.test(id)) throw Error('Invalid game index');
+  const items = index.packs.filter(p => p?.id === id);
+  if (items.length !== 1) throw Error('Missing or duplicate game pack');
+  const {byteCount, sha256: hash, pairCount, file} = items[0];
+  const selection = {...items[0].selection};
+  const expected = selection.source + '-' + selection.target +
+    (selection.length == null ? '' : '-l' + selection.length) +
+    (selection.difficulty == null ? '' : '-d' + selection.difficulty);
+  const {edition, catalogVersion} = index;
+  if (expected !== id || file !== 'wordbricks-' + id + '.json' || !Number.isInteger(byteCount) ||
+      byteCount <= 0 || byteCount > 4194304) throw Error('Invalid game resource');
+  const raw = await read(file);
+  if (!(raw instanceof ArrayBuffer || raw instanceof Uint8Array) ||
+      raw.byteLength !== byteCount) throw Error('Wrong game pack size');
+  const bytes = new Uint8Array(raw instanceof ArrayBuffer ? raw.slice(0) : raw);
+  if (await sha256(bytes) !== hash) throw Error('Game pack checksum mismatch');
+  const data = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
+  if (data?.format !== 'wordbricks.game.v1' || !edition || data.edition !== edition ||
+      !catalogVersion || data.catalogVersion !== catalogVersion || !data.selection ||
+      ['source','target','length','difficulty'].some(k => data.selection[k] !== selection[k]) ||
+      !Array.isArray(data.pairs) || !pairCount || data.pairCount !== pairCount ||
+      data.pairs.length !== pairCount) throw Error('Wrong game pack');
+  return data;
+}
+
 export class WordBricks {
   #ticket = 0;
   #active = new Map();
@@ -62,9 +96,7 @@ export class WordBricks {
         parts.push(value);
       }
       const data = await new Blob(parts).arrayBuffer();
-      const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-      const digest = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-      return digest === hash ? data : null;
+      return await sha256(data) === hash ? data : null;
     };
     try {
       let cache, data;

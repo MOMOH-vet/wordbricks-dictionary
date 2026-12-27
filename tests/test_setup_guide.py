@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import project
+import game_project
 import setup_guide as guide
 
 
@@ -65,6 +66,24 @@ class ManualSetup(unittest.TestCase):
             self.assertIsNone(path)
             compile(code, "<dictionary>", "exec")
             self.assertIn("from wordbricks import ", code)
+
+    def test_linked_game_example_uses_the_selected_game_without_the_sdk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            item = game_project.attach(root, "fr","uz",length=4)
+            for name in guide.GAME_CLIENTS:
+                _, text, adapter = guide.game_example(name, item)
+                self.assertIn("fr-uz-l4", text)
+                self.assertNotIn("en-ru-l5-d1", text)
+                self.assertTrue((guide.SDK_ROOT / adapter).is_file())
+                if name == "Python":
+                    guide.save_adapter(adapter, root)
+                    script = root/"example.py"
+                    script.write_text(text, encoding="utf-8")
+                    result = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(script)],
+                                            cwd=root.parent, capture_output=True, timeout=15, encoding="utf-8")
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertTrue(result.stdout.strip())
 
     def test_install_does_not_replace_files(self):
         with tempfile.TemporaryDirectory() as folder:

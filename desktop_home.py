@@ -12,7 +12,7 @@ from desktop_reader import Comparison
 from desktop_style import (HomeViewport, language_flag, vector, BORDER, CLOUD, DIALOG_BORDER,
                            INK, MUTED, PAGE, PAPER, PRIMARY, SOFT, compact_name)
 from diagnostics import SDK
-from wordbricks import ORIGIN, PUBLICATION, save_result
+from wordbricks import ORIGIN, archive_metadata, save_result
 
 LABELS = json.loads((Path(__file__).parent / "catalog/desktop.json").read_bytes())
 SEARCH_LANGUAGES = {code: name + (" (пилот)" if code in project.PILOT else "")
@@ -246,10 +246,7 @@ class Home:
         self.effort_picker.configure(values=[f"×{e}" if e else self.t("automatic") for e in self.efforts])
         self.agent_menu()
         if not self.only_help:
-            for key, button in self.downloads.items():
-                size = f"{PUBLICATION[key]['byteCount']/1e6:.1f}"
-                amount = size.replace(".", ",")+" МБ" if self.language == "ru" else size+" MB"
-                button.configure(text=self.t("download")+" "+amount)
+            self.translate_archives()
             self.reader.draw()
             if not self.folder:
                 self.local.configure(text=self.t("all"))
@@ -410,12 +407,51 @@ class Home:
         library_row = tk.Frame(page, bg=PAPER)
         library_row.pack(fill="x")
         self.caption(library_row, "libraries", 18, INK, True).pack(side="left")
+        self.game_export = self.action(library_row, "gameExport", self.game_export_window, "Action")
+        self.game_export.pack(side="right", padx=(p(8), 0))
         self.action(library_row, "coreExport", self.save_core, "Outline").pack(side="right")
-        self.caption(page, "libraryHint", 14, MUTED).pack(anchor="w", pady=(p(5), p(11)))
+        meta = tk.Frame(page, bg=PAPER)
+        meta.pack(fill="x", pady=(p(6), 0))
+        self.license = ui.button(meta, "WordBricks / Wiktionary / CC BY-SA 4.0",
+                                 lambda: webbrowser.open("https://wordbricks.vet-ka.uz/dictionary"), "Link")
+        self.license.pack(side="left")
         self.downloads = {}
+        self.archive_panel = tk.Frame(page, bg=PAPER)
+        self.archive_button = ui.button(meta, "", self.toggle_archives, "Link")
+        self.archive_button.pack(side="right")
+        self.archive_anchor = ui.divider(page, 13)
+        self.attach_words(page)
+
+    def translate_archives(self):
+        shown = bool(self.archive_panel.winfo_manager())
+        self.archive_button.configure(text=self.t("archives")+("  ▴" if shown else "  ▾"))
+        for key, button in self.downloads.items():
+            size = f"{self.archive_info[key]['byteCount']/1e6:.1f}"
+            amount = size.replace(".", ",")+" МБ" if self.language == "ru" else size+" MB"
+            button.configure(text=self.t("download")+" "+amount)
+
+    def toggle_archives(self):
+        if self.archive_panel.winfo_manager():
+            self.archive_panel.pack_forget()
+        else:
+            if not self.downloads:
+                try:
+                    self.archive_info = archive_metadata()
+                except (OSError, ValueError):
+                    self.problem(self.t("archiveError"))
+                    return
+                self.build_archives()
+            self.archive_panel.pack(fill="x", before=self.archive_anchor)
+        self.translate_archives()
+        self.resize()
+
+    def build_archives(self):
+        ui, p, page = self.ui, self.ui.px, self.archive_panel
+        self.caption(page, "libraryHint", 14, MUTED, wraplength=p(675), justify="left").pack(
+            anchor="w", pady=(p(5), p(11)))
         for key, name in (("basic", "basic"), ("detailed", "full")):
-            info = PUBLICATION[key]
-            url = ORIGIN + PUBLICATION["version"] + "/" + info["file"]
+            info = self.archive_info[key]
+            url = ORIGIN + self.archive_info["version"] + "/" + info["file"]
             if key == "detailed":
                 ui.divider(page, 8)
             box = tk.Frame(page, bg=PAPER)
@@ -430,13 +466,10 @@ class Home:
             self.caption(box, name, 16, INK, True).pack(anchor="w")
             self.caption(box, name+"Hint", 14, MUTED, wraplength=p(560), justify="left").pack(
                 anchor="w", pady=(p(4), 0))
-        meta = tk.Frame(page, bg=PAPER)
-        meta.pack(fill="x")
-        ui.label(meta, PUBLICATION["version"], 13, MUTED).pack(side="left")
-        self.license = ui.button(meta, "WordBricks / Wiktionary / CC BY-SA 4.0",
-                                 lambda: webbrowser.open("https://wordbricks.vet-ka.uz/dictionary"), "Link")
-        self.license.pack(side="left", padx=p(6))
-        ui.divider(page, 13)
+        ui.label(page, self.archive_info["version"], 13, MUTED).pack(anchor="w", pady=(p(4), 0))
+
+    def attach_words(self, page):
+        p = self.ui.px
         attach = tk.Frame(page, bg=PAPER)
         attach.pack(fill="x")
         actions = tk.Frame(attach, bg=PAPER)

@@ -54,7 +54,7 @@ python3 -B -m unittest discover -s tests -p quest_window.py -v
 
 ## Проекты, подключённые в коде
 
-В 0.29.0 откройте «Выбрать проект» или «+» и укажите корень приложения. Для нового проекта откроется мастер. Если в Flutter есть единственный файл `lib/l10n/app_XX.arb` на поддерживаемом языке, мастер предложит его как исходный. При нескольких файлах проверьте выбранный исходный язык.
+В 0.30.0 откройте «Выбрать проект» или «+» и укажите корень приложения. Для нового проекта откроется мастер. Если в Flutter есть единственный файл `lib/l10n/app_XX.arb` на поддерживаемом языке, мастер предложит его как исходный. При нескольких файлах проверьте выбранный исходный язык.
 
 Для проекта с действующими настройками WordBricks кнопка добавляет локальную ссылку. Повторный выбор поднимает проект в списке. Существующие настройки можно открыть отдельно.
 
@@ -138,6 +138,10 @@ class Labels(context: Context) : Closeable {
 
 Для нового проекта переключатель **Слова из словаря** включён. В уже подключённом проекте откройте **Локализация → Настроить**, включите этот пункт, сохраните настройки и обновите конфигурацию в приложении. В командной строке добавьте `--word-labels` или `--no-word-labels` к команде подключения локализации. Без флага сохраняется режим существующего проекта. Код старого клиента умеет читать новые подписи. Для второго аргумента обновите файл SDK, сохранив свои изменения.
 
+Если исходный файл подключён, откройте **Переводы → Варианты Core → Изменить**. Для строки «Замок» выберите `lock` по описанию двери или `castle` для здания на карте. Нажмите **Подставить**, поправьте регистр при необходимости и нажмите **Сохранить**. До сохранения вариант остаётся подсказкой, отмена оставляет проект без изменений. Для неоднозначного или повторяющегося слова выбор из Core действует только на этот ключ.
+
+Проверить те же варианты локально можно командой `python3 -B project.py ../game --review --core --arb ../game/app_ru.arb`. Поддерживаются и `--json`, `--python`, `--authored`. В отчёте указаны версия Core и список `core` у пропусков с точным совпадением по словарной статье. Сверяйте `translation`, пояснение `sense` и идентификатор `conceptId` с контекстом строки. Имена, переменные, совпадения только по начальной форме и готовые переводы пропускаются. Эта проверка работает без сети и моделей. В экспорт попадают только готовые переводы и сохранённые правки.
+
 После успешного выбора языка вызовите обычный метод вывода текста. Проверяйте результат на самом экране проекта.
 
 | Передали при RU → EN | Получили | Причина |
@@ -158,7 +162,7 @@ class Labels(context: Context) : Closeable {
 
 ### WordBricks Core
 
-[Словарь на сайте](https://wordbricks.vet-ka.uz/dictionary#dictionary-downloads) и **Словарь → Сохранить Core (JSON)** в SDK 0.29.0 дают один набор `wordbricks.core.v1`. В редакции `154a8c6bedba35b9` от 24 декабря 2026 года 5 114 понятий и 1 046 словоформ или примеров на всех 42 направлениях. Сохраните `sources` с атрибуцией и лицензией CC BY-SA 4.0. Переводы подготовлены с участием ИИ. Выбирайте смысл в контексте.
+[Словарь на сайте](https://wordbricks.vet-ka.uz/dictionary#dictionary-downloads) и **Словарь → Сохранить Core (JSON)** в SDK 0.30.0 дают один набор `wordbricks.core.v1`. В редакции `154a8c6bedba35b9` от 24 декабря 2026 года 5 114 понятий и 1 046 словоформ или примеров на всех 42 направлениях. Сохраните `sources` с атрибуцией и лицензией CC BY-SA 4.0. Переводы подготовлены с участием ИИ. Выбирайте смысл в контексте.
 
 После проверки SDK выполните в его папке следующие команды.
 
@@ -187,35 +191,70 @@ family = core.family("apple")
 | `example` | `example` показывает употребление формы глагола в предложении. |
 | `lemma` | `lemmaTranslation` переводит исходную форму слова. Так, «кошками» находит «кошка». Падеж, число и согласование в предложении проверяет автор. |
 
-В составе SDK есть дополнительный индекс 110 494 форм RU, FR и UZ из проверенного подробного ZIP. Он связывает написания с основами. Эта часть остаётся в SDK при экспорте публичного JSON. Для полной грамматической записи используйте подробный поиск ниже. Набор Core не меняет допустимые слова и сложность игровых заданий.
+### Модули Core
+
+Базовый поиск работает без сети. Для точных словоформ можно установить модуль выбранного языка или явно запросить нужную часть с сайта. Сохраняйте редакцию модуля вместе с данными игры.
+
+| Задача | Какие данные нужны |
+| --- | --- |
+| Подписи и фразы | Подключите Connect или экспорт интерфейса. Новому проекту достаточно пакетов его языков. |
+| Найти понятие на семи языках | `lookup` по умолчанию использует встроенный Core. Флаг `--core` сохранён. |
+| Составить уровни | `Dictionary()` собирает 28 392 допустимые пары по правилам игры из Core без сети. |
+| Разобрать словоформу | Встроенный индекс связывает 110 494 написания и разбора RU, FR и UZ с исходными понятиями. С точным модулем доступен и перевод формы для EN, FR, RU и UZ. |
+| Собрать все варианты для одного или многих слов | `GameCatalog` последовательно проверяет полный локальный комплект из 49 частей. Он включает 4 669 основ и 111 540 форм с игровыми правилами для четырёх языков. |
+
+Индекс остаётся в SDK при выгрузке семиязычного JSON. Дополнительные части принадлежат определённой редакции игры. Появление нового понятия в Core само по себе не меняет правила, уровни и сохранённые партии.
+
+Для автономного разбора передайте папку с частями или установите нужный язык один раз. В примерах `MODULES` указывает на каталог `c1627062816f9eda` с файлами `.wbz`. Установка проверяет все 16 частей языка перед активацией. Повторный запуск восстанавливает только повреждённые и недостающие части. Если проверка замены не проходит, прежние файлы сохраняются. Русский занимает около 4,8 МБ, французский 4,8 МБ и узбекский 8,2 МБ.
+
+```sh
+python3 wordbricks.py lookup ru лодками --to en --forms "$MODULES"
+python3 wordbricks.py install-forms ru --source "$MODULES"
+python3 wordbricks.py lookup ru лодками --to en
+python3 wordbricks.py lookup en boats --to ru --all-readings "$MODULES"
+```
+
+С модулем ответ для «лодками» содержит `translation` со значением `boats`. Без модуля `lemmaTranslation` даёт перевод «лодка». Для глагольных примеров проверяйте `example`. При переходе к DE, KK или JA используйте перевод начальной формы, если отдельный разбор отсутствует. Команды `--fetch-forms` и `install-forms ru --download` явно запрашивают одну часть по написанию или весь язык. Сервер видит язык и номер части. Текст запроса и файлы проекта остаются локальными.
+
+```python
+from core_assets import FormReader, GameCatalog
+from core_library import bundled
+import os
+
+folder = os.environ["MODULES"]
+forms = FormReader(folder)
+rows = bundled().lookup("ru", "лодками", target="en", forms=forms)
+assert rows[0]["translation"] == "boats"
+game = GameCatalog(folder)
+variants = game.lookup_many("en", ["boat", "boats"], target="ru")
+assert "лодками" in {r["terms"]["ru"] for r in variants["boats"]}
+```
+
+`lookup_many` читает полный комплект один раз для всей группы и возвращает результаты по нормализованным ключам. Вызывайте его при подготовке ресурса игры. Для интерактивного поиска отдельного написания достаточно `FormReader`. `GameCatalog.lookup` поддерживает `basic=True` с целевым языком для отбора допустимых игровых пар. Сохраняйте `conceptId`, `formOf`, редакцию и атрибуцию, включая `license` из манифеста модулей.
 
 **Обновление редакции.** Сверьте SHA-256 нового JSON с контрольной суммой со страницы словаря. Для одного запроса добавьте к `lookup` параметры `--core-file wordbricks-core.json --sha256 "$DIGEST"`, где `DIGEST` — отдельно проверенная сумма. SDK проверяет версию основы, все направления, источники, сохранность прежних понятий и связи словоформ. При несовместимой правке используйте полный проверенный выпуск. Установленный комплект и пользовательские файлы остаются прежними.
 
-Для воспроизведения текущей сборки из исходников скачайте оба указанных файла в отдельную папку. Выполните `python3 tools/sync_core.py /path/to/wordbricks-core.json --sha256 "$DIGEST" --archive /path/to/wordbricks-dictionary.zip`. Команда проверит закреплённый архив, все связи и точное совпадение с `catalog/core.json`. Сопровождающий добавляет `--write` только при подготовке новой редакции после проверки изменений. Ответы участников попадают в библиотеку после редакционного отбора.
+Для сверки исходников используйте `python3 tools/sync_core.py /path/to/wordbricks-core.json --sha256 "$DIGEST" --modules "$MODULES"`. Команда проверит обе локальные части SDK, включая карту игровых направлений и привязку форм. `--write` применяют только при подготовке новой редакции. Вариант `--archive /path/to/wordbricks-dictionary.zip` вместо `--modules` оставлен для сравнения с историческим изданием и работает только на чтение. Ответы участников попадают в Core после редакционного отбора.
 
 ### Словарь
 
-Для поиска проект не нужен. Введите «лодка» на главном экране, выберите **Русский** и нажмите Enter или **Найти слово**. Для проверки словоформы попробуйте «лодки». Быстрый поиск работает локально для семи языков. Для RU, EN, FR и UZ подробный поиск дополнительно запрашивает части опубликованного словаря. Для слов на других языках попробуйте «Алма», «城» или «Apfel».
+Для поиска проект не нужен. Введите «лодка» на главном экране, выберите **Русский** и нажмите Enter. Быстрый поиск работает локально для семи языков. Подробная панель сначала использует установленные формы и при необходимости может запросить одну проверенную часть. При недоступности части остаётся ответ по исходному понятию.
 
-1. Нажмите **Подключить к проекту** в разделе «Словарь». В файле wordbricks.json появится раздел dictionary со ссылками на данные и контрольными суммами. При выборе проекта с локализацией оба раздела сохранятся.
-2. Для поиска в игре вызывайте lookup при подтверждении слова вне потока отрисовки. Различайте значения по conceptId и sense, обрабатывайте отсутствие ответа и сбой сети.
-3. Примеры ниже выполняются в папке SDK. Сохраните выбранный пример как example.py и запустите `python3 example.py`, в переносной версии Windows используйте `.\runtime\python.exe -B -X utf8 example.py`. Чтобы использовать из другого Python-проекта, добавьте каталог SDK в пути импорта своего приложения. У SDK своя проверенная версия данных в catalog/dictionary.json. Проверьте её соответствие dictionary.version в проекте.
+Для игры вызывайте поиск вне потока отрисовки, различайте значения по `conceptId` и `sense`. Сохраните пример как `example.py` в папке SDK и запустите `python3 example.py`. В переносной версии Windows используйте `.\runtime\python.exe -B -X utf8 example.py`.
 
 <!-- LOOKUP -->
 ```python
-from wordbricks import WordCatalog, display_sense
-book = WordCatalog()
-rows, more = book.lookup("ru", "лодки", target="en")
-for row in rows:
-    form = row.get("formOf") or {}
-    print(row["conceptId"], form.get("lemma"), row["terms"]["en"], display_sense(row))
-if more:
-    print("Показана только часть результатов")
+from core_library import bundled
+from wordbricks import display_sense
+
+for row in bundled().lookup("ru", "лодки", target="en"):
+    value = row.get("translation") or row.get("lemmaTranslation") or row.get("example")
+    print(row["conceptId"], row["match"], value, display_sense(row))
 ```
 
-Для пробы вне игры создайте пустую папку и выполните `python3 project.py /path/to/folder --words`. Затем запустите пример из корня SDK. Он читает публичный индекс по сети, используя версию из SDK. Для «лодки» проверьте начальную форму «лодка», перевод boats и разбор формы. Допуск слова в кроссворд проверяется отдельно через `basic=True`. Сетевая ошибка отличается от успешного пустого ответа.
+Для клиентов старого публичного индекса команда `python3 project.py /path/to/folder --words` сохраняет в `wordbricks.json` раздел `dictionary` со ссылками и контрольными суммами. Существующая локализация сохраняется. Сверяйте `dictionary.version` с `catalog/dictionary.json`. Для обращения к старой публикации по сети используйте `python3 wordbricks.py lookup ru лодки --to en --historical` или `WordCatalog().lookup("ru", "лодки", target="en")`.
 
-Для составления уровней используйте базовые пары. При первом запуске загрузится небольшой проверенный архив. Сделайте выборку один раз и используйте её повторно. Доступны length и difficulty.
+Для составления уровней используйте базовые пары. Подготовьте набор один раз и используйте его повторно. Доступны `length` и `difficulty`.
 
 <!-- PAIRS -->
 ```python
@@ -225,16 +264,94 @@ for row in book.select("ru", "en", word="лодка"):
     print(row["conceptId"], row["translation"])
 ```
 
-Для других движков можно при сборке подготовить небольшой JSON с парами одного направления и уровня сложности. Скопируйте полученный файл в ресурсы игры и прочитайте как массив объектов. При проверке ответа сравнивайте conceptId задания и показывайте translation. При распространении данных сохраните атрибуцию, licenses.json и license-references из базового архива. См. [условия](README.md#licenses). Для онлайн-поиска произвольного слова на другом языке программирования понадобится [реализация чтения индекса](#full-word-lookup).
+### Подключение слов к проекту
+
+Откройте **Словарь → Подключить к проекту**, выберите папку, направление, длину слова и сложность. Нажмите **Сохранить**. Для добавления другого набора выберите ту же папку ещё раз. Сохранённые переводы интерфейса, настройки Connect и старые ссылки остаются в своих файлах.
+
+В окне **Код для проекта** выберите платформу и набор. Мастер подставит его идентификатор в пример. На следующем шаге нажмите **Проверить наборы**. Ссылки для прежних клиентов доступны отдельно через **Архивы прежних версий**.
+
+В терминале укажите существующую папку игры. Первая команда показывает размер и количество пар без записи. Последняя заново собирает все подключённые наборы из встроенного Core и сверяет каждый байт. Это можно делать при сборке проекта без сети.
+
+```sh
+python3 project.py ./MyGame --game en ru --length 5 --difficulty 1 --plan
+python3 project.py ./MyGame --game en ru --length 5 --difficulty 1
+python3 project.py ./MyGame --game fr uz
+python3 project.py ./MyGame --check-game
+```
+
+Первый набор содержит 232 пары, второй 2 158. Рядом со списком `wordbricks.game.json` появятся `wordbricks-en-ru-l5-d1.json` и `wordbricks-fr-uz.json`. Unity получает их в `Assets/Resources`, Unreal в `Content/WordBricks`, другие проекты в выбранной папке. Повторный запуск сохраняет совпадающие файлы. Если обнаружены чужие изменения, проверьте их перед продолжением. Для новой игровой редакции подготовьте отдельную папку и сохраните данные незавершённых партий.
+
+Добавьте список наборов в доверенные ресурсы приложения. Клиент открывает один файл по его идентификатору и проверяет размер, SHA-256, редакцию, параметры и количество пар. При ошибке оставьте рабочий набор или предложите повторить загрузку. Сохраняйте `edition`, `catalogVersion`, идентификатор набора и `conceptId` вместе с партией. Передайте игроку атрибуцию и условия из `sources`. Запуск SDK, подключение локализации и участие в сборе слов для игры не требуются.
+
+<!-- GAME_CLIENT -->
+**JavaScript.** Подключите [wordbricks.mjs](web/wordbricks.mjs) как модуль. В примере браузер читает файлы самого проекта по HTTPS. Для автономного режима включите файлы в сборку или локальный кэш приложения.
+
+```js
+import {loadGame} from './wordbricks.mjs';
+const read = async name => {
+  const res = await fetch('./' + name);
+  if (!res.ok) throw Error(name);
+  return res.arrayBuffer();
+};
+const index = JSON.parse(new TextDecoder().decode(await read('wordbricks.game.json')));
+const pack = await loadGame(index, 'en-ru-l5-d1', read);
+console.log(pack.pairs[0].word, pack.pairs[0].translation);
+```
+
+**Unity.** Сохраните [WordBricks.cs](unity/WordBricks.cs) в Assets. Загрузите данные один раз при подготовке уровня. Для собственного загрузчика передайте функцию чтения локального файла по имени.
+
+```cs
+var index = UnityEngine.Resources.Load<UnityEngine.TextAsset>("wordbricks.game").bytes;
+var pack = WordBricks.GamePack.Load(index, "en-ru-l5-d1",
+    file => UnityEngine.Resources.Load<UnityEngine.TextAsset>(
+        System.IO.Path.GetFileNameWithoutExtension(file)).bytes);
+UnityEngine.Debug.Log(pack.pairs[0].word + " → " + pack.pairs[0].translation);
+```
+
+**Flutter.** Сохраните [wordbricks.dart](dart/wordbricks.dart) в lib, подключите `crypto`, включите список и файлы наборов в `flutter.assets` в pubspec.yaml. Вызовите в асинхронном методе с импортом адаптера, `dart:typed_data` и `package:flutter/services.dart`.
+
+```dart
+final index = await rootBundle.loadString('wordbricks.game.json');
+final pack = await loadGame(index, 'en-ru-l5-d1',
+    (name) async => Uint8List.sublistView(await rootBundle.load(name)));
+print(pack['pairs'].first['translation']);
+```
+
+**Python.** Сохраните [wordbricks_game.py](python/wordbricks_game.py) и пример в папке со списком наборов. Для запуска используйте обычный Python 3.10+.
+
+```python
+from pathlib import Path
+from runpy import run_path
+
+folder = Path(__file__).resolve().parent
+load_game = run_path(str(folder / "wordbricks_game.py"))["load_game"]
+index = (folder / "wordbricks.game.json").read_bytes()
+pack = load_game(index, "en-ru-l5-d1", lambda name: (folder / name).read_bytes())
+print(pack["pairs"][0]["word"], pack["pairs"][0]["translation"])
+```
+
+### Экспорт слов для игры
+
+Откройте **Словарь → Слова для игры**. Выберите исходный язык, язык перевода, длину слова и сложность. Проверьте количество пар и нажмите **Сохранить**. Для экспорта не нужно подключать проект или включать сбор слов.
+
+Ту же выборку для Unity, Flutter или веба можно получить из командной строки. Пример для английских слов длиной пять букв с русским переводом и первой категорией сложности.
+
+```sh
+python3 wordbricks.py export-game en ru level.json --length 5 --difficulty 1
+python3 wordbricks.py export-game en ru level.json --length 5 --difficulty 1 --check
+```
+
+Чтобы получить все разрешённые пары направления, опустите оба фильтра. Поддерживаются EN, FR, RU и UZ. Существующий файл всегда сохраняется. Режим `--check` заново строит выборку в памяти и сверяет каждый байт. Обе команды возвращают количество пар, размер, SHA-256 и редакцию. Пустая выборка считается ошибкой.
 
 <!-- EXPORT -->
 ```python
-import json
-from wordbricks import Dictionary
-pairs = Dictionary().select("ru", "en", difficulty=1)
-with open("level.json", "x", encoding="utf-8") as file:
-    json.dump(list(pairs), file, ensure_ascii=False)
+from wordbricks import export_game
+
+result = export_game("level.json", "en", "ru", length=5, difficulty=1)
+print(result["pairCount"], result["sha256"])
 ```
+
+Положите `level.json` в ресурсы проекта. В формате `wordbricks.game.v1` массив `pairs` хранит `word`, `translation`, `sense`, `conceptId`, `translationRevision` и `generationClass`. При сохранении партии фиксируйте редакцию `edition` и версию игры `catalogVersion`. Разные значения одного слова различаются по `conceptId`. Сохраните `sources` с атрибуцией, лицензией и описанием изменений. При распространении данных приложите исходные уведомления и ссылки на лицензии из `sources.base`. См. [условия](README.md#licenses).
 
 ## Runtime adapters
 
@@ -318,13 +435,15 @@ When passing an FString, keep its UTF-8 conversion alive until the result is cop
 
 ## Optional dictionary for word games
 
-The dictionary field describes the public basic ZIP independently of UI translation. A host in any language can fetch it once. Validate the pinned SHA-256 before reading the named members, limit the download to 32 MiB, and avoid unpacking untrusted paths. Validate dataset.json version, counts and languages. Stream pairs.jsonl or read pairs.csv. Use conceptId to distinguish senses and sourceLanguage, targetLanguage, word, translation and generationClass to pick words. Keep licenses.json and license-references when sharing the data. See [licenses](README.md#licenses). Menu-only clients never need this download. No contribution code belongs in a game.
+The optional `dictionary` field describes the public basic ZIP for legacy integrations. New UI-only manifests omit it. Existing verified links survive edits. A host in any language can fetch it once. Validate the pinned SHA-256 before reading the named members, limit the download to 32 MiB, and avoid unpacking untrusted paths. Validate dataset.json version, counts and languages. Stream pairs.jsonl or read pairs.csv. Use conceptId to distinguish senses and sourceLanguage, targetLanguage, word, translation and generationClass to pick words. Keep licenses.json and license-references when sharing the data. See [licenses](README.md#licenses). Menu-only clients never need this download. No contribution code belongs in a game.
 
 ### Full word lookup
 
 The dictionary-only manifest uses `wordbricks.dictionary.v1`. A combined project keeps `wordbricks.phrases.v1`. Both expose the same dictionary fields. Adding one module preserves the other. The desktop remembers several folders locally in `.work/project.json`. A project remains configured when another is selected. The app does not monitor folders or inject code.
 
-Try `python wordbricks.py lookup ru лодки` or call `rows, truncated = WordCatalog().lookup("ru", "лодки", target="en")`. The SDK looks up one exact spelling at a time. Inspect sense, terms and formOf. Use `basic=True` with a target for compact game pairs only. A form or dictionary-only entry does not automatically qualify as a game question.
+In this source tree, `python wordbricks.py lookup ru лодки` searches multilingual Core offline. Use `--forms DIR` for a native inflection or `--all-readings DIR` to include reverse matches from all four game languages. The latter is intended for build tools. `GameCatalog(DIR).lookup_many("en", ["boat", "boats"], target="ru")` streams the parts once for both queries.
+
+For the archived online index use `--historical` or `rows, truncated = WordCatalog().lookup("ru", "лодки", target="en")`. Inspect sense, terms and formOf. Use `basic=True` with a target for compact game pairs only. A dictionary match alone does not qualify as a game question.
 
 For other languages use dictionary.manifest and manifestSha256. Validate each referenced JSON file against its descriptor before parsing. See WordCatalog for normalization and the index path from language to prefix to locators to entries. Requests carry public index paths, never the literal query. A server can infer a prefix or range from these requests. No automatic uploads.
 
@@ -379,17 +498,17 @@ Only entries in an author's local glossary are eligible. The compiler embeds nam
 
 ### Промпт для словаря
 
-Выберите папку через «Словарь». Можно использовать словарь отдельно или добавить его в проект с локализацией. Для подключения из командной строки выполните `python project.py /path/to/project --words`.
+Выберите папку через «Словарь». Можно использовать словарь отдельно или добавить его в проект с локализацией. Для подключения из командной строки выберите [языки и параметры набора](#подключение-слов-к-проекту).
 
 <!-- WORDS -->
 ```text
-Подключи словарь WordBricks к текущему проекту. Найди wordbricks.json, прочитай dictionary. Официальный SDK и инструкция находятся на https://github.com/MOMOH-vet/wordbricks-dictionary в CONNECT.md. Сверь версию и SHA-256 с проверенным выпуском. Не меняй локализацию и не перезаписывай мои правки.
-Для игровых заданий используй базовые пары с разрешённым направлением и сложностью. Для поиска слов, значений и словоформ используй проверенный индекс полного словаря и небольшие части данных по запросу. См. WordCatalog.lookup в wordbricks.py. Не скачивай большой архив на устройство игрока без необходимости. Не выполняй полученные данные как код. Сохрани атрибуцию и файлы лицензий. Не публикуй проект, не включай помощь словарю, не отправляй тексты или ключи и не используй платные API. Проверь поиск основной формы и словоформы, разные значения, отсутствие совпадений и сбой сети. Объясни, как вызвать поиск из кода проекта.
+Подключи слова WordBricks Core к текущему проекту. Проверь wordbricks.game.json и подключённые наборы через project.py с флагом --check-game. Если наборов ещё нет, подбери направление, длину и сложность по требованиям игры и проверь их через --game с флагом --plan. Следуй CONNECT.md в проверенной версии SDK. Старый раздел dictionary в wordbricks.json оставь для совместимости. Не меняй локализацию и не перезаписывай мои правки.
+Для игровых заданий используй базовые пары с разрешённым направлением и сложностью. Для поиска значений используй встроенный Core. При наличии модулей SDK используй FormReader для точных словоформ. Старые интеграции с опубликованным индексом поддерживает WordCatalog.lookup в wordbricks.py. Не скачивай большой архив на устройство игрока без необходимости. Не выполняй полученные данные как код. Сохрани атрибуцию и файлы лицензий. Не публикуй проект, не включай помощь словарю, не отправляй тексты или ключи и не используй платные API. Проверь поиск основной формы и словоформы, разные значения, отсутствие совпадений и сбой сети. Объясни, как вызвать поиск из кода проекта.
 ```
 
 ## Локальный плагин Codex
 
-**[WordBricks Localization 0.3.0](PLUGIN.md#установка)** — отдельная бета на GitHub для Codex с Python 3.10+ на компьютере. Для перевода не нужно отдельно устанавливать настольный SDK. Внутри есть [навык](plugins/wordbricks/skills/wordbricks-localize/SKILL.md), [команда](plugins/wordbricks/skills/wordbricks-localize/scripts/wb.py) и проверяемая копия библиотек семи языков из SDK 0.28.0. В официальном каталоге плагин пока не опубликован.
+**[WordBricks Localization 0.4.0](PLUGIN.md#установка)** — отдельная бета на GitHub для Codex с Python 3.10+ на компьютере. Для перевода не нужно отдельно устанавливать настольный SDK. Внутри есть [навык](plugins/wordbricks/skills/wordbricks-localize/SKILL.md), [команда](plugins/wordbricks/skills/wordbricks-localize/scripts/wb.py) и проверяемая копия библиотек семи языков из SDK 0.28.0. В официальном каталоге плагин пока не опубликован.
 
 ### Подключение
 
@@ -445,13 +564,13 @@ python3 -I -B -S "$WB" verify ui_ru.arb draft_en.arb --to en --authored ui_en.ar
 Запускайте [сборщик](tools/package_plugin.py) из исходников в новую папку. Он сверяет автономную копию с исходными модулями, списком файлов и контрольными суммами в `sdk.lock.json`. Для обычной сборки достаточно Git. Сеть и рабочие данные SDK не нужны.
 
 ```sh
-python3 -I -B tools/package_plugin.py --out .work/plugins/0.3.0
-python3 -I -B tools/package_plugin.py --verify .work/plugins/0.3.0/WordBricks-Localization-0.3.0.zip
-python3 -I -B tools/package_plugin.py --verify .work/plugins/0.3.0/WordBricks-Marketplace-0.3.0.zip
-python3 -I -B tests/plugin_local.py --tk --zip .work/plugins/0.3.0/WordBricks-Localization-0.3.0.zip
+python3 -I -B tools/package_plugin.py --out .work/plugins/0.4.0
+python3 -I -B tools/package_plugin.py --verify .work/plugins/0.4.0/WordBricks-Localization-0.4.0.zip
+python3 -I -B tools/package_plugin.py --verify .work/plugins/0.4.0/WordBricks-Marketplace-0.4.0.zip
+python3 -I -B tests/plugin_local.py --tk --zip .work/plugins/0.4.0/WordBricks-Localization-0.4.0.zip
 ```
 
-При обновлении сначала проверьте модули, данные, лицензии и источники. Сверьте базовый архив с `catalog/dictionary.json`. Только для проверенного набора выполните `python3 -I -B tools/package_plugin.py --refresh-lock --archive /path/to/wordbricks-basic.zip`. Команда обновляет копию библиотеки, ссылки на источники, лицензию и контрольные суммы. Проверьте разницу, в том числе лишние файлы предыдущей версии, и повторите сборку с тем же `--archive` для сверки атрибуции. Обновляйте номер плагина независимо от SDK.
+При обновлении проверьте модули, данные, лицензии и источники. Выполните `python3 -I -B tools/package_plugin.py --refresh-lock`. При совпадении закреплённых лицензий и атрибуции команда переиспользует их локально. При изменении источников сверьте базовый архив с `catalog/dictionary.json` и укажите `--archive /path/to/wordbricks-basic.zip` для обновления и повторной сверки. Проверьте разницу, включая лишние файлы предыдущей версии. Обновляйте номер плагина независимо от SDK.
 
 В переносимом ZIP файл `plugin.json` лежит в корне. ZIP Marketplace и распакованная папка `marketplace` содержат этот же плагин и [индекс](.agents/plugins/marketplace.json). Суммы обоих архивов записаны в `SHA256SUMS`. Тест на macOS блокирует сеть через sandbox-exec и в отдельном профиле проверяет установку из каталога репозитория и из ZIP, обнаружение навыка, создание черновика, сверку и удаление. После удаления он переключает язык в отдельном окне Tk без SDK. Установленный ранее SDK 0.28.0 не меняется.
 
@@ -501,7 +620,7 @@ python3 -B tests/benchmark_localization.py pilot py
 
 ### Возможности языков
 
-Таблица относится к [выпуску 0.29.0](https://github.com/MOMOH-vet/wordbricks-dictionary/tree/v0.29.0/connect). См. [однократное подключение](#однократное-подключение). Используйте [реестр](connect/web/languages.json) той же версии, что и клиент. Оставляйте только разрешённые разработчиком языки. Выбор читателя не запускает распознавание или перевод.
+Таблица относится к [выпуску 0.30.0](https://github.com/MOMOH-vet/wordbricks-dictionary/tree/v0.30.0/connect). См. [однократное подключение](#однократное-подключение). Используйте [реестр](connect/web/languages.json) той же версии, что и клиент. Оставляйте только разрешённые разработчиком языки. Выбор читателя не запускает распознавание или перевод.
 
 | Возможность | Доступность |
 | --- | --- |
@@ -548,7 +667,7 @@ python project.py /path/to/game --json /path/to/game/game_ru.json --authored /pa
 
 ### Библиотеки строк
 
-В 0.29.0 есть 116 базовых подписей v1, 938 дополнительных ключей в [catalog/ui.json](catalog/ui.json) и 561 запись в [connect/expressions.json](connect/expressions.json). Порядок колонок задан в [реестре](catalog/languages.json). Восемь записей выражений требуют идентификатора смысла в последней колонке. Игровые шаблоны и варианты регистра считаются отдельно.
+В 0.30.0 есть 116 базовых подписей v1, 938 дополнительных ключей в [catalog/ui.json](catalog/ui.json) и 561 запись в [connect/expressions.json](connect/expressions.json). Порядок колонок задан в [реестре](catalog/languages.json). Восемь записей выражений требуют идентификатора смысла в последней колонке. Игровые шаблоны и варианты регистра считаются отдельно.
 
 ```sh
 python3 wordbricks.py phrase ru "Сохранить файл" --to de
@@ -563,7 +682,7 @@ python3 wordbricks.py phrase ja "はし" --to fr --sense bridge
 
 ### Поставка интерфейса и повторное использование
 
-В 0.29.0 отчёт `--check-ui` показывает для каждого языка число совпадений с общей библиотекой (`libraryMatches`), источники выбранных текстов (`kinds`), число переводов, отличающихся от оригинала после удаления крайних пробелов (`translated`), пропуски и ошибки. Смотрите список `distributed` перед обновлением приложения.
+В 0.30.0 отчёт `--check-ui` показывает для каждого языка число совпадений с общей библиотекой (`libraryMatches`), источники выбранных текстов (`kinds`), число переводов, отличающихся от оригинала после удаления крайних пробелов (`translated`), пропуски и ошибки. Смотрите список `distributed` перед обновлением приложения.
 
 В экспорт попадают целевые языки со статусом `catalog` и долей отличающихся строк от 50% включительно. Исходный язык остаётся доступным. Совпадающие названия брендов допустимы, при подсчёте доли не прибавляют баллов. Порог оценивает покрытие конкретного проекта, а качество и смысл проверяет человек. Варианты `pilot` и языки ниже порога остаются для работы в редакторе. Для прошедших порог нужен полный набор ключей. Ошибки формата любых авторских строк или отсутствие готовых целевых языков останавливают экспорт. Существующий файл сохраняется.
 

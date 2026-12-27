@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 
 from contribute import unique_keys
-from wordbricks import CACHE, DIGEST, Dictionary, _NoRedirect, WordCatalog, encode, key, save_result, sha, staged_result
+from wordbricks import CACHE, DIGEST, Dictionary, _NoRedirect, encode, key, save_result, sha, staged_result
 
 ROOT = CACHE / "weekly"
 START = date(2026, 12, 14)
@@ -370,12 +370,16 @@ def approve(batch, comparison, decisions, root, catalog=None):
             raise ValueError("Week already closed with other content")
         return dest
     # A missing game direction can already have a translation in the full dictionary.
-    reader = catalog or WordCatalog()
+    from core_library import bundled
     for task in delta["reviewed"]:
         if task.get("kind") in ("base","form"):
             raise ValueError("New concepts require independent editorial classification")
         if task["lang"] in ("en", "fr", "ru", "uz"):
-            rows, partial = reader.lookup("en", task["en"])
+            if catalog is None:
+                rows = bundled().lookup("en", task["en"], concept_id=task["id"])
+                partial = False
+            else:
+                rows, partial = catalog.lookup("en", task["en"])
             base = [r for r in rows if r["conceptId"] == task["id"]]
             if partial or len(base) != 1 or base[0]["terms"].get(task["lang"]):
                 raise ValueError("Existing or unresolved detailed entry: " + ticket(task))

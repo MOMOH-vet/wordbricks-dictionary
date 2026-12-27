@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import unicodedata
 
-from local_catalog import PUBLICATION, VERSION, encode, search_key, sha, staged_result
+from local_catalog import BASE_MANIFEST, SLOTS, VERSION, encode, search_key, sha, staged_result
 
 CATALOG = Path(__file__).resolve().parent / "catalog"
 PACK = CATALOG / "core.json"
@@ -15,6 +15,10 @@ LANGUAGES = {r["code"]:r["nativeName"] for r in json.loads((CATALOG / "languages
 LEGACY = {"en", "fr", "ru", "uz"}
 LIMIT = 16 * 1024 * 1024
 QUERY_LIMIT = 256
+# The signed v1 payload retains the original provenance fields for older
+# clients. Pin all catalog IDs (including forms) separately from weekly rows.
+ANCHORS = "3f15e4e1653e17e1a36234d7e6603d024770625bbe810aa7e31c96a9258b6698"
+LEMMA_INDEX = "ee926b573355ecd1ba661f1ab679443110ae83a6f6dfc3b38e92baff240404cf"
 
 
 def require(ok, message):
@@ -31,7 +35,7 @@ def checked_text(text, limit):
 def validate(doc):
     """Require the exact public wire format, version and provenance."""
     require(doc["format"] == "wordbricks.core.v1" and doc["languages"] == LANGUAGES
-            and doc["baseVersion"] == VERSION and doc["baseManifestSha256"] == PUBLICATION["manifestSha256"]
+            and doc["baseVersion"] == VERSION and doc["baseManifestSha256"] == BASE_MANIFEST
             and doc["sources"]["license"] == "https://creativecommons.org/licenses/by-sa/4.0/"
             and doc["sources"]["attribution"] and doc["sources"]["status"]
             and doc["version"] == sha(encode({k:v for k,v in doc.items() if k != "version"}))[:16],
@@ -41,6 +45,8 @@ def validate(doc):
     require(len(by_id) == len(entries) and list(by_id) == sorted(by_id)
             and doc["directions"] == {a+"-"+b:len(entries) for a in LANGUAGES for b in LANGUAGES if a != b},
             "Incomplete directions or duplicate concept")
+    require(sha(encode([k for k,r in by_id.items() if r["source"] == "catalog"])) == ANCHORS,
+            "Incomplete Core anchors")
     for key, row in by_id.items():
         terms = row["terms"]
         require(checked_text(key, 128) and checked_text(row["sense"], 512)
@@ -122,18 +128,32 @@ class Core:
         for row in self.by_id.values():
             if row["entryKind"] == "form":
                 self._children[row["formOf"]["baseConceptId"]].append(row["conceptId"])
-        composition = PUBLICATION["detailed"]["composition"]
-        require(len(self._bases) == composition["base"] and self._lemmas.keys() <= LEGACY
-                and all(len(v) == len(self._bases) for v in self._lemmas.values())
-                and sum(len(group)-1 for col in self._lemmas.values() for group in col if group)
-                + sum(r["entryKind"] == "form" and r["source"] == "catalog" for r in self.by_id.values())
-                == composition["forms"], "Incomplete form index")
+        require(self._lemmas.keys() <= LEGACY and all(len(v) == len(self._bases) for v in self._lemmas.values())
+                and pack["lemmaSha256"] == LEMMA_INDEX, "Incomplete form index")
 
     def family(self, concept_id):
         """Return the base and explicitly translated forms, never unrelated homographs."""
         entry = self.by_id[concept_id]
         base = entry["formOf"]["baseConceptId"] if entry["entryKind"] == "form" else concept_id
         return [deepcopy(self.by_id[k]) for k in [base, *self._children.get(base, ())]]
+
+    def label_options(self, source, rows, names=()):
+        """Offer whole headwords for missing labels. Never choose a sense or edit a translation."""
+        cache = {}
+        for row in rows:
+            text = row["original"]
+            if (row["kind"] != "original" or "unsupported" in row["issues"] or not row["id"]
+                    or row["id"].startswith("name_") or text in names or SLOTS.search(text)
+                    or not text.isprintable() or text != text.strip()):
+                continue
+            query = search_key(text)
+            if not 0 < len(query) <= QUERY_LIMIT:
+                continue
+            if query not in cache:
+                cache[query] = [item for item in self.lookup(source, query) if item["match"] == "base"]
+            if cache[query]:
+                yield row, [dict(conceptId=item["conceptId"], translation=item["terms"][row["locale"]],
+                                 sense=item["sense"]) for item in cache[query]]
 
     def _index(self, lang):
         if lang not in self._indexes:
@@ -158,14 +178,38 @@ class Core:
             self._indexes[lang] = table
         return self._indexes[lang]
 
-    def lookup(self, language, word, *, target=None, concept_id=None):
+    def lookup(self, language, word, *, target=None, concept_id=None, forms=None):
         """Exact whole terms only. A lemma hit is explicitly distinct from a translated surface."""
         require(language in LANGUAGES and (target is None or target in LANGUAGES and target != language),
                 "Invalid Core direction")
         query = search_key(word)
         require(0 < len(query) <= QUERY_LIMIT, "Invalid Core query")
         results = []
-        for key,kind in self._index(language).get(query, ()):
+        resolved = set()
+        matches = self._index(language).get(query, ())
+        parents = {key for key, kind in matches if kind == "lemma"}
+        if parents and forms is not None and (target is None or target in LEGACY):
+            for entry in forms.lookup(language, query):
+                ref = entry["formOf"]
+                parent = self.by_id.get(ref["baseConceptId"])
+                require(parent and parent["conceptId"] in parents and parent["entryKind"] == "base"
+                        and parent["terms"][language] == ref["lemma"] and ref["language"] == language
+                        and entry["entryKind"] == "form" and search_key(entry["terms"][language]) == query
+                        and entry["conceptId"] not in self.by_id and entry["terms"].keys() == LEGACY,
+                        "Form module belongs to another edition")
+                resolved.add(parent["conceptId"])
+                if concept_id is not None and concept_id not in (entry["conceptId"], parent["conceptId"]):
+                    continue
+                row = deepcopy({k:v for k,v in entry.items() if k != "game"})
+                kind = "example" if row["partOfSpeech"] == "verb" else "form"
+                row.update(match=kind, source="catalog")
+                if target:
+                    row["example" if kind == "example" else "translation"] = row["terms"][target]
+                results.append(row)
+            require(resolved == parents, "Incomplete form module")
+        for key,kind in matches:
+            if kind == "lemma" and key in resolved:
+                continue
             if concept_id is not None and concept_id != key:
                 continue
             row = deepcopy(self.by_id[key])

@@ -5,6 +5,56 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+/// Use the trusted game index and read only the selected local asset.
+Future<Map<String, dynamic>> loadGame(
+  String manifest,
+  String id,
+  Future<List<int>> Function(String name) read,
+) async {
+  if (manifest.length > 262144 ||
+      !RegExp(r'^[a-z]{2}-[a-z]{2}(?:-l[1-9][0-9]{0,2})?(?:-d[123])?$').hasMatch(id)) {
+    throw const FormatException('Invalid game index');
+  }
+  final index = jsonDecode(manifest);
+  if (index is! Map || index['format'] != 'wordbricks.game.project.v1' ||
+      index['packs'] is! List || (index['packs'] as List).length > 512) {
+    throw const FormatException('Invalid game index');
+  }
+  final matches = (index['packs'] as List).whereType<Map>().where((p) => p['id'] == id);
+  if (matches.length != 1) {
+    throw const FormatException('Missing or duplicate game pack');
+  }
+  final item = matches.single;
+  final name = 'wordbricks-' + id + '.json';
+  final size = item['byteCount'];
+  final selected = item['selection'];
+  if (selected is! Map) throw const FormatException('Missing game selection');
+  final expected = [
+    selected['source'], selected['target'],
+    if (selected['length'] != null) 'l${selected["length"]}',
+    if (selected['difficulty'] != null) 'd${selected["difficulty"]}',
+  ].join('-');
+  if (expected != id || item['file'] != name || size is! int || size <= 0 || size > 4194304) {
+    throw const FormatException('Invalid game resource');
+  }
+  final raw = await read(name);
+  if (raw.length != size || sha256.convert(raw).toString() != item['sha256']) {
+    throw const FormatException('Game pack checksum mismatch');
+  }
+  final data = jsonDecode(utf8.decode(raw));
+  if (data is! Map<String, dynamic> ||
+      data['format'] != 'wordbricks.game.v1' ||
+      data['edition'] == null || data['edition'] != index['edition'] ||
+      data['catalogVersion'] == null || data['catalogVersion'] != index['catalogVersion'] ||
+      data['selection'] is! Map ||
+      ['source', 'target', 'length', 'difficulty'].any((k) => data['selection'][k] != selected[k]) ||
+      data['pairs'] is! List || (data['pairs'] as List).isEmpty ||
+      data['pairCount'] != item['pairCount'] || data['pairCount'] != data['pairs'].length) {
+    throw const FormatException('Wrong game pack');
+  }
+  return data;
+}
+
 class WordBricks {
   final Directory cache;
   final String source;

@@ -24,12 +24,18 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from local_catalog import (DIGEST, ORIGIN, PUBLICATION, SLOTS, URL, VERSION, dictionary_config,
-                           encode, enough_translations, search_key, sha, staged_result, validate_message)
+from local_catalog import (BASE_MANIFEST, DIGEST, ORIGIN, SLOTS, URL, VERSION, archive_metadata, dictionary_config,
+                           encode, enough_translations, regular, search_key, sha, staged_result, validate_message)
 
 BLOCKS = 32
 CACHE = data_folder()
 LANG = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")
+
+
+def __getattr__(name):
+    if name == "PUBLICATION":  # support historical imports without loading the archive at startup
+        return archive_metadata()
+    raise AttributeError(name)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -38,8 +44,10 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def download(url, limit):
-    if not url.startswith((ORIGIN, f"https://api.github.com/repos/{REPO}/issues",
-                           f"https://raw.githubusercontent.com/{REPO}/")):
+    if not (url == "https://wordbricks.vet-ka.uz/wordbricks-core.json" or
+            re.fullmatch(r"https://wordbricks[.]vet-ka[.]uz/wordbricks-core/[0-9a-f]{16}/(?:ru|fr|uz)-[0-9a-f][.]wbz", url)
+            or url.startswith((ORIGIN, f"https://api.github.com/repos/{REPO}/issues",
+                           f"https://raw.githubusercontent.com/{REPO}/"))):
         raise ValueError("Unknown dictionary origin")
     context = ssl.create_default_context()
     if sys.platform == "darwin" and Path("/etc/ssl/cert.pem").is_file():
@@ -106,7 +114,7 @@ class WordCatalog:
         query = search_key(word)
         if not 0 < len(query) <= 128 or not LANG.fullmatch(language):
             raise ValueError("Invalid query")
-        manifest = self._asset({"file":"manifest.json", "sha256":PUBLICATION["manifestSha256"]})
+        manifest = self._asset({"file":"manifest.json", "sha256":BASE_MANIFEST})
         if (manifest["searchNormalization"] != "nfkc-lower-apostrophe-v1"
                 or language not in manifest["languages"]
                 or target is not None and (target not in manifest["languages"] or target == language)
@@ -183,7 +191,20 @@ def validate_dataset(manifest, rows, version=VERSION):
 class Dictionary:
     def __init__(self, data=None, version=VERSION, digest=DIGEST, *, checkpoint=lambda: None):
         checkpoint()
-        data = archive() if data is None else data
+        if data is None:
+            # The dataset ID also identifies outstanding leases and receipts.
+            # Reuse it only after checking every reconstructed pair and revision.
+            from core_assets import load_assets, game_rows
+            from core_library import bundled
+            assets = load_assets()
+            self.manifest = assets["dataset"]
+            if (version, digest) != (VERSION, DIGEST):
+                raise ValueError("Wrong dataset digest")
+            self.version, self.digest = version, digest
+            self.rows = game_rows(assets, bundled().by_id, checkpoint)
+            validate_dataset(self.manifest, self.rows, version)
+            self.blocks = None
+            return
         if sha(data) != digest:
             raise ValueError("Wrong dataset digest")
         self.version, self.digest = version, digest
@@ -231,6 +252,44 @@ class Dictionary:
     def pick(self, *args, **kwargs):
         choices = list(self.select(*args, **kwargs))
         return random.choice(choices) if choices else None
+
+
+def game_resource(source, target, *, length=None, difficulty=None, book=None):
+    """One canonical representation for the standalone export and linked game projects."""
+    from core_assets import MODULES
+    from core_library import LEGACY, bundled, require
+    require(isinstance(source, str) and isinstance(target, str) and source in LEGACY
+            and target in LEGACY and source != target, "Invalid game direction")
+    require(length is None or type(length) is int and length > 0, "Expected a positive word length")
+    require(difficulty is None or type(difficulty) is int and 1 <= difficulty <= 3, "Expected difficulty 1, 2 or 3")
+    if book is None:
+        book = Dictionary()
+    rows = list(book.select(source, target, length=length, difficulty=difficulty))
+    require(rows, "No eligible game pairs for this selection")
+    # Keep the exact game sense and translation revision alongside the word.
+    # A translation available for UI use does not grant gameplay eligibility.
+    selection = dict(source=source, target=target, length=length, difficulty=difficulty)
+    sources = dict(bundled().sources, selection="Direction and optional length and difficulty filters applied.")
+    document = dict(format="wordbricks.game.v1", edition=MODULES, catalogVersion=book.manifest["catalogVersion"],
+                    selection=selection, pairCount=len(rows), pairs=rows, sources=sources)
+    data = encode(document) + b"\n"
+    return data, dict(pairCount=len(rows), byteCount=len(data), sha256=sha(data), edition=MODULES)
+
+
+def export_game(path, source, target, *, length=None, difficulty=None, check=False):
+    """Prepare or compare one reproducible offline game resource. Never overwrite a project."""
+    from core_library import require
+    path = Path(path)
+    require(path.suffix.lower() == ".json" and not path.is_symlink(), "Expected a regular game JSON path")
+    require(check or not path.exists(), "Use a new game JSON file or --check")
+    data, receipt = game_resource(source, target, length=length, difficulty=difficulty)
+    if check:
+        require(path.exists() and regular(path, len(data)) and path.read_bytes() == data,
+                "Missing, modified or outdated game export")
+    else:
+        with staged_result(path, data) as staged:
+            os.link(staged, path)
+    return receipt
 
 
 def audit(book, part):
@@ -363,10 +422,28 @@ def main():
     review.add_argument("--item", type=int)
     review.add_argument("--decision", choices=["allow", "exclude", "unsure"])
     cmds.add_parser("check")
+    game = cmds.add_parser("export-game", help="Prepare one offline game resource from approved Core pairs")
+    game.add_argument("source")
+    game.add_argument("target")
+    game.add_argument("output", type=Path)
+    game.add_argument("--length", type=int, help="Normalized source word length")
+    game.add_argument("--difficulty", choices=(1, 2, 3), type=int)
+    game.add_argument("--check", action="store_true", help="Compare an existing resource without writing")
+    install = cmds.add_parser("install-forms", help="Attach one language for exact offline form lookup")
+    install.add_argument("language", choices=("ru", "fr", "uz"))
+    location = install.add_mutually_exclusive_group(required=True)
+    location.add_argument("--source", type=Path, help="Verified local Core module directory")
+    location.add_argument("--download", action="store_true", help="Fetch the selected language from WordBricks")
     lookup = cmds.add_parser("lookup")
     lookup.add_argument("language")
     lookup.add_argument("word")
     lookup.add_argument("--core", action="store_true", help="Search the offline multilingual Core")
+    modules = lookup.add_mutually_exclusive_group()
+    modules.add_argument("--historical", action="store_true", help="Search the archived public game index online")
+    modules.add_argument("--all-readings", type=Path, metavar="DIR",
+                         help="Search all four-language game modules offline, including reverse forms")
+    modules.add_argument("--forms", type=Path, help="Include exact forms from a local Core module directory")
+    modules.add_argument("--fetch-forms", action="store_true", help="Load one verified form shard from WordBricks")
     lookup.add_argument("--to", help="Return a Core result in this target language")
     lookup.add_argument("--concept", help="Require this exact concept ID in Core")
     lookup.add_argument("--core-file", type=Path, help="Read a newer public Core JSON for this lookup only")
@@ -399,19 +476,51 @@ def run(args):
         print(encode(dict(source=args.language, target=args.to, kind=kind, text=value,
                           matched=kind!="original")).decode())
         return
+    if args.command == "export-game":
+        report = export_game(args.output, args.source, args.target, length=args.length,
+                             difficulty=args.difficulty, check=args.check)
+        print(encode(report).decode())
+        return
+    if args.command == "install-forms":
+        from core_assets import install_forms
+        path = install_forms(CACHE, args.language, directory=args.source,
+                             fetch=download if args.download else None)
+        print("Core", args.language, path)
+        return
     if args.command == "lookup":
-        from core_library import Core, LANGUAGES, LEGACY, PACK, bundled
+        from core_library import Core, PACK, bundled
+        from core_assets import FormReader, installed_forms
         if (args.core_file is None) != (args.sha256 is None):
             raise ValueError("--core-file and --sha256 are required together")
-        if (args.core or args.to or args.concept or args.core_file or args.language in LANGUAGES.keys() - LEGACY):
-            library = (Core(json.loads(PACK.read_bytes()), update=args.core_file, digest=args.sha256)
-                       if args.core_file else bundled())
-            entries = library.lookup(args.language, args.word, target=args.to, concept_id=args.concept)
-            print(encode(dict(entries=entries, truncated=False, version=library.version,
-                              ambiguous=len(entries)>1, sources=library.sources)).decode())
+        if getattr(args, "all_readings", None):
+            from core_assets import GameCatalog
+            if args.core_file or args.core:
+                raise ValueError("Use the fixed game profile separately from multilingual Core")
+            game = GameCatalog(args.all_readings)
+            entries, more = game.lookup(args.language, args.word, target=args.to)
+            if args.concept is not None:
+                entries = [r for r in entries if args.concept in
+                           (r["conceptId"], r.get("formOf", {}).get("baseConceptId"))]
+            print(encode(dict(entries=entries, truncated=more, edition=game.edition,
+                              sources=bundled().sources)).decode())
             return
-        entries, more = WordCatalog().lookup(args.language, args.word)
-        print(encode({"entries": entries, "truncated": more}).decode())
+        if getattr(args, "historical", False):
+            if args.core or args.concept or args.core_file:
+                raise ValueError("Use historical and Core lookup separately")
+            entries, more = WordCatalog().lookup(args.language, args.word, target=args.to)
+            print(encode({"entries": entries, "truncated": more}).decode())
+            return
+        if getattr(args, "forms", None):
+            forms = FormReader(args.forms)
+        elif getattr(args, "fetch_forms", False):
+            forms = FormReader(fetch=download)
+        else:
+            forms = installed_forms(CACHE, args.language)
+        library = (Core(json.loads(PACK.read_bytes()), update=args.core_file, digest=args.sha256)
+                   if args.core_file else bundled())
+        entries = library.lookup(args.language, args.word, target=args.to, concept_id=args.concept, forms=forms)
+        print(encode(dict(entries=entries, truncated=False, version=library.version,
+                          ambiguous=len(entries)>1, sources=library.sources)).decode())
         return
     if args.command == "build":
         print("Fallback keys:", build(json.loads(args.source.read_bytes()),

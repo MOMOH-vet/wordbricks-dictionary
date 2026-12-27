@@ -129,6 +129,18 @@ class Delivery(unittest.TestCase):
         self.assertEqual(set(entries), required | {"python314._pth","SOURCE.txt"})
         self.assertIn(b"SQLite",entries["SOURCE.txt"])
 
+    def test_incomplete_core_pack_fails_before_signing(self):
+        from tools import desktop_release
+        root = Path(__file__).resolve().parents[1]
+        with zipfile.ZipFile(self.source, "w") as archive:
+            for name in sorted(desktop_update.REQUIRED | {"catalog/core.json"}):
+                archive.write(root / name, self.source.stem + "/" + name)
+        with patch("subprocess.check_output") as signer:
+            with self.assertRaisesRegex(ValueError, "Incomplete Core runtime: catalog/core-game"):
+                desktop_release.build(self.source)
+            signer.assert_not_called()
+        self.assertFalse((self.root / desktop_update.NAME).exists())
+
     def test_echo_cursors_and_comparison_reach_desktop_updates_and_windows(self):
         from tools import desktop_release, windows_portable
         root = Path(__file__).resolve().parents[1]
@@ -142,6 +154,8 @@ class Delivery(unittest.TestCase):
         icons.add("brand/ui/checked-content.svg")
         expected = cursors | layers | icons | {"catalog/desktop.json", "desktop_reader.py", "desktop_home.py",
                                               "catalog/core.json", "catalog/ui.json", "connect/expressions.json"}
+        expected.update({"catalog/core-game.json", "core_library.py", "core_assets.py", "game_project.py",
+                         "local_catalog.py", "wordbricks.py", "project.py", "catalog/languages.json"})
         expected.update({"android_project.py", "desktop_android.py", "android_connect.py",
                          "connect/android/assets.py", "connect/android/build.gradle.kts",
                          "connect/android/interface.tsv", "connect/android/src/main/AndroidManifest.xml",

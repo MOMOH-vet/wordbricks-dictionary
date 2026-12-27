@@ -30,6 +30,20 @@ class PluginPackage(unittest.TestCase):
             with patch.object(pkg, "ROOT", root):
                 self.assertEqual(files, pkg.entries())
                 self.assertFalse((root / ".work").exists())
+                pkg.refresh()
+                self.assertEqual(files, pkg.entries())
+                for key in ("catalog/dictionary.json", "catalog/core.json"):
+                    original = (root / key).read_bytes()
+                    changed = json.loads(original)
+                    if key.endswith("core.json"):
+                        changed["metadata"]["sources"]["attribution"] = "Changed source"
+                    else:
+                        changed["basic"]["sha256"] = "0"*64
+                    (root / key).write_bytes(json.dumps(changed).encode())
+                    with self.assertRaisesRegex(ValueError, "verified source archive"):
+                        pkg.refresh()
+                    (root / key).write_bytes(original)
+                    self.assertEqual(files, pkg.entries())
                 pkg.verify(pkg.build(root / "dist", pkg.entries()), files)
                 extra = directory / "extra.txt"
                 extra.write_text("Not part of the package")
@@ -215,6 +229,33 @@ class PluginCLI(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr[:150])
         self.assertFalse(p.stderr)
         return json.loads(p.stdout)
+
+    def test_pending_core_choices_match_the_sdk_without_changing_review_or_draft(self):
+        import project
+        self.save(self.source, dict(door="Замок", map="Замок", light="Маяк", name_owner="Маяк",
+                                    boats="Лодками", menu="Играть", title="Замок"))
+        self.save(self.host, dict(title="Palace"))
+        config = self.root / "wordbricks.json"
+        self.save(config, catalog.manifest("ru", ["en"]))
+        args = [self.source, "--to", "en", "--authored", self.host, "--project", self.root]
+        plain = self.call("prepare", *args, "--out", "-")
+        result = self.call("prepare", *args, "--out", "-", "--core")
+        self.assertNotIn("core", plain)
+        self.assertEqual(result["review"], plain["review"])
+        self.assertFalse(result["review"]["values"])
+        sdk = project.review(self.root, self.source, authored=[self.host], core=True)
+        self.assertEqual(result["coreVersion"], sdk["coreVersion"])
+        self.assertEqual(result["core"], {r["id"]:r["core"] for r in sdk["rows"] if "core" in r})
+        self.assertEqual(set(result["core"]), {"door", "map", "light"})
+        paged = self.call("preview", *args, "--pending", "2", "--core")
+        self.assertEqual(set(paged["core"]["en"]), {"door"})
+        self.call("preview", *args, "--core", fail=True)
+        self.call("draft", *args, "--out", self.out, "--strict", fail=True)
+        self.assertFalse(self.out.exists())
+        self.save(config, catalog.manifest("ru", ["en"], words=False))
+        no_words = self.call("prepare", *args, "--out", "-", "--core")
+        self.assertNotIn("core", no_words)
+        self.assertNotIn("coreVersion", no_words)
 
     def test_batch_and_pagination(self):
         pair = {"from":"ru","to":"en","text":"Замок"}

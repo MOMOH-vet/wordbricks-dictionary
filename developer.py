@@ -1,7 +1,8 @@
 """Connect projects to word data and UI translations. Independently watch for new public dictionary releases."""
 import atexit
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta
+import gc
 import json
 import math
 import os
@@ -31,6 +32,7 @@ import connect_install
 import android_project
 import desktop_android
 import core_library
+from core_assets import FormReader, installed_forms
 import offline_models
 import setup_guide
 import instance
@@ -38,6 +40,7 @@ import login_start
 import desktop_update
 import preview
 import project
+import game_project
 import weekly
 import cloud
 import pool
@@ -46,7 +49,7 @@ import reviewer
 import participation
 import publisher
 from workload import Capacity
-from wordbricks import (BLOCKS, CACHE, WordCatalog, display_sense, next_audit,
+from wordbricks import (BLOCKS, CACHE, Dictionary, download, display_sense, export_game, key as game_key, next_audit,
                         audit, audit_summary, valid_release, encode, save_result, sha)
 
 # Only the replacement process receives this hint. It never grants permission.
@@ -78,6 +81,46 @@ def take_reminder(only_help):
 
 def number(value):
     return f"{value:,}".replace(",", " ")
+
+
+@contextmanager
+def tkinter_collection(root):
+    """Keep cyclic finalizers for closed dialogs on Tcl's owning thread."""
+    # A worker expanding Core can trigger collection of a Tk variable cycle
+    # left by a closed dialog. On Aqua its destructor can crash inside Tcl.
+    # Only replace automatic scheduling for the duration of this event loop.
+    if sys.platform != "darwin" or not gc.isenabled():
+        yield
+        return
+    threshold, middle, oldest = gc.get_threshold()
+    passes = 0
+    timer = None
+
+    def collect():
+        nonlocal timer, passes
+        if gc.get_count()[0] >= threshold:
+            passes += 1
+            # Keep the large, long-lived word index out of frequent sweeps.
+            interval = max(1, middle)
+            generation = 0
+            if passes % interval == 0:
+                generation = 1
+            if passes >= interval * (oldest or 10):
+                generation, passes = 2, 0
+            gc.collect(generation)
+        timer = root.after(1000, collect)
+
+    gc.disable()
+    try:
+        timer = root.after(1000, collect)
+        yield
+    finally:
+        try:
+            if timer is not None:
+                root.after_cancel(timer)
+            gc.collect()
+        finally:
+            gc.enable()
 
 
 def background(root, task, callback, *, gate=None):
@@ -232,8 +275,21 @@ class Desktop(Home):
         self.choose(lambda: self.guide("phrases", page=1))
 
     def connect_words(self):
-        if self.choose_words():
-            self.guide("words", page=1)
+        return self.choose_words(lambda: self.guide("words", page=1))
+
+    def check_game_packs(self, folder, button, status):
+        button.configure(state="disabled")
+        status.configure(text="Проверяем наборы…", fg=MUTED)
+
+        def done(result, error):
+            button.configure(state="normal")
+            if error:
+                status.configure(text=self.t("gameLinkError"), fg=RED)
+            else:
+                status.configure(text=f'Проверено наборов — {len(result["packs"])}. Все данные совпадают с Core.',
+                                 fg=PRIMARY)
+
+        background(button, lambda: game_project.inspect(folder), done)
 
     def refresh_selected(self, event):
         # Re-read changes made in an editor while the utility was in the background.
@@ -246,6 +302,7 @@ class Desktop(Home):
         pos = self.word_list.current()
         current_words = old_words[pos] if 0 <= pos < len(old_words) else None
         self.projects, self.word_folders, self.missing_words = [], [], set()
+        self.game_packs = {}
         self.content_configs = {}
         self.embedded = {}
         self.incomplete = {}
@@ -282,7 +339,17 @@ class Desktop(Home):
                 self.projects.append((folder, source, config))
             elif link.get("localization") or source or link.get("content") or folder in self.embedded:
                 self.projects.append((folder, source, None))
-            if config and "detailed" in config["dictionary"]:
+            if link.get("game"):
+                try:
+                    doc = game_project.inspect(folder, verify=False)
+                    if doc:
+                        self.game_packs[folder] = doc["packs"]
+                except (OSError, ValueError):
+                    pass
+                self.word_folders.append(folder)
+                if folder not in self.game_packs:
+                    self.missing_words.add(folder)
+            elif config and "detailed" in config.get("dictionary", {}):
                 self.word_folders.append(folder)
             elif link.get("words") or (not config and not link.get("content") and link.get("localization") is False):
                 self.word_folders.append(folder)
@@ -345,23 +412,143 @@ class Desktop(Home):
             except (ValueError, OSError, KeyError, TypeError):
                 self.problem(self.t("coreSaveError"))
 
-    def lookup(self, catalog, lang, word, *, detailed=False):
-        local = core_library.bundled().lookup(lang, word) if lang in project.NAMES else []
+    def game_export_window(self, folder=None, completed=None):
+        """Choose one Core selection, either standalone or attached to the selected project."""
+        ui, p = self.ui, self.ui.px
+        win, body = self.dialogue(self.t("gameExport" if folder is None else "attach"))
+        win.grab_set()
+        if folder is not None:
+            ui.label(body, str(folder), 13, INK, True, wraplength=p(426), justify="left").pack(
+                fill="x", pady=(0, p(12)))
+        names = {k:v for k,v in project.NAMES.items() if k in core_library.LEGACY}
+        codes = {v:k for k,v in names.items()}
+        default = tuple(SEARCH_LANGUAGES)[self.word_language.current()]
+        form = tk.Frame(body, bg=PAPER)
+        form.pack(fill="x")
+        form.columnconfigure((0, 1), weight=1, uniform="game")
+        controls = []
+        for index, title in enumerate(("source", "gameTarget", "gameLength", "gameLevel")):
+            row, col = divmod(index, 2)
+            box = tk.Frame(form, bg=PAPER)
+            box.grid(row=row, column=col, sticky="ew", padx=(0, p(8)) if not col else (p(8), 0),
+                     pady=(0, p(14)))
+            ui.label(box, self.t(title), 13, MUTED).pack(anchor="w", pady=(0, p(5)))
+            field = ttk.Combobox(box, state="disabled", style="W.TCombobox", width=17, font=ui.font(14))
+            field.pack(fill="x")
+            controls.append(field)
+        source, target, length, level = controls
+        source.configure(values=list(names.values()))
+        source.set(names.get(default, names["en"]))
+        any_value = self.t("gameAny")
+        level.configure(values=(any_value, "1", "2", "3"))
+        level.current(0)
+        info = ui.label(body, self.t("gamePairs", count="…"), 15, PRIMARY, True, wraplength=p(426), justify="left")
+        info.pack(anchor="w")
+        ui.label(body, self.t("gameHint" if folder is None else "gameDesc"), 13, MUTED,
+                 wraplength=p(426), justify="left").pack(
+            fill="x", pady=(p(5), 0))
+        ui.divider(body, 14)
+        actions = tk.Frame(body, bg=PAPER)
+        actions.pack(fill="x")
+        book = None
+
+        def selection():
+            return dict(source=codes[source.get()], target=codes[target.get()],
+                        length=int(length.get()) if length.current() > 0 else None,
+                        difficulty=level.current() or None)
+
+        def update(event=None):
+            src = codes[source.get()]
+            previous = target.get()
+            choices = [v for k,v in names.items() if k != src]
+            target.configure(values=choices)
+            target.set(previous if previous in choices else choices[0])
+            options = sorted({len(game_key(r["word"])) for r in book.select(src, codes[target.get()])})
+            previous = length.get()
+            widths = [any_value, *map(str, options)]
+            length.configure(values=widths)
+            length.set(previous if previous in widths else any_value)
+            count = sum(1 for _ in book.select(**selection()))
+            info.configure(text=self.t("gamePairs", count=number(count)), fg=PRIMARY if count else RED)
+            submit.configure(state="normal" if count else "disabled")
+
+        def saved(result, error):
+            if not error:
+                win.destroy()
+                if folder is not None:
+                    try:
+                        project.remember(folder, game_project.path(folder))
+                        self.latest_game_pack = (folder, result["id"])
+                        self.restore_project(active=folder, words=True)
+                    except (OSError, ValueError) as exc:
+                        record("build", exc)
+                        self.problem(self.t("gameListError"))
+                        return
+                    if completed:
+                        completed()
+                return
+            for field in controls:
+                field.configure(state="readonly")
+            for control in actions.winfo_children():
+                control.configure(state="normal")
+            win.protocol("WM_DELETE_WINDOW", win.destroy)
+            win.bind("<Escape>", lambda _: win.destroy())
+            update()
+            info.configure(text=self.t("coreSaveError" if folder is None else "gameLinkError"), fg=RED)
+            ui.fit(win, 480)
+
+        def save():
+            if submit.instate(["disabled"]):
+                return
+            options = selection()
+            if folder is None:
+                name = "wordbricks-{}-{}.json".format(options["source"], options["target"])
+                dest = self.ask(filedialog.asksaveasfilename, parent=win, title=self.t("gameExport"),
+                                initialfile=name, defaultextension=".json", filetypes=[("JSON", "*.json")])
+                if not dest:
+                    return
+            for field in (*controls, *actions.winfo_children()):
+                field.configure(state="disabled")
+            win.protocol("WM_DELETE_WINDOW", lambda: None)
+            win.bind("<Escape>", lambda _: "break")
+            info.configure(text="…")
+            background(win, lambda: (export_game(dest, **options) if folder is None
+                                     else game_project.attach(folder, **options)), saved)
+
+        def ready(result, error):
+            nonlocal book
+            if error:
+                info.configure(text=self.t("auditFailed"), fg=RED)
+                return
+            book = result
+            for field in controls:
+                field.configure(state="readonly")
+                field.bind("<<ComboboxSelected>>", update)
+            update()
+
+        submit = ui.form_actions(actions, win, self.t("save"), save)
+        submit.configure(state="disabled")
+        ui.fit(win, 480)
+        background(win, Dictionary, ready)
+        return win
+
+    def lookup(self, lang, word, *, remote=None):
+        # The quick panel is always offline. An explicit detailed lookup can
+        # request one verified language shard if the local index has a form.
+        library = core_library.bundled()
+        partial = False
+        try:
+            forms = installed_forms(CACHE, lang) or remote
+            local = library.lookup(lang, word, forms=forms) if lang in project.NAMES else []
+        except (OSError, ValueError):
+            local = library.lookup(lang, word) if lang in project.NAMES else []
+            if not local:
+                raise
+            partial = True
         for extra in weekly.local_matches(lang, word, CACHE/"weekly") + project.local_labels(lang, word):
             if not any(extra["terms"].items() <= r["terms"].items() for r in local):
                 local.append(extra)
-        # The legacy web index accepts 128 characters. Core includes a
-        # longer attested French term and can resolve it locally in full.
-        if not detailed or lang not in core_library.LEGACY or len(core_library.search_key(word)) > 128:
-            return local, False
-        try:
-            rows, more = catalog.lookup(lang, word)
-        except OSError:
-            if local:
-                return local, True
-            raise
-        present = {r.get("conceptId") for r in local}
-        return local + [r for r in rows if r.get("conceptId") not in present], more
+        return local, partial
 
     def search_details(self):
         language = tuple(SEARCH_LANGUAGES)[self.word_language.current()]
@@ -408,7 +595,7 @@ class Desktop(Home):
                 if more or len(rows) > 1:
                     self.search_more.configure(text=self.t("details")+" …")
             self.resize()
-        background(self.root, lambda: self.lookup(WordCatalog(), language, word), show)
+        background(self.root, lambda: self.lookup(language, word), show)
 
     def resize(self):
         self.viewport.fit()
@@ -532,20 +719,18 @@ class Desktop(Home):
                 return
             return self.configure(folder, completed)
 
-    def choose_words(self):
-        path = self.ask(filedialog.askdirectory, parent=self.root, title="Подключить словарь к проекту", mustexist=True)
+    def choose_words(self, completed=None):
+        path = self.ask(filedialog.askdirectory, parent=self.root, title=self.t("attach"), mustexist=True)
         if not path:
             return
         folder = Path(path).resolve()
         try:
             project.connections()
-            target = project.connect(folder)
-            project.remember(folder, target, words=True)
-            self.restore_project(active=folder, words=True)
-            return True
+            game_project.path(folder)
+            return self.game_export_window(folder, completed)
         except (OSError, ValueError, TypeError) as exc:
             record("build", exc)
-            self.problem("Проверьте доступ к папке и файл wordbricks.json")
+            self.problem(self.t("gameLinkError"))
 
     def dialogue(self, title):
         return self.ui.dialogue(self.root, title)
@@ -811,7 +996,7 @@ class Desktop(Home):
         output.tag_configure("title", foreground=PRIMARY, font=ui.font(13, True))
         output.tag_configure("word", font=ui.font(17, True))
         output.tag_configure("hint", foreground=MUTED)
-        catalog = WordCatalog()
+        catalog = FormReader(fetch=download)
 
         def show(message="", rows=(), more=False):
             output.configure(state="normal")
@@ -859,7 +1044,7 @@ class Desktop(Home):
             for widget in (query, submit, *buttons.values()):
                 widget.configure(state="disabled")
             show("…")
-            background(win, lambda: self.lookup(catalog, lang, word, detailed=True), result)
+            background(win, lambda: self.lookup(lang, word, remote=catalog), result)
         submit = ui.button(row, self.t("find"), search, "Action")
         submit.pack(side="right")
         query.bind("<Return>", search)
@@ -2225,7 +2410,8 @@ def run(on_ready, root, signal_path, *, only_help=False, at_login=False):
     if sys.platform == "darwin":
         previous = signal.signal(signal.SIGTERM, lambda *_: app.root.quit())
     try:
-        app.root.mainloop()
+        with tkinter_collection(app.root):
+            app.root.mainloop()
         app.pass_reminder()
         background_restart = (app.restart and sys.platform == "darwin" and at_login and
                               app.login_enabled and (not app.tray or app.root.state() == "withdrawn"))

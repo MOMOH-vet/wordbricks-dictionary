@@ -13,6 +13,83 @@ using System.Runtime.Serialization.Json;
 using System.Text.RegularExpressions;
 
 namespace WordBricks {
+    // Bundle wordbricks.game.json as a trusted asset. The caller supplies local bytes.
+    [DataContract] public sealed class GamePack {
+        [DataContract] public sealed class Pair {
+            [DataMember] public string conceptId;
+            [DataMember] public string word;
+            [DataMember] public string translation;
+            [DataMember] public string sense;
+            [DataMember] public string translationRevision;
+            [DataMember] public string sourceLanguage;
+            [DataMember] public string targetLanguage;
+            [DataMember] public int generationClass;
+        }
+        [DataContract] public sealed class Selection {
+            [DataMember] public string source;
+            [DataMember] public string target;
+            [DataMember] public int? length;
+            [DataMember] public int? difficulty;
+            internal string Id() {
+                return source + "-" + target + (length.HasValue ? "-l" + length.Value : "")
+                    + (difficulty.HasValue ? "-d" + difficulty.Value : "");
+            }
+        }
+        [DataContract] public sealed class Sources {
+            [DataMember] public string attribution;
+            [DataMember] public string license;
+            [DataMember(Name="base")] public string original;
+            [DataMember] public string changes;
+            [DataMember] public string selection;
+        }
+        [DataContract] sealed class Index {
+            [DataMember] public string format;
+            [DataMember] public string edition;
+            [DataMember] public string catalogVersion;
+            [DataMember] public Item[] packs;
+        }
+        [DataContract] sealed class Item {
+            [DataMember] public string id;
+            [DataMember] public string file;
+            [DataMember] public int byteCount;
+            [DataMember] public int pairCount;
+            [DataMember] public string sha256;
+            [DataMember] public Selection selection;
+        }
+        [DataMember] public string format;
+        [DataMember] public string edition;
+        [DataMember] public string catalogVersion;
+        [DataMember] public Selection selection;
+        [DataMember] public int pairCount;
+        [DataMember] public Pair[] pairs;
+        [DataMember] public Sources sources;
+        public static GamePack Load(byte[] manifest, string id, Func<string,byte[]> read) {
+            if (manifest == null || manifest.Length > 262144 ||
+                !Regex.IsMatch(id ?? "", @"\A[a-z]{2}-[a-z]{2}(?:-l[1-9][0-9]{0,2})?(?:-d[123])?\z"))
+                throw new InvalidDataException("Invalid game index");
+            var index = Languages.Decode<Index>(manifest);
+            if (index == null || index.format != "wordbricks.game.project.v1" ||
+                index.packs == null || index.packs.Length > 512)
+                throw new InvalidDataException("Invalid game index");
+            var matches = Array.FindAll(index.packs, p => p != null && p.id == id);
+            if (matches.Length != 1) throw new InvalidDataException("Missing or duplicate game pack");
+            var item = matches[0];
+            if (item.selection == null || item.selection.Id() != id ||
+                item.file != "wordbricks-" + id + ".json" || item.byteCount <= 0 || item.byteCount > 4194304)
+                throw new InvalidDataException("Invalid game resource");
+            var raw = read(item.file);
+            if (raw == null || raw.Length != item.byteCount || Languages.Digest(raw) != item.sha256)
+                throw new InvalidDataException("Game pack checksum mismatch");
+            var data = Languages.Decode<GamePack>(raw);
+            if (data == null || data.format != "wordbricks.game.v1" || string.IsNullOrEmpty(index.edition)
+                || data.edition != index.edition || string.IsNullOrEmpty(index.catalogVersion)
+                || data.catalogVersion != index.catalogVersion || data.selection == null || data.selection.Id() != id
+                || data.pairs == null || item.pairCount <= 0 || data.pairCount != item.pairCount
+                || data.pairs.Length != item.pairCount) throw new InvalidDataException("Wrong game pack");
+            return data;
+        }
+    }
+
     // Bundle the trusted manifest with the game. Fetch only the selected file.
     public sealed class Languages {
         [DataContract] public class Language {
@@ -68,7 +145,7 @@ namespace WordBricks {
             return original;
         }
 
-        static T Decode<T>(byte[] bytes) {
+        internal static T Decode<T>(byte[] bytes) {
             using (var stream = new MemoryStream(bytes))
                 return (T)new DataContractJsonSerializer(typeof(T)).ReadObject(stream);
         }
@@ -162,12 +239,13 @@ namespace WordBricks {
             active = new Dictionary<string,string>();
         }
 
+        internal static string Digest(byte[] bytes) {
+            using (var h = SHA256.Create())
+                return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+        }
+
         Dictionary<string,string> Verify(byte[] bytes, Language language) {
-            if (bytes == null || bytes.Length > 4194304) return null;
-            using (var h = SHA256.Create()) {
-                var actual = BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
-                if (actual != language.sha256) return null;
-            }
+            if (bytes == null || bytes.Length > 4194304 || Digest(bytes) != language.sha256) return null;
             var pack = Decode<Pack>(bytes);
             if (pack.locale != language.locale || pack.revision != manifest.revision) return null;
             var result = new Dictionary<string,string>();

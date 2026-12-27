@@ -1,6 +1,5 @@
 """Run the desktop and five adapter checks on macOS, in a disposable profile."""
 import hashlib
-import json
 import os
 from pathlib import Path
 import shutil
@@ -28,12 +27,7 @@ def snapshot(target):
         dest = target / name
         dest.parent.mkdir(exist_ok=True, parents=True)
         dest.write_bytes(data)
-    catalog = json.loads((target / "catalog/dictionary.json").read_bytes())
-    archive = ROOT / ".work" / (catalog["version"] + ".zip")
-    if archive.is_file() and not archive.is_symlink():
-        # The SDK verifies this against the pinned SHA before use.
-        (target / ".work").mkdir()
-        shutil.copyfile(archive, target / ".work" / archive.name)
+    # A new installation must work with no historical ZIP or local profile.
     return digest.hexdigest()
 
 
@@ -64,12 +58,16 @@ def check(base):
     subprocess.run([python, "-B", "first_run.py"], cwd=sdk, env=env, input=b"yes\n", check=True, timeout=10)
     run(python, "launch.py", "doctor")
     run(python, "wordbricks.py", "check")
+    sample = ("wordbricks.py", "export-game", "en", "ru", ".work/level.json", "--length", "5", "--difficulty", "1")
+    run(python, *sample)
+    run(python, *sample, "--check")
     run(python, "tools/word_labels.py", "--check")
     run(python, "-m", "unittest", "discover", "-s", "tests")
     run(python, "tests/window.py")
     run(python, "wordbricks.py", "contribute", "--all")
     run(python, "-c", "from pathlib import Path; import sys; sys.path.insert(0,'tests'); "
         "from test_edits import runtime_fixture; runtime_fixture(Path('.work/game'))")
+    run(python, "project.py", ".work/game", "--check-game")
     env["WB_PYTHON"] = python
     run("node", "tests/volunteer.mjs")
     run("node", "tests/packs.mjs")
