@@ -1,0 +1,46 @@
+{
+  "format": "wordbricks.library.v1",
+  "languages": {},
+  "entries": {
+    "category.games": {
+      "kind": "ui", "context": "Категория игр",
+      "terms": {"ru": "Игры", "en": "Games", "uz": "O‘yinlar", "fr": "Jeux", "de": "Spiele", "ja": "ゲーム", "kk": "Ойындар"}
+    },
+    "category.apps": {
+      "kind": "ui", "context": "Категория приложений",
+      "terms": {"ru": "Приложения", "en": "Apps", "uz": "Ilovalar", "fr": "Applications", "de": "Apps", "ja": "アプリ", "kk": "Қолданбалар"}
+    },
+    "account.sign_out": {
+      "kind": "ui", "context": "Завершить сеанс пользователя",
+      "terms": {"ru": "Выйти", "en": "Sign out", "uz": "Chiqish", "fr": "Se déconnecter", "de": "Abmelden", "ja": "ログアウト", "kk": "Аккаунттан шығу"}
+    },
+    "content.publish": {
+      "kind": "ui", "context": "Опубликовать материал",
+      "terms": {"ru": "Опубликовать", "en": "Publish", "uz": "Joylash", "fr": "Publier", "de": "Veröffentlichen", "ja": "公開する", "kk": "Жариялау"}
+    },
+    "request.approve": {
+      "kind": "ui", "context": "Одобрить заявку",
+      "terms": {"ru": "Подтвердить", "en": "Approve", "uz": "Tasdiqlash", "fr": "Approuver", "de": "Genehmigen", "ja": "承認する", "kk": "Мақұлдау"}
+    },
+    "selection.clear": {
+      "kind": "ui", "context": "Очистить выбранные значения",
+      "terms": {"ru": "Сбросить", "en": "Clear", "uz": "Tozalash", "fr": "Effacer", "de": "Leeren", "ja": "クリア", "kk": "Тазалау"}
+    },
+    "transfer.upload": {
+      "kind": "ui", "context": "Передача файла на сервер",
+      "terms": {"ru": "Загрузка…", "en": "Uploading…", "uz": "Yuborilmoqda…", "fr": "Envoi en cours…", "de": "Wird hochgeladen…", "ja": "アップロード中…", "kk": "Жүктеп салынуда…"}
+    },
+    "content.details": {
+      "kind": "ui", "context": "Открыть подробности материала",
+      "terms": {"ru": "Подробнее", "en": "Details", "uz": "Batafsil", "fr": "Détails", "de": "Details", "ja": "詳細", "kk": "Толығырақ"}
+    },
+    "content.refresh": {
+      "kind": "ui", "context": "Загрузить свежие данные на экране",
+      "terms": {"ru": "Обновить", "en": "Refresh", "uz": "Yangilash", "fr": "Actualiser", "de": "Neu laden", "ja": "再読み込み", "kk": "Жаңарту"}
+    },
+    "status.ready": {
+      "kind": "ui", "context": "Материал готов к использованию",
+      "terms": {"ru": "Готово", "en": "Ready", "uz": "Tayyor", "fr": "Prêt", "de": "Bereit", "ja": "準備完了", "kk": "Дайын"}
+    }
+  }
+}

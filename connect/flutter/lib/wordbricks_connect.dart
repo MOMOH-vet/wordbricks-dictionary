@@ -7,6 +7,7 @@ export 'text.dart'
         languagesFor,
         languagePair,
         detectSource,
+        SharedLabels,
         TextBatch,
         openTexts,
         editText,

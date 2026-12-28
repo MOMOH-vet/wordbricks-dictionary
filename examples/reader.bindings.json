@@ -1,0 +1,16 @@
+{
+  "profile": "account.sign_out",
+  "quit": "catalog.47",
+  "counter": "ui.reader.page_page_of_total",
+  "castle": "sense.castle",
+  "lock": "sense.lock",
+  "refresh": "content.refresh",
+  "update": "catalog.115",
+  "title": "ui.reader.my_library",
+  "next": "catalog.32",
+  "close": "catalog.46",
+  "question": "line.cf9f91c9db632f35cdab",
+  "reply": "line.7e6bd7d007967aeef9c4",
+  "thanks": "line.8e79d45ec4e6f483c198",
+  "more": "line.838d2b49a9398ff0b45f"
+}

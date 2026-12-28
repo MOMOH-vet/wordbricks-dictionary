@@ -10,6 +10,54 @@ import threading
 import urllib.request
 
 _LIMIT = 4 * 1024 * 1024
+_LABEL_PARAMETER = re.compile(r"\{[a-zA-Z][a-zA-Z0-9_]*\}|%%|%(?:[0-9]+\$)?[-+#0']*(?:[0-9]+|\*(?:[0-9]+\$)?)?(?:\.(?:[0-9]+|\*(?:[0-9]+\$)?)?)?"
+                              r"(?:hh|ll|[hljztL])?[diuoxXfFeEgGaAcCsSp@]")
+
+
+class SharedLabels:
+    """A complete subset compiled by localizer.py. Pass the digest from the app build."""
+    def __init__(self, data, expected_sha256):
+        if (not isinstance(data, bytes) or len(data) > _LIMIT
+                or hashlib.sha256(data).hexdigest() != expected_sha256):
+            raise ValueError("Label pack checksum mismatch")
+        doc = json.loads(data.decode("utf8"))
+
+        def slots(value):
+            fixed, movable = [], []
+            for token in _LABEL_PARAMETER.findall(value):
+                (movable if token.startswith("{") or re.match(r"%[0-9]+\$", token) else fixed).append(token)
+            return fixed, sorted(movable)
+
+        def text(value):
+            return isinstance(value, str) and value.strip()
+        if (not isinstance(doc, dict) or doc.get("format") != "wordbricks.labels.v1"
+                or not text(doc.get("source")) or not isinstance(doc.get("languages"), list)
+                or not doc["languages"] or not isinstance(doc.get("entries"), list) or not doc["entries"]):
+            raise ValueError("Invalid label pack")
+        self.source = doc["source"]
+        locales = {}
+        for row in doc["languages"]:
+            if (not isinstance(row, dict) or not text(row.get("locale")) or not text(row.get("nativeName"))
+                    or row["locale"] in locales or row["locale"] == self.source):
+                raise ValueError("Invalid label language")
+            locales[row["locale"]] = row["nativeName"]
+        self.locales = tuple(locales)
+        self._entries = {}
+        for row in doc["entries"]:
+            if (not isinstance(row, dict) or not all(text(row.get(k)) for k in ("key", "original", "id"))
+                    or row["key"] in self._entries or not isinstance(row.get("values"), list)
+                    or len(row["values"]) != len(locales) or not all(map(text, row["values"]))
+                    or any(slots(value) != slots(row["original"]) for value in row["values"])):
+                raise ValueError("Incomplete label pack")
+            self._entries[row["key"]] = row["id"], row["original"], dict(zip(locales, row["values"]))
+
+    def read(self, key, original, target, *, meaning=None, authored=None):
+        if authored is not None:
+            return authored
+        row = self._entries.get(key)
+        if row and row[1] == original and (meaning is None or meaning == row[0]):
+            return row[2].get(target, original)
+        return original
 
 
 def load_game(manifest, pack_id, read):

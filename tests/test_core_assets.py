@@ -296,6 +296,30 @@ assert weekly.plan(book, weekly.START)
                 assets.install_forms(root, "ru", fetch=Mock(side_effect=AssertionError))
             self.assertEqual(extra.read_bytes(), b"keep")
 
+    def test_new_edition_fetches_only_changed_or_corrupt_parts_without_editing_previous(self):
+        doc, data, selected = fixture()
+        with TemporaryDirectory() as tmp, patch.object(assets, "load_assets", return_value=doc):
+            root = Path(tmp).resolve()
+            previous = root / "core" / ("a" * 16) / "ru"
+            previous.mkdir(parents=True)
+            broken = next(name for name in data if name != selected)
+            valid = next(name for name in data if name not in (selected, broken))
+            for name, blob in data.items():
+                (previous / (name + ".wbz")).write_bytes(
+                    bytes(len(blob)) if name in (selected, broken) else blob)
+            # Other languages and unrelated directories are never used.
+            for folder in (previous.parent / "fr", root / "core" / "backups" / "ru"):
+                folder.mkdir(parents=True)
+                (folder / (broken + ".wbz")).write_bytes(data[broken])
+            fetch = Mock(side_effect=lambda url, size: data[Path(url).stem])
+            folder = assets.install_forms(root, "ru", fetch=fetch)
+            self.assertCountEqual([Path(c.args[0]).stem for c in fetch.call_args_list], [selected, broken])
+            self.assertEqual((previous / (selected + ".wbz")).read_bytes(), bytes(len(data[selected])))
+            self.assertEqual((folder / (selected + ".wbz")).read_bytes(), data[selected])
+            self.assertEqual(assets.installed_forms(root, "ru").lookup("ru", "лодками")[0]["terms"]["en"], "boats")
+            (previous / (valid + ".wbz")).write_bytes(b"damaged after update")
+            self.assertEqual((folder / (valid + ".wbz")).read_bytes(), data[valid])
+
     def test_corrupt_and_unbounded_input_never_enters_cache(self):
         doc, blobs, key = fixture()
         good = blobs[key]

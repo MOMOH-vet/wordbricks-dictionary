@@ -262,6 +262,83 @@ Map<String, dynamic> approveText(Map row) {
     ..addAll({'approved': true, 'approval': _edition(row)});
 }
 
+/// Localizer subsets can opt into a script-specific pilot without enabling a
+/// model, OCR, or the whole app locale. Keep the current reader if this fails.
+class SharedLabels {
+  final String source;
+  final Map<String, String> languages;
+  final Map<String, Map> _rows;
+
+  SharedLabels._(this.source, this.languages, this._rows);
+
+  factory SharedLabels(List<int> data, String expectedSha256) {
+    if (data.length > 4194304 ||
+        sha256.convert(data).toString() != expectedSha256) {
+      throw const FormatException('Label pack checksum mismatch');
+    }
+    final doc = jsonDecode(utf8.decode(data));
+    bool text(dynamic v) => v is String && v.trim().isNotEmpty;
+    if (doc is! Map ||
+        doc['format'] != 'wordbricks.labels.v1' ||
+        !text(doc['source']) ||
+        doc['languages'] is! List ||
+        doc['languages'].isEmpty ||
+        doc['entries'] is! List ||
+        doc['entries'].isEmpty) {
+      throw const FormatException('Invalid label pack');
+    }
+    final languages = <String, String>{};
+    for (final item in doc['languages']) {
+      if (item is! Map ||
+          !text(item['locale']) ||
+          !text(item['nativeName']) ||
+          item['locale'] == doc['source'] ||
+          languages.containsKey(item['locale'])) {
+        throw const FormatException('Invalid label language');
+      }
+      languages[item['locale']] = item['nativeName'];
+    }
+    final rows = <String, Map>{};
+    for (final row in doc['entries']) {
+      if (row is! Map ||
+          !text(row['key']) ||
+          !text(row['original']) ||
+          !text(row['id']) ||
+          rows.containsKey(row['key']) ||
+          row['values'] is! List ||
+          row['values'].length != languages.length ||
+          !(row['values'] as List).every(
+            (v) => text(v) && _formatting(v) == _formatting(row['original']),
+          )) {
+        throw const FormatException('Incomplete label pack');
+      }
+      rows[row['key']] = {
+        'id': row['id'],
+        'original': row['original'],
+        'values': Map.fromIterables(languages.keys, row['values']),
+      };
+    }
+    return SharedLabels._(doc['source'], Map.unmodifiable(languages), rows);
+  }
+
+  String read(
+    String key,
+    String original,
+    String target, {
+    String? meaning,
+    String? authored,
+  }) {
+    if (authored != null) return authored;
+    final row = _rows[key];
+    if (row == null ||
+        row['original'] != original ||
+        (meaning != null && row['id'] != meaning)) {
+      return original;
+    }
+    return row['values'][target] ?? original;
+  }
+}
+
 String readText(
   Map? row, {
   required String text,

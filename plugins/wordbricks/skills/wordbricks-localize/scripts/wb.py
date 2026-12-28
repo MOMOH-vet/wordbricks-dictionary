@@ -14,7 +14,8 @@ HERE = Path(__file__).resolve().parent
 LOCK = HERE / "sdk.lock.json"
 MAX_ROWS = 20000
 MAX_BYTES = 4 * 1024 * 1024
-PROTECTED = frozenset(("key", "project", "authored", "name"))
+PROTECTED = frozenset(("key", "project", "authored", "name", "shared"))
+MODULES = ("local_catalog", "core_library", "shared_library")
 
 
 def require(ok, message):
@@ -38,7 +39,7 @@ def runtime():
         data = path.read_bytes()
         require(hashlib.sha256(data).hexdigest() == digest,
                 "Unexpected SDK library. Reinstall the matching package.")
-        if name in ("local_catalog.py", "core_library.py"):
+        if name.endswith(".py") and name[:-3] in MODULES:
             modules[path.stem] = data
 
     # Use the checked source bytes, never a cached .pyc or a package with
@@ -47,7 +48,7 @@ def runtime():
         def get_code(self, fullname):
             return self.source_to_code(modules[fullname], self.path)
 
-    for name in ("local_catalog", "core_library"):
+    for name in MODULES:
         require(name in modules and name not in sys.modules, "Unexpected SDK module.")
         loader = PinnedModule(name, str(base / (name + ".py")))
         module = module_from_spec(spec_from_loader(name, loader))
@@ -104,8 +105,10 @@ def batch(lib, core, requests):
     return results
 
 
-def resource(lib, path, locale=None):
-    code, labels, raw = lib.read_strings(path, locale=locale)
+def resource(lib, path, locale=None, *, languages=None):
+    if languages is None and locale and locale not in lib.NAMES:
+        languages = (locale,)
+    code, labels, raw = lib.read_strings(path, locale=locale, languages=languages)
     require(0 < len(labels) <= MAX_ROWS and all(k and k == k.strip() and len(k) <= 256
             and k.isprintable() for k in labels), "Check key count and names.")
     return code, labels, raw
@@ -118,7 +121,7 @@ def reuse(lib, paths, source, target, raw, rows, current):
     inherited = {}
     for row in rows:
         key = row["id"]
-        if key not in approved or key not in old or "stale" in row["issues"]:
+        if key not in approved or key not in old or "stale" in row["issues"] or "meaning" in row:
             continue
         if old[key] != row["original"]:
             # A changed source can legitimately retain its translation.
@@ -138,24 +141,33 @@ def reuse(lib, paths, source, target, raw, rows, current):
 
 
 def make_plan(lib, stamp, args):
-    source, labels, raw = resource(lib, args.source, args.language)
+    shared_lib = sys.modules["shared_library"]
+    library = shared_lib.Library.load(args.library) if args.library else None
+    languages = library.languages if library else None
+    source, labels, raw = resource(lib, args.source, args.language, languages=languages)
     targets = args.to
     require(len(set(targets)) == len(targets) and source not in targets,
             "Use the original source file and distinct target languages.")
+    shared = shared_lib.for_project(args.bindings, library, raw)
+    require({source, *targets} <= set(languages or lib.NAMES), "Unknown source or target language.")
     if args.project:
         config = lib.read_config(args.project)
         require(config, "No wordbricks.json. Use the connected project's root or omit --project for standalone files.")
         require(config.get("source") == source and
                 set(targets) <= {r["locale"] for r in config["languages"]}, "Check the project's enabled languages.")
     else:
-        config = lib.manifest(source, targets, words=False)
+        regular = [code for code in targets if source in lib.NAMES and code in lib.NAMES]
+        config = lib.manifest(source, regular, words=False) if regular else dict(source=source, languages=[])
+        config["languages"].extend(dict(locale=code) for code in targets if code not in regular)
     authors = {}
     for path in args.authored:
-        code, _, original = resource(lib, path, targets[0] if len(targets) == 1 else None)
+        code, _, original = resource(lib, path, targets[0] if len(targets) == 1 else None, languages=languages)
         require(code in targets and code not in authors, "Supply one authored file per requested language.")
         authors[code] = original
     scope = dict(config, languages=[r for r in config["languages"] if r["locale"] in targets])
-    report = lib.report(scope, args.source, labels, raw, authors)
+    if shared:
+        stamp = lib.sha(lib.encode([stamp, shared.revision]))
+    report = lib.report(scope, args.source, labels, raw, authors, shared=shared)
     rows = report["rows"]
     if args.reuse:
         require(len(targets) == 1, "Use an approved pair with one target language.")
@@ -207,7 +219,7 @@ def output_map(lib, destination, code, raw, authored, values):
         result.setdefault("@@locale", code)
     if ext == ".py":
         result = {k: v for k, v in result.items() if not k.startswith("@")}
-    lib._labels(destination, result, locale=code)
+    lib._labels(destination, result, locale=code, languages=None if code in lib.NAMES else (code,))
     return result
 
 
@@ -245,7 +257,7 @@ def verify(lib, stamp, args):
             if value != row["value"]:
                 changed.append(key)
             lib.check_authored(original, value)
-            outcome = "reused" if kind == "reused" else "protected"
+            outcome = kind if kind in ("shared", "reused") else "protected"
         elif value == original:
             outcome = "kept"
         else:
@@ -306,7 +318,7 @@ def preview(lib, core, stamp, args):
         elif "check-author" in flags:
             require(not draft, "A target string failed validation. Repair it before exporting.")
             outcome, value = "invalidAuthor", original
-        elif kind == "reused":
+        elif kind in ("shared", "reused"):
             outcome, value = kind, row["value"]
         elif kind in PROTECTED:
             outcome, value = "protected", row["value"]
@@ -326,11 +338,12 @@ def preview(lib, core, stamp, args):
             result["targets"][lang]["revision"] = revision
     if args.pending:
         selected = issues[args.offset:args.offset + args.pending]
-        if getattr(args, "core", False) and (not args.project or "wordSource" in scope):
+        if getattr(args, "core", False) and source in lib.NAMES and (not args.project or "wordSource" in scope):
             # Only preview this page. Suggestions never become accepted answers.
             library = core.bundled()
             result["coreVersion"] = library.version
-            for row, options in library.label_options(source, selected, scope.get("names", {})):
+            regular = [row for row in selected if row["locale"] in lib.NAMES]
+            for row, options in library.label_options(source, regular, scope.get("names", {})):
                 result.setdefault("core", {}).setdefault(row["locale"], {})[row["id"]] = options
         if args.compact:
             result["pending"] = {}
@@ -360,7 +373,8 @@ def preview(lib, core, stamp, args):
         # Offer each ambiguous expression once. Each control stays pending
         # until its meaning has been reviewed in context.
         for text in dict.fromkeys(row["original"] for row in selected if "context" in row["issues"]):
-            if len(text) <= 256 and len(choices := senses(lib, source, target, text)) > 1:
+            if (source in lib.NAMES and target in lib.NAMES
+                    and len(text) <= 256 and len(choices := senses(lib, source, target, text)) > 1):
                 result.setdefault("senses", {})[text] = choices
         if "flags" in result:
             result["flags"] = result["flags"][target]
@@ -388,6 +402,12 @@ def parser():
     choice.add_argument("--sense")
     choice.add_argument("--concept")
     sub.add_parser("batch", help="Read a JSON array of 1 to 64 queries from stdin")
+    matches = sub.add_parser("meanings", help="List exact shared meanings without choosing one")
+    matches.add_argument("language")
+    matches.add_argument("text")
+    matches.add_argument("--to", required=True)
+    matches.add_argument("--library", type=Path)
+    matches.add_argument("--core", action="store_true", help="Include exact Core words and translated forms")
     for action, help_text in (("preview", "Read a UI resource"), ("prepare", "Create a new review template"),
                               ("draft", "Create a new translation file"), ("verify", "Check a finished translation")):
         p = sub.add_parser(action, help=help_text)
@@ -397,6 +417,8 @@ def parser():
         p.add_argument("--authored", type=Path, default=[], action="append")
         p.add_argument("--reuse", type=Path, nargs=2, metavar=("OLD_SOURCE", "APPROVED_TARGET"))
         p.add_argument("--project", type=Path, help="Only for an existing project with wordbricks.json, never the SDK folder")
+        p.add_argument("--bindings", type=Path, help="Explicit project key to shared translation ID map")
+        p.add_argument("--library", type=Path, help="Trusted local library JSON for --bindings")
         if action in ("preview", "prepare"):
             p.add_argument("--core", action="store_true", help="Offer local Core meanings for the pending page")
         if action == "verify":
@@ -427,6 +449,11 @@ def main():
         if args.action == "lookup":
             result = lookup(lib, core, args.language, args.text, args.to, sense=args.sense,
                             concept=args.concept, limit=args.limit)
+        elif args.action == "meanings":
+            shared = sys.modules["shared_library"]
+            library = shared.Library.load(args.library) if args.library else shared.bundled()
+            matches = library.find(args.language, args.text, args.to, include_core=args.core)
+            result = dict(matches=matches[:20], more=max(0, len(matches)-20))
         elif args.action == "batch":
             raw = sys.stdin.buffer.read(524289)
             require(len(raw) <= 524288, "Batch too large.")

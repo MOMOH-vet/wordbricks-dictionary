@@ -1,0 +1,60 @@
+<header>
+  <div class="wrap head">
+    <div class="brand"><img src="data:image/png;base64,@ICON@" alt="" width="36" height="36">Локализатор</div>
+    <span class="offline">Без сети</span>
+    <button id="save" class="primary" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      <span>Скачать правки</span><span id="editCount"></span>
+    </button>
+  </div>
+</header>
+<main class="wrap">
+  <p id="loading" role="status">Проверяю пакет…</p>
+  <div id="app" hidden>
+    <section class="heading">
+      <div><h1 id="project"></h1><p id="coverage"></p></div>
+      <div class="pair"><span id="source"></span><span class="arrow" aria-hidden="true">→</span>
+        <div id="languages" class="tabs" role="group" aria-label="Язык перевода"></div>
+      </div>
+    </section>
+    <div class="workspace">
+      <section class="panel browser" aria-label="Строки">
+        <div class="tools">
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.75"/><path d="m15 15 6 6"/></svg>
+            <input type="search" id="query" placeholder="Найти текст или ключ" aria-label="Найти текст или ключ" autocomplete="off">
+          </label>
+          <div id="filters" role="group" aria-label="Фильтр">
+            <button data-mode="all" aria-pressed="true">Все <span></span></button>
+            <button data-mode="senses" aria-pressed="false">Разные смыслы <span></span></button>
+            <button data-mode="edits" aria-pressed="false">Правки <span></span></button>
+          </div>
+        </div>
+        <div class="columns"><span>Оригинал</span><span id="targetHeading"></span></div>
+        <div id="rows" tabindex="-1"></div>
+        <div id="empty" hidden><p id="emptyText"></p><button id="clear">Показать все строки</button></div>
+        <footer><span id="count" aria-live="polite"></span><span class="legend">Несколько значений</span></footer>
+      </section>
+      <section id="editor" class="panel" aria-labelledby="original">
+        <div class="overline"><span id="sourceHeading"></span><span id="position"></span>
+          <button id="previous" class="step" aria-label="Предыдущая строка">‹</button>
+          <button id="next" class="step" aria-label="Следующая строка">›</button>
+        </div>
+        <h2 id="original" dir="auto"></h2>
+        <p id="context"></p>
+        <code id="key" dir="ltr"></code>
+        <div class="editing">
+          <div class="fieldHeading"><label for="value" id="target"></label><button id="reset" hidden>Вернуть перевод</button></div>
+          <textarea id="value" rows="2" dir="auto" maxlength="2000" autocapitalize="off" spellcheck="false"></textarea>
+          <p id="status" role="status"></p>
+        </div>
+        <section id="related" hidden>
+          <h3>То же слово в другом контексте</h3><div id="neighbors"></div>
+        </section>
+        <section id="translations"><h3>На других языках</h3><div id="others"></div></section>
+      </section>
+    </div>
+    <p class="note" id="note">Это локальная копия. Правки хранятся во вкладке до её закрытия. Скачайте их, чтобы сохранить.</p>
+  </div>
+</main>
+<noscript>Для локального просмотра включите JavaScript.</noscript>

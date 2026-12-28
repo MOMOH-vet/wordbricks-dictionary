@@ -1,7 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {draft,read,phrase} from '../web/connect.mjs';
+import {draft,read,phrase,openLabels} from '../web/connect.mjs';
 import {localTranslator} from '../web/local.mjs';
+test('verified library subset, exact script and different meanings of the same label', async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {createHash}=await import('node:crypto');
+  const bytes=await readFile(new URL('../../examples/reader.labels.json',import.meta.url));
+  const digest='3288c86a637f4b7066d9bd4a936073461d6d327677872bad924c7f28f9d74993';
+  const labels=await openLabels(bytes,digest);
+  assert.equal(labels.source,'ru');
+  assert.deepEqual(labels.languages.map(v=>v.locale),['en','uz','zh-Hans']);
+  assert.equal(labels.read('profile','Выйти','zh-Hans'),'退出登录');
+  assert.equal(labels.read('quit','Выйти','zh-Hans'),'退出游戏');
+  assert.equal(labels.read('counter','Страница {page} из {total}','zh-Hans'),'第{page}页，共{total}页');
+  assert.equal(labels.read('profile','Выйти','zh-Hant'),'Выйти');
+  assert.equal(labels.read('profile','Уйти','en'),'Уйти');
+  assert.equal(labels.read('profile','Выйти','en',{meaning:'catalog.47'}),'Выйти');
+  assert.equal(labels.read('castle','Замок','en',{authored:'Fortress'}),'Fortress');
+  assert.equal(labels.read('lock','Замок','ru'),'Замок');
+  assert.equal(labels.read('unknown','Замок','en'),'Замок');
+  await assert.rejects(openLabels(bytes.subarray(1),digest),/checksum/);
+  for(const mutate of [
+    d=>d.entries.push(d.entries[0]), d=>d.languages[0].locale='ru',
+    d=>d.entries[0].values.pop(), d=>d.entries.find(r=>r.key==='counter').values[1]='lost',
+  ]) {
+    const doc=JSON.parse(bytes);
+    mutate(doc);
+    const bad=Buffer.from(JSON.stringify(doc));
+    await assert.rejects(openLabels(bad,createHash('sha256').update(bad).digest('hex')));
+  }
+  assert.equal(labels.read('lock','Замок','en'),'Lock');
+});
 test('reorder, edited source, context changes and author edits', async()=>{
   const requests=[];
   const translate=async (s,from,to,context)=>{requests.push(context);return context==='door'?'Lock':'Castle';};

@@ -19,7 +19,8 @@ FILES = ("plugin.json", "assets/wordbricks.png", "assets/NOTICES.md",
          SKILL + "SKILL.md", SKILL + "agents/openai.yaml", SKILL + "references/integration.md",
          SCRIPTS + "wb.py", LOCK)
 LANGUAGES = ("de", "en", "fr", "ja", "kk", "ru", "uz")
-LIBRARY = ("local_catalog.py", "core_library.py", "catalog/core.json", "catalog/dictionary.json",
+LIBRARY = ("local_catalog.py", "core_library.py", "shared_library.py", "catalog/shared.json",
+           "catalog/core.json", "catalog/dictionary.json",
            "catalog/languages.json", "catalog/ui.json", "connect/expressions.json", "connect/games.json",
            *(f"catalog/v1/{code}.json" for code in LANGUAGES))
 

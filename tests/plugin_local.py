@@ -132,7 +132,16 @@ def check(tmp, archive=None, screen=False):
             return json.loads(subprocess.check_output([*run, *args], input=stdin, **options, timeout=12))
 
         assert helper("lookup", "ja", "城", "--to", "de")["core"][0]["translation"] == "Burg"
+        assert {r["id"] for r in helper("meanings", "ru", "замок", "--to", "en", "--core")["matches"]} >= {
+            "core.lock", "core.castle"}
+        binding = tmp / "bindings.json"
+        binding.write_text(json.dumps({"door":"sense.lock", "palace":"sense.castle"}), encoding="utf-8")
         inputs = [source, "--to", "en", "--authored", host]
+        bound = [*inputs, "--bindings", binding]
+        shared = app / f"bound{attempt}_en.arb"
+        assert helper("draft", *bound, "--out", shared, "--strict")["created"]
+        assert helper("verify", source, shared, *bound[1:])["counts"]["shared"] == 2
+        assert json.loads(shared.read_bytes())["palace"] == "Castle"
         report = helper("preview", *inputs, "--pending", "10")
         assert {r["key"] for r in report["pending"]} == {"palace", "door"}
         target = report["targets"]["en"]

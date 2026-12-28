@@ -13,6 +13,79 @@ using System.Runtime.Serialization.Json;
 using System.Text.RegularExpressions;
 
 namespace WordBricks {
+    // A verified subset of the author's local library. No models or background work.
+    public sealed class SharedLabels {
+        [DataContract] sealed class Locale {
+            [DataMember] public string locale;
+            [DataMember] public string nativeName;
+        }
+        [DataContract] sealed class Label {
+            [DataMember] public string key;
+            [DataMember] public string id;
+            [DataMember] public string original;
+            [DataMember] public string[] values;
+        }
+        [DataContract] sealed class Pack {
+            [DataMember] public string format;
+            [DataMember] public string source;
+            [DataMember] public Locale[] languages;
+            [DataMember] public Label[] entries;
+        }
+        readonly Dictionary<string,int> columns = new Dictionary<string,int>();
+        readonly Dictionary<string,Label> rows = new Dictionary<string,Label>();
+        public string Source { get; private set; }
+
+        static readonly Regex Parameter = new Regex(
+            @"\{[a-zA-Z][a-zA-Z0-9_]*\}|%%|%(?:[0-9]+\$)?[-+#0']*(?:[0-9]+|\*(?:[0-9]+\$)?)?(?:\.(?:[0-9]+|\*(?:[0-9]+\$)?)?)?" +
+            @"(?:hh|ll|[hljztL])?[diuoxXfFeEgGaAcCsSp@]");
+        static string Slots(string value) {
+            var ordered = new List<string>();
+            var movable = new List<string>();
+            foreach (Match slot in Parameter.Matches(value)) {
+                if (slot.Value[0] == '{' || Regex.IsMatch(slot.Value, @"^%[0-9]+\$")) movable.Add(slot.Value);
+                else ordered.Add(slot.Value);
+            }
+            movable.Sort(StringComparer.Ordinal);
+            return string.Join("|", ordered) + ":" + string.Join("|", movable);
+        }
+
+        public SharedLabels(byte[] bytes, string expectedSha256) {
+            if (bytes == null || bytes.Length > 4194304 || Languages.Digest(bytes) != expectedSha256)
+                throw new InvalidDataException("Label pack checksum mismatch");
+            var pack = Languages.Decode<Pack>(bytes);
+            if (pack == null || pack.format != "wordbricks.labels.v1" || string.IsNullOrWhiteSpace(pack.source)
+                || pack.languages == null || pack.languages.Length == 0 || pack.entries == null || pack.entries.Length == 0)
+                throw new InvalidDataException("Invalid label pack");
+            Source = pack.source;
+            foreach (var row in pack.languages) {
+                if (row == null || string.IsNullOrWhiteSpace(row.locale) || string.IsNullOrWhiteSpace(row.nativeName)
+                    || row.locale == Source || columns.ContainsKey(row.locale))
+                    throw new InvalidDataException("Invalid label language");
+                columns.Add(row.locale, columns.Count);
+            }
+            foreach (var row in pack.entries) {
+                if (row == null || string.IsNullOrWhiteSpace(row.key) || string.IsNullOrWhiteSpace(row.id)
+                    || string.IsNullOrWhiteSpace(row.original) || rows.ContainsKey(row.key)
+                    || row.values == null || row.values.Length != columns.Count)
+                    throw new InvalidDataException("Incomplete label pack");
+                var slots = Slots(row.original);
+                foreach (var value in row.values)
+                    if (string.IsNullOrWhiteSpace(value) || Slots(value) != slots)
+                        throw new InvalidDataException("Invalid label");
+                rows.Add(row.key, row);
+            }
+        }
+
+        public string Read(string key, string original, string target, string meaning=null, string authored=null) {
+            if (authored != null) return authored;
+            Label row;
+            int index;
+            return key != null && target != null && rows.TryGetValue(key, out row)
+                && row.original == original && (meaning == null || meaning == row.id)
+                && columns.TryGetValue(target, out index) ? row.values[index] : original;
+        }
+    }
+
     // Bundle wordbricks.game.json as a trusted asset. The caller supplies local bytes.
     [DataContract] public sealed class GamePack {
         [DataContract] public sealed class Pair {

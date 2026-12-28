@@ -336,10 +336,25 @@ def snapshot(folder, source, authored=()):
     return config, labels, raw, host, sha(encode(inputs))
 
 
-def review(folder, source=None, *, authored=(), core=False):
-    """Show exact matches and candidates for human or agent review, never infer a sense."""
+def _snapshot(folder, source, authored, bindings, library):
     config, labels, raw, host, revision = snapshot(folder, source, authored)
-    result = dict(revision=revision, **report(config, source, labels, raw, host))
+    shared = None
+    if bindings is not None or library is not None:
+        from shared_library import for_project
+        if not source:
+            raise ValueError("Shared translations require source strings")
+        if library is not None and Path(library).is_dir():
+            import library_store
+            library = library_store.load(library)
+        shared = for_project(bindings, library, raw)
+        revision = sha(encode([revision, shared.revision]))
+    return config, labels, raw, host, shared, revision
+
+
+def review(folder, source=None, *, authored=(), core=False, bindings=None, library=None):
+    """Show exact matches and candidates for human or agent review, never infer a sense."""
+    config, labels, raw, host, shared, revision = _snapshot(folder, source, authored, bindings, library)
+    result = dict(revision=revision, **report(config, source, labels, raw, host, shared=shared))
     if core and source and "wordSource" in config:
         from core_library import bundled
         library = bundled()
@@ -378,29 +393,33 @@ def _reusable_ui(path, source):
             if lang in languages and key and not key.startswith("name_")}
 
 
-def application_ui(folder, source, *, authored=(), reuse=None):
+def application_ui(folder, source, *, authored=(), reuse=None, bindings=None, library=None):
     """Resolve the same reviewed keys as --export-ui for native build adapters."""
-    return _application_tables(folder, source, authored, reuse)[0]
+    return _application_tables(folder, source, authored, reuse, bindings, library)[0]
 
 
-def _application_tables(folder, source, authored, reuse):
-    summary, tables, metadata = _compile_ui(folder, source, authored=authored, reuse=reuse)
+def _application_tables(folder, source, authored, reuse, bindings, library):
+    summary, tables, metadata = _compile_ui(folder, source, authored=authored, reuse=reuse,
+                                            bindings=bindings, library=library)
     if not summary["ready"]:
         raise ValueError("Проверьте готовность языков, пропуски и параметры интерфейса")
     return tables, metadata
 
 
-def build_ui(folder, source, *, authored=(), reuse=None, destination=None, expected_revision=None):
+def build_ui(folder, source, *, authored=(), reuse=None, destination=None, expected_revision=None,
+             bindings=None, library=None):
     result, _, _ = _compile_ui(folder, source, authored=authored, reuse=reuse,
-                               destination=destination, expected_revision=expected_revision)
+                               destination=destination, expected_revision=expected_revision,
+                               bindings=bindings, library=library)
     return result
 
 
-def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, expected_revision=None):
+def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, expected_revision=None,
+                bindings=None, library=None):
     """Compile only the product's current keys. Never write a partial set or edit the project."""
     if not source:
         raise ValueError("Укажите исходные строки проекта")
-    config, labels, raw, host, revision = snapshot(folder, source, authored)
+    config, labels, raw, host, shared, revision = _snapshot(folder, source, authored, bindings, library)
     if expected_revision is not None and revision != expected_revision:
         raise ValueError("Проект изменился. Обновите переводы перед экспортом")
     src = config["source"]
@@ -418,7 +437,7 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
     output["languages"], output["overrides"] = [], []
     for pack in config["languages"]:
         lang = pack["locale"]
-        get = lookup(config, lang, for_export=True)
+        get = lookup(config, lang, for_export=True, shared=shared)
         _, data = _phrase_data(lang, config["catalog"] != PHRASES_ONLY)
         if sha(data) != pack["sha256"]:
             raise ValueError("Изменился базовый набор языка")
@@ -427,11 +446,12 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
         kind_counts, missing, invalid = Counter(), [], []
         for key, original in labels.items():
             value, kind = get(key, original)
-            if kind in LIBRARY_KINDS:
+            if kind in LIBRARY_KINDS or kind == "shared":
                 library_matches += 1
             if key in host.get(lang, {}):
                 value, kind = host[lang][key], "authored"
-            elif (kind == "original" or kind in LIBRARY_KINDS) and (lang, key, original) in memory:
+            elif ((not shared or key not in shared.keys) and (lang, key, original) in memory
+                  and (kind == "original" or kind in LIBRARY_KINDS)):
                 value, kind = memory[lang, key, original], "reused"
             if kind == "original":
                 missing.append(key)
@@ -452,7 +472,7 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
         # An incomplete build must never replace an installed catalog.
         # Unfinished languages below the threshold do not hold up the other
         # locales. A malformed authored value always requires correction.
-        if invalid or (eligible and missing):
+        if invalid or (eligible and missing) or (shared and any(key in shared.keys for key in missing)):
             result["ready"] = False
         elif eligible:
             tables[lang] = resolved
@@ -469,15 +489,16 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
         if destination.suffix.lower() != ".json" or destination.is_symlink() or destination.exists():
             raise ValueError("Выберите новый файл JSON")
         with staged_result(destination, payload) as temp:
-            if snapshot(folder, source, authored)[-1] != revision or _reusable_ui(reuse, src) != memory:
+            if (_snapshot(folder, source, authored, bindings, library)[-1] != revision
+                    or _reusable_ui(reuse, src) != memory):
                 raise ValueError("Строки изменились во время подготовки")
             destination.hardlink_to(temp)
     return result, tables, raw
 
 
-def flutter_ui(folder, source, *, authored=(), reuse=None):
+def flutter_ui(folder, source, *, authored=(), reuse=None, bindings=None, library=None):
     """Return eligible locales and typed offline Dart labels from the same snapshot."""
-    tables, metadata = _application_tables(folder, source, authored, reuse)
+    tables, metadata = _application_tables(folder, source, authored, reuse, bindings, library)
     original = next(iter(tables.values()))
     # Keep UI keys separate from translated values, including homonyms.
     reserved = set(("abstract as assert async await base break case catch class const continue "
@@ -556,12 +577,12 @@ def changes_since(before, after):
             if old.get(k) != new.get(k)]
 
 
-def export_arb(folder, source, lang, destination, *, authored=()):
+def export_arb(folder, source, lang, destination, *, authored=(), bindings=None, library=None):
     """An optional new resource for a host generator. Never overwrite source or author files."""
     if not source or source.suffix.lower() != ".arb" or destination.suffix.lower() != ".arb":
         raise ValueError("Укажите исходный и новый ARB")
-    config, labels, raw, host, _ = snapshot(folder, source, authored)
-    get = lookup(config, lang, for_export=True)
+    config, labels, raw, host, shared, revision = _snapshot(folder, source, authored, bindings, library)
+    get = lookup(config, lang, for_export=True, shared=shared)
     result = {**raw, "@@locale": lang}
     author = host.get(lang, {})
     for key, text in labels.items():
@@ -572,24 +593,28 @@ def export_arb(folder, source, lang, destination, *, authored=()):
                 raise ValueError(f"Проверьте формат и переменные авторского перевода {key}") from exc
             result[key] = author[key]
         else:
-            result[key] = get(key, text)[0]
+            result[key], kind = get(key, text)
+            if kind == "original" and shared and key in shared.keys:
+                raise ValueError("Проверьте выбранное значение и перевод для " + key)
     for key, value in author.items():
         if key.startswith("@") and key[1:] in labels:
             result[key] = merge_metadata(result.get(key, {}), value, labels[key[1:]])
     data = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode()
-    with destination.open("xb") as out:
-        out.write(data)
+    with staged_result(destination, data) as temp:
+        if _snapshot(folder, source, authored, bindings, library)[-1] != revision:
+            raise ValueError("Строки изменились во время подготовки")
+        destination.hardlink_to(temp)
     return destination
 
 
-def apply_changes(folder, source, batch, *, manual=False, authored=()):
+def apply_changes(folder, source, batch, *, manual=False, authored=(), bindings=None, library=None):
     """Apply one reviewed batch. A stale editor, changed input or different project invalidates it."""
     with project_write(folder):
-        return _apply_changes(folder, source, batch, manual, authored)
+        return _apply_changes(folder, source, batch, manual, authored, bindings, library)
 
 
-def _apply_changes(folder, source, batch, manual, authored):
-    config, labels, _, host, revision = snapshot(folder, source, authored)
+def _apply_changes(folder, source, batch, manual, authored, bindings, library):
+    config, labels, _, host, shared, revision = _snapshot(folder, source, authored, bindings, library)
     previous = config.copy()
     if (not isinstance(batch, dict) or set(batch) != {"revision", "changes"}
             or batch["revision"] != revision):
@@ -628,6 +653,8 @@ def _apply_changes(folder, source, batch, manual, authored):
         overrides(config)
     else:
         config.pop("overrides", None)
+    if shared and _snapshot(folder, source, authored, bindings, library)[-1] != revision:
+        raise ValueError("Проект изменился. Заново откройте переводы")
     return write_config(folder.resolve(), config, previous)
 
 
@@ -662,9 +689,17 @@ if __name__ == "__main__":
     inputs.add_argument("--python", type=Path, help="Literal UI_TEXT resource module, e.g. game_ru.py")
     parser.add_argument("--authored", type=Path, action="append", default=[], help="Existing target ARB, JSON or UI_TEXT module")
     parser.add_argument("--reuse-ui", type=Path, help="Reuse exact keyed labels from a trusted local --export-ui file")
+    parser.add_argument("--bindings", type=Path, help="Project keys mapped to approved translation IDs")
+    parser.add_argument("--library", type=Path, help="Approved library JSON or installed cache instead of the bundled index")
     parser.add_argument("--since", type=Path, help="Compare with a saved --review report")
     args = parser.parse_args()
     strings = args.arb or args.python or args.json
+    shared_options = dict(bindings=args.bindings, library=args.library)
+    if args.library and not args.bindings:
+        parser.error("--library requires --bindings")
+    if args.bindings and (not strings or not (args.review or args.check_ui or args.export_ui
+                                               or args.export_arb or args.apply)):
+        parser.error("--bindings requires source strings and a review, edit or export")
     if ((args.json and args.json.suffix.lower() != ".json") or
             (args.python and args.python.suffix.lower() != ".py") or
             (args.arb and args.arb.suffix.lower() != ".arb")):
@@ -708,12 +743,12 @@ if __name__ == "__main__":
                 print(json.dumps(support_report(args.folder, strings, authored=args.authored)))
             elif args.check_ui or args.export_ui:
                 result = build_ui(args.folder, strings, authored=args.authored, reuse=args.reuse_ui,
-                                  destination=args.export_ui)
+                                  destination=args.export_ui, **shared_options)
                 print(json.dumps(result, ensure_ascii=False))
                 if not result["ready"]:
                     raise SystemExit(1)
             elif args.review:
-                result = review(args.folder, strings, authored=args.authored, core=args.core)
+                result = review(args.folder, strings, authored=args.authored, core=args.core, **shared_options)
                 if args.since:
                     if not regular(args.since, 32 * 1024 * 1024):
                         raise ValueError("Нужен отчёт до 32 МБ")
@@ -722,12 +757,12 @@ if __name__ == "__main__":
                 print(json.dumps(result, ensure_ascii=False))
             elif args.export_arb:
                 lang, path = args.export_arb
-                print(export_arb(args.folder, strings, lang, Path(path), authored=args.authored))
+                print(export_arb(args.folder, strings, lang, Path(path), authored=args.authored, **shared_options))
             else:
                 if not regular(args.apply, 1024*1024):
                     raise ValueError("Нужен файл правок до 1 МБ")
                 batch = json.loads(args.apply.read_bytes(), object_pairs_hook=unique_keys)
-                print(apply_changes(args.folder, strings, batch, authored=args.authored))
+                print(apply_changes(args.folder, strings, batch, authored=args.authored, **shared_options))
         except (ValueError, OSError) as exc:
             if args.support:
                 parser.error("Could not build support summary")

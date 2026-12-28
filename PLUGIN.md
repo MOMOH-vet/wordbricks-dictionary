@@ -14,6 +14,12 @@
 
 This is a GitHub beta. The SDK release and the OpenAI directory review are separate. No desktop SDK, API key, WordBricks account or MCP server is needed for the helper.
 
+## Shared meanings in the source candidate
+
+The source tree contains a **1.0.0 candidate**. The pinned beta below is a separate release. Run `meanings ru "Выйти" --to en` to compare “Sign out” and “Quit”, or add `--core` for words and translated forms. The [Localizer example](CONNECT.md#общая-библиотека-и-локализатор) includes project bindings, a reviewed library format and an optional extra language for offline tests.
+
+Кандидат **1.0.0** в исходниках читает общие значения и защищает одобренный выбор при проверке. Для файла с двумя кнопками «Выйти» карта `{"profile":"account.sign_out","quit":"catalog.47"}` задаёт смысл каждой кнопки. Добавьте одинаковые `--bindings keys.json` и при необходимости `--library approved.json` к командам `preview`, `prepare`, `draft` и `verify`. Для ARB с описаниями используйте поле `binding` из `localizer.py suggest`. Отдельный черновик для нового языка доступен только с явной библиотекой. Языки подключённого проекта не меняются.
+
 ## Install
 
 Check `codex plugin add --help` and `python3 --version`. On Windows use `py -3 --version`. In the Codex profile where you want the plugin, run the following commands once. They add a marketplace and install a pinned release.

@@ -156,6 +156,11 @@ class Delivery(unittest.TestCase):
                                               "catalog/core.json", "catalog/ui.json", "connect/expressions.json"}
         expected.update({"catalog/core-game.json", "core_library.py", "core_assets.py", "game_project.py",
                          "local_catalog.py", "wordbricks.py", "project.py", "catalog/languages.json"})
+        expected.update({"catalog/shared.json", "shared_library.py", "library_store.py", "localizer.py",
+                         "tools/preview_library.py", "tools/local_demo.py", "web/review.html", "web/review.css",
+                         "web/review.js", "examples/language-zh-Hans.json", "examples/reader.bindings.json",
+                         "examples/reader_ru.json", "python/wordbricks_game.py", "connect/web/text.mjs",
+                         "connect/web/expressions.mjs", "brand/sdk.png"})
         expected.update({"android_project.py", "desktop_android.py", "android_connect.py",
                          "connect/android/assets.py", "connect/android/build.gradle.kts",
                          "connect/android/interface.tsv", "connect/android/src/main/AndroidManifest.xml",

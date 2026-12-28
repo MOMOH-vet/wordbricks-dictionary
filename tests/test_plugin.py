@@ -99,7 +99,8 @@ class PluginPackage(unittest.TestCase):
         self.assertIn("LICENSE", files)
         self.assertIn("assets/NOTICES.md", files)
         self.assertEqual({key for key in files if key.endswith(".py")}, {
-            pkg.SCRIPTS + name for name in ("wb.py", "library/core_library.py", "library/local_catalog.py")})
+            pkg.SCRIPTS + name for name in ("wb.py", "library/core_library.py", "library/local_catalog.py",
+                                            "library/shared_library.py")})
         self.assertFalse(any(key.startswith(".") or ".." in key or "mcp.json" in key for key in files))
         with tempfile.TemporaryDirectory() as folder:
             path = pkg.build(Path(folder) / "distribution", files)
@@ -229,6 +230,55 @@ class PluginCLI(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr[:150])
         self.assertFalse(p.stderr)
         return json.loads(p.stdout)
+
+    def test_shared_meanings_keep_manual_choices_and_block_wrong_same_text_reuse(self):
+        self.save(self.source, {"profile":"Выйти", "quit":"Выйти", "choice":"Подтвердить"})
+        mapping = self.save(self.root/"bindings.json", {"profile":"account.sign_out",
+            "quit":"catalog.47", "choice":"request.approve"})
+        old = self.save(self.root/"old_en.json", {"profile":"Quit", "quit":"Sign out"})
+        host = self.save(self.host, {"choice":"Accept"})
+        args = ["--to","en","--bindings",mapping,"--authored",host,"--reuse",self.source,old]
+        options = self.call("meanings","ru","Выйти","--to","en")
+        self.assertEqual({r["value"] for r in options["matches"]}, {"Quit", "Sign out"})
+        preview = self.call("preview", self.source, *args)
+        self.assertEqual(preview["targets"]["en"]["shared"], 2)
+        self.call("draft", self.source, *args, "--out", self.out, "--strict")
+        actual = json.loads(self.out.read_bytes())
+        self.assertEqual([actual[k] for k in ("profile","quit","choice")], ["Sign out","Quit","Accept"])
+        self.assertEqual(self.call("verify", self.source, self.out, *args)["counts"]["shared"], 2)
+        self.save(self.out, {**actual,"profile":"Quit"})
+        self.call("verify", self.source, self.out, *args, fail=True)
+        self.save(self.source, {"profile":"Назад","quit":"Выйти","choice":"Подтвердить"})
+        self.assertEqual(self.call("preview", self.source, *args)["targets"]["en"]["pending"], 1)
+
+    def test_opt_in_pilot_is_offline_and_does_not_expand_a_connected_project(self):
+        import localizer
+        base = localizer.bundled()
+        change = localizer.extend(base, localizer.read_json("examples/language-zh-Hans.json"))
+        library = localizer.approve(base, change, catalog.sha(catalog.encode(change)))
+        path = self.save(self.root/"approved.json", library.document())
+        mapping = self.save(self.root/"keys.json", dict(quit="catalog.47", profile="account.sign_out"))
+        self.save(self.source, dict(quit="Выйти", profile="Выйти", manual="Назад"))
+        target = self.root/"draft_zh_Hans.arb"
+        auth = self.save(self.root/"app_zh-Hans.arb", {"@@locale":"zh_Hans","manual":"返回上页"})
+        args = ["--to","zh-Hans","--library",path,"--bindings",mapping]
+        choices = self.call("meanings","ru","Выйти","--library",path,"--to","zh-Hans")
+        self.assertEqual({r["value"] for r in choices["matches"]}, {"退出登录","退出游戏"})
+        missing = self.call("prepare", self.source, *args, "--core", "--out", "-")
+        self.assertEqual(missing["pending"], {"manual":"Назад"})
+        self.call("draft", self.source, *args, "--strict", "--out", target, fail=True)
+        self.assertFalse(target.exists())
+        args += ["--authored",auth]
+        self.call("draft", self.source, *args, "--strict", "--out", target)
+        actual = json.loads(target.read_bytes())
+        self.assertEqual([actual[k] for k in ("quit","profile","manual")], ["退出游戏","退出登录","返回上页"])
+        self.assertEqual(self.call("verify", self.source, target, *args)["counts"], {"protected":1,"shared":2})
+        self.call("preview", self.source, "--to","zh-Hant","--library",path,"--bindings",mapping, fail=True)
+        self.call("preview", self.source, "--to","zh-Hans","--bindings",mapping, fail=True)
+        project = self.save(self.root/"wordbricks.json", catalog.manifest("ru", ["en"]))
+        before = project.read_bytes()
+        self.call("preview", self.source, *args, "--project",self.root,fail=True)
+        self.assertEqual(project.read_bytes(), before)
 
     def test_pending_core_choices_match_the_sdk_without_changing_review_or_draft(self):
         import project

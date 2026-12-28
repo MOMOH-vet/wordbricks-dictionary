@@ -3,6 +3,7 @@ from collections import Counter
 from copy import deepcopy
 import json
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import zlib
 
@@ -129,6 +130,36 @@ def installed_forms(root, language):
     return None
 
 
+def _other_editions(target):
+    """Bound the search to recent SDK cache folders for this language."""
+    parent = target.parent
+    candidates = []
+    for previous in parent.parent.iterdir():
+        if previous == parent or not re.fullmatch("[a-f0-9]{16}", previous.name):
+            continue
+        folder = previous / target.name
+        try:
+            if (not previous.is_symlink() and not folder.is_symlink()
+                    and folder.resolve() == folder and folder.is_dir()):
+                candidates.append((folder.stat().st_mtime_ns, folder))
+        except (OSError, RuntimeError):
+            continue  # Optional editions may disappear during an update.
+    return [folder for _, folder in sorted(candidates, reverse=True)[:8]]
+
+
+def _reuse_part(folders, name, meta):
+    # Old indexes are not trusted. Compare with the *new* manifest, and stage
+    # independent bytes so repairing one edition never modifies another.
+    for folder in folders:
+        try:
+            data = _local_data(folder, name, meta)
+            if sha(data) == meta["sha256"]:
+                return data
+        except (OSError, ValueError, RuntimeError):
+            continue
+    return None
+
+
 def install_forms(root, language, *, directory=None, fetch=None):
     """Stage a whole language or repair only damaged cache entries on explicit request."""
     target = _folder(root, language)
@@ -150,10 +181,13 @@ def install_forms(root, language, *, directory=None, fetch=None):
                 needed[name] = meta
     if needed:
         target.parent.mkdir(parents=True, exist_ok=True)
+        previous = _other_editions(target)
         with TemporaryDirectory(dir=target.parent) as tmp:
             staged = Path(tmp)
             for name, meta in needed.items():
-                data = reader._data(name)
+                data = _reuse_part(previous, name, meta)
+                if data is None:
+                    data = reader._data(name)
                 unpack_part(data, meta)
                 (staged / (name + ".wbz")).write_bytes(data)
             if fresh:

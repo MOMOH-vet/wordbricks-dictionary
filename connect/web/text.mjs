@@ -126,6 +126,45 @@ export {formatting as parameterLayout};
 export const invalidContent=text=>typeof text!=='string' ||
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\ufffd\p{Cs}]/u.test(text);
 
+// The app pins the digest of a complete Localizer subset. It can include a
+// script-specific language even if no translation model exists for that pair.
+export async function openLabels(bytes, expectedSha256) {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength > 4194304)
+    throw new TypeError('Invalid label bytes');
+  const raw = new Uint8Array(bytes);
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', raw)),
+    b => b.toString(16).padStart(2, '0')).join('');
+  if (hash !== expectedSha256) throw new Error('Label pack checksum mismatch');
+  const doc = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
+  const text = value => !invalidContent(value) && value.trim();
+  if (doc?.format !== 'wordbricks.labels.v1' || !text(doc.source) ||
+      !Array.isArray(doc.languages) || !doc.languages.length ||
+      !Array.isArray(doc.entries) || !doc.entries.length) throw new Error('Invalid label pack');
+  const languages = new Map(), rows = new Map();
+  for (const item of doc.languages) {
+    if (!text(item?.locale) || !text(item.nativeName) || item.locale === doc.source ||
+        languages.has(item.locale)) throw new Error('Invalid label language');
+    languages.set(item.locale, languages.size);
+  }
+  for (const row of doc.entries) {
+    if (!text(row?.key) || !text(row.id) || !text(row.original) || rows.has(row.key) ||
+        !Array.isArray(row.values) || row.values.length !== languages.size ||
+        !row.values.every(value => text(value) && formatting(value) === formatting(row.original)))
+      throw new Error('Incomplete label pack');
+    rows.set(row.key, row);
+  }
+  immutable(doc.languages);
+  return Object.freeze({
+    source: doc.source, languages: doc.languages,
+    read(key, original, target, {meaning, authored} = {}) {
+      if (authored != null) return authored;
+      const row = rows.get(key);
+      if (!row || row.original !== original || (meaning != null && row.id !== meaning)) return original;
+      return languages.has(target) ? row.values[languages.get(target)] : original;
+    },
+  });
+}
+
 export function editText(row,text) {
   if(row?.format!==textFormat || typeof text!=='string' || !row.source || row.source===row.target)
     throw new TypeError('Expected a translation');

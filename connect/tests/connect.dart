@@ -1,9 +1,39 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 
 import '../flutter/lib/wordbricks_connect.dart';
 
 Future<void> main() async {
+  final bytes = await File.fromUri(
+    Platform.script.resolve('../../examples/reader.labels.json'),
+  ).readAsBytes();
+  const digest = '3288c86a637f4b7066d9bd4a936073461d6d327677872bad924c7f28f9d74993';
+  final labels = SharedLabels(bytes, digest);
+  assert(labels.source == 'ru' && labels.languages['zh-Hans'] == '简体中文');
+  assert(labels.read('profile', 'Выйти', 'zh-Hans') == '退出登录');
+  assert(labels.read('quit', 'Выйти', 'zh-Hans') == '退出游戏');
+  assert(labels.read('counter', 'Страница {page} из {total}', 'zh-Hans') == '第{page}页，共{total}页');
+  assert(labels.read('update', 'Обновить', 'en') == 'Update');
+  assert(labels.read('refresh', 'Обновить', 'en') == 'Refresh');
+  assert(labels.read('profile', 'Выйти', 'zh-Hant') == 'Выйти');
+  assert(labels.read('profile', 'Уйти', 'en') == 'Уйти');
+  assert(labels.read('profile', 'Выйти', 'en', meaning: 'catalog.47') == 'Выйти');
+  assert(labels.read('castle', 'Замок', 'en', authored: 'Fortress') == 'Fortress');
+  assert(labels.read('lock', 'Замок', 'ru') == 'Замок');
+  assert(labels.read('unknown', 'Замок', 'en') == 'Замок');
+  void rejects(List<int> data, String hash) {
+    try {
+      SharedLabels(data, hash);
+      throw StateError('Invalid pack accepted');
+    } on FormatException { /* expected */ }
+  }
+  rejects(bytes.sublist(1), digest);
+  final invalid = jsonDecode(utf8.decode(bytes));
+  invalid['entries'].add(invalid['entries'][0]);
+  final duplicate = utf8.encode(jsonEncode(invalid));
+  rejects(duplicate, sha256.convert(duplicate).toString());
+  assert(labels.read('lock', 'Замок', 'en') == 'Lock');
   const wb = WordBricksConnect();
   Future<String> text(String value, String from, String to) async =>
       (await wb.translateText(text: value, source: from, target: to))['text'] as String;

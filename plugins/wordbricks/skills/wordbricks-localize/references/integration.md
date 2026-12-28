@@ -1,5 +1,9 @@
 # Host integration
 
+A shared key map can assign `{"profile":"account.sign_out","quit":"catalog.47"}` when two buttons both say Выйти. Use WordBricks Localizer's `suggest` output for keys with ARB notes. Its binding includes a digest of the metadata. Recheck the meaning if a note changes. Share only selected translation units approved for that purpose. Keep resource files and the key map in their project.
+
+For a standalone draft, pass a trusted WordBricks library JSON and the key map together. The locale must be registered in that file. Keep script tags exact, for example `zh-Hans`. An incomplete column is useful for review. It does not enable an app locale, language model or OCR. Never change the project's enabled-language list to make a draft pass.
+
 For missing single labels use `prepare --core` or `preview --pending 20 --core` with the source and target options. The current page can include Core meanings and IDs for each key. A connected project's word-label setting applies. Check each meaning against the context before adding an answer. The review template stays empty until you choose the translations.
 
 Use the native locale files and formatter when the project has them. The helper accepts flat string maps in JSON, ARB and single-assignment literal Python `UI_TEXT` modules. It never imports those modules. For an unsupported resource, use an explicitly scoped temporary flat map with stable keys and the same original strings. Keep source files intact. Convert back through the host's own tooling and check the resulting interface. For C++, Unity, Web and Flutter projects with an existing SDK consult that version's `CONNECT.md`.

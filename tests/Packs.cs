@@ -5,7 +5,29 @@ using WordBricks;
 
 class Packs {
     static void Require(bool condition) { if (!condition) throw new Exception("Pack check failed"); }
-    static void Main() { Test().GetAwaiter().GetResult(); }
+    static void Main() { Localizer(); Test().GetAwaiter().GetResult(); }
+    static void Localizer() {
+        var data = File.ReadAllBytes("examples/reader.labels.json");
+        const string digest = "3288c86a637f4b7066d9bd4a936073461d6d327677872bad924c7f28f9d74993";
+        var labels = new SharedLabels(data, digest);
+        Require(labels.Source == "ru");
+        Require(labels.Read("profile","Выйти","zh-Hans") == "退出登录");
+        Require(labels.Read("quit","Выйти","zh-Hans") == "退出游戏");
+        Require(labels.Read("counter","Страница {page} из {total}","zh-Hans") == "第{page}页，共{total}页");
+        Require(labels.Read("profile","Выйти","zh-Hant") == "Выйти");
+        Require(labels.Read("profile","Уйти","en") == "Уйти");
+        Require(labels.Read("profile","Выйти","en","catalog.47") == "Выйти");
+        Require(labels.Read("castle","Замок","en",authored:"Fortress") == "Fortress");
+        Require(labels.Read("lock","Замок","ru") == "Замок");
+        Require(labels.Read("unknown","Замок","en") == "Замок");
+        var invalid = System.Text.Encoding.UTF8.GetBytes(
+            System.Text.Encoding.UTF8.GetString(data).Replace("{page}页","页"));
+        try { new SharedLabels(invalid, digest); Require(false); }
+        catch (InvalidDataException) {}
+        try { new SharedLabels(invalid, Languages.Digest(invalid)); Require(false); }
+        catch (InvalidDataException) {}
+        Require(labels.Read("lock","Замок","en") == "Lock");
+    }
     static async Task Test() {
         var gameIndex = File.ReadAllBytes(".work/game/wordbricks.game.json");
         int reads = 0;

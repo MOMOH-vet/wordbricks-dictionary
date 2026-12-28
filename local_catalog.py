@@ -123,9 +123,20 @@ def regular(path, limit):
             and not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def _labels(path, raw, *, locale=None):
+def _labels(path, raw, *, locale=None, languages=None):
     if not isinstance(raw, dict):
         raise ValueError("Неверный формат строк")
+    # Local authoring can opt into script-specific packs without making them
+    # selectable by clients using the original two-letter registry.
+    if languages is not None:
+        inferred = re.search(r"(?:^|_)([a-z]{2,3}(?:[-_][A-Z][a-z]{3})?(?:[-_](?:[A-Z]{2}|[0-9]{3}))?)$", path.stem)
+        suffix = inferred[1].replace("_", "-") if inferred else None
+        marked = suffix if suffix and (suffix in languages or "-" in suffix or "_" in path.stem) else None
+        declared = raw.get("@@locale", marked or locale)
+        code = declared.replace("_", "-") if isinstance(declared, str) else ""
+        if code not in languages or (marked and code != marked) or (locale is not None and code != locale):
+            raise ValueError("Missing or conflicting resource language")
+        return code, _text_labels(raw), raw
     inferred = re.search(r"(?:^|_)([a-z]{2})(?:[_-][A-Z]{2})?$", path.stem)
     # A two-letter resource name like ui.json can be unlabeled. A real
     # locale suffix or a declaration in the file still takes precedence.
@@ -134,26 +145,30 @@ def _labels(path, raw, *, locale=None):
     lang = re.split("[-_]", lang)[0] if isinstance(lang, str) else ""
     if lang not in NAMES or (locale is not None and lang != locale):
         raise ValueError("Язык строк пока не поддерживается")
+    return lang, _text_labels(raw), raw
+
+
+def _text_labels(raw):
     labels = {k: v for k, v in raw.items() if not k.startswith("@")}
     if not labels or not all(isinstance(v, str) for v in labels.values()):
         raise ValueError("Проверьте строки проекта")
-    return lang, labels, raw
+    return labels
 
 
-def read_arb(path, *, locale=None):
+def read_arb(path, *, locale=None, languages=None):
     if path.suffix.lower() != ".arb" or not regular(path, 4 * 1024 * 1024):
         raise ValueError("Нужен ARB до 4 МБ")
-    return _labels(path, json.loads(path.read_bytes(), object_pairs_hook=unique_keys), locale=locale)
+    return _labels(path, json.loads(path.read_bytes(), object_pairs_hook=unique_keys), locale=locale, languages=languages)
 
 
-def read_strings(path, *, locale=None):
+def read_strings(path, *, locale=None, languages=None):
     """Read a flat JSON, ARB or literal UI_TEXT module. Never execute project code."""
     if path.suffix.lower() == ".json":
         if not regular(path, 4 * 1024 * 1024):
             raise ValueError("Нужен JSON до 4 МБ")
-        return _labels(path, json.loads(path.read_bytes(), object_pairs_hook=unique_keys), locale=locale)
+        return _labels(path, json.loads(path.read_bytes(), object_pairs_hook=unique_keys), locale=locale, languages=languages)
     if path.suffix.lower() != ".py":
-        return read_arb(path, locale=locale)
+        return read_arb(path, locale=locale, languages=languages)
     if not regular(path, 256 * 1024):
         raise ValueError("Нужен модуль Python до 256 КБ")
     try:
@@ -171,7 +186,7 @@ def read_strings(path, *, locale=None):
     raw = unique_keys([(k.value, v.value) for k, v in zip(table.keys, table.values)])
     if any(not k or k.startswith("@") for k in raw):
         raise ValueError("Нужны непустые ключи без @ в начале")
-    return _labels(path, raw, locale=locale)
+    return _labels(path, raw, locale=locale, languages=languages)
 
 
 def read_source(path):
@@ -464,7 +479,14 @@ def game_value(data, source, lang, text):
     return forms[index].replace("#", digits) + suffix.translate(convert)
 
 
-def lookup(config, lang, *, for_export=False):
+def lookup(config, lang, *, for_export=False, shared=None):
+    if shared and (lang not in NAMES or config["source"] not in NAMES):
+        # Standalone authoring can use an additional language without making
+        # up a v1 manifest, or guessing that two scripts are interchangeable.
+        def exact(key, text, *, sense=""):
+            value = shared.resolve(key, config["source"], text, lang) if key in shared.keys else None
+            return (value, "shared") if value is not None else (text, "original")
+        return exact
     strings, digest = phrases(lang, words=config["catalog"] != PHRASES_ONLY)
     pack = next((p for p in config["languages"] if p["locale"] == lang and p["sha256"] == digest), None)
     if not pack:
@@ -482,6 +504,10 @@ def lookup(config, lang, *, for_export=False):
             return edits[lang, "", text], "project"
         if key.startswith("name_"):
             return (aliases[text], "name") if text in aliases else (text, "original")
+        if shared and key in shared.keys:
+            value = shared.resolve(key, config["source"], text, lang)
+            # A selected meaning may be missing or stale. Never guess another one.
+            return (value, "shared") if value is not None else (text, "original")
         if sense:
             return (_line_value(lines, config["source"], lang, text, sense) if lines else None) or (text, "original")
         if text in index:
@@ -541,14 +567,14 @@ def merge_metadata(original, authored, text=None):
     return result
 
 
-def report(config, source, labels, raw, host):
+def report(config, source, labels, raw, host, *, shared=None):
     locales = [p["locale"] for p in config["languages"]]
     repeated = Counter(labels.values())
     edits = overrides(config)
     rows, summary = [], {}
     for lang in locales:
         kinds, flags = Counter(), Counter()
-        get = lookup(config, lang, for_export=bool(source))
+        get = lookup(config, lang, for_export=bool(source), shared=shared)
         for label, text in labels.items():
             key = label if source else ""
             value, kind = get(key, text)
@@ -557,7 +583,7 @@ def report(config, source, labels, raw, host):
             issues = []
             if kind == "original":
                 issues.append("missing")
-            if repeated[text] > 1 and kind not in ("key", "authored"):
+            if repeated[text] > 1 and kind not in ("key", "authored", "shared"):
                 issues.append("context")
             try:
                 validate_message(text, text)
@@ -574,6 +600,8 @@ def report(config, source, labels, raw, host):
             description = meta.get("description") if isinstance(meta, dict) else None
             rows.append(dict(locale=lang, id=key, original=text, value=value, kind=kind,
                              issues=issues, description=description if isinstance(description, str) else ""))
+            if shared and key in shared.keys:
+                rows[-1]["meaning"] = shared.keys[key]
         # Show manually added strings and orphaned keys so they can be removed.
         for (code, key, text), value in edits.items():
             if code != lang or (key and source and labels.get(key) == text):

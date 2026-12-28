@@ -3,6 +3,7 @@
     "catalog/core.json": "e1eda303d933d2f7c6e8a8f0638381d2233219f9df346f1985d6bc40852dc642",
     "catalog/dictionary.json": "8af52946507735f7b98aa3402b7479a89bf025433d3400a2968b6eaa76d82c28",
     "catalog/languages.json": "a4e00293aa4b22e1a0259ef6393cfc3dae355a8e41b3da6a7a32f5c3713fdaec",
+    "catalog/shared.json": "f368041fbe9cc146782b72e973829bdd16d0638bf3ece249337328521571d3df",
     "catalog/ui.json": "5071a91ab158919c565450019d17a7a40c89732f18f64e76cd894616bd253f0e",
     "catalog/v1/de.json": "a8aadc49b692b704f34141ba2a1da7219b107e22eae06da0ef31653ba09e4cc4",
     "catalog/v1/en.json": "f2adde6c266b679dbef87d60ddb2c09e9d962a5733b902afc0de87afcd097d1c",
@@ -14,7 +15,8 @@
     "connect/expressions.json": "82736994436f3c5698ea3f09d37f3eb1a221ac0420488012974ec6a132dbee1f",
     "connect/games.json": "277d238cf4ee9187524a331d612c44bfa52d20382fba931c2a1f8de2c0db69f6",
     "core_library.py": "4f66ebccb7e308932e4e57b7d11bbbe9392bf94ac03f647edfa72eb771253c60",
-    "local_catalog.py": "9fbf5ba43cb488ca78cc48556b9089c3bf3eb7fd07cc6d5ae813dd37b3029c90"
+    "local_catalog.py": "9904856827cdfa489da0440efb0d71ac9f07ba1e0334a1cbf15878a2ec6976bd",
+    "shared_library.py": "d055edbcc7f303b8db8a4c8b98d5cdfc76165793e1ba2ad9bbb9c1ef0fe50931"
   },
   "noticesSha256": "5ed298382ea8d90015ae62bf99bdfcc7e2f636d4d4328ce053bf909ec8355ed2"
 }

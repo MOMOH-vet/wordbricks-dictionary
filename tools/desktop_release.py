@@ -13,6 +13,11 @@ import desktop_update as update
 from diagnostics import SDK
 
 SIGNER = Path.home()/"Library/Application Support/WordBricks Release/sign-v1"
+LOCALIZER_FILES = (
+    "tools/preview_library.py", "tools/local_demo.py", "web/review.js", "web/review.html", "web/review.css",
+    "examples/language-zh-Hans.json", "examples/reader.bindings.json", "examples/reader_ru.json",
+    "python/wordbricks_game.py", "connect/web/text.mjs", "connect/web/expressions.mjs", "brand/sdk.png",
+)
 
 
 def archive_bytes(source):
@@ -24,7 +29,8 @@ def archive_bytes(source):
             name = key.removeprefix(source.stem+"/")
             if not name or key == name or key.endswith("/"):
                 continue
-            if ("/" not in name and name.endswith(".py") or name in ("CONNECT.md","LICENSE","SECURITY.md","connect/README.md","connect/context.json","connect/expressions.json","connect/games.json")
+            if (name in LOCALIZER_FILES or "/" not in name and name.endswith(".py")
+                    or name in ("CONNECT.md","LICENSE","SECURITY.md","connect/README.md","connect/context.json","connect/expressions.json","connect/games.json")
                     or name.startswith(("brand/","catalog/","web/wordbricks.mjs","dart/","python/","unity/","connect/web/","connect/unity/","connect/flutter/","connect/android/"))):
                 # The private, signed .wbu is read only by Python's zipfile.
                 # BZIP2 is present in the pinned Windows runtime too. Leave
@@ -41,7 +47,8 @@ def archive_bytes(source):
         # Check the new runtime here without changing the historical bootstrap
         # requirements for old signed versions and rollback.
         for name in ("catalog/core.json", "catalog/core-game.json", "catalog/languages.json", "core_library.py",
-                     "core_assets.py", "game_project.py", "project.py", "local_catalog.py", "wordbricks.py"):
+                     "core_assets.py", "game_project.py", "project.py", "local_catalog.py", "wordbricks.py",
+                     "catalog/shared.json", "shared_library.py", "library_store.py", "localizer.py", *LOCALIZER_FILES):
             if not (Path(tmp) / name).is_file():
                 raise ValueError("Incomplete Core runtime: " + name)
     return archive

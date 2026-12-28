@@ -10,6 +10,107 @@ python project.py /path/to/game ru en fr
 
 The SDK writes a small trusted `wordbricks.json` file to your game. Connect the game's shared UI text function once, then keep editing your original strings. A language change must refresh existing widgets. Select the translation **before** substituting placeholders. Never pass chat, player names, secrets or user-generated text. No project text is uploaded.
 
+## Общая библиотека и Локализатор
+
+Доступны в исходниках после 0.30.0. Проект связывает **свои ключи** с проверенными **значениями**. Например, у двух русских кнопок «Выйти» можно выбрать `account.sign_out` для аккаунта и `catalog.47` для выхода из игры. Любое количество приложений может использовать один идентификатор. В библиотеке хранятся текст, смысл и переводы. Ключи, описания ARB и частные варианты остаются у автора.
+
+Начните с [примера читалки](examples/reader_ru.json) и [карты значений](examples/reader.bindings.json). Запускайте команды из корня SDK с Python 3.10+. Для результатов используйте новые имена файлов.
+
+```sh
+python3 -B localizer.py inspect
+python3 -B localizer.py lookup ru "замок" --to en
+python3 -B localizer.py suggest examples/reader_ru.json --to en --core
+python3 -B localizer.py labels examples/reader_ru.json --bindings examples/reader.bindings.json --to en uz --out labels.json
+```
+
+`suggest` только предлагает варианты. Выберите по одному `binding` на нужный ключ, остальные можно исключить. Для ARB с заметкой сохраните весь объект с `metadataSha256`. Смена заметки требует повторного выбора. Ссылки `core.book` и `core.lock` читают существующие значения из Core. Для словоформ выбирайте только точный перевод формы. Подсказки по начальной форме и примеры употребления остаются подсказками. Сохраняйте сведения об источниках из `sources` и [лицензии](plugins/wordbricks/assets/NOTICES.md).
+
+`labels` без `--out` показывает покрытие. Для существующих переводов добавьте `--authored app_en.arb` и другие языки отдельными флагами. Если у выбранных ключей есть пропуски или изменились параметры, новый пакет не создаётся. Пакет предназначен для обычного текста и простых переменных. Сложные ICU-сообщения и намеренно пустые подписи оставляйте штатному генератору проекта.
+
+Для подключённого проекта передайте ту же карту в `project.py` с `--review`, `--apply`, `--check-ui`, `--export-ui` или `--export-arb`. В Python у `application_ui` и `flutter_ui` есть аргументы `bindings` и `library`. Авторская строка и правки проекта приоритетнее общего значения. Устаревшая привязка блокирует подстановку из чужого экспорта. Для остальных строк работает прежний порядок. Параметр `--library` принимает одобренный JSON или локально собранный кэш. Для плагина укажите JSON.
+
+### Добавление языка и проверка
+
+В [примере для упрощённого китайского](examples/language-zh-Hans.json) есть исходный язык, точный код письменности, собственное название и выбранные переводы с оригиналами. Тот же формат подходит для дополнения частично заполненного языка. Встроенные языки интерфейса, модели и OCR включаются отдельно. Пример не прошёл независимую языковую вычитку.
+
+```sh
+python3 -B localizer.py language examples/language-zh-Hans.json --out review.json
+python3 -B localizer.py review review.json
+# Просмотрите каждую строку. Подставьте sha256 проверенного предложения.
+python3 -B localizer.py approve review.json --sha256 REVIEW_SHA256 --out approved.json
+python3 -B localizer.py labels examples/reader_ru.json --library approved.json --bindings examples/reader.bindings.json --to en uz zh-Hans --out pilot.json
+python3 -B tools/preview_library.py pilot.json --sha256 LABELS_SHA256 --name Reader --out preview.html
+```
+
+Откройте `preview.html` локально. В страницу входят выбранные строки, их ключи и подсказки о смысле. Храните её вместе с проектом. Скачанные через кнопку «Скачать правки» изменения привязаны к показанному пакету. Передайте имя файла в `--edits` и исходную сумму из `labels` в `--sha256`.
+
+```sh
+python3 -B localizer.py revise pilot.json --sha256 LABELS_SHA256 --edits changes.json --out edited.json
+```
+
+`revise` меняет только копию для проекта. Если проверенная правка подходит другим проектам, выберите её отдельно. Например, для изменённой кнопки обновления списка `refresh` на китайском можно подготовить предложение для общей библиотеки. Для нескольких кнопок повторите `--key`.
+
+```sh
+python3 -B localizer.py correct pilot.json --sha256 LABELS_SHA256 --edits changes.json --key refresh --to zh-Hans --library approved.json --out correction.json
+python3 -B localizer.py review correction.json --library approved.json
+# Сверьте значение, контекст и обе версии перевода, затем используйте сумму этой проверки.
+python3 -B localizer.py approve correction.json --library approved.json --sha256 CORRECTION_SHA256 --out updated.json
+python3 -B localizer.py package --library updated.json --since approved.json --out correction-delta
+```
+
+В предложение попадают только выбранные значения одного языка без ключей проекта. Исходная строка и прежний перевод должны совпасть с общей библиотекой. Переводы из самого Core защищены. После подключения новой редакции пересоберите нужные строки проекта. Авторские варианты сохраняют приоритет.
+
+Клиент получает только выбранные ключи и языки. Ожидаемую сумму зафиксируйте в доверенной сборке. При ошибке проверки оставьте предыдущий экземпляр. Во всех четырёх адаптерах доступны точная проверка исходной строки и смысла, авторский перевод и возврат к оригиналу. Для Web используйте защищённый контекст с Web Crypto.
+
+```js
+import {openLabels} from './connect/web/connect.mjs'
+const labels = await openLabels(bytes, pinnedSha256)
+labels.read('profile', 'Выйти', 'zh-Hans', {meaning: 'account.sign_out'}) // 退出登录
+labels.read('quit', 'Выйти', 'zh-Hans') // 退出游戏
+```
+
+| Клиент | Чтение |
+| --- | --- |
+| Flutter, `wordbricks_connect.dart` | `SharedLabels(bytes, digest).read('profile', 'Выйти', 'en')` |
+| C#, `unity/WordBricks.cs` | `new WordBricks.SharedLabels(bytes, digest).Read("profile", "Выйти", "en")` |
+| Python, `python/wordbricks_game.py` | `SharedLabels(data, digest).read("profile", "Выйти", "en")` |
+
+### Результаты проверки диалогов
+
+Оператор может передать редактору локальный публичный отчёт `dialogue_report` и его доверенную сумму. Нужен именно отчёт с `forEditorialReview`, без данных участников и очереди. Команда сверяет обе языковые версии с закреплённым заданием. В предложение входят только совпавшие пары. При отсутствии новых строк файл не создаётся.
+
+```sh
+python3 -B localizer.py dialogues dialogues.json --sha256 REPORT_SHA256 --out lines.json
+python3 -B localizer.py review lines.json
+```
+
+Сверьте смысл и переводы. Решение редактора принимается отдельно через `approve`. Сетевые задания, правила голосования и словарь игры остаются прежними. Опубликованные слова недельного сбора доступны после их принятия в Core по ключам вида `core.book`.
+
+### Перенос одобренных строк и частичные обновления
+
+В отдельной карте отбора перечислите только те ключи, которые можно использовать в других проектах. Например, `{"count":{"id":"reader.progress","kind":"ui","context":"Счётчик страниц"}}`. Для слова укажите `word`, для формы — `form` и `formOf` с ID слова. Для фраз и выражений есть `phrase` и `expression`. Команда берёт значения только из указанных ресурсов. Результат остаётся на этом компьютере. Участие в сетевом сборе для этого не требуется.
+
+```sh
+python3 -B localizer.py collect app_ru.arb --translation app_en.arb --selection selected.json --out proposal.json
+python3 -B localizer.py review proposal.json
+python3 -B localizer.py approve proposal.json --sha256 REVIEW_SHA256 --out company.json
+```
+
+Чтобы расширить свою редакцию, добавьте `--library company.json` к каждой из трёх команд и задайте новое имя результата. Несовместимые переводы под одним ID требуют решения автора. Обновления распространяются отдельными частями. Для следующего примера `company.json` должна быть собрана на встроенной базе.
+
+```sh
+python3 -B localizer.py snapshot --out base.json
+python3 -B localizer.py package --library base.json --out initial
+python3 -B localizer.py install initial --sha256 INITIAL_MANIFEST_SHA256 --cache local-library
+python3 -B localizer.py package --library company.json --since base.json --out update
+python3 -B localizer.py install update --sha256 UPDATE_MANIFEST_SHA256 --cache local-library
+python3 -B localizer.py inspect --library local-library
+```
+
+Суммы манифестов берите у доверенного издателя. `library_store.install(cache, raw, expected, fetch)` запрашивает через `fetch(digest, size)` только недостающие части. Загрузка проверяет исходную редакцию, содержимое каждой части и собранную редакцию целиком. Переключение происходит после проверки. Через `localizer.py snapshot --library local-library --out current.json` можно передать результат плагину. В кэше остаются предыдущие части для уже открытых читателей.
+
+Чтобы увидеть объём старых частей кэша, выполните `python3 -B localizer.py prune --cache local-library`. Удаление запускается только при повторе с `--confirm PLAN`, где `PLAN` — значение поля `plan` из предварительного просмотра. Смена редакции отменяет прежний план. Команда сохраняет действующую библиотеку, исходники и посторонние файлы. Для восстановления прошлой редакции сохраните нужный пакет отдельно.
+
 ## Два варианта одного экрана
 
 Из корня полного SDK запустите команды по очереди с Python 3.10+ и Tk. Укажите две **новые** папки вне установки. Пример не меняет существующие проекты. На Windows замените `python3` на `python` в обычной установке Python.
@@ -564,10 +665,10 @@ python3 -I -B -S "$WB" verify ui_ru.arb draft_en.arb --to en --authored ui_en.ar
 Запускайте [сборщик](tools/package_plugin.py) из исходников в новую папку. Он сверяет автономную копию с исходными модулями, списком файлов и контрольными суммами в `sdk.lock.json`. Для обычной сборки достаточно Git. Сеть и рабочие данные SDK не нужны.
 
 ```sh
-python3 -I -B tools/package_plugin.py --out .work/plugins/0.4.0
-python3 -I -B tools/package_plugin.py --verify .work/plugins/0.4.0/WordBricks-Localization-0.4.0.zip
-python3 -I -B tools/package_plugin.py --verify .work/plugins/0.4.0/WordBricks-Marketplace-0.4.0.zip
-python3 -I -B tests/plugin_local.py --tk --zip .work/plugins/0.4.0/WordBricks-Localization-0.4.0.zip
+python3 -I -B tools/package_plugin.py --out .work/plugins/1.0.0
+python3 -I -B tools/package_plugin.py --verify .work/plugins/1.0.0/WordBricks-Localization-1.0.0.zip
+python3 -I -B tools/package_plugin.py --verify .work/plugins/1.0.0/WordBricks-Marketplace-1.0.0.zip
+python3 -I -B tests/plugin_local.py --tk --zip .work/plugins/1.0.0/WordBricks-Localization-1.0.0.zip
 ```
 
 При обновлении проверьте модули, данные, лицензии и источники. Выполните `python3 -I -B tools/package_plugin.py --refresh-lock`. При совпадении закреплённых лицензий и атрибуции команда переиспользует их локально. При изменении источников сверьте базовый архив с `catalog/dictionary.json` и укажите `--archive /path/to/wordbricks-basic.zip` для обновления и повторной сверки. Проверьте разницу, включая лишние файлы предыдущей версии. Обновляйте номер плагина независимо от SDK.
