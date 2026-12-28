@@ -13,6 +13,9 @@ import desktop_update as update
 from diagnostics import SDK
 
 SIGNER = Path.home()/"Library/Application Support/WordBricks Release/sign-v1"
+# Leave room for new columns on installed 4 MiB bootstraps. The wire ceiling
+# is independent of this stricter release budget.
+BUDGET = 3 * 1024 * 1024
 LOCALIZER_FILES = (
     "tools/preview_library.py", "tools/local_demo.py", "web/review.js", "web/review.html", "web/review.css",
     "examples/language-zh-Hans.json", "examples/reader.bindings.json", "examples/reader_ru.json",
@@ -20,7 +23,12 @@ LOCALIZER_FILES = (
 )
 
 
-def archive_bytes(source):
+def package_size(archive, timestamp):
+    signature = base64.b64encode(bytes((update.PUBLIC.bit_length() + 7) // 8))
+    return len(archive) + len(f"{SDK} {timestamp} ".encode()) + len(signature) + 1
+
+
+def archive_bytes(source, *, timestamp=None):
     if source.stem != "WordBricks-"+SDK:
         raise ValueError("Expected source archive for current SDK")
     buf = io.BytesIO()
@@ -28,6 +36,9 @@ def archive_bytes(source):
         for key in src.namelist():
             name = key.removeprefix(source.stem+"/")
             if not name or key == name or key.endswith("/"):
+                continue
+            if name.startswith("brand/reader/") and name.endswith("-hd.png"):
+                # The full installers carry the optional high-density set.
                 continue
             if (name in LOCALIZER_FILES or "/" not in name and name.endswith(".py")
                     or name in ("CONNECT.md","LICENSE","SECURITY.md","connect/README.md","connect/context.json","connect/expressions.json","connect/games.json")
@@ -40,8 +51,11 @@ def archive_bytes(source):
                 method = ZIP_BZIP2 if table and len(data) > 65536 else ZIP_DEFLATED
                 dst.writestr(ZipInfo(name),data,compress_type=method)
     archive = buf.getvalue()
-    if len(archive) + 512 > update.MAX:
+    size = package_size(archive, int(time.time()) if timestamp is None else timestamp)
+    if size > update.MAX:
         raise ValueError("Desktop update exceeds installed clients' size limit")
+    if size > BUDGET:
+        raise ValueError(f"Signed desktop update would use {size} bytes, budget is {BUDGET}")
     with tempfile.TemporaryDirectory() as tmp:
         update.unpack(SDK, archive, Path(tmp))
         # Check the new runtime here without changing the historical bootstrap
@@ -49,25 +63,27 @@ def archive_bytes(source):
         for name in ("catalog/core.json", "catalog/core-game.json", "catalog/languages.json", "core_library.py",
                      "core_assets.py", "game_project.py", "project.py", "local_catalog.py", "wordbricks.py",
                      "catalog/v1/zh-Hans.json", "catalog/core-zh-Hans.json", "catalog/zh-Hans.json",
-                     "catalog/shared.json", "shared_library.py", "library_store.py", "localizer.py", *LOCALIZER_FILES):
+                     "catalog/shared.json", "shared_library.py", "library_store.py", "localizer.py", "translation_queue.py",
+                     *("brand/reader/"+layer+".png" for layer in ("scene","ja","ru","en","de","fr","kk","uz")),
+                     *LOCALIZER_FILES):
             if not (Path(tmp) / name).is_file():
                 raise ValueError("Incomplete Core runtime: " + name)
     return archive
 
 
 def build(source):
-    archive = archive_bytes(source)
     timestamp = int(time.time())
+    archive = archive_bytes(source, timestamp=timestamp)
     message = update.payload(SDK,timestamp,archive)
     signature = subprocess.check_output([SIGNER,"sign"], input=message).strip()
     update.verify(message,base64.b64decode(signature,validate=True))
     data = f"{SDK} {timestamp} ".encode()+signature+b"\n"+archive
-    if update.package(data,fresh=True)!=(SDK,archive):
+    if len(data) != package_size(archive, timestamp) or update.package(data,fresh=True)!=(SDK,archive):
         raise ValueError("Desktop package failed readback")
     output=source.with_name(update.NAME)
     with output.open("xb") as f:
         f.write(data)
-    print(output.name,SDK,len(data))
+    print(output.name, SDK, len(data), "bytes, bootstrap headroom:", update.MAX-len(data))
 
 
 if __name__ == "__main__":

@@ -74,6 +74,10 @@ PREVIOUS_ADAPTER = {
 }
 
 
+TABLES = {"Web": ("expressions.mjs", "languages.json"), "Flutter": ("expressions.dart",),
+          "Unity": ("Expressions.cs",)}
+
+
 def package_files(platform):
     files = {}
     for part in FILES[platform]:
@@ -91,13 +95,47 @@ def package_digest(platform, files=None):
     return sha(encode({name:sha(data) for name,data in files.items()}))
 
 
+def preview(root, config):
+    """Compare managed files without importing them or following project links."""
+    from local_catalog import regular
+    platform = config["platform"]
+    files = package_files(platform)
+    dest = root / PATHS[platform]
+    tables = set(TABLES[platform])
+    def versions(package):
+        return dict(code=package_digest(platform, {k:v for k,v in package.items() if k not in tables}),
+                    tables=package_digest(platform, {k:v for k,v in package.items() if k in tables}))
+    result = dict(platform=platform, state="review", available=package_digest(platform, files),
+                  versions=dict(available=versions(files)))
+    if not safe(dest.parent) or not safe(dest) or not dest.is_dir():
+        return result
+    current = {}
+    for name in files:
+        path = _local_file(dest, name)
+        if path is None or not regular(path, 4 * 1024 * 1024):
+            return result
+        current[name] = path.read_bytes()
+    if not matches(dest, current, unity_metadata=platform == "Unity"):
+        return result
+    changed = {name for name in current if current[name] != files[name]}
+    installed = package_digest(platform, current)
+    result["versions"]["installed"] = versions(current)
+    result.update(installed=installed, tables=sorted(changed & tables), code=sorted(changed - tables))
+    if not changed:
+        result["state"] = "current"
+    elif config.get("adapterSha256") == installed and changed <= tables:
+        result["state"] = "tables"
+    elif installed == PREVIOUS_ADAPTER[platform][0] and changed <= tables.union(PREVIOUS_ADAPTER[platform][1]):
+        result["state"] = "migration"
+    return result
+
+
 @contextmanager
 def _refresh_tables(dest, platform, files, previous, migration=()):
     """Check every file first. Leave author's changes and Unity GUIDs untouched."""
     from local_catalog import regular
     from wordbricks import save_result
-    tables = {"Web": ("expressions.mjs", "languages.json"), "Flutter": ("expressions.dart",),
-              "Unity": ("Expressions.cs",)}[platform] + migration
+    tables = TABLES[platform] + migration
     original = dict(files)
     for name in tables:
         path = dest / name

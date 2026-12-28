@@ -1,8 +1,50 @@
 """Local two-layer comparison. Only copy the strip crossed by the slider."""
+from hashlib import sha256
 import tkinter as tk
 
 from desktop_style import BRAND, INK, MUTED, PAGE, PAPER, PRIMARY, language_flag
 from project import NAMES
+
+
+def _verified_layers(read):
+    """Do not mix layers from different editions or decode a partial set."""
+    images = {}
+    digest = sha256()
+    for name in sorted((*NAMES, "scene")):
+        images[name] = read(name + "-hd.png")
+        digest.update(sha256(images[name]).digest())
+    if digest.hexdigest() != "ba70163a97021629e9c7077064790d269db54e1bf7d462c1d9f883f1e7f41bd9":
+        return {}
+    return images
+
+
+def hd_layers(folder):
+    def read(name):
+        path = folder / name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
+            raise ValueError("Missing or invalid HD layer")
+        with path.open("rb") as stream:
+            return stream.read(2 * 1024 * 1024 + 1)
+    try:
+        return _verified_layers(read)
+    except (OSError, ValueError):
+        return {}
+
+
+def previous_hd_layers():
+    """An older bootstrap may have received HD only in its signed 0.30/0.31 update."""
+    from io import BytesIO
+    from zipfile import ZipFile, BadZipFile
+    import desktop_update as update
+    try:
+        _, archive = update.package(update.read(update.folder() / update.PREVIOUS))
+        with ZipFile(BytesIO(archive)) as package:
+            def read(name):
+                with package.open("brand/reader/" + name) as stream:
+                    return stream.read(2 * 1024 * 1024 + 1)
+            return _verified_layers(read)
+    except (OSError, ValueError, KeyError, BadZipFile):
+        return {}
 
 
 class Comparison:
@@ -14,7 +56,10 @@ class Comparison:
         self.frame.pack(fill="x")
         p = self.ui.px
         hd = self.ui.scale >= 1.48 and parent.winfo_screenwidth() >= 1400
-        self.suffix = "-hd.png" if hd else ".png"
+        self.hd = {}
+        if hd:
+            import desktop_update
+            self.hd = hd_layers(desktop_update.ENTRY.parent / "brand" / "reader") or previous_hd_layers()
         self.layers = {}
         self.ready = False
         try:
@@ -65,8 +110,11 @@ class Comparison:
 
     def layer(self, code):
         if code not in self.layers:
-            path = BRAND / "reader" / (code + self.suffix)
-            self.layers[code] = tk.PhotoImage(master=self.frame, file=str(path))
+            if self.hd:
+                self.layers[code] = tk.PhotoImage(master=self.frame, data=self.hd[code], format="png")
+            else:
+                path = BRAND / "reader" / (code + ".png")
+                self.layers[code] = tk.PhotoImage(master=self.frame, file=str(path))
         return self.layers[code]
 
     def copy(self, dest, source, x1, x2, y1=0, y2=None, *, overlay=False):

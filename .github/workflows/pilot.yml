@@ -133,8 +133,12 @@ jobs:
       - name: Verify update from the oldest supported Windows desktop to the latest signed release
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          WB_EXPECTED: ${{ inputs.published_desktop_sha256 }}
         run: |
           $ErrorActionPreference = "Stop"
+          $env:WB_TARGET = python -B -c "from diagnostics import SDK; print(SDK)"
+          if ($LASTEXITCODE) { throw 'Cannot read the expected version' }
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'WordBricks update test'
           $zip = Join-Path $env:RUNNER_TEMP 'baseline.zip'
           Invoke-WebRequest "https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.16.0/WordBricks-Windows-x64.zip" -OutFile $zip
@@ -146,16 +150,23 @@ jobs:
           if ($LASTEXITCODE) { throw 'Baseline installation failed' }
           Set-Location "$env:LOCALAPPDATA/WordBricks/SDK"
           @'
-          import desktop_update as update, diagnostics, subprocess
+          import desktop_update as update, diagnostics, subprocess, os, hashlib
           assert diagnostics.SDK == "0.16.0"
           prepared = update.prepare(diagnostics.SDK)
           assert prepared
+          if os.environ.get("WB_EXPECTED"):
+              assert prepared[0] == os.environ["WB_TARGET"]
+              assert hashlib.sha256(prepared[1]).hexdigest() == os.environ["WB_EXPECTED"]
           update.activate(prepared, diagnostics.SDK)
           output = subprocess.check_output(update.command("doctor"), text=True, timeout=60)
           assert "SDK " + prepared[0] + " Python" in output and "GUI ready" in output, output
           print("Signed update from", diagnostics.SDK, "to", prepared[0], "passed")
           '@ | & .\runtime\python.exe -B -X utf8 -
           if ($LASTEXITCODE) { throw 'Signed update failed' }
+          if ($env:WB_EXPECTED) {
+            & ./runtime/python.exe -B -X utf8 "$env:GITHUB_WORKSPACE/tests/release_cli.py" $env:WB_TARGET
+            if ($LASTEXITCODE) { throw 'CLI via oldest bootstrap failed' }
+          }
 
       - name: Check the published signed update from Windows 0.30.0 and preserve settings
         if: runner.os == 'Windows' && inputs.published_desktop_sha256 != ''
@@ -203,3 +214,5 @@ jobs:
           print('Verified signed update from', diagnostics.SDK, 'to', prepared[0], 'and preserved settings')
           '@ | & .\runtime\python.exe -B -X utf8 -
           if ($LASTEXITCODE) { throw 'Signed update from the previous release failed' }
+          & ./runtime/python.exe -B -X utf8 "$env:GITHUB_WORKSPACE/tests/release_cli.py" $env:WB_TARGET
+          if ($LASTEXITCODE) { throw 'CLI via previous bootstrap failed' }

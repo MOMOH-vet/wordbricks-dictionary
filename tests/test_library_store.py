@@ -47,6 +47,14 @@ class PartialUpdate(unittest.TestCase):
         self.assertEqual(before["blocks"], 0)
         old = read_json(self.cache/"manifest.json")
         changed = self.edit()
+        self.assertEqual(store.prune(self.cache)["blocks"], 0)  # Keep one rollback.
+        doc = changed.document()
+        doc["entries"]["account.sign_out"]["terms"]["en"] = "Sign me out"
+        again = Library.parse(doc)
+        patch_dir = self.root/"edit-again"
+        info = store.package(again, patch_dir, previous=changed)
+        store.install_folder(self.cache, patch_dir, info["sha256"])
+        changed = again
         latest = read_json(self.cache/"manifest.json")
         folder = self.cache/"blocks"
         foreign = encode({"foreign.block":"keep"})
@@ -94,6 +102,77 @@ class PartialUpdate(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Damaged"):
             store.prune(self.cache, confirm=preview["plan"])
         self.assertEqual(set(folder.iterdir()), files)
+
+    def test_confirmed_rollback_survives_failure_and_reuses_the_previous_blocks(self):
+        self.initial()
+        with self.assertRaisesRegex(ValueError, "No previous"):
+            store.rollback(self.cache)
+        edited = self.edit()
+        plan = store.rollback(self.cache)
+        self.assertFalse(plan["applied"])
+        self.assertEqual(plan["previous"], self.base.revision)
+        self.assertEqual(plan["current"], edited.revision)
+        original = Path.replace
+        def fail_activation(path, dest):
+            if dest == (self.cache/"manifest.json").resolve():
+                raise OSError("disk full")
+            return original(path, dest)
+        with patch.object(Path, "replace", fail_activation), self.assertRaises(OSError):
+            store.rollback(self.cache, confirm=plan["plan"])
+        self.assertEqual(store.load(self.cache).revision, edited.revision)
+        self.assertEqual(store.rollback(self.cache), plan)
+        self.assertTrue(store.rollback(self.cache, confirm=plan["plan"])["applied"])
+        self.assertEqual(store.load(self.cache).revision, self.base.revision)
+        with self.assertRaisesRegex(ValueError, "stale"):
+            store.rollback(self.cache, confirm=plan["plan"])
+        self.assertEqual(store.prune(self.cache)["blocks"], 0)
+        store.rollback(self.cache, confirm=store.rollback(self.cache)["plan"])
+        self.assertEqual(store.load(self.cache).revision, edited.revision)
+
+    def test_broken_previous_never_replaces_good_active_edition(self):
+        self.initial()
+        old = set((self.cache/"blocks").iterdir())
+        edited = self.edit()
+        prior = store.rollback(self.cache)
+        active = store._validate(read_json(self.cache/"manifest.json"))
+        retired, = [file for file in old if file.stem not in active]
+        retired.write_bytes(b"bad")
+        with self.assertRaises(ValueError):
+            store.rollback(self.cache, confirm=prior["plan"])
+        self.assertEqual(store.load(self.cache).revision, edited.revision)
+
+    def test_pinned_https_download_and_skipped_versions(self):
+        import io
+        source = "https://example.org/reviewed/manifest.json"
+        self.initial()
+        edited = self.edit()
+        seen = []
+        def fetch(url, timeout):
+            filename = url.removeprefix("https://example.org/reviewed/")
+            seen.append(filename)
+            stream = io.BytesIO((self.full/filename).read_bytes())
+            stream.status, stream.headers = 200, {}
+            return stream
+        with patch("urllib.request.build_opener") as make:
+            make.return_value.open.side_effect = fetch
+            for url in ("http://example.org/manifest.json", "https://user@example.org/manifest.json",
+                        source+"?token=x", "https://example.org/../manifest.json", "file:///manifest.json"):
+                with self.assertRaises(ValueError):
+                    store.fetch_package(self.cache,url,self.version["sha256"])
+            self.assertFalse(seen)
+            with self.assertRaises(ValueError):
+                store.fetch_package(self.cache,source,self.version["sha256"],replace_from="a"*64)
+            self.assertEqual(seen, ["manifest.json"])
+            # A complete snapshot can skip a version, without fetching blocks in the cache.
+            same = store.fetch_package(self.cache,source,self.version["sha256"],replace_from=edited.revision)
+            self.assertEqual(same["downloaded"], 0)
+            self.assertEqual(store.load(self.cache).revision, self.base.revision)
+            seen.clear()
+            self.full = self.extra
+            result = store.fetch_package(self.cache,source,self.delta["sha256"])
+            self.assertEqual(len(seen), self.delta["blocks"]+1)
+            self.assertEqual(result["downloaded"], self.delta["blocks"])
+            self.assertEqual(store.load(self.cache).revision, self.zh.revision)
 
     def test_new_language_one_edit_and_empty_update(self):
         self.initial()

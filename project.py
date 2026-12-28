@@ -180,18 +180,26 @@ def connect(folder, source=None, languages=None, *, cpp=False, words=None, conte
     with project_write(folder):
         previous = read_config(root) if interface else None
         connected = read_content(root) if content else None
-        selection = None
+        selection = content_selection = None
+        content_languages = languages
         if all_languages:
             prior = previous if previous and "source" in previous else connected
-            if languages is None:
-                languages = manual_targets(prior) if prior and prior["source"] == source else []
-            selection = dict(mode="all", manual=list(languages))
-            languages = automatic_targets(source, languages)
+            def expand(config):
+                manual = languages
+                if manual is None:
+                    if config and config["source"] != source:
+                        raise ValueError("При смене исходного языка укажите языки модуля явно")
+                    manual = manual_targets(config) if config else []
+                return automatic_targets(source, manual), dict(mode="all", manual=list(manual))
+            # Supplying a list means a deliberate joint choice. With no list,
+            # never copy one existing module's manual selection over the other.
+            content_languages, content_selection = expand(connected or prior)
+            languages, selection = expand(prior)
         installed = (connected or {}).get("adapterSha256")
         migrate = bool(connected and connected["platform"] == content and
                        (all_languages or source == "zh-Hans" or "zh-Hans" in (languages or ())))
         with (connect_install.install(root, content, update_from=installed, migrate=migrate),
-              _content_settings(root, content, source, languages, selection)):
+              _content_settings(root, content, source, content_languages, content_selection)):
             if not interface:
                 return content_path(root)
             config = proposed_config(root, previous, source, languages, words)
@@ -299,15 +307,62 @@ def sync_languages(folder, *, approved=None):
         platform = source = languages = selection = digest = None
         if content:
             languages = automatic_targets(content["source"], content["languages"])
-            if languages != content["languages"]:
+            new_languages = languages[len(content["languages"]):]
+            refresh = content["adapterSha256"] != connect_install.package_digest(content["platform"])
+            if new_languages or refresh:
                 platform, source = content["platform"], content["source"]
                 selection, digest = content["languageSelection"], content["adapterSha256"]
-                result["content"] = languages[len(content["languages"]):]
+                if new_languages:
+                    result["content"] = new_languages
+                if refresh:
+                    result["tables"] = platform
         with (connect_install.install(root, platform, update_from=digest),
               _content_settings(root, platform, source, languages, selection)):
             if updated != ui:
                 write_config(root, updated, ui)
                 result["ui"] = [r["locale"] for r in updated["languages"][len(ui["languages"]):]]
+    return result
+
+
+def updates(folder, source=None, *, authored=(), bindings=None, library=None, against=None):
+    """Read-only check. A product export is separate from the developer's connection."""
+    import connect_install
+    import library_store
+    from diagnostics import SDK
+    from core_library import bundled as core
+    from localizer import _open
+    if not folder.is_dir() or not connect_install.safe(folder):
+        raise ValueError("Проверьте папку проекта")
+    root = folder.resolve()
+    ui, content = read_config(root), read_content(root)
+    edition = _open(library)
+    result = dict(sdk=SDK, core=core().version, coreCoverage=core().coverage(), library=edition.revision,
+                  columns=library_store.revisions(edition))
+    for key, config in (("ui", ui), ("content", content)):
+        if not config or "source" not in config:
+            continue
+        selected = [row["locale"] for row in config["languages"]] if key == "ui" else config["languages"]
+        auto = "languageSelection" in config
+        available = automatic_targets(config["source"], selected) if auto else selected
+        result[key] = dict(source=config["source"], automatic=auto, manual=manual_targets(config),
+                           languages=selected, add=available[len(selected):])
+    if content:
+        result["adapter"] = connect_install.preview(root, content)
+    if source:
+        summary, _, _ = _compile_ui(root, source, authored=authored, bindings=bindings, library=library,
+                                    fingerprint=True)
+        result["export"] = {key:summary[key] for key in ("ready","distributed","deferred","sha256")
+                            if key in summary}
+        result["export"]["languages"] = {
+            code:dict(translated=info["translated"], missing=len(info["missing"]), invalid=len(info["invalid"]))
+            for code,info in summary["languages"].items()}
+        if against is not None:
+            if not regular(against, 4 * 1024 * 1024):
+                raise ValueError("Проверьте прежний экспорт")
+            saved = sha(against.read_bytes())
+            result["export"].update(previous=saved, current=summary.get("sha256") == saved)
+    elif against or authored or bindings:
+        raise ValueError("Для сравнения экспорта нужны исходные строки проекта")
     return result
 
 
@@ -506,7 +561,7 @@ def build_ui(folder, source, *, authored=(), reuse=None, destination=None, expec
 
 
 def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, expected_revision=None,
-                bindings=None, library=None):
+                bindings=None, library=None, fingerprint=False):
     """Compile only the product's current keys. Never write a partial set or edit the project."""
     if not source:
         raise ValueError("Укажите исходные строки проекта")
@@ -575,11 +630,14 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
             output["overrides"].extend(changes)
     if not result["distributed"]:
         result["ready"] = False
-    if result["ready"] and destination is not None:
+    if result["ready"] and (destination is not None or fingerprint):
         overrides(output)
         payload = encode(output)
         if len(payload) > 4*1024*1024:
             raise ValueError("Слишком большой каталог интерфейса")
+        if fingerprint:
+            result["sha256"] = sha(payload)
+    if result["ready"] and destination is not None:
         if destination.suffix.lower() != ".json" or destination.is_symlink() or destination.exists():
             raise ValueError("Выберите новый файл JSON")
         with staged_result(destination, payload) as temp:
@@ -771,6 +829,9 @@ if __name__ == "__main__":
     from connect_install import PATHS
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--sync-languages", action="store_true", help="Refresh only modules using all languages")
+    mode.add_argument("--updates", action="store_true", help="Preview languages, Connect changes and UI export")
+    parser.add_argument("--queue", type=Path, help="Refresh a private review queue outside the project")
+    parser.add_argument("--against-ui", type=Path, help="Compare with the previous offline UI export")
     mode.add_argument("--content-only", choices=tuple(PATHS), help="Install content with its own project languages")
     mode.add_argument("--with-content", choices=tuple(PATHS), help="Configure interface and content together")
     mode.add_argument("--plan", action="store_true", help="Preview localization or --game setup without writing")
@@ -794,9 +855,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     strings = args.arb or args.python or args.json
     shared_options = dict(bindings=args.bindings, library=args.library)
-    if args.library and not args.bindings:
+    if args.library and not args.bindings and not (args.updates and not strings):
         parser.error("--library requires --bindings")
-    if args.bindings and (not strings or not (args.review or args.check_ui or args.export_ui
+    if args.against_ui and not args.updates:
+        parser.error("--against-ui requires --updates")
+    if args.bindings and (not strings or not (args.queue or args.updates or args.review or args.check_ui or args.export_ui
                                                or args.export_arb or args.apply)):
         parser.error("--bindings requires source strings and a review, edit or export")
     if ((args.json and args.json.suffix.lower() != ".json") or
@@ -815,7 +878,30 @@ if __name__ == "__main__":
                                or args.review or args.support or args.apply or args.export_arb
                                or args.check_ui or args.export_ui):
         parser.error("Use --all-languages with a source language during setup or --plan")
-    if args.sync_languages:
+    if args.queue:
+        if (not strings or args.source or args.languages or args.cpp or args.words or args.word_labels is not None
+                or args.game or args.content_only or args.with_content or args.plan or args.check_game
+                or args.apply or args.export_arb or args.export_ui or args.support or args.updates or args.sync_languages
+                or args.reuse_ui):
+            parser.error("Use --queue with a source file, optionally with --review or --check-ui")
+        import translation_queue
+        try:
+            queued = translation_queue.refresh(args.folder, strings, args.queue, authored=args.authored,
+                                               **shared_options)
+        except (ValueError, OSError, TypeError, KeyError, RecursionError) as exc:
+            parser.error(str(exc) if type(exc) is ValueError else "Check source and local queue")
+        if not (args.review or args.check_ui):
+            print(json.dumps(queued))
+            raise SystemExit(0)
+    if args.updates:
+        if args.source or args.languages or args.words or args.game or args.cpp or args.word_labels is not None:
+            parser.error("Use --updates without project setup arguments")
+        try:
+            print(json.dumps(updates(args.folder, strings, authored=args.authored, against=args.against_ui,
+                                     **shared_options), ensure_ascii=False))
+        except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
+            parser.error(str(exc) if type(exc) is ValueError else "Check project files")
+    elif args.sync_languages:
         if (args.source or args.languages or strings or args.authored or args.words or args.cpp
                 or args.game or args.word_labels is not None):
             parser.error("Use --sync-languages separately")
@@ -861,11 +947,15 @@ if __name__ == "__main__":
             elif args.check_ui or args.export_ui:
                 result = build_ui(args.folder, strings, authored=args.authored, reuse=args.reuse_ui,
                                   destination=args.export_ui, **shared_options)
+                if args.queue:
+                    result["queue"] = queued
                 print(json.dumps(result, ensure_ascii=False))
                 if not result["ready"]:
                     raise SystemExit(1)
             elif args.review:
                 result = review(args.folder, strings, authored=args.authored, core=args.core, **shared_options)
+                if args.queue:
+                    result["queue"] = queued
                 if args.since:
                     if not regular(args.since, 32 * 1024 * 1024):
                         raise ValueError("Нужен отчёт до 32 МБ")

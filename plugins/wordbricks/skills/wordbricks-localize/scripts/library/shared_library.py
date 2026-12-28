@@ -147,6 +147,12 @@ class Library:
         self.complete = frozenset(code for code in self._languages if code in UI_NAMES and
                                   (code in NAMES or self._entries and
                                    all(code in row["terms"] for row in self._entries.values())))
+        # A newly translated lexical meaning may exist in just one extra
+        # language. It must not switch off a complete interface in another.
+        interface = [row for key, row in self._entries.items() if not key.startswith("core.")]
+        self.ui_complete = self.complete | frozenset(
+            code for code in self._languages if code in UI_NAMES and interface
+            and all(code in row["terms"] for row in interface))
 
     @classmethod
     def parse(cls, document):
@@ -260,8 +266,9 @@ def bundled(*, extended=True):
                 continue
             unit = "core." + key
             check(unit not in entries, "Duplicate Core reference")
-            entries[unit] = {"core":sha(encode(core_entry(unit))),
-                             "terms":{code:values[key] for code,values in catalog.additional.items()}}
+            terms = {code:values[key] for code,values in catalog.additional.items() if key in values}
+            if terms:
+                entries[unit] = {"core":sha(encode(core_entry(unit))), "terms":terms}
     return Library(entries, extra["languages"])
 
 

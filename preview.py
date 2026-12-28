@@ -336,6 +336,7 @@ def edit_project(app, folder, source, *, background):
     from desktop_style import PAPER, INK, MUTED, PRIMARY, CLOUD, RED, BORDER, SOFT, compact_name
     import project
     import setup_guide
+    import translation_queue
 
     report = project.review(folder, source, core=True)
     drafts = {}
@@ -350,6 +351,35 @@ def edit_project(app, folder, source, *, background):
     picker = ttk.Combobox(bar, width=13, state="readonly", font=ui.font(14), style="W.TCombobox")
     picker.pack(side="right")
     ui.label(bar, "Перевод на", 14, INK).pack(side="right", padx=p(8))
+    queue_file = translation_queue.location(folder, source) if source else None
+    queued = {}
+    enabled = tk.BooleanVar(win, value=bool(queue_file and queue_file.is_file()))
+
+    def toggle_queue():
+        from tkinter import messagebox
+        enable = enabled.get()
+        text = ("Сохранять исходные подписи, ключи и языки на этом компьютере при открытии "
+                "и обновлении переводов? Выбирайте только строки интерфейса без личных данных. "
+                "Отправки и публикации нет." if enable else
+                "Остановить сбор и удалить локальную очередь этого файла? Переводы проекта сохранятся.")
+        if not app.ask(messagebox.askyesno, "Очередь переводов", text, parent=win, default="no"):
+            enabled.set(not enable)
+            return
+        try:
+            if not enable:
+                translation_queue.disable(folder, source)
+            load(report, locale())
+            if enable and enabled.get():
+                mode.set("Очередь")
+                filter_rows()
+        except (OSError, ValueError):
+            enabled.set(queue_file.is_file())
+            note.configure(text="Проверьте файл очереди. Строки проекта сохранены.", fg=RED)
+
+    if source:
+        ui.style.configure("Edit.SDK.TCheckbutton", background=PAPER, foreground=INK, font=ui.font(14))
+        ttk.Checkbutton(bar, text="Локальная очередь", variable=enabled, command=toggle_queue,
+                        style="Edit.SDK.TCheckbutton", cursor=ui.select).pack(side="left", padx=p(10))
 
     search = tk.Frame(body, bg=PAPER)
     search.pack(fill="x", pady=p(10))
@@ -432,6 +462,8 @@ def edit_project(app, folder, source, *, background):
 
     def filter_rows(*_):
         code, find, group = locale(), query.get().strip().casefold(), mode.current()
+        pending = mode.get() == "Очередь"
+        lexical = mode.get() == "Варианты Core"
         table.configure(selectmode="extended" if group == 3 else "browse")
         table.delete(*table.get_children())
         count = 0
@@ -441,9 +473,12 @@ def edit_project(app, folder, source, *, background):
             if group == 2 and (row["kind"] not in ("project", "key") or
                                row["kind"] == "project" and row["id"]):
                 continue
-            candidate = suggestion(row) if group != 4 else None
+            task = queued.get(row["id"], {}).get("targets", {}).get(code)
+            if pending and (not task or "stale" in row["issues"]):
+                continue
+            candidate = suggestion(row) if not lexical and not pending else None
             options = row.get("core", ())
-            if (group == 3 and not candidate) or (group == 4 and not options):
+            if (group == 3 and not candidate) or (lexical and not options):
                 continue
             if (find and find not in (candidate or "").casefold() and not any(
                     find in row[k].casefold() for k in ("id", "original", "value", "description"))
@@ -459,10 +494,12 @@ def edit_project(app, folder, source, *, background):
                 status = "Нужен контекст"
             if options:
                 status = "Выбор смысла" if len(options) > 1 else "Вариант Core"
+            if pending and task["reason"] == "context":
+                status = "Нужен контекст"
             tags = ["alternate"] if count % 2 == 0 else []
             if candidate or options or row["issues"]:
                 tags.append("draft" if candidate or options else "attention")
-            variants = " / ".join(item["translation"] for item in options) if group == 4 else ""
+            variants = " / ".join(item["translation"] for item in options) if lexical else ""
             values = [row["id"] or "—", row["original"], candidate or variants or row["value"],
                       "Черновик" if candidate else status]
             table.insert("", "end", iid=str(i), values=[" ".join(x.split()) for x in values], tags=tags)
@@ -474,7 +511,9 @@ def edit_project(app, folder, source, *, background):
         info = f"Найдено {count}" if count else "Совпадений нет. Можно добавить свою строку."
         if group == 3 and not count:
             info = "Здесь нет черновиков. Проверьте другой язык или вернитесь ко всем строкам."
-        if group == 4:
+        if pending:
+            info = f"В очереди для этого языка — {count}. Откройте строку для проверки смысла."
+        if lexical:
             info = (f"Найдено {count}. Откройте «Изменить» и выберите значение. В проект попадёт только сохранённый перевод."
                     if count else "Нет пропусков с подходящими вариантами Core. Проверьте поиск и язык.")
         if count > 500:
@@ -484,7 +523,17 @@ def edit_project(app, folder, source, *, background):
     def load(new, code=None):
         nonlocal report
         report = new
-        mode.configure(values=modes + (["Варианты Core"] if "coreVersion" in report else []))
+        queued.clear()
+        failed = False
+        if enabled.get():
+            try:
+                translation_queue.refresh(folder, source, queue_file, expected_revision=new["revision"])
+                queued.update(translation_queue.load(queue_file)["items"])
+            except (OSError, ValueError, TypeError, KeyError, RecursionError):
+                failed = True
+                enabled.set(queue_file.is_file())
+        mode.configure(values=modes + (["Варианты Core"] if "coreVersion" in report else [])
+                       + (["Очередь"] if enabled.get() and not failed else []))
         if mode.current() < 0:
             mode.current(0)
         codes = report["languages"]
@@ -493,6 +542,8 @@ def edit_project(app, folder, source, *, background):
         scope.configure(text=report["source"].upper() + "    " +
                         (compact_name(source.name, 30) if source else "Библиотека и мои строки"))
         filter_rows()
+        if failed:
+            note.configure(text="Очередь не обновлена. Проверьте доступ к файлу и обновите переводы.", fg=RED)
 
     def refresh():
         try:
@@ -596,15 +647,21 @@ def edit_project(app, folder, source, *, background):
         if row and row["description"]:
             ui.label(panel, row["description"][:240], 13, MUTED, wraplength=p(430),
                      justify="left").pack(anchor="w", pady=(0, p(8)))
-        candidate = suggestion(row) if mode.current() != 4 else None
+        candidate = suggestion(row) if mode.get() not in ("Варианты Core","Очередь") else None
         target = area("Черновик для проверки" if candidate else "Перевод",
                       row["value"] if row and row["kind"] != "original" else candidate or "", stale)
         whole = tk.BooleanVar(form, value=not key)
-        if row and row.get("core"):
-            options = row["core"]
+        options = list(row.get("core", ())) if row else []
+        task = queued.get(key, {}).get("targets", {}).get(code)
+        if task and not stale and task["choices"]:
+            from shared_library import bundled
+            for ident in task["choices"]:
+                unit = bundled().entry(ident)
+                options.append(dict(translation=unit["terms"][code], sense=unit["context"]))
+        if options:
             bar = tk.Frame(panel, bg=PAPER)
             bar.pack(fill="x")
-            ui.label(bar, "Из Core", 14, INK, True).pack(side="left")
+            ui.label(bar, "Из библиотеки" if task and task["choices"] else "Из Core", 14, INK, True).pack(side="left")
             senses = ttk.Combobox(bar, state="readonly", width=18, font=ui.font(14), style="W.TCombobox",
                                   values=[f'{i}. {item["translation"]}' for i, item in enumerate(options, 1)])
             senses.pack(side="left", fill="x", expand=True, padx=p(8))

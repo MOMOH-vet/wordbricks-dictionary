@@ -24,8 +24,9 @@ if sys.stderr is not None:
 finished = []
 errors = []
 temp = tempfile.TemporaryDirectory()
-folder = Path(temp.name)
-developer.instance.home = lambda: folder / "profile"
+folder = Path(temp.name) / "project"
+folder.mkdir()
+developer.instance.home = lambda: Path(temp.name) / "profile"
 developer.CACHE = folder
 registrations = []
 developer.login_start.configure = lambda enabled,only: registrations.append((enabled,only))
@@ -1130,6 +1131,22 @@ def ready(app):
     export = button(editor, "Экспорт JSON")
     visible(export)
     assert export.winfo_width() >= export.winfo_reqwidth()
+    queue_box = button(editor, "Локальная очередь")
+    visible(queue_box)
+    assert not queue_box.instate(["selected"])
+    import translation_queue
+    dest = translation_queue.location(folder, strings_file)
+    with patch.object(app, "ask", return_value=False):
+        queue_box.invoke()
+        assert not dest.exists() and not queue_box.instate(["selected"])
+    with patch.object(app, "ask", return_value=True):
+        queue_box.invoke()
+        assert "hint" in translation_queue.load(dest)["items"]
+        stamp = dest.stat().st_mtime_ns
+        button(editor, "Обновить").invoke()
+        assert stamp == dest.stat().st_mtime_ns
+        queue_box.invoke()
+        assert not dest.exists()
     prepare = button(editor, "Перевести")
     visible(prepare)
     assert prepare.winfo_width() >= prepare.winfo_reqwidth()

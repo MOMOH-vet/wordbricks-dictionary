@@ -407,8 +407,13 @@ def read_config(folder):
     previous = json.loads(target.read_bytes(), object_pairs_hook=unique_keys)
     try:
         if previous["format"] == "wordbricks.phrases.v1":
+            if previous.get("revision") != CATALOG.name:
+                raise ValueError("Другая редакция wordbricks.json. Проверьте совместимость перед переносом")
             expected = manifest(previous["source"], [row["locale"] for row in previous["languages"]],
                                 words="wordSource" in previous)
+            if (previous.get("catalog") != expected["catalog"] or
+                    any(a.get("sha256") != b["sha256"] for a,b in zip(previous["languages"],expected["languages"]))):
+                raise ValueError("Базовые пакеты v1 не совпадают. Проверьте версию SDK и исходный wordbricks.json")
             apply_names(expected, previous.get("names", {}))
             if "languageSelection" in previous:
                 expected["languageSelection"] = check_selection(
@@ -424,6 +429,10 @@ def read_config(folder):
             expected = {"format": "wordbricks.dictionary.v1", "dictionary": dictionary_config(True)}
         if previous == expected:
             return previous
+        if previous["format"] == "wordbricks.phrases.v1":
+            raise ValueError("Нарушена целостность wordbricks.json. Проверьте изменения проекта")
+        if isinstance(previous["format"], str) and previous["format"].startswith("wordbricks.phrases."):
+            raise ValueError("Неизвестная версия подключения wordbricks.json")
     except (KeyError, TypeError):
         pass
     raise ValueError("Файл wordbricks.json уже занят")
@@ -599,7 +608,7 @@ def lookup(config, lang, *, for_export=False, shared=None):
     edits = overrides(config)
     games = game_labels(config["source"]) if for_export else None
     lines = _line_library()[0] if for_export else None
-    partial = shared and any(code in SUPPLEMENTS and code not in shared.library.complete
+    partial = shared and any(code in SUPPLEMENTS and code not in shared.library.ui_complete
                              for code in (lang, config["source"]))
 
     def resolve(key, text, *, sense=""):

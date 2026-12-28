@@ -157,7 +157,7 @@ class Delivery(unittest.TestCase):
         expected.update({"catalog/core-game.json", "core_library.py", "core_assets.py", "game_project.py",
                          "catalog/zh-Hans.json", "catalog/v1/zh-Hans.json", "catalog/core-zh-Hans.json",
                          "local_catalog.py", "wordbricks.py", "project.py", "catalog/languages.json"})
-        expected.update({"catalog/shared.json", "shared_library.py", "library_store.py", "localizer.py",
+        expected.update({"catalog/shared.json", "shared_library.py", "library_store.py", "localizer.py", "translation_queue.py",
                          "tools/preview_library.py", "tools/local_demo.py", "web/review.html", "web/review.css",
                          "web/review.js", "examples/language-zh-Hans.json", "examples/reader.bindings.json",
                          "examples/reader_ru.json", "python/wordbricks_game.py", "connect/web/text.mjs",
@@ -181,8 +181,31 @@ class Delivery(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(update)) as app, zipfile.ZipFile(portable) as windows:
             for name in expected:
                 original = (root / name).read_bytes()
-                self.assertEqual(app.read(name), original)
+                if name.endswith("-hd.png"):
+                    self.assertNotIn(name, app.namelist())
+                else:
+                    self.assertEqual(app.read(name), original)
                 self.assertEqual(windows.read(portable.stem + "/" + name), original)
+        from desktop_reader import hd_layers, previous_hd_layers
+        layers_hd = hd_layers(root/"brand"/"reader")
+        self.assertEqual(set(layers_hd), {"de","en","fr","ja","kk","ru","scene","uz"})
+        self.assertEqual(hd_layers(self.root), {})
+        previous = self.root / desktop_update.PREVIOUS
+        with zipfile.ZipFile(previous, "w") as bundle:
+            for name, data in layers_hd.items():
+                bundle.writestr("brand/reader/" + name + "-hd.png", data)
+        with patch.object(desktop_update, "folder", return_value=self.root):
+            self.assertEqual(previous_hd_layers(), {})  # unsigned
+            with patch.object(desktop_update, "package", return_value=("0.31.0",previous.read_bytes())):
+                self.assertEqual(previous_hd_layers(), layers_hd)
+            with patch.object(desktop_update, "package", return_value=(self.sdk, update)):
+                self.assertEqual(previous_hd_layers(), {})  # standard only
+        size = desktop_release.package_size(update, 1800000000)
+        self.assertEqual(size, len(update) + len(self.sdk) + 525)
+        with patch.object(desktop_release, "BUDGET", size - 1), self.assertRaisesRegex(ValueError, "budget"):
+            desktop_release.archive_bytes(self.source, timestamp=1800000000)
+        with patch.object(desktop_update, "MAX", size - 1), self.assertRaisesRegex(ValueError, "size limit"):
+            desktop_release.archive_bytes(self.source, timestamp=1800000000)
 
     def test_portable_zip_reproducible_for_identical_inputs_and_runtime_provenance(self):
         from tools import windows_portable as windows

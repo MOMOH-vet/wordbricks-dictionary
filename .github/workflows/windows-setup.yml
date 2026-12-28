@@ -49,18 +49,22 @@ jobs:
           name: release-files
           path: files
           digest-mismatch: error
-      - name: Check refusal, clean install, upgrade from 0.30.0 and loaded DLL without system Python
+      - name: Check refusal, clean install, upgrade from 0.31.0 and loaded DLL without system Python
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $temp = $env:RUNNER_TEMP
           $old = Join-Path $temp 'previous.zip'
-          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.30.0/WordBricks-Windows-x64.zip' -OutFile $old
-          if ((Get-FileHash $old).Hash -ne '15218bb81ecdea013ed9407ab20869c645d0914b4826e08896e50bba0eb0c4d5') { throw 'Wrong baseline ZIP' }
+          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.31.0/WordBricks-Windows-x64.zip' -OutFile $old
+          if ((Get-FileHash $old).Hash -ne 'b30cd0fa6e7e0bec70cf3581ee78c702208c2729e7342561beac20df694cc83b') { throw 'Wrong baseline ZIP' }
           Expand-Archive $old -DestinationPath "$temp/previous"
           Expand-Archive files/WordBricks-Windows-x64.zip -DestinationPath "$temp/candidate"
           $new = (Get-ChildItem "$temp/candidate" -Directory).FullName
           $expected = Get-Content "$new/wordbricks-package.json" -Raw | ConvertFrom-Json
+          $plugin = Join-Path $temp 'plugin.zip'
+          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/wordbricks-plugin-v1.0.0/WordBricks-Localization-1.0.0.zip' -OutFile $plugin
+          if ((Get-FileHash $plugin).Hash -ne '4027ca1fd23942cc500e0914a98e835b3400979edd8044a8263da98b4eb34fde') { throw 'Wrong plugin ZIP' }
+          Expand-Archive $plugin -DestinationPath "$temp/released-plugin"
           $env:PATH = "$env:WINDIR\System32"
           $env:WORDBRICKS_PYTHON = 'missing.exe'
           $env:LOCALAPPDATA = Join-Path $temp 'WB-refusal'
@@ -71,7 +75,7 @@ jobs:
             $state = "$env:LOCALAPPDATA/WordBricks"
             $app = "$state/SDK"
             if ($mode -eq 'upgrade') {
-              Push-Location "$temp/previous/WordBricks-0.30.0-Windows-x64"
+              Push-Location "$temp/previous/WordBricks-0.31.0-Windows-x64"
               'yes' | & ./runtime/python.exe -B -X utf8 install.py
               if ($LASTEXITCODE) { throw 'Baseline installation failed' }
               Pop-Location
@@ -80,11 +84,11 @@ jobs:
               $before = (Get-FileHash "$state/.work/project.json").Hash
               [IO.File]::WriteAllBytes("$state/desktop-auto-update",[Text.Encoding]::ASCII.GetBytes("auto`n"))
               $choice = (Get-FileHash "$state/desktop-auto-update").Hash
-              if (!(Test-Path "$state/notice-0.30.0")) { throw 'Missing prior notice' }
+              if (!(Test-Path "$state/notice-0.31.0")) { throw 'Missing prior notice' }
               'no' | & "$new/runtime/python.exe" -B -X utf8 "$new/install.py"
               if ($LASTEXITCODE -ne 3 -or (Test-Path "$state/notice-$($expected.sdk)")) { throw 'Upgrade refusal ignored' }
               $unchanged = Get-Content "$app/wordbricks-package.json" -Raw | ConvertFrom-Json
-              if ($unchanged.sdk -ne '0.30.0') { throw 'Refused upgrade replaced the old SDK' }
+              if ($unchanged.sdk -ne '0.31.0') { throw 'Refused upgrade replaced the old SDK' }
             }
             Push-Location $new
             'yes' | & ./runtime/python.exe -B -X utf8 install.py
@@ -99,6 +103,8 @@ jobs:
             if ($LASTEXITCODE) { throw 'Unexpected packaged runtime or missing desktop dependencies' }
             $probe = (& ./Windows.cmd doctor) -join ' '
             if ($LASTEXITCODE -or !$probe.Contains("SDK $($expected.sdk) Python $($expected.runtime.version) ") -or !$probe.Contains('GUI ready')) { throw 'Wrong running version' }
+            & ./runtime/python.exe -B -X utf8 tests/release_cli.py $expected.sdk "$temp/released-plugin/skills/wordbricks-localize/scripts/wb.py"
+            if ($LASTEXITCODE) { throw 'Release CLI or offline Codex plugin failed' }
             @'
           from pathlib import Path
           from tempfile import TemporaryDirectory

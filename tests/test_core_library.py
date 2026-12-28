@@ -113,6 +113,24 @@ class CoreTests(unittest.TestCase):
                 row, = newer.lookup(src, entry["terms"][src], target=dst, concept_id=entry["conceptId"])
                 self.assertEqual(row["translation"], entry["terms"][dst])
         self.assertEqual(newer.lookup("ru", "кошками"), self.library.lookup("ru", "кошками"))
+        # The same new weekly meaning must also be safe when shipped inside
+        # the SDK before the next independently reviewed Chinese supplement.
+        pack = dict(self.pack, metadata={k:v for k,v in doc.items() if k != "entries"},
+                    sha256=sdk.sha(raw),
+                    columns={k:[row.get(k) for row in doc["entries"]] for k in self.pack["columns"]},
+                    terms={c:[row["terms"][c] for row in doc["entries"]] for c in core.LANGUAGES})
+        edition = core.Core(pack)
+        self.assertEqual(edition.coverage()["zh-Hans"]["missing"],
+                         self.library.coverage()["zh-Hans"]["missing"] + 1)
+        self.assertEqual(edition.lookup("ru", entry["terms"]["ru"], concept_id=entry["conceptId"],
+                                        target="zh-Hans"), [])
+        self.assertNotIn("zh-Hans", edition.localized(entry["conceptId"])["terms"])
+        with patch.object(core, "bundled", return_value=edition):
+            import shared_library
+            shared = shared_library.bundled.__wrapped__()
+            self.assertIsNone(shared.resolve("core."+entry["conceptId"], "ru", entry["terms"]["ru"], "zh-Hans"))
+            self.assertEqual(shared.resolve("core."+entry["conceptId"], "ru", entry["terms"]["ru"], "en"),
+                             entry["terms"]["en"])
 
     def test_cli_local_even_for_unknown_queries(self):
         args = SimpleNamespace(command="lookup", core=True, concept=None, to="de", language="ja",

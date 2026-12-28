@@ -57,6 +57,10 @@ def check(base):
     python = sys.executable
     subprocess.run([python, "-B", "first_run.py"], cwd=sdk, env=env, input=b"yes\n", check=True, timeout=10)
     run(python, "launch.py", "doctor")
+    version = subprocess.check_output([python, "-B", "-c", "from diagnostics import SDK; print(SDK)"],
+                                      cwd=sdk, env=env, text=True).strip()
+    run(python, "tests/release_cli.py", version,
+        "plugins/wordbricks/skills/wordbricks-localize/scripts/wb.py")
     run(python, "wordbricks.py", "check")
     sample = ("wordbricks.py", "export-game", "en", "ru", ".work/level.json", "--length", "5", "--difficulty", "1")
     run(python, *sample)

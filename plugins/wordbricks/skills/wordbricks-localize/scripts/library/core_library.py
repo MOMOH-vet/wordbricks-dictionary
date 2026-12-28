@@ -121,8 +121,10 @@ class Core:
             column = supplement(code, lexical=True)
             anchors = (k for k,row in self.by_id.items() if row["source"] == "catalog")
             terms = dict(zip(anchors, column["catalog"], strict=True))
+            # The signed supplement can predate newly approved Core IDs. Keep
+            # all anchors mandatory and never attach a term to an unknown ID.
             require(column["anchors"] == ANCHORS and isinstance(column["reviewed"], dict)
-                    and column["reviewed"].keys() == self.by_id.keys() - terms.keys(),
+                    and column["reviewed"].keys() <= self.by_id.keys() - terms.keys(),
                     "Wrong Core language edition")
             terms.update(column["reviewed"])
             require(all(checked_text(v, 128) for v in terms.values()), "Invalid Core language column")
@@ -142,6 +144,12 @@ class Core:
                 self._children[row["formOf"]["baseConceptId"]].append(row["conceptId"])
         require(self._lemmas.keys() <= LEGACY and all(len(v) == len(self._bases) for v in self._lemmas.values())
                 and pack["lemmaSha256"] == LEMMA_INDEX, "Incomplete form index")
+
+    def coverage(self):
+        """Lexical readiness is independent of UI readiness and of the v1 directions."""
+        total = len(self.by_id)
+        return {code:dict(available=len(values), missing=total-len(values))
+                for code,values in self.additional.items()}
 
     def localized(self, key):
         row = deepcopy(self.by_id[key])

@@ -73,17 +73,20 @@ def _review(library, entries, languages=None):
     return proposal
 
 
-def collect(library, source, translations, selection):
+def collect(library, source, translations, selection, *, queue=None):
     """Extract only explicitly selected resource keys. Never copy paths, notes or other labels."""
     check(isinstance(selection, dict) and 0 < len(selection) <= MAX_ENTRIES and translations,
           "Provide a selection and approved translation files")
     languages = library.languages
-    src, labels, _ = read_strings(Path(source), languages=languages)
+    src, labels, raw = read_strings(Path(source), languages=languages)
     tables = {src: labels}
     for path in translations:
         code, rows, _ = read_strings(Path(path), languages=languages)
         check(code not in tables, "Repeated language")
         tables[code] = rows
+    if queue:
+        from translation_queue import selected
+        selected(queue, source, src, raw, selection, tables.keys()-{src})
     entries = {}
     for key, spec in selection.items():
         label(key)
@@ -369,17 +372,22 @@ def _open(path):
 
 
 def run(args):
-    if args.action == "prune":
+    if args.action == "pending":
+        from translation_queue import pending
+        return pending(args.queues)
+    if args.action in ("prune", "rollback"):
         import library_store
-        return library_store.prune(args.cache, confirm=args.confirm)
+        action = library_store.prune if args.action == "prune" else library_store.rollback
+        return action(args.cache, confirm=args.confirm)
     if args.action == "revise":
         pack = read_labels(args.input, args.sha256)
         edits = read_json(args.edits)
         revised = revise(pack, edits)
         return dict(sha256=save_new(args.out, revised), changed=len(edits["changes"]))
-    if args.action == "install":
+    if args.action in ("install", "fetch"):
         import library_store
-        return library_store.install_folder(args.cache, args.package, args.sha256)
+        install = library_store.install_folder if args.action == "install" else library_store.fetch_package
+        return install(args.cache, args.package, args.sha256, replace_from=args.replace_from)
     library = _open(args.library)
     if args.action == "inspect":
         return inspect(library)
@@ -388,7 +396,7 @@ def run(args):
     if args.action == "suggest":
         return suggest(library, args.source, args.to, core=args.core)
     if args.action == "collect":
-        batch = collect(library, args.source, args.translation, read_json(args.selection))
+        batch = collect(library, args.source, args.translation, read_json(args.selection), queue=args.queue)
     elif args.action == "correct":
         pack = read_labels(args.input, args.sha256)
         batch = corrections(library, pack, read_json(args.edits), args.key, args.to)
@@ -449,6 +457,9 @@ def main():
     capture.add_argument("source", type=Path)
     capture.add_argument("--translation", type=Path, required=True, action="append")
     capture.add_argument("--selection", type=Path, required=True)
+    capture.add_argument("--queue", type=Path, help="Require selected pending keys and unchanged source context")
+    pending = commands.add_parser("pending", help="Prioritize local missing and ambiguous translations")
+    pending.add_argument("queues", type=Path, nargs="+")
     lines = command("dialogues", "Propose matched lines from a trusted coordinator report", output=True)
     lines.add_argument("input", type=Path)
     lines.add_argument("--sha256", required=True, help="Trusted digest of the exact report bytes")
@@ -478,11 +489,17 @@ def main():
     parts.add_argument("--since", type=Path, help="Previous approved library JSON or installed cache")
     install = commands.add_parser("install", help="Verify a package and activate its complete edition")
     install.add_argument("package", type=Path)
-    install.add_argument("--cache", type=Path, required=True)
-    install.add_argument("--sha256", required=True, help="Expected manifest SHA-256 from a trusted publisher")
+    fetch = commands.add_parser("fetch", help="Download a pinned HTTPS manifest and only missing blocks")
+    fetch.add_argument("package", metavar="HTTPS_MANIFEST")
+    for action in (install, fetch):
+        action.add_argument("--cache", type=Path, required=True)
+        action.add_argument("--sha256", required=True, help="Expected manifest SHA-256 from a trusted publisher")
+        action.add_argument("--replace-from", help="Allow a full snapshot over exactly this active revision")
     prune = commands.add_parser("prune", help="Preview obsolete blocks in one local library cache")
-    prune.add_argument("--cache", type=Path, required=True)
-    prune.add_argument("--confirm", help="Apply only the exact plan returned by the preview")
+    rollback = commands.add_parser("rollback", help="Preview restoring the previous verified local edition")
+    for action in (prune, rollback):
+        action.add_argument("--cache", type=Path, required=True)
+        action.add_argument("--confirm", help="Apply only the exact plan returned by the preview")
     try:
         result = run(parser.parse_args())
     except (ValueError, OSError, KeyError, TypeError, RecursionError) as exc:
