@@ -890,6 +890,8 @@ def ready(app):
     assert not app.archive_panel.winfo_manager()
     assert root.tk.splitlist(app.word_language.cget("values"))[-4:] == (
         "Deutsch", "日本語", "Қазақша", "简体中文")
+    assert app.word_note.cget("text") == app.t("coreInfo", search=len(developer.SEARCH_LANGUAGES),
+                                               export=len(developer.core_library.LANGUAGES))
     exported = folder / "exported-core.json"
     with patch.object(developer.filedialog, "asksaveasfilename", return_value=str(exported)):
         button(root, "Сохранить Core (JSON)").invoke()

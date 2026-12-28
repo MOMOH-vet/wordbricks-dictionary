@@ -409,7 +409,8 @@ class Desktop(Home):
         if 0 <= pos < len(self.word_folders) and self.word_folders[pos] in self.missing_words:
             self.word_note.configure(text=self.t("check"), fg=RED)
             return
-        self.word_note.configure(text=self.t("coreInfo"), fg=MUTED)
+        self.word_note.configure(text=self.t("coreInfo", search=len(SEARCH_LANGUAGES),
+                                             export=len(core_library.LANGUAGES)), fg=MUTED)
 
     def save_core(self):
         dest = self.ask(filedialog.asksaveasfilename, parent=self.root, title=self.t("coreExport"),

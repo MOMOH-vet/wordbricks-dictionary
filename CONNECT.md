@@ -627,7 +627,7 @@ Only entries in an author's local glossary are eligible. The compiler embeds nam
 
 ## Локальный плагин Codex
 
-**[WordBricks Localization 1.0.0](PLUGIN.md#установка)** — отдельный плагин на GitHub для Codex с Python 3.10+ на компьютере. Для перевода не нужно отдельно устанавливать настольный SDK. Внутри есть [навык](plugins/wordbricks/skills/wordbricks-localize/SKILL.md), [команда](plugins/wordbricks/skills/wordbricks-localize/scripts/wb.py) и проверяемая копия библиотек семи языков из SDK 0.28.0. В официальном каталоге плагин пока не опубликован.
+**[WordBricks Localization 1.0.0](PLUGIN.md#установка)** — отдельный плагин на GitHub для Codex с Python 3.10+ на компьютере. Для перевода не нужно отдельно устанавливать настольный SDK. Внутри есть [навык](plugins/wordbricks/skills/wordbricks-localize/SKILL.md), [команда](plugins/wordbricks/skills/wordbricks-localize/scripts/wb.py) и проверяемая копия библиотек восьми языков из SDK 0.31.0. В официальном каталоге плагин пока не опубликован.
 
 ### Подключение
 
@@ -691,7 +691,7 @@ python3 -I -B tests/plugin_local.py --tk --zip .work/plugins/1.0.0/WordBricks-Lo
 
 При обновлении проверьте модули, данные, лицензии и источники. Выполните `python3 -I -B tools/package_plugin.py --refresh-lock`. При совпадении закреплённых лицензий и атрибуции команда переиспользует их локально. При изменении источников сверьте базовый архив с `catalog/dictionary.json` и укажите `--archive /path/to/wordbricks-basic.zip` для обновления и повторной сверки. Проверьте разницу, включая лишние файлы предыдущей версии. Обновляйте номер плагина независимо от SDK.
 
-В переносимом ZIP файл `plugin.json` лежит в корне. ZIP Marketplace и распакованная папка `marketplace` содержат этот же плагин и [индекс](.agents/plugins/marketplace.json). Суммы обоих архивов записаны в `SHA256SUMS`. Тест на macOS блокирует сеть через sandbox-exec и в отдельном профиле проверяет установку из каталога репозитория и из ZIP, обнаружение навыка, создание черновика, сверку и удаление. После удаления он переключает язык в отдельном окне Tk без SDK. Установленный ранее SDK 0.28.0 не меняется.
+В переносимом ZIP файл `plugin.json` лежит в корне. ZIP Marketplace и распакованная папка `marketplace` содержат этот же плагин и [индекс](.agents/plugins/marketplace.json). Суммы обоих архивов записаны в `SHA256SUMS`. Тест на macOS блокирует сеть через sandbox-exec и в отдельном профиле проверяет установку из каталога репозитория и из ZIP, обнаружение навыка, создание черновика, сверку и удаление. После удаления он переключает язык в отдельном окне Tk без SDK. Проверка не затрагивает рабочую установку SDK.
 
 ## Сравнение A/B/C
 

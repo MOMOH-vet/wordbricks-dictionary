@@ -1602,13 +1602,13 @@
     "kk": "Core сақтау (JSON)"
   },
   "coreInfo": {
-    "ru": "Core на 7 языках, 42 направления",
-    "en": "Core in 7 languages, 42 directions",
-    "fr": "Core en 7 langues, 42 directions",
-    "uz": "Core 7 tilda, 42 yo‘nalish",
-    "de": "Core in 7 Sprachen, 42 Richtungen",
-    "ja": "Core は7言語、42方向に対応",
-    "kk": "Core 7 тілде, 42 бағыт"
+    "ru": "Поиск на {search} языках, JSON на {export}",
+    "en": "Search in {search} languages, JSON in {export}",
+    "fr": "Recherche en {search} langues, JSON en {export}",
+    "uz": "Qidiruv {search} tilda, JSON {export} tilda",
+    "de": "Suche in {search} Sprachen, JSON in {export}",
+    "ja": "検索は{search}言語、JSONは{export}言語",
+    "kk": "Іздеу {search} тілде, JSON {export} тілде"
   },
   "coreSaveError": {
     "ru": "Выберите новое имя файла JSON и проверьте доступ к папке.",

@@ -1,4 +1,4 @@
 interface:
   display_name: "WordBricks Localization"
-  short_description: "Check and reuse UI translations in seven languages"
+  short_description: "Check and reuse UI translations in eight languages"
   default_prompt: "Use $wordbricks:wordbricks-localize to review this project's UI and show coverage before editing any files."

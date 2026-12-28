@@ -7,14 +7,14 @@
 | Works with | What to expect |
 | --- | --- |
 | Resources | ARB, flat JSON string maps and Python modules containing only a literal `UI_TEXT` dictionary |
-| Languages | English, French, German, Japanese, Kazakh, Russian and Uzbek, in any direction |
+| Languages | English, French, German, Japanese, Kazakh, Russian, Simplified Chinese and Uzbek, in any direction |
 | Requirements | A local Codex client with plugin support and Python 3.10 or newer. The helper uses the standard library. |
 | Cost | The plugin is free. Model usage counts against your own plan. [Measurements and limits](LOCALIZATION_PLAN.md#бета-030-на-проектах-по-180-строк) |
 | Publisher | [MOMOH-vet](https://github.com/MOMOH-vet) · [WordBricks by Vetka](https://wordbricks.vet-ka.uz/dictionary) |
 
 This is a GitHub release. The SDK release and the OpenAI directory review are separate. No desktop SDK, API key, WordBricks account or MCP server is needed for the helper.
 
-## Shared meanings in the source candidate
+## Shared meanings and context
 
 **1.0.0** includes Simplified Chinese (`zh-Hans`) and contextual bindings for offline lookups and drafts. Run `meanings ru "Выйти" --to en` to compare “Sign out” and “Quit”, or add `--core` for words and translated forms. The [Localizer example](CONNECT.md#общая-библиотека-и-локализатор) includes project bindings, a reviewed library format and an optional extra language for offline tests.
 
