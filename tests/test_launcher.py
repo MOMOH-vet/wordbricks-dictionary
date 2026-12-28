@@ -362,7 +362,7 @@ class HelpOnReopen(unittest.TestCase):
             self.assertEqual(restored.ai_reminder[0], "open")
             self.assertIsNone(restored.review_worker)
             with patch.object(d.reviewer, "installed", return_value=agent), \
-                 patch.object(d.reviewer, "translate", side_effect=AssertionError("No paid call")), \
+                 patch.object(d.reviewer, "_request_answers", side_effect=AssertionError("No paid call")), \
                  patch.object(restored, "ask", return_value=accept) as ask:
                 restored.remind_ai()
                 restored.remind_ai()
@@ -443,7 +443,7 @@ class HelpOnReopen(unittest.TestCase):
         with (patch.object(d, "background", background), patch.object(d, "time", clock),
               patch.object(d, "record") as report, patch.object(d.weekly, "tick", tick),
               patch.object(d.reviewer, "installed", return_value=agent),
-              patch.object(d.reviewer, "translate", side_effect=[timeout, [None]*4, timeout, timeout]) as model,
+              patch.object(d.reviewer, "_request_answers", side_effect=[timeout, [None]*4, timeout, timeout]) as model,
               patch("subprocess.run") as cli):
             app = open_app()
             app.help_scope = d.weekly.resume_scope(folder)
@@ -516,7 +516,7 @@ class HelpOnReopen(unittest.TestCase):
                 done(value,None)
         with patch.object(d.weekly,"monday",side_effect=lambda day=None: day or d.weekly.START), \
                 patch.object(d.reviewer,"installed",return_value=agent), \
-                patch.object(d.reviewer,"translate",return_value=[None]*4) as translate, \
+                patch.object(d.reviewer,"_request_answers",return_value=[None]*4) as translate, \
                 patch.object(d.cloud,"post",side_effect=queue), patch.object(d,"background",background), \
                 patch.object(d,"record"), patch("subprocess.run") as cli:
             app = self.open(login=True)

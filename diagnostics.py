@@ -13,7 +13,8 @@ from instance import data_folder
 SDK = "0.30.0"
 REPO = "MOMOH-vet/wordbricks-dictionary"
 STAGES = ("startup", "check", "lookup", "build", "preview", "audit", "catalog", "contribute", "review", "doctor", "verify")
-REVIEW_CODES = ("agent-changed", "review-guard", "cli-exit", "cli-timeout", "cli-reply", "cli-local")
+REPLY_CODES = ("cli-reply", "cli-format", "cli-count", "cli-length", "cli-text")
+REVIEW_CODES = ("agent-changed", "review-guard", "cli-exit", "cli-timeout", "cli-local", *REPLY_CODES)
 CODES = ("tk", "network", "http", "tls", "access", "file", "input", "unexpected", *REVIEW_CODES)
 
 

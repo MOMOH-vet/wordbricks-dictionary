@@ -261,6 +261,40 @@ class Cloud(unittest.TestCase):
         offers = [dict(packet=f"p{i}",assignment=q.spec[i],lease="%032x"%i) for i in (4,0,6,2,7,1,5,3)]
         return q,offers,worker,scope
 
+    def test_invalid_word_keeps_other_leases_and_does_not_repeat_cli(self):
+        import cloud_stream, reviewer
+        q, offers, worker, _ = self.review_fixture()
+        values = [chr(ord("А")+i) for i in range(32)]
+        values[7] = "«Футурама»"
+        sent = []
+        def call(message):
+            if message["op"] == "claim_group":
+                return dict(offers=offers)
+            sent.append(message)
+            if len(sent) == 1:
+                raise ConnectionError("lost receipt")
+            return {"receipt":sha(encode(message))}
+        def fake(args, **kw):
+            Path(args[args.index("--output-last-message")+1]).write_bytes(encode({"answers":values}))
+        with patch("reviewer.subprocess.run", side_effect=fake) as cli:
+            pending = self.root/"reviews"
+            with self.assertRaises(ConnectionError):
+                cloud_stream.group(q, pending, call, lambda:False, worker, True)
+            self.assertNotIn("Футурама", (pending/"group.pending").read_text())
+            result = cloud_stream.group(q, pending, call, lambda:False, worker, True)
+            self.assertTrue(result.skip_review)
+            self.assertEqual(sent[0], sent[1])
+            self.assertEqual(sent[0]["parts"], [
+                dict(packet=offer["packet"], lease=offer["lease"], report=values[i*4:i*4+4])
+                for i,offer in enumerate(offers) if i != 1])
+            self.assertEqual(len(list((self.root/"receipts").glob("send_review-*.json"))), 7)
+            self.assertFalse(worker.failed)
+            self.assertEqual((worker.attempts,worker.positions), (1,32))
+            with self.assertRaises(reviewer.RepeatReview):
+                reviewer.Reviewer(worker.agent).review_group(worker.week, q.plan,
+                    [q.packets[offers[1]["packet"]]["tasks"]])
+            cli.assert_called_once()
+
     def test_last_two_packets_fill_4000_and_receipt_survives_reopen_at_limit(self):
         import reviewer, cloud_stream, pool
         q,offers,worker,scope = self.review_fixture()
@@ -280,7 +314,7 @@ class Cloud(unittest.TestCase):
             if len(sent)==1:
                 raise ConnectionError("sleep before receipt")
             return {"receipt":sha(encode(m))}
-        with patch("reviewer.translate",return_value=[None]*8) as model:
+        with patch("reviewer._request_answers",return_value=[None]*8) as model:
             with self.assertRaises(ConnectionError):
                 cloud_stream.group(q,pending,call,lambda:False,worker,True)
             worker = reviewer.Reviewer(worker.agent,effort=100)
@@ -308,7 +342,7 @@ class Cloud(unittest.TestCase):
                 return dict(offers=offers[:1],remainingMs=1800000)
             self.assertEqual(msg["op"],"send_group")
             return dict(receipt=sha(encode(msg)))
-        with patch("cloud.post",side_effect=post), patch("reviewer.translate",return_value=[None]*4) as cli:
+        with patch("cloud.post",side_effect=post), patch("reviewer._request_answers",return_value=[None]*4) as cli:
             limited = weekly.tick(self.root,scope=scope,review=worker,turbo=True)
             self.assertEqual(limited.stage,"limit")
             self.assertFalse(routes[0]["review"])
@@ -328,7 +362,7 @@ class Cloud(unittest.TestCase):
         for elapsed,remaining in [(1600,1800000), (0,200000), (-1,1800000)]:
             reply = dict(offers=offers,remainingMs=remaining)
             with patch("cloud_stream.time", **{"time.side_effect":[0,elapsed]}), \
-                    patch("reviewer.translate") as cli, self.assertRaises(reviewer.ReviewDeferred):
+                    patch("reviewer._request_answers") as cli, self.assertRaises(reviewer.ReviewDeferred):
                 cloud_stream.group(q,self.root,lambda m: reply,lambda:False,worker,True)
             self.assertFalse(worker.path.exists())
             self.assertFalse(worker.failed)
@@ -352,7 +386,7 @@ class Cloud(unittest.TestCase):
             if m["op"]=="claim_group":
                 return dict(offers=offers)
             return {"receipt":sha(encode(m))}
-        with patch("cloud.post",side_effect=post), patch("reviewer.translate",return_value=[None]*32) as model:
+        with patch("cloud.post",side_effect=post), patch("reviewer._request_answers",return_value=[None]*32) as model:
             weekly.tick(self.root,scope=scope,review=worker,effort=20,turbo=True)
             self.assertEqual(worker.remaining(),(39,1248))
             self.assertEqual([m["op"] for m in sent],["route","route","claim_group","claim_group","send_group"])
@@ -396,7 +430,7 @@ class Cloud(unittest.TestCase):
             return {"receipt":sha(encode(msg))}
         def tick():
             return weekly.tick(self.root,scope=scope,review=worker,turbo=True)
-        with patch("cloud.post",side_effect=post), patch("reviewer.translate",return_value=answers) as model:
+        with patch("cloud.post",side_effect=post), patch("reviewer._request_answers",return_value=answers) as model:
             if disconnect:
                 with self.assertRaises(ConnectionError):
                     tick()
@@ -435,7 +469,7 @@ class Cloud(unittest.TestCase):
             return {"idle":True}
         def tick():
             return weekly.tick(self.root,scope=scope,review=worker,turbo=True)
-        with patch("cloud.post",side_effect=post),patch("reviewer.translate") as model:
+        with patch("cloud.post",side_effect=post),patch("reviewer._request_answers") as model:
             with instance.exclusive(worker.path.with_suffix(".lock")) as locked:
                 self.assertTrue(locked)
                 self.assertIn("занята",tick())

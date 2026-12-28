@@ -250,7 +250,7 @@ class Review(unittest.TestCase):
         first = self.batch["tasks"]
         fresh = self.q.packets["1-de-1"]["tasks"]
         group = dict(week=self.q.week,plan=self.q.plan,tasks=first[:1])
-        with patch("reviewer.translate",side_effect=[["Boot"],["A"]*4]) as model:
+        with patch("reviewer._request_answers",side_effect=[["Boot"],["A"]*4]) as model:
             worker(group,None)
             indices,answers = worker.review_group(self.q.week,self.q.plan,[first,fresh])
             self.assertEqual((indices,answers),([1],["A"]*4))
@@ -288,6 +288,60 @@ class Review(unittest.TestCase):
                               encode(dict(answers=answers[:-1]+["Ж"*65])),b"{"+b" "*8192+valid[1:]):
                     with self.assertRaises(ValueError):
                         reviewer.translate(agent,batch)
+
+    def test_cli_equivalent_typography_only(self):
+        values = ["Северо\u2011западный", "Новыи\u0306", "Морская\xa0соль", None]
+        def fake(args, **kw):
+            Path(args[args.index("--output-last-message")+1]).write_bytes(encode({"answers":values}))
+        with patch("reviewer.subprocess.run", side_effect=fake) as run:
+            self.assertEqual(reviewer.translate(self.agent, self.batch),
+                             ["Северо-западный", "Новый", "Морская соль", None])
+        prompt = run.call_args.kwargs["input"].decode()
+        self.assertIn("exactly 4 answers", prompt)
+        self.assertIn("64 characters", prompt)
+        self.assertIn("JSON null", prompt)
+
+    def test_group_rejects_ambiguous_replies_and_keeps_diagnostics_private(self):
+        from diagnostics import record
+        import cloud_stream
+        page = cloud_stream.Page("b162")
+        cases = [(b'{"answers":[],"answers":[]}', "cli-format"),
+                 (b'{"answers":["private"]}', "cli-count"),
+                 (encode({"answers":["private",None,False,None]*2}), "cli-format"),
+                 (encode({"answers":["private" * 10]*8}), "cli-length"),
+                 (encode({"answers":["<private>"]*8}), "cli-text")]
+        for i, (data, code) in enumerate(cases):
+            packets = [page.packets[f"p{2*i+j}"]["tasks"] for j in range(2)]
+            worker = reviewer.Reviewer(self.agent)
+            def fake(args, **kw):
+                Path(args[args.index("--output-last-message")+1]).write_bytes(data)
+            with self.subTest(code=code), patch("reviewer.subprocess.run", side_effect=fake) as run:
+                with self.assertRaises(reviewer.ReviewError) as caught:
+                    worker.review_group(worker.week, page.plan, packets)
+                self.assertTrue(worker.failed)
+                self.assertEqual(caught.exception.code, code)
+                self.assertIn(code, reviewer.RETRYABLE)
+                report = record("review", caught.exception, self.root)
+                self.assertEqual(report["code"], code)
+                self.assertNotIn(b"private", (self.root/"last-error.json").read_bytes())
+                with self.assertRaises(reviewer.RepeatReview):
+                    reviewer.Reviewer(self.agent).review_group(worker.week, page.plan, packets)
+                run.assert_called_once()
+
+    def test_group_boundaries_do_not_assume_four_or_include_spent_items(self):
+        import cloud_stream
+        page = cloud_stream.Page("b148")
+        packets = [page.packets[f"p{i}"]["tasks"][:count] for i,count in enumerate((3, 2, 4, 1))]
+        worker = reviewer.Reviewer(self.agent)
+        with patch("reviewer._reply", side_effect=[
+                {"answers":["А", "Б"]},
+                {"answers":["В", "Г", None, "Д", "Неверно!", "Е", "Ж", "З"]}]), \
+                patch("reviewer.subprocess.run") as run:
+            worker.review_group(worker.week, page.plan, [packets[1]])
+            self.assertEqual(worker.review_group(worker.week, page.plan, packets),
+                             ([0, 3], ["В", "Г", None, "З"]))
+            self.assertEqual(worker.positions, 10)
+            self.assertEqual(run.call_count, 2)
 
     def test_invalid_or_partial_output(self):
         for value in ({"answers":[]},{"answers":["x"]*4,"cmd":"bad"},{"answers":["http://bad"]*4}):
