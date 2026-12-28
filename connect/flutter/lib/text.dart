@@ -10,7 +10,11 @@ final _languages = (languageRegistry['languages'] as List)
 final _pairs = (languageRegistry['pairs'] as List).cast<Map<String, dynamic>>();
 final _codes = _languages.map((row) => row['code'] as String).toSet();
 String? _languageCode(String value) {
-  final code = value.toLowerCase().split(RegExp('[-_]')).first;
+  final tag = value.toLowerCase().replaceAll('_', '-');
+  if (RegExp(r'^zh-(?:hans(?:-(?:cn|sg))?|cn|sg)$').hasMatch(tag)) {
+    return 'zh-Hans';
+  }
+  final code = tag.split('-').first;
   return _codes.contains(code) ? code : null;
 }
 
@@ -70,18 +74,21 @@ List<String> _parts(String text, List<String> names) {
   return spans..add(text.substring(pos));
 }
 
-final _uiIds = {
-  for (final code in _codes)
-    code: {
-      for (final row in uiPhrases[code]!.entries)
-        spelling(_normalize(row.value)): row.key,
-    },
-};
+Map<String, String?> _labelIds(String code) {
+  final ids = <String, String?>{};
+  for (final row in uiPhrases[code]!.entries) {
+    final key = spelling(_normalize(row.value));
+    ids[key] = ids.containsKey(key) ? null : row.key;
+  }
+  return ids;
+}
+
+final _uiIds = {for (final code in _codes) code: _labelIds(code)};
 
 String? gameQuantity(String term, String from, String to) {
   if (term.contains('#') || term.contains('|')) return null;
-  const latin = '.!?,', japanese = '。！？、';
-  final mark = RegExp(r'[.!?,。！？、]$').firstMatch(term)?[0] ?? '';
+  const latin = '.!?,', japanese = '。！？、', chinese = '。！？，';
+  final mark = RegExp(r'[.!?,。！？、，]$').firstMatch(term)?[0] ?? '';
   final base = term.substring(0, term.length - mark.length);
   String? token = RegExp(r'[0-9]+').firstMatch(base)?[0];
   if (token == null && from == 'ru') {
@@ -110,10 +117,10 @@ String? gameQuantity(String term, String from, String to) {
         ? 1
         : 2;
   }
-  final punctuation = to == 'ja' ? japanese : latin;
+  final punctuation = to == 'ja' ? japanese : (to == 'zh-Hans' ? chinese : latin);
   final end = mark.isEmpty
       ? ''
-      : punctuation[(latin + japanese).indexOf(mark) % 4];
+      : punctuation[(latin + japanese + chinese).indexOf(mark) % 4];
   return forms[forms.length == 1 ? 0 : index].replaceFirst('#', digits) + end;
 }
 

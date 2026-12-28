@@ -18,9 +18,9 @@ NOTICE = re.compile(r"licenses\.json|license-references/source-[0-9]+-[0-9]+\.js
 FILES = ("plugin.json", "assets/wordbricks.png", "assets/NOTICES.md",
          SKILL + "SKILL.md", SKILL + "agents/openai.yaml", SKILL + "references/integration.md",
          SCRIPTS + "wb.py", LOCK)
-LANGUAGES = ("de", "en", "fr", "ja", "kk", "ru", "uz")
+LANGUAGES = ("de", "en", "fr", "ja", "kk", "ru", "uz", "zh-Hans")
 LIBRARY = ("local_catalog.py", "core_library.py", "shared_library.py", "catalog/shared.json",
-           "catalog/core.json", "catalog/dictionary.json",
+           "catalog/core.json", "catalog/dictionary.json", "catalog/core-zh-Hans.json", "catalog/zh-Hans.json",
            "catalog/languages.json", "catalog/ui.json", "connect/expressions.json", "connect/games.json",
            *(f"catalog/v1/{code}.json" for code in LANGUAGES))
 

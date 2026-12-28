@@ -73,7 +73,7 @@ class PluginPackage(unittest.TestCase):
         self.assertEqual(len(set(info["defaultPrompt"])), len(info["defaultPrompt"]))
         self.assertFalse(any("@" in prompt for prompt in info["defaultPrompt"]))
         locales = ext["publication"]["translations"]
-        self.assertEqual({key.split("-")[0] for key in locales} | {"en"}, set(pkg.LANGUAGES))
+        self.assertEqual({key.split("-")[0] for key in locales} | {"en"}, {code.split("-")[0] for code in pkg.LANGUAGES})
         for row in locales.values():
             self.assertTrue(0 < len(row["subtitle"]) <= 30)
             self.assertTrue(0 < len(row["description"]) <= 4000)
@@ -253,7 +253,7 @@ class PluginCLI(unittest.TestCase):
 
     def test_opt_in_pilot_is_offline_and_does_not_expand_a_connected_project(self):
         import localizer
-        base = localizer.bundled()
+        base = localizer.bundled(extended=False)
         change = localizer.extend(base, localizer.read_json("examples/language-zh-Hans.json"))
         library = localizer.approve(base, change, catalog.sha(catalog.encode(change)))
         path = self.save(self.root/"approved.json", library.document())
@@ -274,7 +274,8 @@ class PluginCLI(unittest.TestCase):
         self.assertEqual([actual[k] for k in ("quit","profile","manual")], ["退出游戏","退出登录","返回上页"])
         self.assertEqual(self.call("verify", self.source, target, *args)["counts"], {"protected":1,"shared":2})
         self.call("preview", self.source, "--to","zh-Hant","--library",path,"--bindings",mapping, fail=True)
-        self.call("preview", self.source, "--to","zh-Hans","--bindings",mapping, fail=True)
+        included = self.call("preview", self.source, "--to", "zh-Hans", "--bindings", mapping)["targets"]["zh-Hans"]
+        self.assertEqual((included.get("pending", 0), included["shared"], included["library"]), (0, 2, 1))
         project = self.save(self.root/"wordbricks.json", catalog.manifest("ru", ["en"]))
         before = project.read_bytes()
         self.call("preview", self.source, *args, "--project",self.root,fail=True)

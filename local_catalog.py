@@ -25,13 +25,22 @@ CATALOG = Path(__file__).resolve().parent / "catalog" / "v1"
 PHRASES_ONLY = "153582b156525eedff3b3db7af40c1f8635ad7d5"
 COMMIT = "5b72a221de515258281af224fa6d2c8b523f459f"
 EXTENDED = "69bfaa795083f4e249a0d2f94092641d73fbc23b"
-LANGUAGES = json.loads((CATALOG.parent / "languages.json").read_bytes())["languages"]
+REGISTRY = json.loads((CATALOG.parent / "languages.json").read_bytes())
+LANGUAGES = REGISTRY["languages"]
+# Core v1 and the installed desktop UI retain their original column contract.
+# Project localization can add complete columns without rewriting those files.
 NAMES = {row["code"]: row["nativeName"] for row in LANGUAGES}
+SUPPLEMENTS = {row["code"]:row for row in REGISTRY.get("supplements", ())}
+if (len(SUPPLEMENTS) != len(REGISTRY.get("supplements", ())) or SUPPLEMENTS.keys() & NAMES.keys()
+        or any(not re.fullmatch(r"[a-z]{2,3}(?:-[A-Z][a-z]{3})?", k) for k in SUPPLEMENTS)):
+    raise ValueError("Invalid localization registry")
+UI_LANGUAGES = [*LANGUAGES, *SUPPLEMENTS.values()]
+UI_NAMES = {row["code"]:row["nativeName"] for row in UI_LANGUAGES}
 # v1 files with one spelling for both w./t. IDs use the same pinned extended revision.
 # This is a storage detail, independent of whether a UI language is ready to ship.
-EXTENDED_CODES = frozenset(("de", "ja", "kk"))
-PILOT = {row["code"]: row["nativeName"] for row in LANGUAGES if row["ui"] == "pilot"}
-BUNDLED = {row["code"] for row in LANGUAGES if row.get("bundled")}
+EXTENDED_CODES = frozenset(("de", "ja", "kk", *SUPPLEMENTS))
+PILOT = {row["code"]: row["nativeName"] for row in UI_LANGUAGES if row["ui"] == "pilot"}
+BUNDLED = {row["code"] for row in UI_LANGUAGES if row.get("bundled")}
 
 
 def sha(data):
@@ -128,6 +137,10 @@ def _labels(path, raw, *, locale=None, languages=None):
         raise ValueError("Неверный формат строк")
     # Local authoring can opt into script-specific packs without making them
     # selectable by clients using the original two-letter registry.
+    if languages is None and (locale in SUPPLEMENTS or
+            any(path.stem.replace("_","-").endswith(code) or
+                str(raw.get("@@locale", "")).replace("_","-") == code for code in SUPPLEMENTS)):
+        languages = UI_NAMES
     if languages is not None:
         inferred = re.search(r"(?:^|_)([a-z]{2,3}(?:[-_][A-Z][a-z]{3})?(?:[-_](?:[A-Z]{2}|[0-9]{3}))?)$", path.stem)
         suffix = inferred[1].replace("_", "-") if inferred else None
@@ -194,9 +207,11 @@ def read_source(path):
 
 
 def _phrase_data(lang, words):
-    if lang not in NAMES:
+    if lang not in UI_NAMES:
         raise ValueError("Неизвестный язык")
     data = (CATALOG / (lang + ".json")).read_bytes()
+    if lang in SUPPLEMENTS and sha(data) != SUPPLEMENTS[lang]["labelsSha256"]:
+        raise ValueError("Check the installed label column")
     pack = json.loads(data)
     if pack["wordSource"]["sha256"] != DIGEST:
         raise ValueError("Проверьте версию словаря")
@@ -230,12 +245,12 @@ def source_labels(lang, items):
 
 
 def local_labels(lang, word):
-    if lang not in NAMES:
+    if lang not in UI_NAMES:
         return []
     query = search_key(word)
     ids = [k for k,v in phrases(lang)[0].items() if k.startswith("w.") and search_key(v) == query]
     return [dict(local=True, sense="Подпись предмета из локального набора",
-                 terms={code:phrases(code)[0][key] for code in NAMES}) for key in ids]
+                 terms={code:phrases(code)[0][key] for code in UI_NAMES}) for key in ids]
 
 
 def counts(config=None):
@@ -298,7 +313,7 @@ def apply_names(config, names):
                 and all(c.isalpha() or c in " -’'ʻ" for c in value))
     for original, overrides in names.items():
         if (not proper(original) or not isinstance(overrides, dict) or
-                any(k not in NAMES or not proper(v) for k,v in overrides.items())):
+                any(k not in UI_NAMES or not proper(v) for k,v in overrides.items())):
             raise ValueError("Invalid name or alias")
     if names:
         config["names"] = names
@@ -320,7 +335,7 @@ def overrides(config):
                 or not all(isinstance(v, str) for v in row.values())):
             raise ValueError("Неверный формат правки")
         src, lang, key, text = (row[k] for k in ("source", "locale", "id", "original"))
-        if (src not in NAMES or lang not in NAMES or src == lang or
+        if (src not in UI_NAMES or lang not in UI_NAMES or src == lang or
                 key and (key.startswith("@") or key != key.strip() or len(key) > 256
                          or not key.isprintable())):
             raise ValueError("Проверьте язык и ключ строки")
@@ -344,6 +359,43 @@ def project_path(folder):
     return folder / "wordbricks.json"
 
 
+def automatic_targets(source, manual=()):
+    """Keep explicit choices, add stable locales in registry order, never add a pilot."""
+    if (source not in UI_NAMES or not isinstance(manual, (list, tuple))
+            or any(code not in UI_NAMES or code == source for code in manual)
+            or len(set(manual)) != len(manual)):
+        raise ValueError("Проверьте исходный язык и выбор переводов")
+    return [*manual, *(row["code"] for row in UI_LANGUAGES if row["ui"] == "catalog"
+                       and row["code"] != source and row["code"] not in manual)]
+
+
+def expanded_config(config):
+    """Resolve a saved opt-in against this SDK without writing to the project."""
+    if not config or "languageSelection" not in config:
+        return config
+    source = config["source"]
+    selected = [row["locale"] for row in config["languages"]]
+    languages = automatic_targets(source, selected)
+    if selected == languages:
+        return config
+    result = manifest(source, languages, words="wordSource" in config)
+    apply_names(result, config.get("names", {}))
+    for key in ("languageSelection", "overrides", "dictionary"):
+        if key in config:
+            result[key] = config[key]
+    return result
+
+
+def check_selection(selection, languages):
+    """The expanded list can be from an older SDK. Its saved manual subset is authoritative."""
+    if (not isinstance(selection, dict) or set(selection) != {"mode", "manual"}
+            or selection["mode"] != "all" or not isinstance(selection["manual"], list)
+            or any(not isinstance(code, str) or code not in languages for code in selection["manual"])
+            or len(set(selection["manual"])) != len(selection["manual"])):
+        raise ValueError("Проверьте режим выбора языков")
+    return selection
+
+
 def read_config(folder):
     target = project_path(folder)
     if target.is_symlink() or not target.resolve().is_relative_to(folder.resolve()):
@@ -358,6 +410,9 @@ def read_config(folder):
             expected = manifest(previous["source"], [row["locale"] for row in previous["languages"]],
                                 words="wordSource" in previous)
             apply_names(expected, previous.get("names", {}))
+            if "languageSelection" in previous:
+                expected["languageSelection"] = check_selection(
+                    previous["languageSelection"], [row["locale"] for row in previous["languages"]])
             if "overrides" in previous:
                 overrides(previous)
                 expected["overrides"] = previous["overrides"]
@@ -383,14 +438,59 @@ def source_rows(source, config):
     return {item["id"]: item["value"] for item in config["originals"]}, {}
 
 
-@lru_cache(maxsize=len(NAMES))
+def supplement(code, *, lexical=False):
+    """Read only the release-pinned columns named by the shipped registry."""
+    spec = SUPPLEMENTS[code]
+    name = ("core-" if lexical else "") + code + ".json"
+    raw = (CATALOG.parent / name).read_bytes()
+    if sha(raw) != spec["coreSha256" if lexical else "columnSha256"]:
+        raise ValueError("Unexpected localization column: " + code)
+    doc = json.loads(raw, object_pairs_hook=unique_keys)
+    expected = "wordbricks.core.language.v1" if lexical else "wordbricks.localization.column.v1"
+    if doc["format"] != expected or doc["locale"] != code:
+        raise ValueError("Wrong localization column")
+    return doc
+
+
+@lru_cache(maxsize=2)
+def localization_tables(extended=True):
+    """Private, read-only tables used by the compiler, Connect and offline plugin."""
+    def read(path):
+        return json.loads((CATALOG.parents[1]/path).read_bytes(), object_pairs_hook=unique_keys)
+    ui, lines = read("catalog/ui.json"), read("connect/expressions.json")
+    games, shared = read("connect/games.json"), read("catalog/shared.json")
+    if ui["format"] != "wordbricks.ui.v1" or ui["languages"] != list(NAMES):
+        raise ValueError("Проверьте языки библиотеки интерфейса")
+    source = sha(encode([ui,lines,games,shared]))
+    for code, spec in SUPPLEMENTS.items() if extended else ():
+        doc = supplement(code)
+        if (doc["source"] != source or doc["ui"].keys() != ui["items"].keys()
+                or doc["shared"].keys() != shared["entries"].keys()
+                or doc["patterns"].keys() != games["patterns"].keys()):
+            raise ValueError("Translation column needs review: " + code)
+        for key, row in ui["items"].items():
+            row.append(doc["ui"][key])
+        for row, text in zip(lines, doc["expressions"], strict=True):
+            row.insert(len(ui["languages"]), text)
+        for row, text in zip(games["ui"], doc["games"], strict=True):
+            row.append(text)
+        for key, variants in games["patterns"].items():
+            variants[code] = doc["patterns"][key]
+        for key, row in shared["entries"].items():
+            row["terms"][code] = doc["shared"][key]
+        shared["languages"][code] = spec["nativeName"]
+        ui["languages"].append(code)
+    return ui, lines, games, shared
+
+
+@lru_cache(maxsize=len(UI_NAMES))
 def game_labels(source):
-    games = json.loads((CATALOG.parents[1] / "connect/games.json").read_bytes())
+    games = localization_tables()[2]
     result, patterns = {}, {}
     for words in games["ui"]:
-        if len(words) != len(NAMES):
+        if len(words) != len(UI_NAMES):
             raise ValueError("Неполный набор игровых подписей")
-        row = dict(zip(NAMES, words))
+        row = dict(zip(UI_NAMES, words))
         if row[source] in result:
             raise ValueError("Повтор игровой подписи")
         result[row[source]] = row
@@ -411,20 +511,22 @@ def _line_key(text):
 @lru_cache(maxsize=1)
 def _line_library():
     """Index complete lines by source language, optional meaning and spelling."""
-    ui = json.loads((CATALOG.parent / "ui.json").read_bytes(), object_pairs_hook=unique_keys)
-    lines = json.loads((CATALOG.parents[1] / "connect/expressions.json").read_bytes())
-    if ui["format"] != "wordbricks.ui.v1" or ui["languages"] != list(NAMES):
-        raise ValueError("Проверьте языки библиотеки интерфейса")
+    ui, lines, _, _ = localization_tables()
     index = {}
+    ambiguous = set()
     for kind, rows in (("ui", ui["items"].values()), ("expression", lines)):
         for row in rows:
-            if len(row) != len(NAMES) and (kind != "expression" or len(row) != len(NAMES) + 1):
+            if len(row) != len(UI_NAMES) and (kind != "expression" or len(row) != len(UI_NAMES) + 1):
                 raise ValueError("Неполный перевод")
-            sense = row[-1] if len(row)>len(NAMES) else ""
-            terms = dict(zip(NAMES, row[:len(NAMES)], strict=True))
+            sense = row[-1] if len(row)>len(UI_NAMES) else ""
+            terms = dict(zip(UI_NAMES, row[:len(UI_NAMES)], strict=True))
             for lang, term in terms.items():
                 validate_message(row[0], term)
                 key = (lang, sense, _line_key(term))
+                if lang in SUPPLEMENTS and (key in index or key in ambiguous):
+                    ambiguous.add(key)
+                    index.pop(key, None)
+                    continue
                 if key in index:
                     raise ValueError("Неоднозначная строка без отдельного контекста")
                 index[key] = terms, kind
@@ -454,7 +556,7 @@ def game_value(data, source, lang, text):
         return value.replace("{count}", slot[0]) if slot else value
     if not text or "#" in text or "|" in text or len(text) > 1000:
         return None
-    suffix = text[-1] if text[-1] in ".!?,。！？、" else ""
+    suffix = text[-1] if text[-1] in ".!?,。！？、，" else ""
     term = text.removesuffix(suffix).lower()
     match = re.search("[0-9]+", term)
     if not match and source == "ru":
@@ -474,13 +576,14 @@ def game_value(data, source, lang, text):
             index = 0 if n % 10 == 1 else 1 if 2 <= n % 10 <= 4 else 2
     else:
         index = 0 if len(forms) == 1 or n == 1 or (lang == "fr" and n == 0) else 1
-    latin, japanese = ".!?,", "。！？、"
-    convert = str.maketrans(latin, japanese) if lang == "ja" else str.maketrans(japanese, latin)
-    return forms[index].replace("#", digits) + suffix.translate(convert)
+    punctuation = ".!?,。！？、。！？，"
+    offset = {"ja":4, "zh-Hans":8}.get(lang, 0)
+    end = punctuation[offset + punctuation.index(suffix) % 4] if suffix else ""
+    return forms[index].replace("#", digits) + end
 
 
 def lookup(config, lang, *, for_export=False, shared=None):
-    if shared and (lang not in NAMES or config["source"] not in NAMES):
+    if shared and (lang not in UI_NAMES or config["source"] not in UI_NAMES or not config.get("catalog")):
         # Standalone authoring can use an additional language without making
         # up a v1 manifest, or guessing that two scripts are interchangeable.
         def exact(key, text, *, sense=""):
@@ -496,6 +599,8 @@ def lookup(config, lang, *, for_export=False, shared=None):
     edits = overrides(config)
     games = game_labels(config["source"]) if for_export else None
     lines = _line_library()[0] if for_export else None
+    partial = shared and any(code in SUPPLEMENTS and code not in shared.library.complete
+                             for code in (lang, config["source"]))
 
     def resolve(key, text, *, sense=""):
         if key and (lang, key, text) in edits:
@@ -508,6 +613,9 @@ def lookup(config, lang, *, for_export=False, shared=None):
             value = shared.resolve(key, config["source"], text, lang)
             # A selected meaning may be missing or stale. Never guess another one.
             return (value, "shared") if value is not None else (text, "original")
+        if partial:
+            # An explicit sparse edition must not silently pick up other columns from this SDK.
+            return text, "original"
         if sense:
             return (_line_value(lines, config["source"], lang, text, sense) if lines else None) or (text, "original")
         if text in index:

@@ -49,14 +49,14 @@ jobs:
           name: release-files
           path: files
           digest-mismatch: error
-      - name: Check refusal, clean install, upgrade from 0.29.0 and loaded DLL without system Python
+      - name: Check refusal, clean install, upgrade from 0.30.0 and loaded DLL without system Python
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $temp = $env:RUNNER_TEMP
           $old = Join-Path $temp 'previous.zip'
-          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.29.0/WordBricks-Windows-x64.zip' -OutFile $old
-          if ((Get-FileHash $old).Hash -ne 'e69bc5d3cd3adb0ac567dbda9f8661dc56ab17b8dfa181d3b89a6a83e9032148') { throw 'Wrong baseline ZIP' }
+          Invoke-WebRequest 'https://github.com/MOMOH-vet/wordbricks-dictionary/releases/download/v0.30.0/WordBricks-Windows-x64.zip' -OutFile $old
+          if ((Get-FileHash $old).Hash -ne '15218bb81ecdea013ed9407ab20869c645d0914b4826e08896e50bba0eb0c4d5') { throw 'Wrong baseline ZIP' }
           Expand-Archive $old -DestinationPath "$temp/previous"
           Expand-Archive files/WordBricks-Windows-x64.zip -DestinationPath "$temp/candidate"
           $new = (Get-ChildItem "$temp/candidate" -Directory).FullName
@@ -71,7 +71,7 @@ jobs:
             $state = "$env:LOCALAPPDATA/WordBricks"
             $app = "$state/SDK"
             if ($mode -eq 'upgrade') {
-              Push-Location "$temp/previous/WordBricks-0.29.0-Windows-x64"
+              Push-Location "$temp/previous/WordBricks-0.30.0-Windows-x64"
               'yes' | & ./runtime/python.exe -B -X utf8 install.py
               if ($LASTEXITCODE) { throw 'Baseline installation failed' }
               Pop-Location
@@ -80,11 +80,11 @@ jobs:
               $before = (Get-FileHash "$state/.work/project.json").Hash
               [IO.File]::WriteAllBytes("$state/desktop-auto-update",[Text.Encoding]::ASCII.GetBytes("auto`n"))
               $choice = (Get-FileHash "$state/desktop-auto-update").Hash
-              if (!(Test-Path "$state/notice-0.29.0")) { throw 'Missing prior notice' }
+              if (!(Test-Path "$state/notice-0.30.0")) { throw 'Missing prior notice' }
               'no' | & "$new/runtime/python.exe" -B -X utf8 "$new/install.py"
               if ($LASTEXITCODE -ne 3 -or (Test-Path "$state/notice-$($expected.sdk)")) { throw 'Upgrade refusal ignored' }
               $unchanged = Get-Content "$app/wordbricks-package.json" -Raw | ConvertFrom-Json
-              if ($unchanged.sdk -ne '0.29.0') { throw 'Refused upgrade replaced the old SDK' }
+              if ($unchanged.sdk -ne '0.30.0') { throw 'Refused upgrade replaced the old SDK' }
             }
             Push-Location $new
             'yes' | & ./runtime/python.exe -B -X utf8 install.py

@@ -464,6 +464,9 @@ def language_flag(parent, code, width):
         return vector(parent, code, width, height)
     image = tk.PhotoImage(master=parent, width=width, height=height)
     def pixel(x,y):
+        if code == "zh-Hans":
+            stars = ((.17,.25,.13),(.33,.08,.042),(.4,.19,.042),(.4,.33,.042),(.33,.45,.042))
+            return "#ffde00" if any(((x-u)*1.5)**2+(y-v)**2 <= r*r for u,v,r in stars) else "#de2910"
         if code == "kk":
             sun = ((x-.54)*1.5)**2 + (y-.4)**2 < .042
             wings = abs(x-.54) < .29 and abs(y-.74+.56*abs(x-.54)) < .052

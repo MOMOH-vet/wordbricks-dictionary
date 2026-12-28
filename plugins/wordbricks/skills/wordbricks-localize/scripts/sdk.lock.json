@@ -1,8 +1,9 @@
 {
   "files": {
+    "catalog/core-zh-Hans.json": "e1bb7fa3163c9f402dd0a031f26a1864ced1af3e01d3873aaeec84cc433e6ba4",
     "catalog/core.json": "e1eda303d933d2f7c6e8a8f0638381d2233219f9df346f1985d6bc40852dc642",
     "catalog/dictionary.json": "8af52946507735f7b98aa3402b7479a89bf025433d3400a2968b6eaa76d82c28",
-    "catalog/languages.json": "a4e00293aa4b22e1a0259ef6393cfc3dae355a8e41b3da6a7a32f5c3713fdaec",
+    "catalog/languages.json": "cd147c84783179b632a89d5abdb33f48e82a5790f508618d0417ad57afedcbbb",
     "catalog/shared.json": "f368041fbe9cc146782b72e973829bdd16d0638bf3ece249337328521571d3df",
     "catalog/ui.json": "5071a91ab158919c565450019d17a7a40c89732f18f64e76cd894616bd253f0e",
     "catalog/v1/de.json": "a8aadc49b692b704f34141ba2a1da7219b107e22eae06da0ef31653ba09e4cc4",
@@ -12,11 +13,13 @@
     "catalog/v1/kk.json": "100e348a99ff8efb902578ffba5fdeaae0185ef4131e955c78352110ec34dda6",
     "catalog/v1/ru.json": "fcb776d9f0bcb1dce8c670bbd3baaada3f01fef72ac2f9827c59e1fc701d9d40",
     "catalog/v1/uz.json": "c1c72e8bbd3e41f7e443727b17b645feaaa4b08390b4ab1d8d5d7b8ad9e13c14",
+    "catalog/v1/zh-Hans.json": "8391fdc3b22d9a0f13c782968c8f156df238c7748efc70994b07095135de4cd7",
+    "catalog/zh-Hans.json": "cb7b13c23f473424f65b9f195b730665d6220e9ec60f7711931a5684893ebcbb",
     "connect/expressions.json": "82736994436f3c5698ea3f09d37f3eb1a221ac0420488012974ec6a132dbee1f",
     "connect/games.json": "277d238cf4ee9187524a331d612c44bfa52d20382fba931c2a1f8de2c0db69f6",
-    "core_library.py": "4f66ebccb7e308932e4e57b7d11bbbe9392bf94ac03f647edfa72eb771253c60",
-    "local_catalog.py": "9904856827cdfa489da0440efb0d71ac9f07ba1e0334a1cbf15878a2ec6976bd",
-    "shared_library.py": "d055edbcc7f303b8db8a4c8b98d5cdfc76165793e1ba2ad9bbb9c1ef0fe50931"
+    "core_library.py": "0b957b52fc9619a5803e83bf4a0b826394606d3591d6fb5da893b06ca7a3d21a",
+    "local_catalog.py": "ad7fabf2b478ac9eaed8df5f09bdff0b844034e4aaa311ead84c198a3d61e19b",
+    "shared_library.py": "2f7cdf20e22c5c305767a115ba4ebaa4edcb6047e043e5a086de80a70f8e95a4"
   },
   "noticesSha256": "5ed298382ea8d90015ae62bf99bdfcc7e2f636d4d4328ce053bf909ec8355ed2"
 }

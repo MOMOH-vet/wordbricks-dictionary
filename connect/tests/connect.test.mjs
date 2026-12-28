@@ -72,22 +72,32 @@ test('comic OCR ignores texture and retains confident short dialogue',()=>{
 });
 
 import {expression} from '../web/local.mjs';
-test('all seven columns survive Web export, including case-sensitive variables and explicit senses',async()=>{
+test('all eight columns survive Web export, including case-sensitive variables and explicit senses',async()=>{
   const {readFileSync}=await import('node:fs');
   const {translateText}=await import('../web/connect.mjs');
   const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)));
   const {languages,items}=read('../../catalog/ui.json');
   const lines=read('../expressions.json');
+  const column=read('../../catalog/zh-Hans.json');
+  for(const [key,row] of Object.entries(items)) row.push(column.ui[key]);
+  lines.forEach((row,i)=>row.splice(languages.length,0,column.expressions[i]));
+  languages.push(column.locale);
   const ids=languages.map(code=>new Map(read('../../catalog/v1/'+code+'.json').items
     .filter(r=>/^\d+$/.test(r.id)).map(r=>[r.id,r.value])));
   const labels=[...Object.values(items),...[...ids[0].keys()].map(id=>ids.map(col=>col.get(id)))];
-  assert.equal(languages.length,7);
+  assert.equal(languages.length,8);
   assert(labels.length>=1000 && lines.length>=500);
   let calls=0;
   for(const [i,source] of languages.entries()) for(const [j,target] of languages.entries()) {
     if(i===j) continue;
-    for(const row of lines) assert.equal(expression(row[i],source,target,row[7]),row[j]);
+    for(const row of lines) assert.equal(expression(row[i],source,target,row[languages.length]),row[j]);
     for(const row of labels) {
+      if(source==='zh-Hans' && ['文件','消息'].includes(row[i])) {
+        const entry=await translateText({source,target,text:row[i]});
+        assert.equal(entry.status,'unavailable');
+        assert.equal(entry.text,row[i]);
+        continue;
+      }
       const entry=await translateText({source,target,text:row[i],translate:()=>{calls++;}});
       assert.equal(entry.text,row[j],source+' → '+target+': '+row[i]);
       assert.equal(entry.approved,false);
@@ -3266,7 +3276,15 @@ test('Web registry is complete, immutable and distinguishes lookup, optional OCR
   assert.equal(languagePair('kk','en').ocr,'optional');
   assert.equal(reg.languages.find(l=>l.code==='kk').nativeName,'Қазақша');
   assert.equal(languagePair('ru','ru'),null);
-  assert.deepEqual(languagesFor('ru',{feature:'ui'}).map(row=>row.code),['en','fr','uz','de','ja','kk']);
+  assert.deepEqual(languagesFor('ru',{feature:'ui'}).map(row=>row.code),['en','fr','uz','de','ja','kk','zh-Hans']);
+  assert.equal(reg.pairs.length,56);
+  assert.equal(languagePair('zh_Hans','ru').ocr,'none');
+  assert.equal(languagePair('ru','zh-CN').text,'lookup');
+  assert.equal(languagePair('zh-SG','ru').from,'zh-Hans');
+  assert.equal(languagePair('zh-TW','ru'),null);
+  assert.equal(languagePair('zh-Hant','ru'),null);
+  assert.equal(expression('Собери три ключа!','ru','zh-Hans'),'收集3把钥匙！');
+  assert.equal(expression('收集3把钥匙！','zh-Hans','ru'),'Собери 3 ключа!');
   assert.equal(languagePair('ru','kk').ui,'catalog');
   assert.deepEqual(languagesFor('xx'),[]);
   assert.deepEqual(languagesFor('ru',{feature:'invalid'}),[]);

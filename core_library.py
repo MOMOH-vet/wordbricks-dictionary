@@ -7,7 +7,8 @@ import os
 from pathlib import Path
 import unicodedata
 
-from local_catalog import BASE_MANIFEST, SLOTS, VERSION, encode, search_key, sha, staged_result
+from local_catalog import (BASE_MANIFEST, SLOTS, SUPPLEMENTS, UI_NAMES, VERSION,
+                           encode, search_key, sha, staged_result, supplement)
 
 CATALOG = Path(__file__).resolve().parent / "catalog"
 PACK = CATALOG / "core.json"
@@ -110,11 +111,22 @@ def export_public(path):
 
 
 class Core:
-    """Search all seven languages by spelling, by ID, or by recorded family."""
+    """Search by spelling, ID or family, preserving the exact public v1 payload."""
 
     def __init__(self, pack, *, update=None, digest=None):
         doc = unpack(pack)
         self.by_id = validate(doc)
+        self.additional = {}
+        for code in SUPPLEMENTS:
+            column = supplement(code, lexical=True)
+            anchors = (k for k,row in self.by_id.items() if row["source"] == "catalog")
+            terms = dict(zip(anchors, column["catalog"], strict=True))
+            require(column["anchors"] == ANCHORS and isinstance(column["reviewed"], dict)
+                    and column["reviewed"].keys() == self.by_id.keys() - terms.keys(),
+                    "Wrong Core language edition")
+            terms.update(column["reviewed"])
+            require(all(checked_text(v, 128) for v in terms.values()), "Invalid Core language column")
+            self.additional[code] = terms
         if update is not None:
             doc = read_public(update, digest, doc)
             self.by_id = {r["conceptId"]:r for r in doc["entries"]}
@@ -131,11 +143,16 @@ class Core:
         require(self._lemmas.keys() <= LEGACY and all(len(v) == len(self._bases) for v in self._lemmas.values())
                 and pack["lemmaSha256"] == LEMMA_INDEX, "Incomplete form index")
 
+    def localized(self, key):
+        row = deepcopy(self.by_id[key])
+        row["terms"].update({code:values[key] for code,values in self.additional.items() if key in values})
+        return row
+
     def family(self, concept_id):
         """Return the base and explicitly translated forms, never unrelated homographs."""
         entry = self.by_id[concept_id]
         base = entry["formOf"]["baseConceptId"] if entry["entryKind"] == "form" else concept_id
-        return [deepcopy(self.by_id[k]) for k in [base, *self._children.get(base, ())]]
+        return [self.localized(k) for k in [base, *self._children.get(base, ())]]
 
     def label_options(self, source, rows, names=()):
         """Offer whole headwords for missing labels. Never choose a sense or edit a translation."""
@@ -151,9 +168,10 @@ class Core:
                 continue
             if query not in cache:
                 cache[query] = [item for item in self.lookup(source, query) if item["match"] == "base"]
-            if cache[query]:
+            options = [item for item in cache[query] if row["locale"] in item["terms"]]
+            if options:
                 yield row, [dict(conceptId=item["conceptId"], translation=item["terms"][row["locale"]],
-                                 sense=item["sense"]) for item in cache[query]]
+                                 sense=item["sense"]) for item in options]
 
     def _index(self, lang):
         if lang not in self._indexes:
@@ -162,7 +180,9 @@ class Core:
                 kind = row["entryKind"]
                 if kind == "form" and row["partOfSpeech"] == "verb":
                     kind = "example"
-                table[search_key(row["terms"][lang])].append((key,kind))
+                term = row["terms"].get(lang) or self.additional.get(lang, {}).get(key)
+                if term:
+                    table[search_key(term)].append((key,kind))
             # Suffixes are a lossless encoding of *observed* surfaces of one
             # specific base. Never apply a paradigm to an unlisted lemma.
             if lang in self._lemmas:
@@ -180,7 +200,7 @@ class Core:
 
     def lookup(self, language, word, *, target=None, concept_id=None, forms=None):
         """Exact whole terms only. A lemma hit is explicitly distinct from a translated surface."""
-        require(language in LANGUAGES and (target is None or target in LANGUAGES and target != language),
+        require(language in UI_NAMES and (target is None or target in UI_NAMES and target != language),
                 "Invalid Core direction")
         query = search_key(word)
         require(0 < len(query) <= QUERY_LIMIT, "Invalid Core query")
@@ -212,7 +232,9 @@ class Core:
                 continue
             if concept_id is not None and concept_id != key:
                 continue
-            row = deepcopy(self.by_id[key])
+            row = self.localized(key)
+            if target and target not in row["terms"]:
+                continue
             row["match"] = kind
             if target:
                 field = {"lemma":"lemmaTranslation", "example":"example"}.get(kind, "translation")

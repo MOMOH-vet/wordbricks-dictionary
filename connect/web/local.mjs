@@ -4,7 +4,7 @@ import {expressionValue, hints, quantityKeys, quantityForms, quantityWords} from
 // unlock something. The speaker's name and contacts never occupy this slot.
 export function quantity(term,from,to) {
   if(term.includes('#') || term.includes('|')) return;
-  const suffix=term.match(/[.!?,。！？、]$/u)?.[0]??'';
+  const suffix=term.match(/[.!?,。！？、，]$/u)?.[0]??'';
   const base=term.slice(0,term.length-suffix.length);
   const token=base.match(/[0-9]+/u) ?? (from==='ru' && [...base.matchAll(/[а-яё]+/gu)].find(m=>quantityWords[m[0]]));
   if(!token) return;
@@ -17,8 +17,8 @@ export function quantity(term,from,to) {
   const n=Number(digits), last=n%10, teens=n%100>=11 && n%100<=14;
   const index=to==='ru' ? (teens?2:last===1?0:last>=2 && last<=4?1:2)
     : n===1 || (to==='fr' && n===0)?0:1;
-  const end=to==='ja'?({'.':'。','!':'！','?':'？',',':'、'}[suffix]??suffix):
-    ({'。':'.','！':'!','？':'?','、':','}[suffix]??suffix);
+  const punctuation='.!?,。！？、。！？，';
+  const end=suffix?punctuation[(to==='ja'?4:to==='zh-Hans'?8:0)+punctuation.indexOf(suffix)%4]:'';
   return (forms[index]??forms[0]).replace('#',digits)+end;
 }
 

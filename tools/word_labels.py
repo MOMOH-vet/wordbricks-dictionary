@@ -61,7 +61,7 @@ def build(check):
     # Published dictionary v1 contains four languages. Do not attribute the new
     # editorial strings to that dataset, or synthesize case.
     files = [CATALOG / (code + ".json") for code in ("en", "fr", "ru", "uz")]
-    languages = json.loads((CATALOG.parent/"languages.json").read_bytes())["languages"]
+    from local_catalog import UI_LANGUAGES as languages
     for code in (row["code"] for row in languages if row["code"] in EXTENDED_CODES):
         new = json.loads((CATALOG / (code + ".json")).read_bytes())
         pairs = {row["id"]: row["value"] for row in new["items"]}

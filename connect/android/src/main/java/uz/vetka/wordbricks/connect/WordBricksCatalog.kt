@@ -20,6 +20,7 @@ class WordBricksCatalog internal constructor(catalog: Reader, overrides: Reader)
         languages = rows.readLine().split('\t')
         require("en" in languages && languages.distinct().size == languages.size)
         for (code in languages) index[code] = hashMapOf()
+        val ambiguous = mutableSetOf<String>()
         rows.forEachLine { line ->
             val terms = line.split('\t')
             require(terms.size == languages.size)
@@ -32,11 +33,15 @@ class WordBricksCatalog internal constructor(catalog: Reader, overrides: Reader)
                             patterns.putIfAbsent(code to SLOT.replace(it, "#"), terms)
                         }
                     } else {
-                        index.getValue(code).putIfAbsent(term, terms)
+                        val old = index.getValue(code).putIfAbsent(term, terms)
+                        if (code == "zh-Hans" && old != null && old != terms) ambiguous.add(term)
                     }
                 }
             }
         }
+        // Chinese often has a single spelling for singular and plural. Keep both
+        // as targets, but a bare source label does not determine the intended sense.
+        ambiguous.forEach { index["zh-Hans"]?.remove(it) }
         overrides.forEachLine { line ->
             // English, Russian, optional context, optional German and French.
             // Shorter two-column dictionaries remain valid.
@@ -202,7 +207,7 @@ class WordBricksCatalog internal constructor(catalog: Reader, overrides: Reader)
         private val WORD = Regex("\\p{L}{2,}")
         private val CYRILLIC = Regex("[А-Яа-яЁё]")
         private val KAZAKH = Regex("[әғқңөұүһі]")
-        private val JAPANESE = Regex("[ぁ-んァ-ヶ一-龯]")
+        private val JAPANESE = Regex("[ぁ-んァ-ヶ]")
         private val GERMAN = Regex("[äöüß]")
         private val FRENCH = Regex("[àâæéèêëîïôœùûç]")
         private val COMMON = mapOf(

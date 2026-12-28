@@ -45,14 +45,14 @@ class ReaderSample:
 
     def __init__(self, config=None, content=None):
         import project
-        self.locales = tuple(project.NAMES)
+        self.locales = tuple(project.UI_NAMES)
         self.labels = {}
         for locale in self.locales:
             strings, _ = project.phrases(locale)
             self.labels[locale] = (strings["30"], strings["31"])
-        path = Path(__file__).resolve().parent / "connect" / "expressions.json"
+        from local_catalog import localization_tables
         japanese = self.locales.index("ja")
-        lines = {row[japanese]: dict(zip(self.locales, row)) for row in json.loads(path.read_bytes())
+        lines = {row[japanese]: dict(zip(self.locales, row)) for row in localization_tables()[1]
                  if len(row) == len(self.locales) and row[japanese] in self.originals}
         self.dialogue = [lines[text] for text in self.originals]
         self.configure(config, content)
@@ -84,7 +84,7 @@ class ReaderPanel:
         import tkinter as tk
         from tkinter import ttk
         from desktop_style import BRAND, INK, MUTED, PAPER, language_flag
-        from project import NAMES
+        from project import UI_NAMES
         self.interface, self.content = interface, content
         self.index = 0
         self.p = p = ui.px
@@ -114,7 +114,7 @@ class ReaderPanel:
             ui.label(parent, "Пример недоступен. Проверьте файлы SDK.", 14, MUTED,
                      wraplength=p(280)).pack(padx=p(12), pady=p(16))
             return
-        self.flags = {code: language_flag(parent, code, p(21)) for code in NAMES}
+        self.flags = {code: language_flag(parent, code, p(21)) for code in UI_NAMES}
         top = tk.Frame(parent, bg=PAPER, height=p(38))
         top.pack(fill="x")
         top.pack_propagate(False)
@@ -148,10 +148,10 @@ class ReaderPanel:
     def configure(self, config, content, *, reset=False):
         if self.sample is None:
             return
-        from project import NAMES
+        from project import UI_NAMES
         current = self.picker.get()
         self.sample.configure(config, content)
-        values = [NAMES[code] for code in self.sample.languages]
+        values = [UI_NAMES[code] for code in self.sample.languages]
         self.picker.configure(values=values)
         if reset or current not in values:
             self.picker.current(0)
@@ -200,7 +200,7 @@ class ReaderPanel:
 
 
 def open_window(root, source, config, *, ui):
-    from project import translated, coverage, NAMES
+    from project import translated, coverage, UI_NAMES
     base = config["source"]
     import tkinter as tk
     from tkinter import ttk
@@ -212,7 +212,7 @@ def open_window(root, source, config, *, ui):
     ui.label(bar, "Язык", 18, INK, True).pack(side="left")
     codes = [base] + [row["locale"] for row in config["languages"]]
     picker = ttk.Combobox(bar, width=14, state="readonly",
-                          font=ui.font(14), style="W.TCombobox", values=[NAMES[code] for code in codes])
+                          font=ui.font(14), style="W.TCombobox", values=[UI_NAMES[code] for code in codes])
     picker.current(0)
     picker.pack(side="right")
     text = tk.Text(frame, wrap="word", width=42, height=17, padx=p(14), pady=p(10),
@@ -488,7 +488,7 @@ def edit_project(app, folder, source, *, background):
         if mode.current() < 0:
             mode.current(0)
         codes = report["languages"]
-        picker.configure(values=[project.NAMES[c] for c in codes])
+        picker.configure(values=[project.UI_NAMES[c] for c in codes])
         picker.current(codes.index(code) if code in codes else 0)
         scope.configure(text=report["source"].upper() + "    " +
                         (compact_name(source.name, 30) if source else "Библиотека и мои строки"))
@@ -527,7 +527,7 @@ def edit_project(app, folder, source, *, background):
         form, panel = app.dialogue("Проверка перевода")
         form.transient(win)
         form.grab_set()
-        ui.label(panel, f"{project.NAMES[locale()]}    Выбрано строк — {len(changes)}", 15, INK, True).pack(anchor="w")
+        ui.label(panel, f"{project.UI_NAMES[locale()]}    Выбрано строк — {len(changes)}", 15, INK, True).pack(anchor="w")
         area = tk.Frame(panel, bg=CLOUD)
         area.pack(fill="both", expand=True, pady=p(9))
         sample = tk.Text(area, width=49, height=10 if ui.compact else 14, wrap="word", bd=0, bg=CLOUD,
@@ -570,7 +570,7 @@ def edit_project(app, folder, source, *, background):
         form.transient(win)
         form.grab_set()
         form.title("WordBricks SDK — " + title)
-        ui.label(panel, f'{title}     {report["source"].upper()} → {project.NAMES[code]}',
+        ui.label(panel, f'{title}     {report["source"].upper()} → {project.UI_NAMES[code]}',
                  14, MUTED, True, wraplength=p(425)).pack(anchor="w", pady=(0, p(12)))
         key_field = None
         if key or not source:

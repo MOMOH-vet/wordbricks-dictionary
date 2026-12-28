@@ -20,7 +20,7 @@ from shared_library import Library, bind_key, bundled, checked_pair, read_json
 class SharedLibrary(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.base = bundled()
+        cls.base = bundled(extended=False)
         cls.change = api.extend(cls.base, read_json("examples/language-zh-Hans.json"))
         cls.pilot = api.approve(cls.base, cls.change, sha(encode(cls.change)))
 

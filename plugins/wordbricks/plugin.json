@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "wordbricks",
   "version": "1.0.0",
-  "description": "Reuse WordBricks translations in game, app and website interfaces. Check local resources and prepare reviewed updates in seven languages.",
+  "description": "Reuse WordBricks translations in game, app and website interfaces. Check local resources and prepare reviewed updates in eight languages.",
   "author": {
     "name": "MOMOH-vet"
   },
@@ -23,7 +23,7 @@
       "interface": {
         "displayName": "WordBricks Localization",
         "shortDescription": "Reuse UI translations locally",
-        "longDescription": "Localize a game, app or website with the built-in WordBricks library. Check coverage before editing. Reuse approved translations when the source and context match, then review the gaps and save a separate draft. Check keys, named placeholders and manual translations in ARB, flat JSON or literal Python UI_TEXT resources. Supports English, French, German, Japanese, Kazakh, Russian and Uzbek. The local helper needs Python 3.10+ and works offline. Your session can share content with the model. Review translations in context before shipping.",
+        "longDescription": "Localize a game, app or website with the built-in WordBricks library. Check coverage before editing. Reuse approved translations when the source and context match, then review the gaps and save a separate draft. Check keys, named placeholders and manual translations in ARB, flat JSON or literal Python UI_TEXT resources. Supports English, French, German, Japanese, Kazakh, Russian, Simplified Chinese and Uzbek. The local helper needs Python 3.10+ and works offline. Your session can share content with the model. Review translations in context before shipping.",
         "developerName": "MOMOH-vet",
         "category": "Developer Tools",
         "websiteURL": "https://github.com/MOMOH-vet/wordbricks-dictionary/blob/main/PLUGIN.md",
@@ -38,31 +38,35 @@
         ]
       },
       "publication": {
-        "release_notes": "Optional offline Core meanings for missing labels in preview and prepare. Compare senses in context and approve each key before export.",
+        "release_notes": "Simplified Chinese is included offline. Compare contextual meanings, preserve authored translations and verify drafts against the original keys.",
         "translations": {
           "ru-RU": {
             "subtitle": "Готовые переводы интерфейса",
-            "description": "Проверьте интерфейс игры, приложения или сайта по встроенной библиотеке WordBricks. Сохраните утверждённые переводы и создайте отдельный черновик для проверки. Поддерживаются ARB, плоский JSON и словарь UI_TEXT в Python. Доступны русский, английский, французский, немецкий, японский, казахский и узбекский. Для автономного помощника нужен Python 3.10 или новее. Модель может видеть данные из сеанса. Перед выпуском проверьте переводы на экране."
+            "description": "Проверьте интерфейс игры, приложения или сайта по встроенной библиотеке WordBricks. Сохраните утверждённые переводы и создайте отдельный черновик для проверки. Поддерживаются ARB, плоский JSON и словарь UI_TEXT в Python. Доступны русский, английский, французский, немецкий, японский, казахский, узбекский и китайский (упрощённое письмо). Для автономного помощника нужен Python 3.10 или новее. Модель может видеть данные из сеанса. Перед выпуском проверьте переводы на экране."
           },
           "de-DE": {
             "subtitle": "UI-Übersetzungen übernehmen",
-            "description": "Prüfen Sie die Texte Ihrer App, Website oder Ihres Spiels mit der integrierten WordBricks-Bibliothek für sieben Sprachen. Übernehmen Sie bestätigte Übersetzungen und erstellen Sie einen separaten Entwurf für ARB, flache JSON-Dateien oder das Python-Wörterbuch UI_TEXT. Das lokale Skript läuft offline mit Python ab 3.10. Das Modell kann Inhalte der Sitzung sehen. Prüfen Sie die Übersetzungen vor der Veröffentlichung im Kontext."
+            "description": "Prüfen Sie die Texte Ihrer App, Website oder Ihres Spiels mit der integrierten WordBricks-Bibliothek für acht Sprachen. Übernehmen Sie bestätigte Übersetzungen und erstellen Sie einen separaten Entwurf für ARB, flache JSON-Dateien oder das Python-Wörterbuch UI_TEXT. Das lokale Skript läuft offline mit Python ab 3.10. Das Modell kann Inhalte der Sitzung sehen. Prüfen Sie die Übersetzungen vor der Veröffentlichung im Kontext."
           },
           "fr-FR": {
             "subtitle": "Réutilisez vos traductions",
-            "description": "Vérifiez les textes de votre jeu, application ou site avec la bibliothèque WordBricks en sept langues. Conservez les traductions validées et créez un brouillon séparé pour les fichiers ARB, les fichiers JSON à un seul niveau ou le dictionnaire Python UI_TEXT. Le script fonctionne hors ligne avec Python 3.10 ou une version ultérieure. Le modèle peut voir le contenu de la session. Relisez les traductions en contexte avant publication."
+            "description": "Vérifiez les textes de votre jeu, application ou site avec la bibliothèque WordBricks en huit langues. Conservez les traductions validées et créez un brouillon séparé pour les fichiers ARB, les fichiers JSON à un seul niveau ou le dictionnaire Python UI_TEXT. Le script fonctionne hors ligne avec Python 3.10 ou une version ultérieure. Le modèle peut voir le contenu de la session. Relisez les traductions en contexte avant publication."
           },
           "ja-JP": {
             "subtitle": "承認済みのUI翻訳を再利用",
-            "description": "7言語に対応したWordBricksの内蔵ライブラリで、ゲームやアプリ、ウェブサイトのUIテキストを確認できます。承認済みの翻訳を保持し、下書きを別のファイルに保存します。ARB、フラットなJSON、PythonのUI_TEXT辞書に対応しています。ローカルスクリプトはPython 3.10以降でオフラインで動作します。セッションの内容がモデルに送信される場合があります。公開前に実際の画面で訳文を確認してください。"
+            "description": "8言語に対応したWordBricksの内蔵ライブラリで、ゲームやアプリ、ウェブサイトのUIテキストを確認できます。承認済みの翻訳を保持し、下書きを別のファイルに保存します。ARB、フラットなJSON、PythonのUI_TEXT辞書に対応しています。ローカルスクリプトはPython 3.10以降でオフラインで動作します。セッションの内容がモデルに送信される場合があります。公開前に実際の画面で訳文を確認してください。"
           },
           "kk-KZ": {
             "subtitle": "Дайын аудармаларды қолданыңыз",
-            "description": "Ойын, қолданба немесе сайт интерфейсінің мәтінін жеті тілді қолдайтын WordBricks кітапханасымен тексеріңіз. Бекітілген аудармаларды сақтап, нобайды бөлек файлға жазыңыз. ARB, бір деңгейлі JSON және Python тіліндегі UI_TEXT сөздігі қолданылады. Жергілікті скрипт Python 3.10 немесе одан кейінгі нұсқада интернетсіз жұмыс істейді. Сеанс деректері модельге жіберілуі мүмкін. Жарияламас бұрын аударманы экранда тексеріңіз."
+            "description": "Ойын, қолданба немесе сайт интерфейсінің мәтінін сегіз тілді қолдайтын WordBricks кітапханасымен тексеріңіз. Бекітілген аудармаларды сақтап, нобайды бөлек файлға жазыңыз. ARB, бір деңгейлі JSON және Python тіліндегі UI_TEXT сөздігі қолданылады. Жергілікті скрипт Python 3.10 немесе одан кейінгі нұсқада интернетсіз жұмыс істейді. Сеанс деректері модельге жіберілуі мүмкін. Жарияламас бұрын аударманы экранда тексеріңіз."
           },
           "uz-UZ": {
             "subtitle": "Tayyor tarjimalarni qo‘llang",
-            "description": "O‘yin, ilova yoki sayt interfeysidagi matnlarni yetti tilni qo‘llaydigan WordBricks kutubxonasi yordamida tekshiring. Tasdiqlangan tarjimalarni saqlang va qoralamani alohida faylga yozing. ARB, bir darajali JSON va Python tilidagi UI_TEXT lug‘ati bilan ishlaydi. Mahalliy skript Python 3.10 yoki keyingi versiyalarda internetsiz ishlaydi. Seansdagi ma’lumotlar modelga uzatilishi mumkin. Tarjimalarni e’lon qilishdan oldin ekranda tekshiring."
+            "description": "O‘yin, ilova yoki sayt interfeysidagi matnlarni sakkiz tilni qo‘llaydigan WordBricks kutubxonasi yordamida tekshiring. Tasdiqlangan tarjimalarni saqlang va qoralamani alohida faylga yozing. ARB, bir darajali JSON va Python tilidagi UI_TEXT lug‘ati bilan ishlaydi. Mahalliy skript Python 3.10 yoki keyingi versiyalarda internetsiz ishlaydi. Seansdagi ma’lumotlar modelga uzatilishi mumkin. Tarjimalarni e’lon qilishdan oldin ekranda tekshiring."
+          },
+          "zh-CN": {
+            "subtitle": "离线复用界面翻译",
+            "description": "使用 WordBricks 内置的八种语言检查游戏、应用或网站的界面文案。保留已确认的译文，并将草稿另存为新文件。支持 ARB、单层 JSON 和 Python UI_TEXT 字典。本地脚本需要 Python 3.10 或更高版本，可离线运行。模型可能会接收会话内容。发布前请结合实际界面核对译文。"
           }
         }
       }

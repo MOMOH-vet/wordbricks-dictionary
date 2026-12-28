@@ -80,7 +80,7 @@ export class WordBricks {
     this.#selected = null;
     if (locale === this.source) return true;
     const hash = this.#hashes.get(locale);
-    if (!/^[a-z]{2,3}$/.test(locale) || !/^[a-f0-9]{64}$/.test(hash)) return false;
+    if (!/^[a-z]{2,3}(?:-[A-Z][a-z]{3})?$/.test(locale) || !/^[a-f0-9]{64}$/.test(hash)) return false;
     const url = 'https://raw.githubusercontent.com/MOMOH-vet/wordbricks-dictionary/'
       + this.#catalog + '/catalog/v1/' + locale + '.json';
     const valid = async response => {

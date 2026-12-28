@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 import unicodedata
 
-from local_catalog import CATALOG, NAMES, encode, phrases, regular, sha, unique_keys, validate_message
+from local_catalog import (NAMES, UI_NAMES, encode, localization_tables, phrases,
+                           regular, search_key, sha, unique_keys, validate_message)
 
 FORMAT = "wordbricks.library.v1"
 MAX_BYTES = 16 * 1024 * 1024
@@ -41,7 +42,7 @@ def identifier(key):
 def language(code, name):
     check(isinstance(code, str) and LOCALE.fullmatch(code) and isinstance(name, str)
           and 0 < len(name) <= 80 and name.strip() == name and name.isprintable()
-          and "<" not in name and ">" not in name and NAMES.get(code, name) == name,
+          and "<" not in name and ">" not in name and UI_NAMES.get(code, name) == name,
           "Invalid language code or native name")
 
 
@@ -118,6 +119,7 @@ class Library:
         check(isinstance(entries, dict) and len(entries) <= MAX_ENTRIES, "Invalid library size")
         self._entries = deepcopy(entries)
         self._index = defaultdict(list)
+        self._core_terms = defaultdict(list)
         for key in sorted(self._entries):
             row = self._entries[key]
             if identifier(key).startswith("core."):
@@ -130,7 +132,10 @@ class Library:
                 row = self._entries[key] = base
             validate_entry(key, row, self._languages)
             for code, text in row["terms"].items():
-                self._index[code, text].append(key)
+                if not key.startswith("core."):
+                    self._index[code, text].append(key)
+                elif code not in NAMES:
+                    self._core_terms[code, search_key(text)].append(key)
         for key, row in self._entries.items():
             if row["kind"] == "form":
                 parent = self.entry(row["formOf"])
@@ -139,6 +144,9 @@ class Library:
         encoded = encode(self._document())
         check(len(encoded) <= MAX_BYTES, "Library is too large")
         self.revision = sha(encoded)
+        self.complete = frozenset(code for code in self._languages if code in UI_NAMES and
+                                  (code in NAMES or self._entries and
+                                   all(code in row["terms"] for row in self._entries.values())))
 
     @classmethod
     def parse(cls, document):
@@ -168,15 +176,37 @@ class Library:
         check(key in self._entries, "Unknown translation ID: " + key)
         return deepcopy(self._entries[key])
 
+    def core_hits(self, source, text, target):
+        """Resolve approved extra columns in this edition, including local corrections."""
+        from core_library import bundled as core
+        catalog = core()
+        hits = catalog.lookup(source, text) if source in UI_NAMES else []
+        query = search_key(text)
+        known = {hit["conceptId"] for hit in hits}
+        for key in self._core_terms.get((source, query), ()):
+            ident = key.removeprefix("core.")
+            if ident not in known:
+                row = catalog.localized(ident)
+                hits.append(dict(row, match=row["entryKind"]))
+        for hit in hits:
+            if hit["match"] != "example":
+                hit["terms"] = self.entry("core." + hit["conceptId"])["terms"]
+                if source not in NAMES and search_key(hit["terms"].get(source, "")) != query:
+                    continue
+            if target in hit["terms"]:
+                field = {"lemma":"lemmaTranslation", "example":"example"}.get(hit["match"], "translation")
+                hit[field] = hit["terms"][target]
+            yield hit
+
     def find(self, source, text, target, *, include_core=False):
         check(source in self._languages and target in self._languages and source != target
               and isinstance(text, str), "Invalid language pair or text")
         keys = list(self._index.get((source, text), ()))
-        if include_core and source in NAMES and 0 < len(text) <= 256 and text.strip():
-            from core_library import bundled as core
-            for hit in core().lookup(source, text):
+        if include_core and 0 < len(text) <= 256 and text.strip():
+            for hit in self.core_hits(source, text, target):
                 key = "core." + hit["conceptId"]
-                if hit["match"] in ("base", "form") and hit["terms"][source] == text and key not in keys:
+                if (hit["match"] in ("base", "form") and hit["terms"].get(source) == text
+                        and key not in keys):
                     keys.append(key)
         result = []
         for key in keys:
@@ -195,33 +225,43 @@ class Library:
         return row["terms"].get(target)
 
 
-@lru_cache(maxsize=1)
-def bundled():
+@lru_cache(maxsize=2)
+def bundled(*, extended=True):
     """Index existing sources once, without making another copy on disk."""
-    extra = read_json(CATALOG.parent / "shared.json")
+    names = UI_NAMES if extended else NAMES
+    ui, lines, games, extra = localization_tables(extended)
     entries = Library.parse(extra).document()["entries"]
     def add(key, kind, context, terms):
         check(key not in entries, "Duplicate translation ID: " + key)
         entries[key] = dict(kind=kind, context=context, terms=terms)
-    basic = {code:phrases(code, words=False)[0] for code in NAMES}
+    basic = {code:phrases(code, words=False)[0] for code in names}
     uses = {"44":"Подтвердить действие", "45":"Вернуть исходные настройки",
             "47":"Выйти из игры", "52":"Завершить действие",
             "111":"Загрузка данных", "115":"Обновить версию приложения"}
     for key in basic["ru"]:
         add("catalog." + key, "ui", uses.get(key, "catalog." + key),
             {code:labels[key] for code, labels in basic.items()})
-    ui = read_json(CATALOG.parent / "ui.json")
-    check(ui["format"] == "wordbricks.ui.v1" and ui["languages"] == list(NAMES), "UI registry drift")
+    check(ui["languages"] == list(names), "UI registry drift")
     for key, values in ui["items"].items():
-        add("ui." + key, "ui", key, dict(zip(NAMES, values, strict=True)))
-    for values in read_json(CATALOG.parents[1] / "connect/games.json")["ui"]:
-        terms = dict(zip(NAMES, values, strict=True))
+        add("ui." + key, "ui", key, dict(zip(names, values, strict=True)))
+    for values in games["ui"]:
+        terms = dict(zip(names, values, strict=True))
         add("game." + sha(encode(terms["ru"]))[:20], "ui", "Игровой интерфейс", terms)
-    for values in read_json(CATALOG.parents[1] / "connect/expressions.json"):
-        sense = values[-1] if len(values) == len(NAMES) + 1 else ""
-        terms = dict(zip(NAMES, values[:-1] if sense else values, strict=True))
+    for values in lines:
+        sense = values[-1] if len(values) == len(names) + 1 else ""
+        terms = dict(zip(names, values[:-1] if sense else values, strict=True))
         key = "sense." + sense if sense else "line." + sha(encode(terms["ru"]))[:20]
         add(key, "expression" if sense else "phrase", sense or "dialogue", terms)
+    if extended and names.keys() - NAMES.keys():
+        from core_library import bundled as core
+        catalog = core()
+        for key, row in catalog.by_id.items():
+            if row["entryKind"] == "form" and row["partOfSpeech"] == "verb":
+                continue
+            unit = "core." + key
+            check(unit not in entries, "Duplicate Core reference")
+            entries[unit] = {"core":sha(encode(core_entry(unit))),
+                             "terms":{code:values[key] for code,values in catalog.additional.items()}}
     return Library(entries, extra["languages"])
 
 

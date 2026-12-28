@@ -1,0 +1,1117 @@
+{
+  "locale": "zh-Hans",
+  "revision": "v1",
+  "items": [
+    {
+      "id": "1",
+      "value": "账户设置"
+    },
+    {
+      "id": "2",
+      "value": "通知"
+    },
+    {
+      "id": "3",
+      "value": "切换个人资料"
+    },
+    {
+      "id": "4",
+      "value": "删除账户"
+    },
+    {
+      "id": "5",
+      "value": "隐私"
+    },
+    {
+      "id": "6",
+      "value": "广告设置"
+    },
+    {
+      "id": "7",
+      "value": "账户删除政策"
+    },
+    {
+      "id": "8",
+      "value": "排行榜"
+    },
+    {
+      "id": "9",
+      "value": "玩家{name}"
+    },
+    {
+      "id": "10",
+      "value": "开始游戏"
+    },
+    {
+      "id": "11",
+      "value": "新游戏"
+    },
+    {
+      "id": "12",
+      "value": "继续"
+    },
+    {
+      "id": "13",
+      "value": "开始"
+    },
+    {
+      "id": "14",
+      "value": "启动"
+    },
+    {
+      "id": "15",
+      "value": "载入游戏"
+    },
+    {
+      "id": "16",
+      "value": "保存游戏"
+    },
+    {
+      "id": "17",
+      "value": "设置"
+    },
+    {
+      "id": "18",
+      "value": "游戏选项"
+    },
+    {
+      "id": "19",
+      "value": "语言"
+    },
+    {
+      "id": "20",
+      "value": "游戏语言"
+    },
+    {
+      "id": "21",
+      "value": "选择语言"
+    },
+    {
+      "id": "22",
+      "value": "声音"
+    },
+    {
+      "id": "23",
+      "value": "音乐"
+    },
+    {
+      "id": "24",
+      "value": "音量"
+    },
+    {
+      "id": "25",
+      "value": "音效"
+    },
+    {
+      "id": "26",
+      "value": "振动"
+    },
+    {
+      "id": "27",
+      "value": "操作"
+    },
+    {
+      "id": "28",
+      "value": "画面"
+    },
+    {
+      "id": "29",
+      "value": "全屏"
+    },
+    {
+      "id": "30",
+      "value": "返回"
+    },
+    {
+      "id": "31",
+      "value": "前进"
+    },
+    {
+      "id": "32",
+      "value": "下一步"
+    },
+    {
+      "id": "33",
+      "value": "主菜单"
+    },
+    {
+      "id": "34",
+      "value": "菜单"
+    },
+    {
+      "id": "35",
+      "value": "返回菜单"
+    },
+    {
+      "id": "36",
+      "value": "暂停"
+    },
+    {
+      "id": "37",
+      "value": "恢复游戏"
+    },
+    {
+      "id": "38",
+      "value": "重新开始"
+    },
+    {
+      "id": "39",
+      "value": "重试"
+    },
+    {
+      "id": "40",
+      "value": "再来一次"
+    },
+    {
+      "id": "41",
+      "value": "保存"
+    },
+    {
+      "id": "42",
+      "value": "取消"
+    },
+    {
+      "id": "43",
+      "value": "应用"
+    },
+    {
+      "id": "44",
+      "value": "确认"
+    },
+    {
+      "id": "45",
+      "value": "重置"
+    },
+    {
+      "id": "46",
+      "value": "关闭"
+    },
+    {
+      "id": "47",
+      "value": "退出游戏"
+    },
+    {
+      "id": "48",
+      "value": "退出"
+    },
+    {
+      "id": "49",
+      "value": "确定要退出游戏吗？"
+    },
+    {
+      "id": "50",
+      "value": "是"
+    },
+    {
+      "id": "51",
+      "value": "否"
+    },
+    {
+      "id": "52",
+      "value": "完成"
+    },
+    {
+      "id": "53",
+      "value": "知道了"
+    },
+    {
+      "id": "54",
+      "value": "跳过"
+    },
+    {
+      "id": "55",
+      "value": "帮助"
+    },
+    {
+      "id": "56",
+      "value": "游戏规则"
+    },
+    {
+      "id": "57",
+      "value": "玩法说明"
+    },
+    {
+      "id": "58",
+      "value": "新手教程"
+    },
+    {
+      "id": "59",
+      "value": "关于游戏"
+    },
+    {
+      "id": "60",
+      "value": "制作人员"
+    },
+    {
+      "id": "61",
+      "value": "成就"
+    },
+    {
+      "id": "62",
+      "value": "最高纪录"
+    },
+    {
+      "id": "63",
+      "value": "新纪录！"
+    },
+    {
+      "id": "64",
+      "value": "积分"
+    },
+    {
+      "id": "65",
+      "value": "得分"
+    },
+    {
+      "id": "66",
+      "value": "时间"
+    },
+    {
+      "id": "67",
+      "value": "关卡"
+    },
+    {
+      "id": "68",
+      "value": "第{level}关"
+    },
+    {
+      "id": "69",
+      "value": "得分：{score}"
+    },
+    {
+      "id": "70",
+      "value": "时间：{time}"
+    },
+    {
+      "id": "71",
+      "value": "下一关"
+    },
+    {
+      "id": "72",
+      "value": "通关成功！"
+    },
+    {
+      "id": "73",
+      "value": "关卡选择"
+    },
+    {
+      "id": "74",
+      "value": "难度"
+    },
+    {
+      "id": "75",
+      "value": "胜利"
+    },
+    {
+      "id": "76",
+      "value": "胜利！"
+    },
+    {
+      "id": "77",
+      "value": "失败"
+    },
+    {
+      "id": "78",
+      "value": "游戏结束"
+    },
+    {
+      "id": "79",
+      "value": "结果"
+    },
+    {
+      "id": "80",
+      "value": "奖励列表"
+    },
+    {
+      "id": "81",
+      "value": "每日奖励"
+    },
+    {
+      "id": "82",
+      "value": "领取"
+    },
+    {
+      "id": "83",
+      "value": "领取奖励"
+    },
+    {
+      "id": "84",
+      "value": "商店"
+    },
+    {
+      "id": "85",
+      "value": "购买"
+    },
+    {
+      "id": "86",
+      "value": "免费"
+    },
+    {
+      "id": "87",
+      "value": "恢复购买"
+    },
+    {
+      "id": "88",
+      "value": "金币"
+    },
+    {
+      "id": "89",
+      "value": "物品栏"
+    },
+    {
+      "id": "90",
+      "value": "角色"
+    },
+    {
+      "id": "91",
+      "value": "任务列表"
+    },
+    {
+      "id": "92",
+      "value": "地图"
+    },
+    {
+      "id": "93",
+      "value": "生命值"
+    },
+    {
+      "id": "94",
+      "value": "能量"
+    },
+    {
+      "id": "95",
+      "value": "攻击"
+    },
+    {
+      "id": "96",
+      "value": "防御"
+    },
+    {
+      "id": "97",
+      "value": "伤害"
+    },
+    {
+      "id": "98",
+      "value": "速度"
+    },
+    {
+      "id": "99",
+      "value": "升级"
+    },
+    {
+      "id": "100",
+      "value": "选择"
+    },
+    {
+      "id": "101",
+      "value": "个人资料"
+    },
+    {
+      "id": "102",
+      "value": "好友"
+    },
+    {
+      "id": "103",
+      "value": "登录"
+    },
+    {
+      "id": "104",
+      "value": "退出当前账户"
+    },
+    {
+      "id": "105",
+      "value": "免登录游玩"
+    },
+    {
+      "id": "106",
+      "value": "分享"
+    },
+    {
+      "id": "107",
+      "value": "支持"
+    },
+    {
+      "id": "108",
+      "value": "意见反馈"
+    },
+    {
+      "id": "109",
+      "value": "隐私政策"
+    },
+    {
+      "id": "110",
+      "value": "使用条款"
+    },
+    {
+      "id": "111",
+      "value": "正在加载…"
+    },
+    {
+      "id": "112",
+      "value": "错误"
+    },
+    {
+      "id": "113",
+      "value": "无法连接到互联网"
+    },
+    {
+      "id": "114",
+      "value": "服务器不可用"
+    },
+    {
+      "id": "115",
+      "value": "更新"
+    },
+    {
+      "id": "116",
+      "value": "版本"
+    },
+    {
+      "id": "w.airplane",
+      "value": "飞机"
+    },
+    {
+      "id": "t.airplane",
+      "value": "飞机"
+    },
+    {
+      "id": "w.airport",
+      "value": "机场"
+    },
+    {
+      "id": "t.airport",
+      "value": "机场"
+    },
+    {
+      "id": "w.almond",
+      "value": "杏仁"
+    },
+    {
+      "id": "t.almond",
+      "value": "杏仁"
+    },
+    {
+      "id": "w.ant",
+      "value": "蚂蚁"
+    },
+    {
+      "id": "t.ant",
+      "value": "蚂蚁"
+    },
+    {
+      "id": "w.apple",
+      "value": "苹果"
+    },
+    {
+      "id": "t.apple",
+      "value": "苹果"
+    },
+    {
+      "id": "w.apricot",
+      "value": "杏"
+    },
+    {
+      "id": "t.apricot",
+      "value": "杏"
+    },
+    {
+      "id": "w.axe",
+      "value": "斧头"
+    },
+    {
+      "id": "t.axe",
+      "value": "斧头"
+    },
+    {
+      "id": "w.banana",
+      "value": "香蕉"
+    },
+    {
+      "id": "t.banana",
+      "value": "香蕉"
+    },
+    {
+      "id": "w.beach",
+      "value": "海滩"
+    },
+    {
+      "id": "t.beach",
+      "value": "海滩"
+    },
+    {
+      "id": "w.beard",
+      "value": "胡须"
+    },
+    {
+      "id": "t.beard",
+      "value": "胡须"
+    },
+    {
+      "id": "w.bed",
+      "value": "床"
+    },
+    {
+      "id": "t.bed",
+      "value": "床"
+    },
+    {
+      "id": "w.beet",
+      "value": "甜菜"
+    },
+    {
+      "id": "t.beet",
+      "value": "甜菜"
+    },
+    {
+      "id": "w.beetle",
+      "value": "甲虫"
+    },
+    {
+      "id": "t.beetle",
+      "value": "甲虫"
+    },
+    {
+      "id": "w.blanket",
+      "value": "毯子"
+    },
+    {
+      "id": "t.blanket",
+      "value": "毯子"
+    },
+    {
+      "id": "w.boat",
+      "value": "小船"
+    },
+    {
+      "id": "t.boat",
+      "value": "小船"
+    },
+    {
+      "id": "w.book",
+      "value": "书"
+    },
+    {
+      "id": "t.book",
+      "value": "书"
+    },
+    {
+      "id": "w.bowl",
+      "value": "碗"
+    },
+    {
+      "id": "t.bowl",
+      "value": "碗"
+    },
+    {
+      "id": "w.bracelet",
+      "value": "手镯"
+    },
+    {
+      "id": "t.bracelet",
+      "value": "手镯"
+    },
+    {
+      "id": "w.broom",
+      "value": "扫帚"
+    },
+    {
+      "id": "t.broom",
+      "value": "扫帚"
+    },
+    {
+      "id": "w.bucket",
+      "value": "水桶"
+    },
+    {
+      "id": "t.bucket",
+      "value": "水桶"
+    },
+    {
+      "id": "w.cabbage",
+      "value": "卷心菜"
+    },
+    {
+      "id": "t.cabbage",
+      "value": "卷心菜"
+    },
+    {
+      "id": "w.cake",
+      "value": "蛋糕"
+    },
+    {
+      "id": "t.cake",
+      "value": "蛋糕"
+    },
+    {
+      "id": "w.candle",
+      "value": "蜡烛"
+    },
+    {
+      "id": "t.candle",
+      "value": "蜡烛"
+    },
+    {
+      "id": "w.carrot",
+      "value": "胡萝卜"
+    },
+    {
+      "id": "t.carrot",
+      "value": "胡萝卜"
+    },
+    {
+      "id": "w.cave",
+      "value": "洞穴"
+    },
+    {
+      "id": "t.cave",
+      "value": "洞穴"
+    },
+    {
+      "id": "w.chair",
+      "value": "椅子"
+    },
+    {
+      "id": "t.chair",
+      "value": "椅子"
+    },
+    {
+      "id": "w.cheese",
+      "value": "奶酪"
+    },
+    {
+      "id": "t.cheese",
+      "value": "奶酪"
+    },
+    {
+      "id": "w.cherry",
+      "value": "樱桃"
+    },
+    {
+      "id": "t.cherry",
+      "value": "樱桃"
+    },
+    {
+      "id": "w.chocolate",
+      "value": "巧克力"
+    },
+    {
+      "id": "t.chocolate",
+      "value": "巧克力"
+    },
+    {
+      "id": "w.computer",
+      "value": "计算机"
+    },
+    {
+      "id": "t.computer",
+      "value": "计算机"
+    },
+    {
+      "id": "w.cow",
+      "value": "奶牛"
+    },
+    {
+      "id": "t.cow",
+      "value": "奶牛"
+    },
+    {
+      "id": "w.crab",
+      "value": "螃蟹"
+    },
+    {
+      "id": "t.crab",
+      "value": "螃蟹"
+    },
+    {
+      "id": "w.crocodile",
+      "value": "鳄鱼"
+    },
+    {
+      "id": "t.crocodile",
+      "value": "鳄鱼"
+    },
+    {
+      "id": "w.cucumber",
+      "value": "黄瓜"
+    },
+    {
+      "id": "t.cucumber",
+      "value": "黄瓜"
+    },
+    {
+      "id": "w.cup",
+      "value": "杯子"
+    },
+    {
+      "id": "t.cup",
+      "value": "杯子"
+    },
+    {
+      "id": "w.dolphin",
+      "value": "海豚"
+    },
+    {
+      "id": "t.dolphin",
+      "value": "海豚"
+    },
+    {
+      "id": "w.drum",
+      "value": "鼓"
+    },
+    {
+      "id": "t.drum",
+      "value": "鼓"
+    },
+    {
+      "id": "w.elephant",
+      "value": "大象"
+    },
+    {
+      "id": "t.elephant",
+      "value": "大象"
+    },
+    {
+      "id": "w.fish",
+      "value": "鱼"
+    },
+    {
+      "id": "t.fish",
+      "value": "鱼"
+    },
+    {
+      "id": "w.flower",
+      "value": "花"
+    },
+    {
+      "id": "t.flower",
+      "value": "花"
+    },
+    {
+      "id": "w.forest",
+      "value": "森林"
+    },
+    {
+      "id": "t.forest",
+      "value": "森林"
+    },
+    {
+      "id": "w.fox",
+      "value": "狐狸"
+    },
+    {
+      "id": "t.fox",
+      "value": "狐狸"
+    },
+    {
+      "id": "w.frog",
+      "value": "青蛙"
+    },
+    {
+      "id": "t.frog",
+      "value": "青蛙"
+    },
+    {
+      "id": "w.garlic",
+      "value": "大蒜"
+    },
+    {
+      "id": "t.garlic",
+      "value": "大蒜"
+    },
+    {
+      "id": "w.giraffe",
+      "value": "长颈鹿"
+    },
+    {
+      "id": "t.giraffe",
+      "value": "长颈鹿"
+    },
+    {
+      "id": "w.guitar",
+      "value": "吉他"
+    },
+    {
+      "id": "t.guitar",
+      "value": "吉他"
+    },
+    {
+      "id": "w.hammer",
+      "value": "锤子"
+    },
+    {
+      "id": "t.hammer",
+      "value": "锤子"
+    },
+    {
+      "id": "w.hedgehog",
+      "value": "刺猬"
+    },
+    {
+      "id": "t.hedgehog",
+      "value": "刺猬"
+    },
+    {
+      "id": "w.horse",
+      "value": "马"
+    },
+    {
+      "id": "t.horse",
+      "value": "马"
+    },
+    {
+      "id": "w.island",
+      "value": "岛屿"
+    },
+    {
+      "id": "t.island",
+      "value": "岛屿"
+    },
+    {
+      "id": "w.keyboard",
+      "value": "键盘"
+    },
+    {
+      "id": "t.keyboard",
+      "value": "键盘"
+    },
+    {
+      "id": "w.knife",
+      "value": "刀"
+    },
+    {
+      "id": "t.knife",
+      "value": "刀"
+    },
+    {
+      "id": "w.lake",
+      "value": "湖泊"
+    },
+    {
+      "id": "t.lake",
+      "value": "湖泊"
+    },
+    {
+      "id": "w.lamp",
+      "value": "灯"
+    },
+    {
+      "id": "t.lamp",
+      "value": "灯"
+    },
+    {
+      "id": "w.lemon",
+      "value": "柠檬"
+    },
+    {
+      "id": "t.lemon",
+      "value": "柠檬"
+    },
+    {
+      "id": "w.milk",
+      "value": "牛奶"
+    },
+    {
+      "id": "t.milk",
+      "value": "牛奶"
+    },
+    {
+      "id": "w.mirror",
+      "value": "镜子"
+    },
+    {
+      "id": "t.mirror",
+      "value": "镜子"
+    },
+    {
+      "id": "w.monkey",
+      "value": "猴子"
+    },
+    {
+      "id": "t.monkey",
+      "value": "猴子"
+    },
+    {
+      "id": "w.mountain",
+      "value": "山"
+    },
+    {
+      "id": "t.mountain",
+      "value": "山"
+    },
+    {
+      "id": "w.mushroom",
+      "value": "蘑菇"
+    },
+    {
+      "id": "t.mushroom",
+      "value": "蘑菇"
+    },
+    {
+      "id": "w.ocean",
+      "value": "海洋"
+    },
+    {
+      "id": "t.ocean",
+      "value": "海洋"
+    },
+    {
+      "id": "w.pear",
+      "value": "梨"
+    },
+    {
+      "id": "t.pear",
+      "value": "梨"
+    },
+    {
+      "id": "w.penguin",
+      "value": "企鹅"
+    },
+    {
+      "id": "t.penguin",
+      "value": "企鹅"
+    },
+    {
+      "id": "w.rabbit",
+      "value": "兔子"
+    },
+    {
+      "id": "t.rabbit",
+      "value": "兔子"
+    },
+    {
+      "id": "w.shark",
+      "value": "鲨鱼"
+    },
+    {
+      "id": "t.shark",
+      "value": "鲨鱼"
+    },
+    {
+      "id": "w.sheep",
+      "value": "绵羊"
+    },
+    {
+      "id": "t.sheep",
+      "value": "绵羊"
+    },
+    {
+      "id": "w.snow",
+      "value": "雪"
+    },
+    {
+      "id": "t.snow",
+      "value": "雪"
+    },
+    {
+      "id": "w.spider",
+      "value": "蜘蛛"
+    },
+    {
+      "id": "t.spider",
+      "value": "蜘蛛"
+    },
+    {
+      "id": "w.spoon",
+      "value": "勺子"
+    },
+    {
+      "id": "t.spoon",
+      "value": "勺子"
+    },
+    {
+      "id": "w.strawberry",
+      "value": "草莓"
+    },
+    {
+      "id": "t.strawberry",
+      "value": "草莓"
+    },
+    {
+      "id": "w.sun",
+      "value": "太阳"
+    },
+    {
+      "id": "t.sun",
+      "value": "太阳"
+    },
+    {
+      "id": "w.tiger",
+      "value": "老虎"
+    },
+    {
+      "id": "t.tiger",
+      "value": "老虎"
+    },
+    {
+      "id": "w.tomato",
+      "value": "番茄"
+    },
+    {
+      "id": "t.tomato",
+      "value": "番茄"
+    },
+    {
+      "id": "w.turtle",
+      "value": "龟"
+    },
+    {
+      "id": "t.turtle",
+      "value": "龟"
+    },
+    {
+      "id": "w.umbrella",
+      "value": "雨伞"
+    },
+    {
+      "id": "t.umbrella",
+      "value": "雨伞"
+    },
+    {
+      "id": "w.waterfall",
+      "value": "瀑布"
+    },
+    {
+      "id": "t.waterfall",
+      "value": "瀑布"
+    },
+    {
+      "id": "w.watermelon",
+      "value": "西瓜"
+    },
+    {
+      "id": "t.watermelon",
+      "value": "西瓜"
+    },
+    {
+      "id": "w.whale",
+      "value": "鲸"
+    },
+    {
+      "id": "t.whale",
+      "value": "鲸"
+    },
+    {
+      "id": "w.wolf",
+      "value": "狼"
+    },
+    {
+      "id": "t.wolf",
+      "value": "狼"
+    },
+    {
+      "id": "w.zebra",
+      "value": "斑马"
+    },
+    {
+      "id": "t.zebra",
+      "value": "斑马"
+    }
+  ],
+  "wordSource": {
+    "sha256": "7b96e4935921869adac83c0bf9840a870ffd25b9b5bf4dc30e88634e1e933e52",
+    "license": "CC-BY-SA-4.0",
+    "credit": "WordBricks editors and Wiktionary contributors via Wiktextract and Kaikki.org",
+    "changes": "Selected object labels and Simplified Chinese translations",
+    "url": "https://wordbricks.vet-ka.uz/dictionary"
+  }
+}

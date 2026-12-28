@@ -36,6 +36,7 @@ RUNTIME_FILES = ("translator.js", "worker/translator-worker.js",
 
 def location(settings):
     """A project-independent versioned tool. Settings contain only language codes and platform."""
+    settings = {k:v for k,v in settings.items() if k not in ("languageSelection", "adapterSha256")}
     version = [sha((WEB / key).read_bytes()) for key in (*connect_install.FILES["Web"], "worker.mjs")]
     if settings["platform"] == "Flutter":
         version.extend(sha((FLUTTER / key).read_bytes()) for key in MOBILE_FILES)
@@ -171,7 +172,8 @@ def kit_files(settings, cache, fetch, cancelled=None):
 
 def install(settings, destination=None, *, cache=None, fetch=get_bytes, cancelled=None):
     """Install only into a new directory, or check every byte on a repeated run."""
-    verified = project.content_config(settings["platform"], settings["source"], settings["languages"])
+    verified = project.content_config(settings["platform"], settings["source"], settings["languages"],
+                                      selection=settings.get("languageSelection"), installed=settings.get("adapterSha256"))
     if verified != settings:
         raise ValueError("Проверьте настройки проекта")
     cache = cache or instance.home() / "translation-cache"

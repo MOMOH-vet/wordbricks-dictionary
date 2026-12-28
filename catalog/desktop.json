@@ -1,4 +1,22 @@
 {
+  "allLanguages": {
+    "ru": "Использовать все языки",
+    "en": "Use all languages",
+    "fr": "Utiliser toutes les langues",
+    "uz": "Barcha tillardan foydalanish",
+    "de": "Alle Sprachen verwenden",
+    "ja": "すべての言語を使う",
+    "kk": "Барлық тілді пайдалану"
+  },
+  "languageUpdates": {
+    "ru": "При обновлении SDK добавит новые языки в этот проект. Для выпуска пересоберите проект.",
+    "en": "SDK updates add new languages to this project. Rebuild to publish them.",
+    "fr": "Les mises à jour du SDK ajoutent les nouvelles langues au projet. Recompilez pour les publier.",
+    "uz": "SDK yangilanganda loyihaga yangi tillar qoʻshiladi. Ularni chiqarish uchun loyihani qayta yigʻing.",
+    "de": "Bei SDK-Updates kommen neue Sprachen zum Projekt hinzu. Für die Veröffentlichung neu erstellen.",
+    "ja": "SDK の更新時に新しい言語がプロジェクトに追加されます。公開には再ビルドが必要です。",
+    "kk": "SDK жаңарғанда жобаға жаңа тілдер қосылады. Жариялау үшін жобаны қайта құрастырыңыз."
+  },
   "by": {
     "ru": "Разработчик",
     "en": "Developer",

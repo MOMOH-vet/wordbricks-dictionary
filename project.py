@@ -10,7 +10,9 @@ import re
 from wordbricks import CACHE, save_result
 from local_catalog import (
     APOSTROPHES, BUNDLED, CATALOG, COMMIT, DIGEST, EXTENDED, EXTENDED_CODES, LANGUAGES, LATIN,
-    LIBRARY_KINDS, NAMES, PHRASES_ONLY, PILOT, SLOTS, _labels, _line_key, _line_library,
+    LIBRARY_KINDS, NAMES, PHRASES_ONLY, PILOT, SLOTS, UI_LANGUAGES, UI_NAMES, check_selection,
+    automatic_targets, expanded_config,
+    _labels, _line_key, _line_library,
     _line_value, _phrase_data, apply_names, authored_rows, check_authored, counts, dictionary_config,
     encode, enough_translations, game_labels, game_value, latin_name, local_labels, lookup, manifest,
     merge_metadata, overrides, phrases, project_path, read_arb, read_config, read_source, read_strings, regular,
@@ -103,14 +105,28 @@ def content_path(folder):
     return folder / "wordbricks.connect.json"
 
 
-def content_config(platform, source, languages):
+def manual_targets(config):
+    if "languageSelection" in config:
+        return list(config["languageSelection"]["manual"])
+    return [row if isinstance(row, str) else row["locale"] for row in config.get("languages", [])]
+
+
+def content_config(platform, source, languages, *, selection=None, installed=None):
     import connect_install
     if (not isinstance(platform,str) or platform not in connect_install.PATHS
-            or not isinstance(source,str) or source not in NAMES or not isinstance(languages,list)
-            or not languages or any(not isinstance(k,str) or k not in NAMES for k in languages)
+            or not isinstance(source,str) or source not in UI_NAMES or not isinstance(languages,list)
+            or not languages or any(not isinstance(k,str) or k not in UI_NAMES for k in languages)
             or len(set([source,*languages])) != len(languages)+1):
         raise ValueError("Проверьте платформу и языки контента")
-    return dict(format="wordbricks.connect.v1",platform=platform,source=source,languages=languages)
+    config = dict(format="wordbricks.connect.v1",platform=platform,source=source,languages=languages)
+    if selection is not None:
+        config["languageSelection"] = check_selection(selection, languages)
+        if installed is None:
+            installed = connect_install.package_digest(platform)
+        if not isinstance(installed, str) or not re.fullmatch("[0-9a-f]{64}", installed):
+            raise ValueError("Проверьте версию Connect")
+        config["adapterSha256"] = installed
+    return config
 
 
 def read_content(folder):
@@ -120,17 +136,18 @@ def read_content(folder):
     if regular(path,4096):
         data = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
         if isinstance(data,dict) and data == content_config(
-                data.get("platform"),data.get("source"),data.get("languages")):
+                data.get("platform"),data.get("source"),data.get("languages"),
+                selection=data.get("languageSelection"), installed=data.get("adapterSha256")):
             return data
     raise ValueError("Файл wordbricks.connect.json уже занят")
 
 
 @contextmanager
-def _content_settings(root, platform, source, languages):
+def _content_settings(root, platform, source, languages, selection=None):
     if not platform:
         yield
         return
-    settings = content_config(platform,source,languages)
+    settings = content_config(platform,source,languages,selection=selection)
     path = content_path(root)
     previous = read_content(root)
     if previous and previous["platform"] != platform:
@@ -154,23 +171,34 @@ def _content_settings(root, platform, source, languages):
         raise
 
 
-def connect(folder, source=None, languages=None, *, cpp=False, words=None, content=None, interface=True):
+def connect(folder, source=None, languages=None, *, cpp=False, words=None, content=None, interface=True,
+            all_languages=False):
     import connect_install
     if not interface and (not content or cpp or words):
         raise ValueError("Выберите модуль локализации")
     root = folder.resolve()
-    with project_write(folder), connect_install.install(root, content), _content_settings(root,content,source,languages):
-        if not interface:
-            return content_path(root)
-        return _connect(folder, source, languages, cpp=cpp, words=words)
-
-
-def _connect(folder, source, languages, *, cpp, words):
-    previous = read_config(folder)
-    root = folder.resolve()
-    config = proposed_config(root, previous, source, languages, words)
-    write_config(root, config, previous, cpp=cpp and source is not None)
-    return project_path(folder)
+    with project_write(folder):
+        previous = read_config(root) if interface else None
+        connected = read_content(root) if content else None
+        selection = None
+        if all_languages:
+            prior = previous if previous and "source" in previous else connected
+            if languages is None:
+                languages = manual_targets(prior) if prior and prior["source"] == source else []
+            selection = dict(mode="all", manual=list(languages))
+            languages = automatic_targets(source, languages)
+        installed = (connected or {}).get("adapterSha256")
+        migrate = bool(connected and connected["platform"] == content and
+                       (all_languages or source == "zh-Hans" or "zh-Hans" in (languages or ())))
+        with (connect_install.install(root, content, update_from=installed, migrate=migrate),
+              _content_settings(root, content, source, languages, selection)):
+            if not interface:
+                return content_path(root)
+            config = proposed_config(root, previous, source, languages, words)
+            if selection:
+                config["languageSelection"] = selection
+            write_config(root, config, previous, cpp=cpp and source is not None)
+            return project_path(folder)
 
 
 def proposed_config(root, previous, source, languages, words=None):
@@ -238,6 +266,51 @@ def write_config(root, config, previous, *, cpp=False):
     return target
 
 
+def _consent(root, config):
+    """Bind desktop consent to the exact connection, independent of SDK-added locales or edits."""
+    if not config or "languageSelection" not in config:
+        return None
+    path = content_path(root) if "platform" in config else project_path(root)
+    return sha(encode([str(path.resolve()), config["source"], config["languageSelection"],
+                       config.get("platform"), "wordSource" in config]))
+
+
+def sync_languages(folder, *, approved=None):
+    """Sync a requested project, or just the modules explicitly enabled on this desktop."""
+    import connect_install
+    if (not folder.is_dir() or not connect_install.safe(folder)
+            or approved is not None and folder.absolute() != folder.resolve()):
+        raise ValueError("Проверьте папку проекта")
+    root = folder.resolve()
+    result = {}
+    with project_write(root):
+        def enabled(module, read):
+            if approved is not None and module not in approved:
+                return None
+            config = read(root)
+            if not config or "languageSelection" not in config:
+                return None
+            if approved is not None and approved[module] != _consent(root, config):
+                raise ValueError("Настройки языков изменились. Откройте проект заново")
+            return config
+        ui = enabled("ui", read_config)
+        content = enabled("content", read_content)
+        updated = expanded_config(ui)
+        platform = source = languages = selection = digest = None
+        if content:
+            languages = automatic_targets(content["source"], content["languages"])
+            if languages != content["languages"]:
+                platform, source = content["platform"], content["source"]
+                selection, digest = content["languageSelection"], content["adapterSha256"]
+                result["content"] = languages[len(content["languages"]):]
+        with (connect_install.install(root, platform, update_from=digest),
+              _content_settings(root, platform, source, languages, selection)):
+            if updated != ui:
+                write_config(root, updated, ui)
+                result["ui"] = [r["locale"] for r in updated["languages"][len(ui["languages"]):]]
+    return result
+
+
 def connections():
     if not LINK.exists():
         return []
@@ -250,12 +323,15 @@ def connections():
     if not isinstance(saved, list) or not all(
             isinstance(link, dict) and isinstance(link.get("folder"), str)
             and isinstance(link.get("target"), str)
-            and (link.get("arb") is None or isinstance(link.get("arb"), str)) for link in saved):
+            and (link.get("arb") is None or isinstance(link.get("arb"), str))
+            and isinstance(link.get("automatic", {}), dict)
+            and all(k in ("ui", "content") and isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v)
+                    for k,v in link.get("automatic", {}).items()) for link in saved):
         raise ValueError("Проверьте список проектов")
     return saved
 
 
-def remember(folder, target, source=None, *, words=False, content_only=False):
+def remember(folder, target, source=None, *, words=False, content_only=False, with_content=False):
     import game_project
 
     folder = folder.resolve()
@@ -287,6 +363,17 @@ def remember(folder, target, source=None, *, words=False, content_only=False):
             item["content"] = True
         if prior.get("game"):
             item["game"] = True
+    automatic = dict(prior.get("automatic", {}))
+    if not words and target.name != game_project.NAME:
+        if not content_only and target == project_path(folder):
+            automatic["ui"] = _consent(folder, read_config(folder))
+        if with_content or content_only or target == content_path(folder):
+            automatic["content"] = _consent(folder, read_content(folder))
+    automatic = {k:v for k,v in automatic.items() if v}
+    if automatic:
+        item["automatic"] = automatic
+    else:
+        item.pop("automatic", None)
     data = encode([item, *other])
     if len(data) > LINK_LIMIT:
         raise ValueError("Список проектов заполнен")
@@ -326,9 +413,13 @@ def snapshot(folder, source, authored=()):
                 or not header.is_file() or header.stat().st_size > 8 * 1024 * 1024
                 or header.read_bytes() not in (cpp_header(config), cpp_header(config, legacy=True))):
             raise ValueError("Проверьте заголовок C++ и заново сохраните языки проекта")
+    previous = config
+    config = expanded_config(config)
     labels, raw = source_rows(source, config)
     host = authored_rows(authored, source, config)
     inputs = [str(project_path(folder).resolve()), config, str(source.resolve()) if source else None, raw]
+    if previous != config:
+        inputs.append(sha(encode(previous)))
     if source:
         inputs.append(_line_library()[1])
     if host:
@@ -366,7 +457,7 @@ def review(folder, source=None, *, authored=(), core=False, bindings=None, libra
 
 def distribution_language(code, translated, total):
     """Only stable SDK locales with at least half of this project's UI translated."""
-    return (any(row["code"] == code and row["ui"] == "catalog" for row in LANGUAGES)
+    return (any(row["code"] == code and row["ui"] == "catalog" for row in UI_LANGUAGES)
             and enough_translations(translated, total))
 
 
@@ -384,7 +475,7 @@ def _reusable_ui(path, source):
     languages = set()
     for item in pack["languages"]:
         if (not isinstance(item, dict) or not isinstance(item.get("locale"), str)
-                or item["locale"] not in NAMES or item["locale"] in languages
+                or item["locale"] not in UI_NAMES or item["locale"] in languages
                 or not isinstance(item.get("bundled"), str)
                 or sha(item["bundled"].encode()) != item.get("sha256")):
             raise ValueError("Проверьте комплект языков экспорта")
@@ -429,7 +520,8 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
     result = dict(source=src, total=len(labels), languages={}, ready=True, distributed=[])
     tables = {src: labels}
     # Do not ship stale edits, source descriptions or an author's private name list.
-    output = {k:v for k,v in config.items() if k not in ("names", "languages", "overrides")}
+    output = {k:v for k,v in config.items() if k not in ("names", "languages", "overrides", "languageSelection")}
+    required = set(manual_targets(config))
     # Older projects included a basic archive link even for UI-only setup.
     # Keep explicit --words integrations and leave the input manifest untouched.
     if "detailed" not in output.get("dictionary", {}):
@@ -472,7 +564,9 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
         # An incomplete build must never replace an installed catalog.
         # Unfinished languages below the threshold do not hold up the other
         # locales. A malformed authored value always requires correction.
-        if invalid or (eligible and missing) or (shared and any(key in shared.keys for key in missing)):
+        if missing and not invalid and lang not in required:
+            result.setdefault("deferred", []).append(lang)
+        elif invalid or (eligible and missing) or (shared and any(key in shared.keys for key in missing)):
             result["ready"] = False
         elif eligible:
             tables[lang] = resolved
@@ -614,8 +708,10 @@ def apply_changes(folder, source, batch, *, manual=False, authored=(), bindings=
 
 
 def _apply_changes(folder, source, batch, manual, authored, bindings, library):
+    previous = read_config(folder)
     config, labels, _, host, shared, revision = _snapshot(folder, source, authored, bindings, library)
-    previous = config.copy()
+    if config != expanded_config(previous):
+        raise ValueError("Настройки изменены. Откройте проект заново")
     if (not isinstance(batch, dict) or set(batch) != {"revision", "changes"}
             or batch["revision"] != revision):
         raise ValueError("Проект изменился. Заново откройте переводы")
@@ -663,6 +759,8 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("source", nargs="?", help="Source language code or ARB file")
     parser.add_argument("languages", nargs="*")
+    parser.add_argument("--all-languages", action="store_true",
+                        help="Keep the manual choices and include future catalog languages on update")
     parser.add_argument("--words", action="store_true", help="Compatibility only: link the historical archives")
     parser.add_argument("--game", nargs=2, metavar=("FROM","TO"), help="Attach one offline Core game pack")
     parser.add_argument("--length", type=int, help="Source word length for --game")
@@ -672,6 +770,7 @@ if __name__ == "__main__":
     parser.add_argument("--cpp", action="store_true", help="Also export the offline C++17 header")
     from connect_install import PATHS
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sync-languages", action="store_true", help="Refresh only modules using all languages")
     mode.add_argument("--content-only", choices=tuple(PATHS), help="Install content with its own project languages")
     mode.add_argument("--with-content", choices=tuple(PATHS), help="Configure interface and content together")
     mode.add_argument("--plan", action="store_true", help="Preview localization or --game setup without writing")
@@ -712,7 +811,19 @@ if __name__ == "__main__":
         parser.error("--core requires --review and --arb, --json or --python")
     if not args.game and (args.length is not None or args.difficulty is not None):
         parser.error("--length and --difficulty require --game")
-    if args.game or args.check_game:
+    if args.all_languages and (not args.source or args.words or args.game or args.check_game or args.sync_languages
+                               or args.review or args.support or args.apply or args.export_arb
+                               or args.check_ui or args.export_ui):
+        parser.error("Use --all-languages with a source language during setup or --plan")
+    if args.sync_languages:
+        if (args.source or args.languages or strings or args.authored or args.words or args.cpp
+                or args.game or args.word_labels is not None):
+            parser.error("Use --sync-languages separately")
+        try:
+            print(json.dumps(sync_languages(args.folder)))
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+    elif args.game or args.check_game:
         import game_project
 
         if (args.source or args.languages or strings or args.authored or args.words or args.cpp
@@ -734,9 +845,15 @@ if __name__ == "__main__":
             parser.error("Separate project setup from review, export and edits")
         try:
             if args.plan:
-                if not args.source or not args.languages:
+                if not args.source or not (args.languages or args.all_languages):
                     parser.error("--plan requires source and target language codes")
-                result = plan(args.folder, args.source, args.languages, strings,
+                selected = args.languages
+                if args.all_languages:
+                    previous = read_config(args.folder) or {}
+                    if not selected and previous.get("source") == args.source:
+                        selected = manual_targets(previous)
+                    selected = automatic_targets(args.source, selected)
+                result = plan(args.folder, args.source, selected, strings,
                               words=args.word_labels, authored=args.authored)
                 print(json.dumps(result, ensure_ascii=False))
             elif args.support:
@@ -768,12 +885,13 @@ if __name__ == "__main__":
                 parser.error("Could not build support summary")
             parser.error(str(exc))
     elif args.content_only or args.with_content:
-        if (not args.source or not args.languages or args.source.endswith(".arb") or strings or args.authored
+        if (not args.source or not (args.languages or args.all_languages) or args.source.endswith(".arb")
+                or strings or args.authored
                 or args.cpp or args.words or (args.content_only and args.word_labels is not None)):
             parser.error("Connect needs language codes and a platform. Keep dictionary and review actions separate")
         try:
-            print(connect(args.folder, args.source, args.languages, content=args.content_only or args.with_content,
-                          interface=bool(args.with_content), words=args.word_labels))
+            print(connect(args.folder, args.source, args.languages or None, content=args.content_only or args.with_content,
+                          interface=bool(args.with_content), words=args.word_labels, all_languages=args.all_languages))
         except (ValueError, OSError) as exc:
             parser.error(str(exc))
     elif strings or args.authored:
@@ -782,8 +900,12 @@ if __name__ == "__main__":
         if args.source or args.languages or args.cpp or args.word_labels is not None:
             parser.error("Use --words separately from localization")
         print(connect(args.folder))
-    elif args.source and args.languages:
-        source = read_source(Path(args.source))[0] if args.source.endswith(".arb") else args.source
-        print(connect(args.folder, source, args.languages, cpp=args.cpp, words=args.word_labels))
+    elif args.source and (args.languages or args.all_languages):
+        try:
+            source = read_source(Path(args.source))[0] if args.source.endswith(".arb") else args.source
+            print(connect(args.folder, source, args.languages or None, cpp=args.cpp, words=args.word_labels,
+                          all_languages=args.all_languages))
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
     else:
         parser.error("Select a source and target languages or --words")

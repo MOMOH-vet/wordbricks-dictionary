@@ -2,14 +2,20 @@
 import hashlib
 import json
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / 'connect'
+sys.path.insert(0, str(root.parent))
+from local_catalog import localization_tables, phrases
+
 catalog = root.parent / 'catalog'
 registry = json.loads((catalog/'languages.json').read_bytes())
 cues = registry.pop('cues')
 rows = registry['languages']
+for spec in registry.pop('supplements', []):
+    rows.append({k:spec[k] for k in ('code','nativeName','ui','ocr','bundled')})
 languages = [row['code'] for row in rows]
 models = json.loads((root/'web/engine/models.json').read_bytes())
 if len(set(languages)) != len(languages) or any(not r['nativeName'] for r in rows):
@@ -29,7 +35,7 @@ registry['pairs'] = [
     {'from': a['code'], 'to': b['code'], **pair(a,b)}
     for a in rows for b in rows if a!=b
 ]
-extra = json.loads((catalog/'ui.json').read_bytes())
+extra, dialogue, games, _ = localization_tables()
 if extra['format']!='wordbricks.ui.v1' or extra['languages']!=languages:
     raise ValueError('Wrong UI columns')
 def term(text):
@@ -49,6 +55,7 @@ for key, line in extra['items'].items():
     check_line(line)
 labels = {}
 for code in languages:
+    phrases(code)
     ui = json.loads((catalog/'v1'/f'{code}.json').read_bytes())
     labels[code] = {item['id']:item['value'] for item in ui['items'] if item['id'].isdigit()}
     added = {key:line[languages.index(code)] for key,line in extra['items'].items()}
@@ -58,16 +65,17 @@ for code in languages:
         raise ValueError(('Ambiguous UI label and dictionary word',code,overlap))
     labels[code].update(added)
     duplicates = [k for k,n in Counter(map(term,labels[code].values())).items() if n>1]
-    if duplicates:
-        raise ValueError((code,duplicates))
+    for text in duplicates:
+        keys = {key for key,value in labels[code].items() if term(value) == text}
+        if code != "zh-Hans" or keys not in ({"file.file","file.files"}, {"social.message","social.messages"}):
+            raise ValueError((code, text, keys))
     if labels[code].keys() != labels[languages[0]].keys():
         raise ValueError('Mismatched UI labels: '+code)
 index = {}
-games = json.loads((root/'games.json').read_bytes())
 for row in games['ui']:
     if len(row)!=len(languages) or any(s.count('{count}')!=row[0].count('{count}') for s in row):
         raise ValueError("Incomplete game label")
-lines = json.loads((root/'expressions.json').read_text(encoding='utf8')) + games['ui']
+lines = dialogue + games['ui']
 for row in lines:
     if len(row) not in (len(languages),len(languages)+1) or not all(isinstance(s,str) and s.strip() and '|' not in s for s in row):
         raise ValueError(row)
@@ -132,8 +140,7 @@ def cs_dict(name, rows):
     cs = '\n'.join('        {'+json.dumps([k,v],ensure_ascii=False)[1:-1]+'},' for k,v in rows.items())
     return '        internal static readonly Dictionary<string,string> '+name+' = new Dictionary<string,string> {\n'+cs+'\n        };\n'
 
-# Store one column per language. A seven-way table needs seven strings per
-# row, not 42 pairs. The desktop update must fit the existing 4 MiB limit.
+# Store one column per language to fit the existing 4 MiB desktop update limit.
 ids = list(labels[languages[0]])
 senses = [line[-1] if len(line)>len(languages) else '' for line in lines]
 columns = {lang: list(labels[lang].values())+[line[i] for line in lines] for i,lang in enumerate(languages)}

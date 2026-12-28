@@ -20,7 +20,9 @@ function immutable(value) {
 immutable(languageRegistry);
 const codes=new Set(languageRegistry.languages.map(row=>row.code));
 const languageCode=value=>{
-  const code=typeof value==='string'?value.toLowerCase().split(/[-_]/,1)[0]:'';
+  const tag=typeof value==='string'?value.toLowerCase().replaceAll('_','-'):'';
+  if(/^zh-(?:hans(?:-(?:cn|sg))?|cn|sg)$/u.test(tag)) return 'zh-Hans';
+  const code=tag.split('-',1)[0];
   return codes.has(code)?code:null;
 };
 
@@ -52,8 +54,14 @@ function parts(text,names) {
 }
 
 const cues=Object.entries(languageCues).map(([code,line])=>[code,new Set(line.split(' '))]);
-const uiIds=new Map([...codes].map(code=>[code,
-  new Map(Object.entries(uiPhrases[code]).map(([id,s])=>[spelling(normalize(s)),id]))]));
+const uiIds=new Map([...codes].map(code=>{
+  const ids=new Map();
+  for(const [id,text] of Object.entries(uiPhrases[code])) {
+    const key=spelling(normalize(text));
+    ids.set(key,ids.has(key)?null:id);
+  }
+  return [code,ids];
+}));
 function single(text,from,to,allowUI) {
   const term=normalize(text);
   const id=allowUI && uiIds.get(from)?.get(spelling(term));

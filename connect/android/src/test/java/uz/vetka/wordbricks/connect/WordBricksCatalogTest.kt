@@ -66,7 +66,7 @@ class WordBricksCatalogTest {
 
     @Test fun readsEveryLanguageAndDoesNotAssumeAllCyrillicIsRussian() {
         val labels = mapOf("ru" to "Настройки", "en" to "Settings", "de" to "Einstellungen",
-            "fr" to "Paramètres", "ja" to "設定", "kk" to "Баптаулар", "uz" to "Sozlamalar")
+            "fr" to "Paramètres", "ja" to "設定", "kk" to "Баптаулар", "uz" to "Sozlamalar", "zh-Hans" to "设置")
         for ((from, text) in labels) {
             assertEquals(from, catalog.detect(text, labels.keys))
             for ((to, expected) in labels) if (from != to) {
@@ -76,6 +76,12 @@ class WordBricksCatalogTest {
         assertEquals("kk", catalog.detect("Жаңа тапсырма", labels.keys))
         assertNull(catalog.detect("Файл", labels.keys))
         assertEquals("kk", catalog.detect("Файл", labels.keys, "kk"))
+        assertEquals("文件", catalog.lookup("Files", "en", "zh-Hans"))
+        assertEquals("文件", catalog.lookup("File", "en", "zh-Hans"))
+        assertNull(catalog.lookup("文件", "zh-Hans", "en"))
+        assertNull(catalog.lookup("消息", "zh-Hans", "en"))
+        assertEquals("第7页，共38页", catalog.lookup("Page 7 of 38", "en", "zh-Hans"))
+        assertEquals("Page 7 of 38", catalog.lookup("第7页，共38页", "zh-Hans", "en"))
     }
 
     @Test fun repairsOnlyUnambiguousOcrLabels() {

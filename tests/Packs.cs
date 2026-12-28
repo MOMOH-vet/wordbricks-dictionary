@@ -62,9 +62,10 @@ class Packs {
         try {
             var complete = new Languages(File.ReadAllBytes(".work/game/ui.json"), folder);
             Require(!await complete.Select("xx", name => {throw new Exception("Unexpected download");}));
-            foreach (var code in new[]{"en","de","fr","ja","kk","uz"}) {
+            foreach (var code in new[]{"en","de","fr","ja","kk","uz","zh-Hans"}) {
                 Require(await complete.Select(code, name => {throw new Exception("Unexpected download");}));
                 Require(complete.Get("open","Открыть сундук")!="Открыть сундук");
+                if(code=="zh-Hans") Require(complete.Get("file","Сохранить файл")=="保存文件");
                 Require(complete.Get("level","Выбрать уровень")!="Выбрать уровень");
                 Require(complete.Get("balance","У вас {count} монет").Contains("{count}"));
                 Require(complete.Get("play","Играть")!="Играть");

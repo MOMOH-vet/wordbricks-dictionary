@@ -63,8 +63,73 @@ def present(root, platform):
     return safe(entry) and entry.is_file()
 
 
+# 0.30.0 predates persisted language choices. Only an explicit project setup
+# can migrate one of these byte-for-byte original modules, never startup.
+PREVIOUS_ADAPTER = {
+    "Web": ("1b5e352424704e83af490ac1ee26057b6209052ee45a238af9a47a499974fa66",
+            ("local.mjs", "connect.mjs", "text.mjs")),
+    "Flutter": ("5beebea01b896b1d47f0cce431318fc679578d81ad5cc49905157c29059fee58",
+                ("wordbricks_connect.dart", "text.dart")),
+    "Unity": ("5d6c48deed65b1e62c8ccfd46567150cf9b64bc6ff80a6fba8e5cccdf534c538", ("Text.cs",)),
+}
+
+
+def package_files(platform):
+    files = {}
+    for part in FILES[platform]:
+        src = SOURCE / platform.lower() / part
+        if not src.is_file() or not src.resolve().is_relative_to(SOURCE):
+            raise ValueError("Нужна полная версия SDK с WordBricks Connect")
+        files[part.removeprefix("lib/")] = src.read_bytes()
+    return files
+
+
+def package_digest(platform, files=None):
+    from local_catalog import encode, sha
+    if files is None:
+        files = package_files(platform)
+    return sha(encode({name:sha(data) for name,data in files.items()}))
+
+
 @contextmanager
-def install(root, platform):
+def _refresh_tables(dest, platform, files, previous, migration=()):
+    """Check every file first. Leave author's changes and Unity GUIDs untouched."""
+    from local_catalog import regular
+    from wordbricks import save_result
+    tables = {"Web": ("expressions.mjs", "languages.json"), "Flutter": ("expressions.dart",),
+              "Unity": ("Expressions.cs",)}[platform] + migration
+    original = dict(files)
+    for name in tables:
+        path = dest / name
+        if not safe(path) or not regular(path, 4 * 1024 * 1024):
+            raise ValueError("Проверьте языковые файлы Connect")
+        original[name] = path.read_bytes()
+    if (package_digest(platform, original) != previous
+            or not matches(dest, original, unity_metadata=platform == "Unity")):
+        raise ValueError("Модуль Connect изменился. Проверьте его перед обновлением языков")
+    written = []
+    try:
+        for name in tables:
+            if original[name] == files[name]:
+                continue
+            path = dest / name
+            if not safe(path) or path.read_bytes() != original[name]:
+                raise ValueError("Языковой файл Connect изменился")
+            save_result(path, files[name])
+            written.append(name)
+        if not matches(dest, files, unity_metadata=platform == "Unity"):
+            raise ValueError("Проверка обновлённого Connect не пройдена")
+        yield
+    except Exception:
+        for name in reversed(written):
+            path = dest / name
+            if safe(path) and path.is_file() and path.read_bytes() == files[name]:
+                save_result(path, original[name])
+        raise
+
+
+@contextmanager
+def install(root, platform, *, update_from=None, migrate=False):
     if not platform:
         yield
         return
@@ -73,17 +138,19 @@ def install(root, platform):
     dest = root / PATHS[platform]
     if not safe(dest.parent) or not safe(dest) or not dest.resolve().is_relative_to(root):
         raise ValueError("Проверьте путь WordBricks Connect")
-    files = {}
-    for part in FILES[platform]:
-        src = SOURCE / platform.lower() / part
-        if not src.is_file() or not src.resolve().is_relative_to(SOURCE):
-            raise ValueError("Нужна полная версия SDK с WordBricks Connect")
-        files[part.removeprefix("lib/")] = src.read_bytes()
+    files = package_files(platform)
     if dest.exists():
-        if not dest.is_dir() or not matches(dest, files, unity_metadata=platform == "Unity"):
+        if matches(dest, files, unity_metadata=platform == "Unity"):
+            yield
+        elif (update_from or migrate) and dest.is_dir():
+            previous, migration = (update_from, ()) if update_from else PREVIOUS_ADAPTER[platform]
+            with _refresh_tables(dest, platform, files, previous, migration):
+                yield
+        else:
             raise ValueError(f"Папка {PATHS[platform]} уже занята. Сохраните её отдельно")
-        yield
         return
+    if update_from:
+        raise ValueError("Не удалось найти подключённый модуль Connect")
     dest.parent.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=dest.parent, prefix=".wb-") as temp:
         stage = Path(temp) / "connect"
@@ -144,9 +211,13 @@ def embedded(root):
 
 def flutter_strings(root, locale):
     import project
-    if locale not in project.NAMES:
+    if locale not in project.UI_NAMES:
         return None
-    return _local_file(root, f"lib/l10n/app_{locale}.arb")
+    # Flutter convention uses underscores for script tags. Preserve an existing
+    # BCP 47 file too. Two competing authored sources require an explicit choice.
+    choices = (locale.replace("-", "_"), locale) if "-" in locale else (locale,)
+    paths = [path for code in choices if (path := _local_file(root, f"lib/l10n/app_{code}.arb"))]
+    return paths[0] if len(paths) == 1 else None
 
 
 def link_existing(root):

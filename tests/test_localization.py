@@ -32,12 +32,12 @@ class ReadingExample(unittest.TestCase):
 
     def test_panel_separates_labels_and_dialogue_without_a_project(self):
         book = preview.ReaderSample()
-        self.assertEqual(book.languages, tuple(p.NAMES))
+        self.assertEqual(book.languages, tuple(p.UI_NAMES))
         self.assertEqual(book.page(0, "ru", False, False), ("戻る", "進む", "雨が降ってきた。"))
         self.assertEqual(book.page(0, "ru", True, False), ("Назад", "Вперёд", "雨が降ってきた。"))
         self.assertEqual(book.page(0, "ru", False, True), ("戻る", "進む", "Начался дождь."))
         self.assertEqual(book.page(1, "fr", True, True), ("Retour", "Avancer", "Attends !"))
-        for language in p.NAMES:
+        for language in p.UI_NAMES:
             pages = [book.page(index, language, True, True) for index in range(3)]
             self.assertEqual(len({page[2] for page in pages}), 3)
             self.assertTrue(all(all(page) for page in pages))

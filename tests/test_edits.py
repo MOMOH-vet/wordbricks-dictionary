@@ -171,19 +171,19 @@ class Edits(unittest.TestCase):
         output = self.folder / "menu.json"
         labels = dict(task="Собери три ключа!", chest="Открой 12 сундуков", money="У вас {Count} монет")
         src.write_bytes(p.encode(labels))
-        p.connect(self.folder, "ru", [code for code in p.NAMES if code != "ru"])
+        p.connect(self.folder, "ru", [code for code in p.UI_NAMES if code != "ru"])
         report = p.build_ui(self.folder, src, destination=output)
         self.assertTrue(report["ready"])
-        self.assertEqual(len(report["languages"]), 6)
+        self.assertEqual(len(report["languages"]), 7)
         self.assertTrue(all(row["kinds"] == {"game":3} for row in report["languages"].values()))
         data = json.loads(output.read_bytes())
-        self.assertEqual(set(report["distributed"]), set(p.NAMES) - {"ru"})
+        self.assertEqual(set(report["distributed"]), set(p.UI_NAMES) - {"ru"})
         self.assertEqual({v["locale"] for v in data["languages"]}, set(report["distributed"]))
         self.assertTrue(all(v["locale"] in report["distributed"] for v in data["overrides"]))
         for to, expected in (("en","Collect 3 keys!"), ("uz","3 ta kalit to‘pla!")):
             self.assertEqual(p.lookup(data, to)("task", labels["task"]), (expected, "key"))
         # Verify the published package as well as the local preview.
-        for to, expected in (("kk","3 кілт жина!"), ("ja","鍵を3個集める！")):
+        for to, expected in (("kk","3 кілт жина!"), ("ja","鍵を3個集める！"), ("zh-Hans","收集3把钥匙！")):
             self.assertEqual(p.translated(src, p.read_config(self.folder), to)["task"], expected)
             self.assertEqual(p.lookup(data, to)("task", labels["task"]), (expected, "key"))
         self.assertEqual(p.translated(src, p.read_config(self.folder), "de")["money"], "Münzen: {Count}")
@@ -195,29 +195,32 @@ class Edits(unittest.TestCase):
         self.assertEqual(lookup("name_speaker","Collect 2 keys")[1], "original")
 
     def test_all_interface_and_expression_directions_use_whole_labels(self):
-        ui = json.loads((p.CATALOG.parent/"ui.json").read_bytes())
-        lines = json.loads((p.CATALOG.parents[1]/"connect/expressions.json").read_bytes())
-        self.assertEqual(ui["languages"],list(p.NAMES))
-        self.assertEqual(len(p.NAMES),7)
-        for source in p.NAMES:
-            targets = list(p.NAMES.keys()-{source})
+        from local_catalog import localization_tables
+        ui, lines, _, _ = localization_tables()
+        self.assertEqual(ui["languages"],list(p.UI_NAMES))
+        self.assertEqual(len(p.UI_NAMES),8)
+        for source in p.UI_NAMES:
+            targets = list(p.UI_NAMES.keys()-{source})
             config = p.manifest(source, targets)
             items = {k:v for k,v in p.phrases(source)[0].items() if k.isdigit()}
-            pos = list(p.NAMES).index(source)
+            pos = list(p.UI_NAMES).index(source)
             def distinct(values):
                 return len({"".join(c for c in s.lower() if c.isalnum()) for s in values})
             self.assertGreaterEqual(distinct([*items.values(), *(r[pos] for r in ui["items"].values())]),1000)
-            self.assertGreaterEqual(distinct(r[pos] for r in lines if len(r)==7),500)
+            self.assertGreaterEqual(distinct(r[pos] for r in lines if len(r)==len(p.UI_NAMES)),500)
             for to in targets:
                 resolve = p.lookup(config, to, for_export=True)
                 target = p.phrases(to)[0]
                 for k,text in items.items():
                     self.assertEqual(resolve(k, text), (target[k],"catalog"))
-                j = list(p.NAMES).index(to)
+                j = list(p.UI_NAMES).index(to)
                 for k,row in ui["items"].items():
-                    self.assertEqual(resolve(k, row[pos]), (row[j],"ui"))
+                    if source == "zh-Hans" and row[pos] in ("文件","消息"):
+                        self.assertEqual(resolve(k, row[pos]), (row[pos],"original"))
+                    else:
+                        self.assertEqual(resolve(k, row[pos]), (row[j],"ui"))
                 for row in lines:
-                    self.assertEqual(resolve("dialogue",row[pos],sense=row[7] if len(row)==8 else ""),
+                    self.assertEqual(resolve("dialogue",row[pos],sense=row[-1] if len(row)>len(p.UI_NAMES) else ""),
                                      (row[j],"expression"))
         resolve = p.lookup(p.manifest("ru",["ja"]),"ja",for_export=True)
         self.assertEqual(resolve("page","Страница {Page} из {TOTAL}"), ("全{TOTAL}ページ中{Page}ページ","ui"))
@@ -530,9 +533,13 @@ def runtime_fixture(folder):
     folder.mkdir(parents=True, exist_ok=True)
     game_project.attach(folder, "en", "ru", length=5, difficulty=1)
     game_project.attach(folder, "fr", "uz")
+    for platform in ("Web", "Flutter"):
+        fixture = folder/platform
+        fixture.mkdir(exist_ok=True)
+        p.connect(fixture, "ru", ["en"], all_languages=True, content=platform, interface=False)
     with tempfile.TemporaryDirectory() as tmp:
         build = Path(tmp)
-        p.connect(build,"ru",["en","de","fr","ja","kk","uz"])
+        p.connect(build,"ru",["en","de","fr","ja","kk","uz"], all_languages=True)
         labels = build/"game_ru.json"
         labels.write_bytes(p.encode(dict(open="Открыть сундук",level="Выбрать уровень",
                                          file="Сохранить файл", page="Страница {Page} из {TOTAL}",
@@ -545,7 +552,7 @@ def runtime_fixture(folder):
         p.save_result(folder/"ui.json", output.read_bytes())
     japanese = folder / "ja"
     japanese.mkdir(exist_ok=True)
-    p.connect(japanese, "ja", [code for code in p.NAMES if code!="ja"], cpp=True)
+    p.connect(japanese, "ja", [code for code in p.UI_NAMES if code!="ja"], cpp=True)
     (folder / "wordbricks.names.json").write_bytes(Path("examples/wordbricks.names.json").read_bytes())
     p.connect(folder, "ru", ["en", "fr"], cpp=True)
     edits = [change("doorLock", "Lock"), change("mapCastle", "Castle"),

@@ -132,6 +132,9 @@ def check(tmp, archive=None, screen=False):
             return json.loads(subprocess.check_output([*run, *args], input=stdin, **options, timeout=12))
 
         assert helper("lookup", "ja", "城", "--to", "de")["core"][0]["translation"] == "Burg"
+        assert {r["value"] for r in helper("meanings", "ru", "Выйти", "--to", "zh-Hans")["matches"]} == {
+            "退出游戏", "退出登录"}
+        assert helper("lookup", "zh-Hans", "苹果", "--to", "en")["core"][0]["translation"] == "apple"
         assert {r["id"] for r in helper("meanings", "ru", "замок", "--to", "en", "--core")["matches"]} >= {
             "core.lock", "core.castle"}
         binding = tmp / "bindings.json"

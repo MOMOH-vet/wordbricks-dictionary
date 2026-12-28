@@ -243,9 +243,10 @@ class Content(unittest.TestCase):
         root=install.SOURCE.parent
         with TemporaryDirectory() as d:
             dest=Path(d)
-            for name in ("tools/build_expressions.py","catalog/languages.json","catalog/ui.json",
+            for name in ("tools/build_expressions.py","local_catalog.py","catalog/languages.json","catalog/ui.json",
+                         "catalog/shared.json", "catalog/zh-Hans.json",
                          "connect/expressions.json","connect/context.json","connect/games.json","connect/web/engine/models.json",
-                         *(f"catalog/v1/{lang}.json" for lang in project.NAMES)):
+                         *(f"catalog/v1/{lang}.json" for lang in project.UI_NAMES)):
                 (dest/name).parent.mkdir(parents=True,exist_ok=True)
                 shutil.copyfile(root/name,dest/name)
             for directory in ("connect/flutter/lib","connect/unity"):
@@ -254,9 +255,9 @@ class Content(unittest.TestCase):
             for name in ("web/languages.json","web/expressions.mjs","flutter/lib/expressions.dart","unity/Expressions.cs"):
                 self.assertEqual((dest/"connect"/name).read_bytes(),(install.SOURCE/name).read_bytes(),name)
         registry=json.loads((install.SOURCE/"web/languages.json").read_bytes())
-        self.assertEqual([row["code"] for row in registry["languages"]],list(project.NAMES))
+        self.assertEqual([row["code"] for row in registry["languages"]],list(project.UI_NAMES))
         self.assertEqual({(p["from"],p["to"]) for p in registry["pairs"]},
-                         {(a,b) for a in project.NAMES for b in project.NAMES if a!=b})
+                         {(a,b) for a in project.UI_NAMES for b in project.UI_NAMES if a!=b})
 
     def test_targets_and_opt_in(self):
         for platform,markers in [('Unity',['Assets','ProjectSettings']), ('Flutter',['pubspec.yaml']), ('Web',['index.html'])]:

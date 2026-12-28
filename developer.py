@@ -314,6 +314,15 @@ class Desktop(Home):
         for link in links:
             folder = Path(link["folder"])
             source = Path(link["arb"]) if link.get("arb") else None
+            if link.get("automatic") and folder not in getattr(self, "_languages_checked", set()):
+                try:
+                    if not connect_install.embedded(folder):
+                        project.sync_languages(folder, approved=link["automatic"])
+                except (OSError, ValueError, TypeError) as exc:
+                    record("build", exc)
+                    self.incomplete[folder] = "checkContent" if "content" in link["automatic"] else "checkUI"
+                else:
+                    self.__dict__.setdefault("_languages_checked", set()).add(folder)
             try:
                 config = project.read_config(folder)
             except (OSError, ValueError, TypeError):
@@ -539,9 +548,9 @@ class Desktop(Home):
         partial = False
         try:
             forms = installed_forms(CACHE, lang) or remote
-            local = library.lookup(lang, word, forms=forms) if lang in project.NAMES else []
+            local = library.lookup(lang, word, forms=forms) if lang in project.UI_NAMES else []
         except (OSError, ValueError):
-            local = library.lookup(lang, word) if lang in project.NAMES else []
+            local = library.lookup(lang, word) if lang in project.UI_NAMES else []
             if not local:
                 raise
             partial = True
@@ -585,7 +594,7 @@ class Desktop(Home):
                         if text:
                             choices.setdefault(code, {})[text] = None
                 words = {code:" / ".join(values) for code,values in choices.items()}
-                if any(k != language and k in words for k in project.NAMES):
+                if any(k != language and k in words for k in project.UI_NAMES):
                     kind = rows[0].get("match")
                     note = ("coreVariants" if len(rows) > 1 else "coreExample" if kind == "example"
                             else "coreLemma" if kind == "lemma" else None)
@@ -971,7 +980,7 @@ class Desktop(Home):
 
         for i, (code, name) in enumerate(names.items()):
             button = ui.button(languages, name, lambda c=code: select(c))
-            if code in project.NAMES or code == "de":
+            if code in project.UI_NAMES:
                 button.flag = language_flag(win, code, p(18))
                 button.configure(image=button.flag, compound="left")
             row, column = divmod(i, 5)
@@ -1080,7 +1089,7 @@ class Desktop(Home):
             return
         same = "source" in current
         source = self.source if folder == self.folder else None
-        choices = list(project.NAMES)
+        choices = list(project.UI_NAMES)
         ui_targets = {row["locale"] for row in current.get("languages", [])}
         content_targets = set(connected.get("languages", ()))
         win, form = self.dialogue(self.t("wizard"))
@@ -1095,16 +1104,18 @@ class Desktop(Home):
         modules.pack(fill="x", pady=(0, p(12)))
         self.module_controls(modules, interface, content, lambda: refresh(modules_changed=True))
         different = bool(same and connected and (current["source"] != connected["source"]
-                                                   or ui_targets != content_targets))
+                                                   or ui_targets != content_targets
+                                                   or current.get("languageSelection") != connected.get("languageSelection")))
         confirmed = tk.BooleanVar(win, False)
         base_content = bool(connected and (not same or not interface.get()))
         initial = connected if base_content else current
-        targets = content_targets if base_content else ui_targets
+        manual = project.manual_targets(initial)
+        automatic = tk.BooleanVar(win, "languageSelection" in initial)
         line = tk.Frame(form, bg=PAPER)
         line.pack(fill="x")
         ui.label(line, self.t("source"), 17, INK, True).pack(side="left")
         picker = ttk.Combobox(line, width=13, font=ui.font(14), state="readonly",
-                              style="W.TCombobox", values=list(project.NAMES.values()))
+                              style="W.TCombobox", values=list(project.UI_NAMES.values()))
         original = initial.get("source", choices[0])
         if not initial:
             found = [lang for lang in choices if connect_install.flutter_strings(folder, lang)]
@@ -1121,7 +1132,21 @@ class Desktop(Home):
         buttons.pack(fill="x")
         ui.style.configure("Labels.SDK.TCheckbutton", font=ui.font(15, True), foreground=INK,
                            background=PAPER, focuscolor=PRIMARY)
-        selected = {code: tk.BooleanVar(win, code in targets) for code in choices}
+        selected = {code: tk.BooleanVar(win, code in manual) for code in choices}
+        def selected_codes():
+            return [code for code in dict.fromkeys([*manual, *choices]) if selected[code].get()]
+
+        def toggle_all():
+            nonlocal manual
+            if automatic.get():
+                manual = selected_codes()
+            else:
+                for code in choices:
+                    selected[code].set(code in manual)
+            refresh()
+        all_button = ttk.Checkbutton(form, text=self.t("allLanguages"), variable=automatic,
+                                     command=toggle_all, cursor=ui.select, style="Labels.SDK.TCheckbutton")
+        all_button.pack(anchor="w", pady=(p(5), 0))
         ui.divider(form, 10)
         details = tk.Frame(form, bg=PAPER)
         details.pack(fill="x")
@@ -1157,6 +1182,8 @@ class Desktop(Home):
             if content.get():
                 files.extend(["wordbricks.connect.json", connect_install.PATHS[platform.get()] + "/"])
             lines = [self.t("files")+"   " + ", ".join(files)] if files else []
+            if files and automatic.get():
+                lines.append(self.t("languageUpdates"))
             if files:
                 lines.append(self.t("rememberSource") if interface.get() and source
                              else self.t("remember"))
@@ -1208,7 +1235,8 @@ class Desktop(Home):
                         error("Исходный язык должен совпадать с языком файла")
                         return
                 project.connections()
-                languages = [code for code in choices if selected[code].get()]
+                languages = selected_codes()
+                saved = [code for code in manual if code != src] if automatic.get() else languages
                 if (connect_install.embedded(folder)
                         or interface.get() and project.read_config(folder) != (current or None)
                         or content.get() and project.read_content(folder) != (connected or None)):
@@ -1216,7 +1244,7 @@ class Desktop(Home):
                     return
                 if content.get() and download_models.get() and prepared is None:
                     settings = project.content_config(selected_platform, src, languages)
-                    controls = [*options.values(), picker, platform, merge, model_row, submit,
+                    controls = [*options.values(), picker, platform, merge, model_row, submit, all_button,
                                 *modules.winfo_children(), *file_row.winfo_children()]
                     enabled = [(widget, widget.cget("state")) for widget in controls
                                if isinstance(widget, (ttk.Button, ttk.Checkbutton, ttk.Combobox))]
@@ -1230,16 +1258,17 @@ class Desktop(Home):
                             error(str(failure) if isinstance(failure, ValueError) else
                                   self.t("failedJob"))
                         elif (path and content.get() and download_models.get() and platform.get() == settings["platform"]
-                              and choices[picker.current()] == src and [k for k in choices if selected[k].get()] == languages):
+                              and choices[picker.current()] == src and selected_codes() == languages):
                             apply(path)
                         else:
                             error("Выбор языков изменился. Проверьте настройки")
                     background(win, lambda: offline_models.install(settings, cancelled=cancelled), done)
                     return
-                target = project.connect(folder, src, languages, words=interface.get() and use_words.get(),
+                target = project.connect(folder, src, saved, words=interface.get() and use_words.get(),
                                          content=selected_platform,
-                                         interface=interface.get())
-                project.remember(folder, target, source, content_only=not interface.get())
+                                         interface=interface.get(), all_languages=automatic.get())
+                project.remember(folder, target, source, content_only=not interface.get(),
+                                 with_content=content.get())
                 self.restore_project(active=folder)
                 win.destroy()
                 if prepared:
@@ -1251,23 +1280,31 @@ class Desktop(Home):
                 error(str(exc) if isinstance(exc, ValueError) else "Не удалось сохранить wordbricks.json")
 
         def refresh(event=None, *, modules_changed=False):
-            nonlocal source, base_content
+            nonlocal source, base_content, manual
             if modules_changed:
                 confirmed.set(False)
                 editing_content = bool(connected and (not same or not interface.get()))
                 if editing_content != base_content:
                     base_content = editing_content
-                    lang = (connected if editing_content else current).get("source", choices[0])
+                    module = connected if editing_content else current
+                    lang = module.get("source", choices[0])
                     picker.current(choices.index(lang))
+                    manual = project.manual_targets(module)
+                    automatic.set("languageSelection" in module)
                     for code, option in selected.items():
-                        option.set(code in (content_targets if editing_content else ui_targets))
+                        option.set(code in manual)
             original = choices[picker.current()]
             if event and interface.get():
                 source = connect_install.flutter_strings(folder, original)
             flag.configure(image=flags[original])
             selected[original].set(False)
+            if automatic.get():
+                targets = project.automatic_targets(original, [code for code in manual if code != original])
+                for code, option in selected.items():
+                    option.set(code in targets)
             column = 0
             for code, button in options.items():
+                button.configure(state="disabled" if automatic.get() else "normal")
                 if code == original:
                     button.grid_remove()
                     continue
@@ -1329,7 +1366,7 @@ class Desktop(Home):
                 buttons.columnconfigure(2*index-1, minsize=p(8))
         for code in choices:
             options[code] = ttk.Checkbutton(
-                buttons, text=project.NAMES[code], command=refresh, variable=selected[code],
+                buttons, text=project.UI_NAMES[code], command=refresh, variable=selected[code],
                 image=flags[code], compound="left", cursor=ui.select, style="Option.SDK.TCheckbutton")
         picker.bind("<<ComboboxSelected>>", refresh)
         refresh()

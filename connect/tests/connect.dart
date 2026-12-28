@@ -40,6 +40,11 @@ Future<void> main() async {
   assert(await text('Страница {Page} из {TOTAL}', 'ru', 'ja') == '全{TOTAL}ページ中{Page}ページ');
   assert(await text('全{TOTAL}ページ中{Page}ページ', 'ja', 'ru') == 'Страница {Page} из {TOTAL}');
   assert(await text('Сохранить файл', 'ru', 'kk') == 'Файлды сақтау');
+  assert(await text('Сохранить файл', 'ru', 'zh-Hans') == '保存文件');
+  assert(await text('保存文件', 'zh_CN', 'ru') == 'Сохранить файл');
+  assert(await text('消息', 'zh-Hans', 'en') == '消息');
+  assert(await text('Собери три ключа!', 'ru', 'zh-Hans') == '收集3把钥匙！');
+  assert(await text('收集3把钥匙！', 'zh-Hans', 'ru') == 'Собери 3 ключа!');
   assert(await wb.translate('Как туда добраться?', 'ru', 'ja') == 'そこへはどう行けばいいですか？');
   assert(await wb.translate('Welcome, {Name}!', 'en', 'de') == 'Willkommen, {Name}!');
   assert(await wb.translate("Let's walk.", 'en', 'kk') == 'Жаяу барайық.');
@@ -136,7 +141,9 @@ Future<void> main() async {
       feature: 'text',
     ).any((l) => l['nativeName'] == 'Қазақша'),
   );
-  assert(languagesFor('ru', feature: 'ui').map((l) => l['code']).join(',') == 'en,fr,uz,de,ja,kk');
+  assert(languagesFor('ru', feature: 'ui').map((l) => l['code']).join(',') == 'en,fr,uz,de,ja,kk,zh-Hans');
+  assert(languagePair('zh_Hans', 'ru')!['ocr'] == 'none');
+  assert(languagePair('ru', 'zh-Hant') == null);
   assert(languagePair('ru', 'kk')!['ui'] == 'catalog');
   assert(languagesFor('xx').isEmpty);
   assert(

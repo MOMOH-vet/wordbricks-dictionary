@@ -16,7 +16,7 @@ from wordbricks import ORIGIN, archive_metadata, save_result
 
 LABELS = json.loads((Path(__file__).parent / "catalog/desktop.json").read_bytes())
 SEARCH_LANGUAGES = {code: name + (" (пилот)" if code in project.PILOT else "")
-                    for code, name in project.NAMES.items()}
+                    for code, name in project.UI_NAMES.items()}
 
 
 def language_setting():
@@ -68,6 +68,8 @@ class Home:
         self.language = saved_language()
         ui.cancel_title = self.t("cancel")
         self.flags = {code: language_flag(root, code, p(20)) for code in LABELS["local"]}
+        self.word_flags = {**self.flags, **{code:language_flag(root, code, p(20))
+                                           for code in project.UI_NAMES if code not in self.flags}}
         self.styles()
         header = tk.Frame(root, bg=PAGE, padx=p(28), pady=p(15))
         header.pack(fill="x")
@@ -258,7 +260,7 @@ class Home:
 
     def search_languages(self):
         return {code: name+(" ("+self.t("pilot").lower()+")" if code in project.PILOT else "")
-                for code, name in project.NAMES.items()}
+                for code, name in project.UI_NAMES.items()}
 
     def project_heading(self, parent, key, command, callback):
         ui, p = self.ui, self.ui.px
@@ -353,11 +355,11 @@ class Home:
         self.result_panel.pack(side="left", fill="both", expand=True)
         if message:
             ui.label(grid, message, 13, PRIMARY).grid(row=0, column=0, columnspan=3, sticky="w")
-        for i, code in enumerate(k for k in project.NAMES if k in words and k != source):
+        for i, code in enumerate(k for k in project.UI_NAMES if k in words and k != source):
             cell = tk.Frame(grid, bg=grid["bg"], padx=p(6), pady=p(7))
             cell.grid(row=i//3+bool(message), column=i%3, sticky="nsew")
-            ui.label(cell, image=self.flags[code]).pack(side="left", padx=(0, p(9)))
-            ui.label(cell, project.NAMES[code], 12, MUTED).pack(anchor="w")
+            ui.label(cell, image=self.word_flags[code]).pack(side="left", padx=(0, p(9)))
+            ui.label(cell, project.UI_NAMES[code], 12, MUTED).pack(anchor="w")
             ui.label(cell, compact_name(words[code], 27), 15, INK, True,
                      wraplength=p(185), justify="left").pack(anchor="w")
 

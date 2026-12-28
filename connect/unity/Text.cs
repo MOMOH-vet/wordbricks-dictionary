@@ -185,7 +185,8 @@ namespace WordBricksConnect {
             var result=new Dictionary<string,string>();
             foreach (var item in Expressions.Labels) {
                 string lang=item.Key.Split('|')[0];
-                result[lang+"|"+Expressions.Spelling(Normalize(item.Value))]=item.Key.Split('|')[1];
+                string key=lang+"|"+Expressions.Spelling(Normalize(item.Value));
+                result[key]=result.ContainsKey(key)?null:item.Key.Split('|')[1];
             }
             return result;
         }
@@ -193,7 +194,9 @@ namespace WordBricksConnect {
             return Regex.Replace(value.Trim(),@"\s+"," ").ToLowerInvariant();
         }
         static string Code(string value) {
-            var code=(value??"").ToLowerInvariant().Split('-','_')[0];
+            var tag=(value??"").ToLowerInvariant().Replace('_','-');
+            if (Regex.IsMatch(tag,@"\Azh-(?:hans(?:-(?:cn|sg))?|cn|sg)\z")) return "zh-Hans";
+            var code=tag.Split('-')[0];
             return Expressions.Languages.Contains(code)?code:null;
         }
         public static LanguagePair Pair(string from,string to) {
@@ -209,7 +212,7 @@ namespace WordBricksConnect {
         }
         static string Quantity(string term,string from,string to) {
             if (term.Contains("#") || term.Contains("|")) return null;
-            const string punctuation=".!?,。！？、";
+            const string punctuation=".!?,。！？、。！？，";
             int pos=term.Length==0?-1:punctuation.IndexOf(term[term.Length-1]);
             if (pos>=0) term=term.Substring(0,term.Length-1);
             var token=Regex.Match(term,"[0-9]+");
@@ -229,7 +232,7 @@ namespace WordBricksConnect {
             var forms=variants.Split('|');
             int index=to=="ru"?(teens?2:last==1?0:last>=2 && last<=4?1:2):
                 n==1 || (to=="fr" && n==0)?0:1;
-            string end=pos<0?"":punctuation[(to=="ja"?4:0)+pos%4].ToString();
+            string end=pos<0?"":punctuation[(to=="ja"?4:to=="zh-Hans"?8:0)+pos%4].ToString();
             return forms[forms.Length==1?0:index].Replace("#",digits)+end;
         }
         static string TemplateValue(string input,string value) {
@@ -242,7 +245,7 @@ namespace WordBricksConnect {
         }
         static string Exact(string input,string from,string to,bool allowUI=true) {
             string id, value, term=Normalize(input);
-            if (allowUI && LabelIds.TryGetValue(from+"|"+Expressions.Spelling(term),out id)) return TemplateValue(input,Expressions.Labels[to+"|"+id]);
+            if (allowUI && LabelIds.TryGetValue(from+"|"+Expressions.Spelling(term),out id) && id!=null) return TemplateValue(input,Expressions.Labels[to+"|"+id]);
             return !term.Contains("|") && Expressions.TryLine(from,to,"",term,out value)
                 ? TemplateValue(input,value):Quantity(term,from,to);
         }

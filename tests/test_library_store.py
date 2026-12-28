@@ -18,7 +18,7 @@ class PartialUpdate(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.cache = self.root/"reader"
-        self.base = bundled()
+        self.base = bundled(extended=False)
         batch = localizer.extend(self.base, read_json("examples/language-zh-Hans.json"))
         self.zh = localizer.approve(self.base, batch, sha(encode(batch)))
         self.full = self.root/"full"

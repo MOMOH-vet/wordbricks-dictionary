@@ -21,10 +21,15 @@ await assert.rejects(loadGame(altered, 'en-ru-l5-d1', readGame), /Invalid game r
 await assert.rejects(loadGame(gameIndex, 'fr-ru', readGame), /Missing/);
 assert.equal(seen.length, 3);
 const complete = new WordBricks(JSON.parse(await readFile('.work/game/ui.json')));
+const {contentSettings}=await import('../connect/web/connect.mjs');
+const settings=JSON.parse(await readFile('.work/game/Web/wordbricks.connect.json'));
+assert.deepEqual(contentSettings(settings).languages,['en','fr','uz','de','ja','kk','zh-Hans']);
+assert.throws(()=>contentSettings({...settings,adapterSha256:'invalid'}));
+assert.throws(()=>contentSettings({...settings,languageSelection:{mode:'all',manual:['ru']}}));
 const offline = ()=>{throw Error('Unexpected download');};
-assert.deepEqual(complete.locales,['ru','en','de','fr','ja','kk','uz']);
+assert.deepEqual(complete.locales,['ru','en','de','fr','ja','kk','uz','zh-Hans']);
 assert.equal(await complete.select('xx',offline),false);
-for(const lang of ['en','de','fr','ja','kk','uz']) {
+for(const lang of ['en','de','fr','ja','kk','uz','zh-Hans']) {
   assert(await complete.select(lang,offline));
   assert.notEqual(complete.get('open','Открыть сундук'),'Открыть сундук');
   assert.notEqual(complete.get('level','Выбрать уровень'),'Выбрать уровень');
@@ -34,6 +39,7 @@ for(const lang of ['en','de','fr','ja','kk','uz']) {
   assert.notEqual(complete.get('ask','Как туда добраться?'),'Как туда добраться?');
   assert.equal(complete.get('ask','Как туда добраться?!'),'Как туда добраться?!');
   assert.match(complete.get('greeting','Привет, {Name}!'),/\{Name\}/u);
+  if(lang==='zh-Hans') assert.equal(complete.get('file','Сохранить файл'),'保存文件');
   if(lang==='ja') assert.equal(complete.get('page','Страница {Page} из {TOTAL}'),'全{TOTAL}ページ中{Page}ページ');
   if(lang==='en') assert.equal(complete.get('open','Открыть сундук'),'Unlock chest');
 }

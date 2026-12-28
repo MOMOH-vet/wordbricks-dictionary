@@ -1,9 +1,21 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import '../dart/wordbricks.dart';
+import '../connect/flutter/lib/wordbricks_connect.dart' show ContentSettings;
 
 Future<void> main() async {
+  final automatic = jsonDecode(
+    await File('.work/game/Flutter/wordbricks.connect.json').readAsString(),
+  ) as Map;
+  assert(ContentSettings.fromJson(automatic).supports('zh-Hans'));
+  try {
+    ContentSettings.fromJson({...automatic, 'adapterSha256': 'invalid'});
+    throw StateError('should reject changed adapter metadata');
+  } on FormatException {
+    /* expected */
+  }
   final index = await File('.work/game/wordbricks.game.json').readAsString();
   final seen = <String>[];
   Future<List<int>> readGame(String file) {
@@ -38,9 +50,9 @@ Future<void> main() async {
       await File('.work/game/ui.json').readAsString(),
       cache,
     );
-    assert(complete.locales.join(',') == 'ru,en,de,fr,ja,kk,uz');
+    assert(complete.locales.join(',') == 'ru,en,de,fr,ja,kk,uz,zh-Hans');
     assert(!await complete.select('xx', fetch: (_) => throw StateError('Unexpected download')));
-    for (final lang in ['en', 'de', 'fr', 'ja', 'kk', 'uz']) {
+    for (final lang in ['en', 'de', 'fr', 'ja', 'kk', 'uz', 'zh-Hans']) {
       assert(
         await complete.select(
           lang,
@@ -53,6 +65,7 @@ Future<void> main() async {
       assert(complete.get('ask', 'Как туда добраться?') != 'Как туда добраться?');
       assert(complete.get('ask', 'Как туда добраться?!') == 'Как туда добраться?!');
       assert(complete.get('greeting', 'Привет, {Name}!').contains('{Name}'));
+      if (lang == 'zh-Hans') assert(complete.get('file', 'Сохранить файл') == '保存文件');
       if (lang == 'ja') {
         assert(complete.get('page', 'Страница {Page} из {TOTAL}') == '全{TOTAL}ページ中{Page}ページ');
       }

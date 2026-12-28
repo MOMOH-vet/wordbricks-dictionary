@@ -9,7 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from local_catalog import NAMES, encode, sha, staged_result
+from local_catalog import UI_NAMES as NAMES, encode, sha, staged_result
 from localizer import EDITS, read_labels
 from shared_library import Library, bundled, check
 from tools.local_demo import digest

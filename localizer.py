@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sys
 
-from local_catalog import NAMES, encode, read_strings, sha, staged_result
+from local_catalog import encode, read_strings, sha, staged_result
 from shared_library import (
     Bindings, Library, LOCALE, MAX_BYTES, MAX_ENTRIES, bind_key, bundled, check, checked_pair,
     compact, identifier, label, language, read_json,
@@ -181,9 +181,8 @@ def lookup(library, source, text, target):
     """Keep word forms, lemma hints, full lines and different senses separate."""
     matches = library.find(source, text, target)
     hits = []
-    if source in NAMES and target in NAMES and len(text) <= 256 and text.strip():
-        from core_library import bundled as core
-        hits = core().lookup(source, text, target=target)
+    if source in library.complete and target in library.complete and len(text) <= 256 and text.strip():
+        hits = [row for row in library.core_hits(source, text, target) if target in row["terms"]]
     return {"matches":matches, "core":hits}
 
 
@@ -197,7 +196,7 @@ def inspect(library):
     return dict(revision=library.revision, entries=len(rows), kinds=dict(Counter(
         row["kind"] for row in rows.values())), languages={
             code:dict(nativeName=name, available=counts[code], missing=len(rows)-counts[code],
-                      pilot=code not in NAMES)
+                      pilot=code not in library.complete)
             for code,name in library.languages.items()})
 
 
@@ -245,7 +244,7 @@ def prepare(library, source, bindings, targets, *, authored=()):
             checked_pair(original, value)
             row["terms"][lang] = value
         report["targets"][lang] = dict(missing=missing, authored=manual,
-            shared=len(rows)-len(missing)-manual, pilot=lang not in NAMES)
+            shared=len(rows)-len(missing)-manual, pilot=lang not in library.complete)
         if missing:
             report["ready"] = False
     if not report["ready"]:

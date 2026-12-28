@@ -791,7 +791,7 @@ def ready(app):
     form = dialog()
     assert not button(form, "Выбрать ARB или JSON").winfo_ismapped()
     picker = next(w for w in descendants(form) if isinstance(w, ttk.Combobox))
-    picker.current(list(developer.project.NAMES).index("ja"))
+    picker.current(list(developer.project.UI_NAMES).index("ja"))
     picker.event_generate("<<ComboboxSelected>>")
     flag = vector(form,"ja",24,16,tile=True) if tk.TkVersion >= 9 else developer.language_flag(form,"ja",24)
     assert flag.get(0,0) != (255,255,255) and flag.get(12,8)[0] > flag.get(12,8)[1]
@@ -888,8 +888,8 @@ def ready(app):
             browser.assert_called_with(wordbricks.ORIGIN + wordbricks.VERSION + "/" + wordbricks.PUBLICATION[key]["file"])
     app.archive_button.invoke()
     assert not app.archive_panel.winfo_manager()
-    assert root.tk.splitlist(app.word_language.cget("values"))[-3:] == (
-        "Deutsch", "日本語", "Қазақша")
+    assert root.tk.splitlist(app.word_language.cget("values"))[-4:] == (
+        "Deutsch", "日本語", "Қазақша", "简体中文")
     exported = folder / "exported-core.json"
     with patch.object(developer.filedialog, "asksaveasfilename", return_value=str(exported)):
         button(root, "Сохранить Core (JSON)").invoke()
@@ -953,7 +953,7 @@ def ready(app):
         app.search.invoke()
         lookup.assert_not_called()
         cells = app.translations.winfo_children()
-        assert len(cells) == 7 and cells[0].cget("text") == app.t("coreLemma")
+        assert len(cells) == 8 and cells[0].cget("text") == app.t("coreLemma")
         assert any(w.cget("text") == "boat" for w in cells[1].winfo_children())
         assert any(w.cget("image") for w in cells[1].winfo_children())
         app.word_language.current(1)
@@ -1018,14 +1018,14 @@ def ready(app):
     form.geometry("350x200")
     check_actions(form, "Подключить")
     assert button(form, "Подключить").instate(["disabled"])
-    for name in developer.project.NAMES.values():
+    for name in developer.project.UI_NAMES.values():
         assert button(form, name).cget("image")
     picker = next(w for w in descendants(form) if isinstance(w, ttk.Combobox))
-    for i, name in enumerate(developer.project.NAMES.values()):
+    for i, name in enumerate(developer.project.UI_NAMES.values()):
         picker.current(i)
         picker.event_generate("<<ComboboxSelected>>")
         root.update_idletasks()
-        choices = [button(form, lang) for lang in developer.project.NAMES.values() if lang != name]
+        choices = [button(form, lang) for lang in developer.project.UI_NAMES.values() if lang != name]
         assert not button(form, name).winfo_ismapped() and all(b.winfo_ismapped() for b in choices)
         sizes = [b.winfo_width() for b in choices]
         assert max(sizes) - min(sizes) <= 1, sizes
@@ -1038,6 +1038,17 @@ def ready(app):
     words.invoke()
     button(form, "English").invoke()
     button(form,"Français").invoke()
+    all_languages = button(form, "Использовать все языки")
+    assert all_languages.instate(["!selected"])
+    all_languages.invoke()
+    root.update_idletasks()
+    for code, name in developer.project.UI_NAMES.items():
+        if code != "ru":
+            assert button(form, name).instate(["disabled", "selected"]), name
+    all_languages.invoke()
+    assert button(form, "简体中文").instate(["!disabled", "!selected"])
+    assert button(form, "English").instate(["selected"])
+    assert button(form, "Français").instate(["selected"])
     content = button(form, "Контент")
     assert content.instate(["!selected"])
     content.invoke()
@@ -1063,6 +1074,21 @@ def ready(app):
     assert any(isinstance(w,tk.Text) and "localTranslator" in w.get("1.0","end") for w in descendants(wizard))
     wizard.destroy()
     saved = (folder / "wordbricks.json").read_bytes()
+    app.settings.invoke()
+    form = dialog()
+    button(form, "Использовать все языки").invoke()
+    button(form, "Сохранить").invoke()
+    assert developer.project.manual_targets(app.config) == ["en", "fr"]
+    assert {row["locale"] for row in app.config["languages"]} == set(developer.project.UI_NAMES) - {"ru"}
+    app.settings.invoke()
+    form = dialog()
+    assert button(form, "Использовать все языки").instate(["selected"])
+    assert button(form, "简体中文").instate(["disabled", "selected"])
+    button(form, "Использовать все языки").invoke()
+    button(form, "Сохранить").invoke()
+    assert (folder / "wordbricks.json").read_bytes() == saved
+    assert stored_content.read_bytes() == backup
+    assert "automatic" not in developer.project.connections()[0]
     app.settings.invoke()
     form = dialog()
     button(form, "English").invoke()

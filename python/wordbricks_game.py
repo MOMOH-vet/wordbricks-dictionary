@@ -178,7 +178,7 @@ class Languages:
         if locale == self.source:
             return True
         digest = self._digests.get(locale)
-        if not digest or not re.fullmatch("[a-z]{2,3}", locale) or not re.fullmatch("[a-f0-9]{64}", digest):
+        if not digest or not re.fullmatch("[a-z]{2,3}(?:-[A-Z][a-z]{3})?", locale) or not re.fullmatch("[a-f0-9]{64}", digest):
             return False
         target = self._cache / (digest + ".json")
 

@@ -26,6 +26,11 @@ class Contract {
     const string key="hero/🔑", words="Собери три ключа, Алиса!";
     string[] names={"Алиса"};
     var local=new LocalTranslator();
+    if(local.TranslateText("Сохранить файл","zh-Hans","ru").Result.text!="保存文件" ||
+       local.TranslateText("保存文件","ru","zh_CN").Result.text!="Сохранить файл" ||
+       local.TranslateText("消息","en","zh-Hans").Result.status!="unavailable" ||
+       local.TranslateText("Собери три ключа!","zh-Hans","ru").Result.text!="收集3把钥匙！" ||
+       local.TranslateText("收集3把钥匙！","ru","zh-Hans").Result.text!="Собери 3 ключа!")return 32;
     if(local.TranslateText("Страница {Page} из {TOTAL}","ja","ru").Result.text!="全{TOTAL}ページ中{Page}ページ" ||
        local.TranslateText("全{TOTAL}ページ中{Page}ページ","ru","ja").Result.text!="Страница {Page} из {TOTAL}" ||
        local.TranslateText("Сохранить файл","kk","ru").Result.text!="Файлды сақтау" ||

@@ -108,8 +108,9 @@ def sample(config):
 
 
 def content_sample(settings=None):
-    locales = tuple(project.NAMES)
-    row = json.loads((SDK_ROOT/"connect/expressions.json").read_text(encoding="utf-8"))[0]
+    from local_catalog import localization_tables
+    locales = tuple(project.UI_NAMES)
+    row = localization_tables()[1][0]
     source = settings["source"] if settings else "ru"
     target = settings["languages"][0] if settings else "en"
     return source, target, row[locales.index(source)], row[locales.index(target)]

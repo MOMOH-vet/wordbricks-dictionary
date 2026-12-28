@@ -21,22 +21,21 @@ LOCK = "wordbricks.lock.json"
 
 def catalog():
     """Exact complete labels first. Never collapse two dictionary senses into a translation."""
-    languages = list(local_catalog.NAMES)
+    languages = list(local_catalog.UI_NAMES)
     yield languages
     index, _ = local_catalog._line_library()
     for (lang, sense, _), (terms, _) in index.items():
         if lang == "en" and not sense:
             yield [terms[code] for code in languages]
-    games = json.loads((connect_install.SOURCE / "games.json").read_bytes())
+    games = local_catalog.localization_tables()[2]
     yield from games["ui"]
     for pattern in games["patterns"].values():
         yield [pattern[code] for code in languages]
     columns = [local_catalog.phrases(code, words=False)[0] for code in languages]
     for key in columns[0]:
         yield [column[key] for column in columns]
-    doc = core_library.unpack(json.loads(core_library.PACK.read_bytes()))
-    core_library.validate(doc)
-    rows = [row["terms"] for row in doc["entries"] if row["entryKind"] == "base"]
+    core = core_library.bundled()
+    rows = [core.localized(k)["terms"] for k,row in core.by_id.items() if row["entryKind"] == "base"]
     counts = {code: Counter(local_catalog._line_key(row[code]) for row in rows) for code in languages}
     for row in rows:
         # A homonym is not an exact match, even when its other sense is less common.

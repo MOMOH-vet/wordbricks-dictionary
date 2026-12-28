@@ -71,7 +71,7 @@ def senses(lib, source, target, text):
 def lookup(lib, core, source, text, target, *, sense=None, concept=None, limit=6):
     require(isinstance(text, str) and 0 < len(text) <= 1000 and text.strip()
             and type(limit) is int and 1 <= limit <= 20, "Check lookup text and limit.")
-    require(source in lib.NAMES and target in lib.NAMES and source != target, "Invalid direction.")
+    require(source in lib.UI_NAMES and target in lib.UI_NAMES and source != target, "Invalid direction.")
     require(not (sense and concept) and all(item is None or isinstance(item, str) and 0 < len(item) <= 128
             for item in (sense, concept)), "Select one sense or one concept.")
     query = resolver(lib, source, target)
@@ -106,7 +106,7 @@ def batch(lib, core, requests):
 
 
 def resource(lib, path, locale=None, *, languages=None):
-    if languages is None and locale and locale not in lib.NAMES:
+    if languages is None and locale and locale not in lib.UI_NAMES:
         languages = (locale,)
     code, labels, raw = lib.read_strings(path, locale=locale, languages=languages)
     require(0 < len(labels) <= MAX_ROWS and all(k and k == k.strip() and len(k) <= 256
@@ -149,14 +149,14 @@ def make_plan(lib, stamp, args):
     require(len(set(targets)) == len(targets) and source not in targets,
             "Use the original source file and distinct target languages.")
     shared = shared_lib.for_project(args.bindings, library, raw)
-    require({source, *targets} <= set(languages or lib.NAMES), "Unknown source or target language.")
+    require({source, *targets} <= set(languages or lib.UI_NAMES), "Unknown source or target language.")
     if args.project:
-        config = lib.read_config(args.project)
+        config = lib.expanded_config(lib.read_config(args.project))
         require(config, "No wordbricks.json. Use the connected project's root or omit --project for standalone files.")
         require(config.get("source") == source and
                 set(targets) <= {r["locale"] for r in config["languages"]}, "Check the project's enabled languages.")
     else:
-        regular = [code for code in targets if source in lib.NAMES and code in lib.NAMES]
+        regular = [code for code in targets if source in lib.UI_NAMES and code in lib.UI_NAMES]
         config = lib.manifest(source, regular, words=False) if regular else dict(source=source, languages=[])
         config["languages"].extend(dict(locale=code) for code in targets if code not in regular)
     authors = {}
@@ -219,7 +219,7 @@ def output_map(lib, destination, code, raw, authored, values):
         result.setdefault("@@locale", code)
     if ext == ".py":
         result = {k: v for k, v in result.items() if not k.startswith("@")}
-    lib._labels(destination, result, locale=code, languages=None if code in lib.NAMES else (code,))
+    lib._labels(destination, result, locale=code, languages=None if code in lib.UI_NAMES else (code,))
     return result
 
 
@@ -338,11 +338,11 @@ def preview(lib, core, stamp, args):
             result["targets"][lang]["revision"] = revision
     if args.pending:
         selected = issues[args.offset:args.offset + args.pending]
-        if getattr(args, "core", False) and source in lib.NAMES and (not args.project or "wordSource" in scope):
+        if getattr(args, "core", False) and source in lib.UI_NAMES and (not args.project or "wordSource" in scope):
             # Only preview this page. Suggestions never become accepted answers.
             library = core.bundled()
             result["coreVersion"] = library.version
-            regular = [row for row in selected if row["locale"] in lib.NAMES]
+            regular = [row for row in selected if row["locale"] in lib.UI_NAMES]
             for row, options in library.label_options(source, regular, scope.get("names", {})):
                 result.setdefault("core", {}).setdefault(row["locale"], {})[row["id"]] = options
         if args.compact:
@@ -373,7 +373,7 @@ def preview(lib, core, stamp, args):
         # Offer each ambiguous expression once. Each control stays pending
         # until its meaning has been reviewed in context.
         for text in dict.fromkeys(row["original"] for row in selected if "context" in row["issues"]):
-            if (source in lib.NAMES and target in lib.NAMES
+            if (source in lib.UI_NAMES and target in lib.UI_NAMES
                     and len(text) <= 256 and len(choices := senses(lib, source, target, text)) > 1):
                 result.setdefault("senses", {})[text] = choices
         if "flags" in result:

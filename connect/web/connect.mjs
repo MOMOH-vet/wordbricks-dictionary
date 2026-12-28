@@ -46,12 +46,18 @@ export async function draftDialogue(document, locale, translate, previous) {
 // is needed when a reader changes language.
 const supported = new Set(languageRegistry.languages.map(row=>row.code));
 export function contentSettings(value) {
+  const selected=value?.languageSelection;
   if(value?.format!=='wordbricks.connect.v1' || value.platform!=='Web' ||
-     Object.keys(value).length!==4 || !supported.has(value.source) ||
+     !supported.has(value.source) ||
      !Array.isArray(value.languages) || !value.languages.length ||
      value.languages.length>=supported.size ||
      value.languages.some(lang=>!supported.has(lang)) ||
-     new Set([value.source,...value.languages]).size!==value.languages.length+1)
+     new Set([value.source,...value.languages]).size!==value.languages.length+1 ||
+     (Object.keys(value).length!==4 && !(Object.keys(value).length===6 &&
+       selected?.mode==='all' && Object.keys(selected).length===2 && Array.isArray(selected.manual) &&
+       new Set(selected.manual).size===selected.manual.length &&
+       selected.manual.every(code=>value.languages.includes(code)) &&
+       typeof value.adapterSha256==='string' && /^[a-f0-9]{64}$/u.test(value.adapterSha256))))
     throw new TypeError('Invalid project content settings');
   return Object.freeze({format:value.format, platform:'Web', source:value.source,
     languages:Object.freeze([...value.languages])});

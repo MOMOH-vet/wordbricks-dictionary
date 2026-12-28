@@ -171,7 +171,7 @@ class WordBricks {
     final hash = _hashes[locale];
     if (hash == null ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(hash) ||
-        !RegExp(r'^[a-z]{2,3}$').hasMatch(locale))
+        !RegExp(r'^[a-z]{2,3}(?:-[A-Z][a-z]{3})?$').hasMatch(locale))
       return false;
     final file = File('${cache.path}/$hash.json');
     bool verified(List<int> bytes) =>

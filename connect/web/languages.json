@@ -59,6 +59,13 @@
         "kaz"
       ],
       "bundled": true
+    },
+    {
+      "code": "zh-Hans",
+      "nativeName": "简体中文",
+      "ui": "catalog",
+      "ocr": [],
+      "bundled": true
     }
   ],
   "pairs": [
@@ -105,6 +112,14 @@
     {
       "from": "ru",
       "to": "kk",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "optional"
+    },
+    {
+      "from": "ru",
+      "to": "zh-Hans",
       "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
@@ -159,6 +174,14 @@
       "ocr": "optional"
     },
     {
+      "from": "en",
+      "to": "zh-Hans",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "optional"
+    },
+    {
       "from": "fr",
       "to": "ru",
       "ui": "catalog",
@@ -207,6 +230,14 @@
       "ocr": "optional"
     },
     {
+      "from": "fr",
+      "to": "zh-Hans",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "optional"
+    },
+    {
       "from": "uz",
       "to": "ru",
       "ui": "catalog",
@@ -249,6 +280,14 @@
     {
       "from": "uz",
       "to": "kk",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "optional"
+    },
+    {
+      "from": "uz",
+      "to": "zh-Hans",
       "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
@@ -303,6 +342,14 @@
       "ocr": "optional"
     },
     {
+      "from": "de",
+      "to": "zh-Hans",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "optional"
+    },
+    {
       "from": "ja",
       "to": "ru",
       "ui": "catalog",
@@ -345,6 +392,14 @@
     {
       "from": "ja",
       "to": "kk",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "optional"
+    },
+    {
+      "from": "ja",
+      "to": "zh-Hans",
       "ui": "catalog",
       "text": "lookup",
       "modelBytes": 0,
@@ -397,7 +452,71 @@
       "text": "lookup",
       "modelBytes": 0,
       "ocr": "optional"
+    },
+    {
+      "from": "kk",
+      "to": "zh-Hans",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "optional"
+    },
+    {
+      "from": "zh-Hans",
+      "to": "ru",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "none"
+    },
+    {
+      "from": "zh-Hans",
+      "to": "en",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "none"
+    },
+    {
+      "from": "zh-Hans",
+      "to": "fr",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "none"
+    },
+    {
+      "from": "zh-Hans",
+      "to": "uz",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "none"
+    },
+    {
+      "from": "zh-Hans",
+      "to": "de",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "none"
+    },
+    {
+      "from": "zh-Hans",
+      "to": "ja",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "none"
+    },
+    {
+      "from": "zh-Hans",
+      "to": "kk",
+      "ui": "catalog",
+      "text": "lookup",
+      "modelBytes": 0,
+      "ocr": "none"
     }
   ],
-  "revision": "68004cc0bce567fcbca13891d8e18c2e19ba0868ff3acd6d1f664486481c1206"
+  "revision": "20c4b1045afce8815f63648ecee0b633794b8b263a54721b0ca6b3bd7b012f83"
 }

@@ -48,6 +48,7 @@ def archive_bytes(source):
         # requirements for old signed versions and rollback.
         for name in ("catalog/core.json", "catalog/core-game.json", "catalog/languages.json", "core_library.py",
                      "core_assets.py", "game_project.py", "project.py", "local_catalog.py", "wordbricks.py",
+                     "catalog/v1/zh-Hans.json", "catalog/core-zh-Hans.json", "catalog/zh-Hans.json",
                      "catalog/shared.json", "shared_library.py", "library_store.py", "localizer.py", *LOCALIZER_FILES):
             if not (Path(tmp) / name).is_file():
                 raise ValueError("Incomplete Core runtime: " + name)

@@ -53,16 +53,28 @@ class ContentSettings {
         .map((l) => l['code'])
         .toSet();
     final source = data['source'], targets = data['languages'];
+    final selection = data['languageSelection'];
+    final manual = selection is Map ? selection['manual'] : null;
+    final digest = data['adapterSha256'];
     if (data['format'] != 'wordbricks.connect.v1' ||
         data['platform'] != 'Flutter' ||
-        data.length != 4 ||
         source is! String ||
         !supported.contains(source) ||
         targets is! List ||
         targets.isEmpty ||
         targets.length >= supported.length ||
         !targets.every(supported.contains) ||
-        {source, ...targets}.length != targets.length + 1) {
+        {source, ...targets}.length != targets.length + 1 ||
+        (data.length != 4 &&
+            !(data.length == 6 &&
+                selection is Map &&
+                selection.length == 2 &&
+                selection['mode'] == 'all' &&
+                manual is List &&
+                manual.toSet().length == manual.length &&
+                manual.every(targets.contains) &&
+                digest is String &&
+                RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)))) {
       throw const FormatException('Invalid project content settings');
     }
     return ContentSettings._(source, List<String>.unmodifiable(targets));

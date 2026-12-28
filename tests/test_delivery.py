@@ -155,6 +155,7 @@ class Delivery(unittest.TestCase):
         expected = cursors | layers | icons | {"catalog/desktop.json", "desktop_reader.py", "desktop_home.py",
                                               "catalog/core.json", "catalog/ui.json", "connect/expressions.json"}
         expected.update({"catalog/core-game.json", "core_library.py", "core_assets.py", "game_project.py",
+                         "catalog/zh-Hans.json", "catalog/v1/zh-Hans.json", "catalog/core-zh-Hans.json",
                          "local_catalog.py", "wordbricks.py", "project.py", "catalog/languages.json"})
         expected.update({"catalog/shared.json", "shared_library.py", "library_store.py", "localizer.py",
                          "tools/preview_library.py", "tools/local_demo.py", "web/review.html", "web/review.css",
