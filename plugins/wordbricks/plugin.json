@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "wordbricks",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Reuse WordBricks translations in game, app and website interfaces. Check local resources and prepare reviewed updates in eight languages.",
   "author": {
     "name": "MOMOH-vet"

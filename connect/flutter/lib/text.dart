@@ -8,18 +8,21 @@ import 'expressions.dart';
 final _languages = (languageRegistry['languages'] as List)
     .cast<Map<String, dynamic>>();
 final _pairs = (languageRegistry['pairs'] as List).cast<Map<String, dynamic>>();
-final _codes = _languages.map((row) => row['code'] as String).toSet();
-String? _languageCode(String value) {
+final nativeLanguageNames = Map<String, String>.unmodifiable({
+  for (final row in _languages) row['code'] as String: row['nativeName'] as String,
+});
+final _codes = nativeLanguageNames.keys.toSet();
+
+/// Canonical SDK tag, preserving script distinctions (including ARB underscores).
+String? languageCode(String value) {
   final tag = value.toLowerCase().replaceAll('_', '-');
-  if (RegExp(r'^zh-(?:hans(?:-(?:cn|sg))?|cn|sg)$').hasMatch(tag)) {
-    return 'zh-Hans';
-  }
-  final code = tag.split('-').first;
-  return _codes.contains(code) ? code : null;
+  if (languageAliases.containsKey(tag)) return languageAliases[tag];
+  final region = RegExp(r'^([a-z]{2,3}(?:-[a-z]{4})?)-(?:[a-z]{2}|[0-9]{3})$').firstMatch(tag);
+  return region == null ? null : languageAliases[region[1]];
 }
 
 Map<String, dynamic>? languagePair(String from, String to) {
-  final a = _languageCode(from), b = _languageCode(to);
+  final a = languageCode(from), b = languageCode(to);
   for (final row in _pairs) {
     if (row['from'] == a && row['to'] == b) return row;
   }
@@ -87,12 +90,11 @@ final _uiIds = {for (final code in _codes) code: _labelIds(code)};
 
 String? gameQuantity(String term, String from, String to) {
   if (term.contains('#') || term.contains('|')) return null;
-  const latin = '.!?,', japanese = '。！？、', chinese = '。！？，';
-  final mark = RegExp(r'[.!?,。！？、，]$').firstMatch(term)?[0] ?? '';
-  final base = term.substring(0, term.length - mark.length);
+  final pos = term.isEmpty ? -1 : quantityMarks.indexOf(term[term.length - 1]);
+  final base = pos < 0 ? term : term.substring(0, term.length - 1);
   String? token = RegExp(r'[0-9]+').firstMatch(base)?[0];
-  if (token == null && from == 'ru') {
-    for (final part in RegExp(r'[а-яё]+').allMatches(base)) {
+  if (token == null && numberWords.containsKey(from)) {
+    for (final part in RegExp(r'\p{L}+', unicode: true).allMatches(base)) {
       if (quantityWords.containsKey(part[0])) {
         token = part[0];
         break;
@@ -107,8 +109,8 @@ String? gameQuantity(String term, String from, String to) {
   if (forms == null) return null;
   final n = int.parse(digits), last = n % 10;
   final teens = n % 100 >= 11 && n % 100 <= 14;
-  var index = n == 1 || (to == 'fr' && n == 0) ? 0 : 1;
-  if (to == 'ru') {
+  var index = n == 1 || (cardinalRules[to] == 'zeroOne' && n == 0) ? 0 : 1;
+  if (cardinalRules[to] == 'oneFewMany') {
     index = teens
         ? 2
         : last == 1
@@ -117,10 +119,7 @@ String? gameQuantity(String term, String from, String to) {
         ? 1
         : 2;
   }
-  final punctuation = to == 'ja' ? japanese : (to == 'zh-Hans' ? chinese : latin);
-  final end = mark.isEmpty
-      ? ''
-      : punctuation[(latin + japanese + chinese).indexOf(mark) % 4];
+  final end = pos < 0 ? '' : punctuation[to]![pos % 4];
   return forms[forms.length == 1 ? 0 : index].replaceFirst('#', digits) + end;
 }
 
@@ -383,8 +382,8 @@ Future<Map<String, dynamic>> translatePlainText({
   Map? previous,
 }) async {
   final spans = _parts(text, names);
-  final from = source == null ? _identify(spans) : _languageCode(source);
-  final to = _languageCode(target);
+  final from = source == null ? _identify(spans) : languageCode(source);
+  final to = languageCode(target);
   if (to == null || (source != null && from == null)) {
     throw ArgumentError('Invalid text settings');
   }

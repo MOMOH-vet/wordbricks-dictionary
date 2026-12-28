@@ -6,7 +6,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 
-def check(expected, plugin=None):
+def check(expected, plugin=None, previous_plugin=None):
     def run(*args):
         return subprocess.check_output([sys.executable, "-B", "-X", "utf8", *args], timeout=30)
 
@@ -45,7 +45,10 @@ def check(expected, plugin=None):
         assert results == {"list":"刷新", "app":"更新"}
         print("Desktop CLI", expected, "verified", len(status["ui"]["languages"]), "targets")
         if plugin:
-            results = json.loads(run(plugin, "meanings","ru","Выйти","--to","zh-Hans"))
+            favorite = json.loads(run(plugin, "meanings", "en", "Add to favorites", "--to", "zh-Hans"))
+            assert {item["value"] for item in favorite["matches"]} == {"添加到收藏"}
+        for edition in filter(None, (plugin, previous_plugin)):
+            results = json.loads(run(edition, "meanings","ru","Выйти","--to","zh-Hans"))
             assert {row["value"] for row in results["matches"]} == {"退出登录","退出游戏"}
             print("Verified both Chinese meanings with the pinned plugin")
 

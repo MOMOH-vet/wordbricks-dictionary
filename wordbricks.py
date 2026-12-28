@@ -25,7 +25,7 @@ import zipfile
 from pathlib import Path
 
 from local_catalog import (BASE_MANIFEST, DIGEST, ORIGIN, SLOTS, URL, VERSION, archive_metadata, dictionary_config,
-                           encode, enough_translations, regular, search_key, sha, staged_result, validate_message)
+                           encode, enough_translations, regular, save_result, search_key, sha, staged_result, validate_message)
 
 BLOCKS = 32
 CACHE = data_folder()
@@ -152,12 +152,6 @@ class WordCatalog:
                     continue
                 results.append(entry)
         return results, len(pages) > 4
-
-
-def save_result(path, data):
-    """Keep the previous verified file readable even if the app exits mid-write."""
-    with staged_result(path, data) as temp:
-        temp.replace(path)
 
 
 def archive():

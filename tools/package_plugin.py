@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import tempfile
+import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,11 +19,12 @@ NOTICE = re.compile(r"licenses\.json|license-references/source-[0-9]+-[0-9]+\.js
 FILES = ("plugin.json", "assets/wordbricks.png", "assets/NOTICES.md",
          SKILL + "SKILL.md", SKILL + "agents/openai.yaml", SKILL + "references/integration.md",
          SCRIPTS + "wb.py", LOCK)
-LANGUAGES = ("de", "en", "fr", "ja", "kk", "ru", "uz", "zh-Hans")
-LIBRARY = ("local_catalog.py", "core_library.py", "shared_library.py", "catalog/shared.json",
-           "catalog/core.json", "catalog/dictionary.json", "catalog/core-zh-Hans.json", "catalog/zh-Hans.json",
-           "catalog/languages.json", "catalog/ui.json", "connect/expressions.json", "connect/games.json",
-           *(f"catalog/v1/{code}.json" for code in LANGUAGES))
+sys.path.insert(0, str(ROOT))
+from local_catalog import UI_NAMES, catalog_files
+
+LANGUAGES = tuple(sorted(UI_NAMES))
+LIBRARY = ("local_catalog.py", "core_library.py", "shared_library.py", "catalog/dictionary.json",
+           *catalog_files())
 
 
 def require(ok, message):

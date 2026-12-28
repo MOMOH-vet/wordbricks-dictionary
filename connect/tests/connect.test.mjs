@@ -5178,3 +5178,51 @@ test('offline blind review binds independent forms to the scene and counts every
   document.segments[0].speaker='Ann';
   await assert.rejects(blindReview(input),/stale/);
 });
+
+test('project UI catalog binds meanings, keeps local copy and previews a script safely', async t => {
+  const {compileCatalog,siteCatalog}=await import('../web/catalog.mjs');
+  const {mkdtemp,readFile,rm}=await import('node:fs/promises');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const {pathToFileURL}=await import('node:url');
+  const dir=await mkdtemp(join(tmpdir(),'wordbricks-site-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const output=pathToFileURL(join(dir,'compiled.json'));
+  const reviewed={
+    'menu.signOut':'shared:account.sign_out',
+    'menu.quit':'shared:catalog.47',
+    'menu.add':'shared:ui.favorites.add_item',
+    'menu.previous':{ru:'Назад',en:'Previous', 'zh-Hans':'返回上页'},
+    'menu.goBack':'menu.previous',
+    'menu.greeting':{ru:'Привет, {name}!',en:'Hi, {name}!', 'zh-Hans':'你好，{name}！'},
+    'menu.exact':{ru:'Добавить в избранное',en:'@sdk','zh-Hans':'@sdk'}
+  };
+  const args={reviewed,source:'ru',locales:['ru','en'],preview:['zh-Hans'],output};
+  await siteCatalog({...args,write:true});
+  const original=await readFile(output,'utf8');
+  const menu=JSON.parse(original).menu;
+  assert.deepEqual(Object.keys(menu),['ru','en']);
+  assert.equal(menu.en.goBack,'Previous');
+  assert.equal(menu.en.add,'Add to favorites');
+  const {catalog}=await compileCatalog(reviewed,{source:'ru',locales:['ru','zh-Hans']});
+  assert.equal(catalog.menu['zh-Hans'].signOut,'退出登录');
+  assert.equal(catalog.menu['zh-Hans'].quit,'退出游戏');
+  assert.equal(catalog.menu['zh-Hans'].exact,'添加到收藏');
+  for(const invalid of [
+    {'menu.greeting':{...reviewed['menu.greeting'],'zh-Hans':'你好！'}},
+    {'menu.title':'shared:unknown.entry'}, {'menu.title':'menu.goBack'},
+    {'menu.title':{ru:'Найти',en:'Find'}}, {'menu.add.other':'menu.previous'},
+    {'menu.title':{ru:'Example not in the reviewed catalogue',en:'@sdk','zh-Hans':'@sdk'}},
+  ]) {
+    await assert.rejects(siteCatalog({...args,reviewed:{...reviewed,...invalid},write:true}));
+    assert.equal(await readFile(output,'utf8'),original);
+  }
+});
+
+test('regional language lookup retains the script and respects the selected target', async()=>{
+  const {languageCode}=await import('../web/text.mjs');
+  for (const [tag,expected] of Object.entries({
+    'zh-Hans-US':'zh-Hans','zh_CN':'zh-Hans','zh_Hant_TW':null,'zh':null,
+    'uz-Latn-UZ':'uz','uz-Cyrl-UZ':null,'ru-Cyrl-RU':'ru','fr-FR':'fr',
+  })) assert.equal(languageCode(tag),expected);
+});

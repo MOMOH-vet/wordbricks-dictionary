@@ -1,4 +1,4 @@
-import {parameterSource,contactSource,expressionValue,spelling,languageCues,languageRegistry,uiPhrases} from './expressions.mjs';
+import {parameterSource,contactSource,expressionValue,spelling,languageCues,languageRegistry,languageAliases,uiPhrases} from './expressions.mjs';
 import {quantity,templateValue} from './local.mjs';
 export {languageRegistry};
 
@@ -19,12 +19,12 @@ function immutable(value) {
 }
 immutable(languageRegistry);
 const codes=new Set(languageRegistry.languages.map(row=>row.code));
-const languageCode=value=>{
+const tags=new Map(Object.entries(languageAliases));
+export function languageCode(value) {
   const tag=typeof value==='string'?value.toLowerCase().replaceAll('_','-'):'';
-  if(/^zh-(?:hans(?:-(?:cn|sg))?|cn|sg)$/u.test(tag)) return 'zh-Hans';
-  const code=tag.split('-',1)[0];
-  return codes.has(code)?code:null;
-};
+  const regional=/^([a-z]{2,3}(?:-[a-z]{4})?)-(?:[a-z]{2}|[0-9]{3})$/u.exec(tag);
+  return tags.get(tag) ?? (regional && tags.get(regional[1])) ?? null;
+}
 
 export function languagePair(from,to) {
   const a=languageCode(from),b=languageCode(to);

@@ -244,7 +244,7 @@ class Content(unittest.TestCase):
         with TemporaryDirectory() as d:
             dest=Path(d)
             for name in ("tools/build_expressions.py","local_catalog.py","catalog/languages.json","catalog/ui.json",
-                         "catalog/shared.json", "catalog/zh-Hans.json",
+                         "catalog/shared.json", *(f"catalog/{code}.json" for code in project.SUPPLEMENTS),
                          "connect/expressions.json","connect/context.json","connect/games.json","connect/web/engine/models.json",
                          *(f"catalog/v1/{lang}.json" for lang in project.UI_NAMES)):
                 (dest/name).parent.mkdir(parents=True,exist_ok=True)
@@ -252,7 +252,8 @@ class Content(unittest.TestCase):
             for directory in ("connect/flutter/lib","connect/unity"):
                 (dest/directory).mkdir(parents=True)
             subprocess.run([sys.executable,"-B",str(dest/"tools/build_expressions.py")],check=True,timeout=15)
-            for name in ("web/languages.json","web/expressions.mjs","flutter/lib/expressions.dart","unity/Expressions.cs"):
+            for name in ("web/languages.json","web/expressions.mjs","flutter/lib/expressions.dart","unity/Expressions.cs",
+                         "android/src/main/java/uz/vetka/wordbricks/connect/LanguageRules.kt"):
                 self.assertEqual((dest/"connect"/name).read_bytes(),(install.SOURCE/name).read_bytes(),name)
         registry=json.loads((install.SOURCE/"web/languages.json").read_bytes())
         self.assertEqual([row["code"] for row in registry["languages"]],list(project.UI_NAMES))

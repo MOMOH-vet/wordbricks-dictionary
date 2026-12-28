@@ -10,7 +10,7 @@ import urllib.error
 import urllib.parse
 from instance import data_folder
 
-SDK = "0.33.0"
+SDK = "0.34.0"
 REPO = "MOMOH-vet/wordbricks-dictionary"
 STAGES = ("startup", "check", "lookup", "build", "preview", "audit", "catalog", "contribute", "review", "doctor", "verify")
 REPLY_CODES = ("cli-reply", "cli-format", "cli-count", "cli-length", "cli-text")

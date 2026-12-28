@@ -28,6 +28,10 @@ class Contract {
     var local=new LocalTranslator();
     if(local.TranslateText("Сохранить файл","zh-Hans","ru").Result.text!="保存文件" ||
        local.TranslateText("保存文件","ru","zh_CN").Result.text!="Сохранить файл" ||
+       local.TranslateText("Add to favorites","zh-Hans-US","en").Result.text!="添加到收藏" ||
+       LocalTranslator.Pair("uz-Latn-UZ","zh-SG")==null ||
+       LocalTranslator.Pair("uz-Cyrl-UZ","ru")!=null ||
+       LocalTranslator.Pair("zh-Hant-CN","ru")!=null ||
        local.TranslateText("消息","en","zh-Hans").Result.status!="unavailable" ||
        local.TranslateText("Собери три ключа!","zh-Hans","ru").Result.text!="收集3把钥匙！" ||
        local.TranslateText("收集3把钥匙！","ru","zh-Hans").Result.text!="Собери 3 ключа!")return 32;

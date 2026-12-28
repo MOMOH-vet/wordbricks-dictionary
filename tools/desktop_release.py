@@ -11,15 +11,18 @@ from zipfile import ZipFile, ZipInfo, ZIP_BZIP2, ZIP_DEFLATED
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import desktop_update as update
 from diagnostics import SDK
+from local_catalog import catalog_files
 
 SIGNER = Path.home()/"Library/Application Support/WordBricks Release/sign-v1"
 # Leave room for new columns on installed 4 MiB bootstraps. The wire ceiling
 # is independent of this stricter release budget.
 BUDGET = 3 * 1024 * 1024
 LOCALIZER_FILES = (
-    "tools/preview_library.py", "tools/local_demo.py", "web/review.js", "web/review.html", "web/review.css",
+    "tools/preview_library.py", "tools/local_demo.py", "tools/connect_snapshot.py", "web/review.js", "web/review.html", "web/review.css",
     "examples/language-zh-Hans.json", "examples/reader.bindings.json", "examples/reader_ru.json",
     "python/wordbricks_game.py", "connect/web/text.mjs", "connect/web/expressions.mjs", "brand/sdk.png",
+    "connect_install.py", "connect/web/catalog.mjs", "connect/flutter/lib/flutter_locale.dart",
+    "connect/android/src/main/java/uz/vetka/wordbricks/connect/LanguageRules.kt",
 )
 
 
@@ -60,10 +63,9 @@ def archive_bytes(source, *, timestamp=None):
         update.unpack(SDK, archive, Path(tmp))
         # Check the new runtime here without changing the historical bootstrap
         # requirements for old signed versions and rollback.
-        for name in ("catalog/core.json", "catalog/core-game.json", "catalog/languages.json", "core_library.py",
+        for name in (*catalog_files(), "catalog/core-game.json", "core_library.py",
                      "core_assets.py", "game_project.py", "project.py", "local_catalog.py", "wordbricks.py",
-                     "catalog/v1/zh-Hans.json", "catalog/core-zh-Hans.json", "catalog/zh-Hans.json",
-                     "catalog/shared.json", "shared_library.py", "library_store.py", "localizer.py", "translation_queue.py",
+                     "shared_library.py", "library_store.py", "localizer.py", "translation_queue.py",
                      *("brand/reader/"+layer+".png" for layer in ("scene","ja","ru","en","de","fr","kk","uz")),
                      *LOCALIZER_FILES):
             if not (Path(tmp) / name).is_file():

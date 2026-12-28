@@ -63,14 +63,22 @@ def present(root, platform):
     return safe(entry) and entry.is_file()
 
 
-# 0.30.0 predates persisted language choices. Only an explicit project setup
-# can migrate one of these byte-for-byte original modules, never startup.
-PREVIOUS_ADAPTER = {
-    "Web": ("1b5e352424704e83af490ac1ee26057b6209052ee45a238af9a47a499974fa66",
-            ("local.mjs", "connect.mjs", "text.mjs")),
-    "Flutter": ("5beebea01b896b1d47f0cce431318fc679578d81ad5cc49905157c29059fee58",
-                ("wordbricks_connect.dart", "text.dart")),
-    "Unity": ("5d6c48deed65b1e62c8ccfd46567150cf9b64bc6ff80a6fba8e5cccdf534c538", ("Text.cs",)),
+# Audited Connect 0.30 and 0.31–0.33 packages. Code may migrate only on
+# explicit project setup. Startup still accepts generated tables alone.
+MIGRATIONS = {
+    "Web": {
+        "1b5e352424704e83af490ac1ee26057b6209052ee45a238af9a47a499974fa66": ("local.mjs", "connect.mjs", "text.mjs"),
+        "8dfdc89e6b90b1c202a6e790c5eda8961fa12c3f34aa36a87fb7e08eca603468": ("local.mjs", "text.mjs"),
+    },
+    "Flutter": {
+        "5beebea01b896b1d47f0cce431318fc679578d81ad5cc49905157c29059fee58": ("wordbricks_connect.dart", "text.dart"),
+        "a7ecfee26e29a1a3c6163ffa4d7ae7dd601de4e56587f070f92a16a2e7fac53f": ("wordbricks_connect.dart", "text.dart"),
+    },
+    "Unity": {
+        digest: ("Text.cs",) for digest in (
+            "5d6c48deed65b1e62c8ccfd46567150cf9b64bc6ff80a6fba8e5cccdf534c538",
+            "7bb9b76c2591a1f1bf388ff8df18e919456b95ba918ed78d908f3d9707065fb8")
+    },
 }
 
 
@@ -125,7 +133,7 @@ def preview(root, config):
         result["state"] = "current"
     elif config.get("adapterSha256") == installed and changed <= tables:
         result["state"] = "tables"
-    elif installed == PREVIOUS_ADAPTER[platform][0] and changed <= tables.union(PREVIOUS_ADAPTER[platform][1]):
+    elif installed in MIGRATIONS[platform] and changed <= tables.union(MIGRATIONS[platform][installed]):
         result["state"] = "migration"
     return result
 
@@ -134,7 +142,7 @@ def preview(root, config):
 def _refresh_tables(dest, platform, files, previous, migration=()):
     """Check every file first. Leave author's changes and Unity GUIDs untouched."""
     from local_catalog import regular
-    from wordbricks import save_result
+    from local_catalog import save_result
     tables = TABLES[platform] + migration
     original = dict(files)
     for name in tables:
@@ -181,7 +189,14 @@ def install(root, platform, *, update_from=None, migrate=False):
         if matches(dest, files, unity_metadata=platform == "Unity"):
             yield
         elif (update_from or migrate) and dest.is_dir():
-            previous, migration = (update_from, ()) if update_from else PREVIOUS_ADAPTER[platform]
+            previous, migration = update_from, ()
+            if migrate:
+                status = preview(root, {"platform": platform, "adapterSha256": update_from})
+                if status["state"] == "migration" and update_from in (None, status["installed"]):
+                    previous = status["installed"]
+                    migration = MIGRATIONS[platform][previous]
+                elif not previous:
+                    raise ValueError("Проверьте установленную версию Connect")
             with _refresh_tables(dest, platform, files, previous, migration):
                 yield
         else:

@@ -1,12 +1,13 @@
-import {expressionValue, hints, quantityKeys, quantityForms, quantityWords} from './expressions.mjs';
+import {expressionValue, hints, quantityKeys, quantityForms, quantityWords, numberWords, cardinalRules, punctuation, quantityMarks} from './expressions.mjs';
 
 // Match a complete game objective. In particular, "keys" here means keys to
 // unlock something. The speaker's name and contacts never occupy this slot.
 export function quantity(term,from,to) {
   if(term.includes('#') || term.includes('|')) return;
-  const suffix=term.match(/[.!?,。！？、，]$/u)?.[0]??'';
+  const pos=term.length?quantityMarks.indexOf(term.at(-1)):-1;
+  const suffix=pos<0?'':term.at(-1);
   const base=term.slice(0,term.length-suffix.length);
-  const token=base.match(/[0-9]+/u) ?? (from==='ru' && [...base.matchAll(/[а-яё]+/gu)].find(m=>quantityWords[m[0]]));
+  const token=base.match(/[0-9]+/u) ?? (Object.hasOwn(numberWords,from) && [...base.matchAll(/\p{L}+/gu)].find(m=>Object.hasOwn(quantityWords,m[0])));
   if(!token) return;
   const digits=quantityWords[token[0]]??token[0];
   if(!/^(0|[1-9][0-9]{0,8})$/u.test(digits)) return;
@@ -15,10 +16,9 @@ export function quantity(term,from,to) {
   const forms=quantityForms[id+'|'+to]?.split('|');
   if(!forms) return;
   const n=Number(digits), last=n%10, teens=n%100>=11 && n%100<=14;
-  const index=to==='ru' ? (teens?2:last===1?0:last>=2 && last<=4?1:2)
-    : n===1 || (to==='fr' && n===0)?0:1;
-  const punctuation='.!?,。！？、。！？，';
-  const end=suffix?punctuation[(to==='ja'?4:to==='zh-Hans'?8:0)+punctuation.indexOf(suffix)%4]:'';
+  const index=cardinalRules[to]==='oneFewMany' ? (teens?2:last===1?0:last>=2 && last<=4?1:2)
+    : n===1 || (cardinalRules[to]==='zeroOne' && n===0)?0:1;
+  const end=pos<0?'':punctuation[to][pos%4];
   return (forms[index]??forms[0]).replace('#',digits)+end;
 }
 

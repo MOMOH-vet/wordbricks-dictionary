@@ -12,6 +12,14 @@ import stat
 import tempfile
 import unicodedata
 
+
+def unique_keys(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Repeated fields")
+    return obj
+
+
 # Frozen identifiers in Core v1, installed v1 UI labels and outstanding review
 # receipts. Their meaning must not change when an archive moves or is retired.
 VERSION = "2026.11.28.1.1"
@@ -25,17 +33,94 @@ CATALOG = Path(__file__).resolve().parent / "catalog" / "v1"
 PHRASES_ONLY = "153582b156525eedff3b3db7af40c1f8635ad7d5"
 COMMIT = "5b72a221de515258281af224fa6d2c8b523f459f"
 EXTENDED = "69bfaa795083f4e249a0d2f94092641d73fbc23b"
-REGISTRY = json.loads((CATALOG.parent / "languages.json").read_bytes())
+LOCALE = re.compile(r"[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?")
+REGISTRY = json.loads((CATALOG.parent / "languages.json").read_bytes(), object_pairs_hook=unique_keys)
 LANGUAGES = REGISTRY["languages"]
 # Core v1 and the installed desktop UI retain their original column contract.
 # Project localization can add complete columns without rewriting those files.
 NAMES = {row["code"]: row["nativeName"] for row in LANGUAGES}
 SUPPLEMENTS = {row["code"]:row for row in REGISTRY.get("supplements", ())}
 if (len(SUPPLEMENTS) != len(REGISTRY.get("supplements", ())) or SUPPLEMENTS.keys() & NAMES.keys()
-        or any(not re.fullmatch(r"[a-z]{2,3}(?:-[A-Z][a-z]{3})?", k) for k in SUPPLEMENTS)):
+        or any(not LOCALE.fullmatch(k) for k in SUPPLEMENTS)):
     raise ValueError("Invalid localization registry")
 UI_LANGUAGES = [*LANGUAGES, *SUPPLEMENTS.values()]
 UI_NAMES = {row["code"]:row["nativeName"] for row in UI_LANGUAGES}
+
+
+def language_rules(registry):
+    """One reviewed locale map for local lookup and generated Connect clients."""
+    rows = [*registry["languages"], *registry.get("supplements", ())]
+    if any(not isinstance(row, dict) or not isinstance(row.get("code"), str)
+           or not LOCALE.fullmatch(row["code"]) for row in rows):
+        raise ValueError("Invalid language code")
+    codes = {row["code"] for row in rows}
+    rules = registry.get("rules", {})
+    if not isinstance(rules, dict) or len(codes) != len(rows) or rules.keys() - codes:
+        raise ValueError("Unknown or duplicate locale")
+    aliases, cardinal, marks, numerals = {}, {}, {}, {}
+    for row in rows:
+        code = row["code"]
+        rule = rules.get(code, {})
+        if not isinstance(rule, dict) or rule.keys() - {"cardinal", "numberWords", "aliases", "punctuation", "homographs"}:
+            raise ValueError("Unknown language rule: " + code)
+        tags = rule.get("aliases", [])
+        pairs = rule.get("homographs", [])
+        if (not isinstance(tags, list) or not isinstance(rule.get("numberWords", False), bool)
+                or not isinstance(pairs, list)
+                or any(not isinstance(pair, list) or len(pair) < 2
+                       or not all(isinstance(key, str) and key for key in pair)
+                       or len(set(pair)) != len(pair) for pair in pairs)
+                or len({frozenset(pair) for pair in pairs}) != len(pairs)):
+            raise ValueError("Invalid language rule: " + code)
+        for tag in (code, *tags):
+            if (not isinstance(tag, str) or not LOCALE.fullmatch(tag) or tag.lower() in aliases
+                    or tag.split("-")[0] != code.split("-")[0]
+                    or ("-" in code and (tag == code.split("-")[0] or
+                        (len(tag.split("-")[1]) == 4 and tag.split("-")[1] != code.split("-")[1])))):
+                raise ValueError("Unsupported or conflicting language tag: " + str(tag))
+            aliases[tag.lower()] = code
+        cardinal[code] = rule.get("cardinal", "one")
+        if cardinal[code] not in ("one", "zeroOne", "oneFewMany"):
+            raise ValueError("Unknown cardinal rule: " + code)
+        marks[code] = rule.get("punctuation", ".!?,")
+        if (not isinstance(marks[code], str) or len(marks[code]) != 4
+                or len(set(marks[code])) != 4 or not all(
+                unicodedata.category(c).startswith("P") and ord(c) <= 65535 for c in marks[code])):
+            raise ValueError("Expected four punctuation marks: " + code)
+        if rule.get("numberWords"):
+            numerals[code] = "words"
+    columns = {}
+    for chars in marks.values():
+        for index, char in enumerate(chars):
+            if columns.setdefault(char, index) != index:
+                raise ValueError("Conflicting punctuation")
+    return aliases, cardinal, marks, numerals
+
+
+ALIASES, CARDINAL, PUNCTUATION, NUMBER_WORDS = language_rules(REGISTRY)
+MARKS = "".join(dict.fromkeys(PUNCTUATION.values()))
+
+
+def catalog_files(*, lexical=True):
+    """Files for a complete, offline UI compiler or a full dictionary consumer."""
+    return ("catalog/languages.json", "catalog/ui.json", "catalog/shared.json",
+            "connect/expressions.json", "connect/games.json",
+            *(f"catalog/v1/{code}.json" for code in UI_NAMES),
+            *(f"catalog/{code}.json" for code in SUPPLEMENTS),
+            *(("catalog/core.json", *(f"catalog/core-{code}.json" for code in SUPPLEMENTS))
+              if lexical else ()))
+
+
+def locale_code(value):
+    """Resolve device locales without guessing the script of an ambiguous language."""
+    tag = value.lower().replace("_", "-") if isinstance(value, str) else ""
+    if tag in ALIASES:
+        return ALIASES[tag]
+    if re.fullmatch(r"[a-z]{2,3}(?:-[a-z]{4})?-(?:[a-z]{2}|[0-9]{3})", tag):
+        return ALIASES.get(tag.rsplit("-", 1)[0])
+    return None
+
+
 # v1 files with one spelling for both w./t. IDs use the same pinned extended revision.
 # This is a storage detail, independent of whether a UI language is ready to ship.
 EXTENDED_CODES = frozenset(("de", "ja", "kk", *SUPPLEMENTS))
@@ -104,6 +189,12 @@ def staged_result(path, data):
         temp.unlink(missing_ok=True)
 
 
+def save_result(path, data):
+    """Keep the previous verified file readable even if the app exits mid-write."""
+    with staged_result(path, data) as temp:
+        temp.replace(path)
+
+
 def validate_message(source, target):
     for text in (source, target):
         if not isinstance(text, str) or not text.strip() or len(text) > 1000:
@@ -117,13 +208,6 @@ def validate_message(source, target):
 def enough_translations(translated, total):
     """Keep the distribution threshold identical for local and product packs."""
     return 0 < total and 0 <= translated <= total and 2 * translated >= total
-
-
-def unique_keys(pairs):
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError("Repeated fields")
-    return obj
 
 
 def regular(path, limit):
@@ -565,11 +649,11 @@ def game_value(data, source, lang, text):
         return value.replace("{count}", slot[0]) if slot else value
     if not text or "#" in text or "|" in text or len(text) > 1000:
         return None
-    suffix = text[-1] if text[-1] in ".!?,。！？、，" else ""
+    suffix = text[-1] if text[-1] in MARKS else ""
     term = text.removesuffix(suffix).lower()
     match = re.search("[0-9]+", term)
-    if not match and source == "ru":
-        match = next((m for m in re.finditer("[а-яё]+", term) if m[0] in words), None)
+    if not match and source in NUMBER_WORDS:
+        match = next((m for m in re.finditer(r"[^\W\d_]+", term) if m[0] in words), None)
     if not match:
         return None
     digits = words.get(match[0], match[0])
@@ -578,16 +662,14 @@ def game_value(data, source, lang, text):
         return None
     forms = row[lang].split("|")
     n = int(digits)
-    if lang == "ru":
+    if CARDINAL[lang] == "oneFewMany" and len(forms) > 1:
         if 11 <= n % 100 <= 14:
             index = 2
         else:
             index = 0 if n % 10 == 1 else 1 if 2 <= n % 10 <= 4 else 2
     else:
-        index = 0 if len(forms) == 1 or n == 1 or (lang == "fr" and n == 0) else 1
-    punctuation = ".!?,。！？、。！？，"
-    offset = {"ja":4, "zh-Hans":8}.get(lang, 0)
-    end = punctuation[offset + punctuation.index(suffix) % 4] if suffix else ""
+        index = 0 if len(forms) == 1 or n == 1 or (CARDINAL[lang] == "zeroOne" and n == 0) else 1
+    end = PUNCTUATION[lang][MARKS.index(suffix) % 4] if suffix else ""
     return forms[index].replace("#", digits) + end
 
 

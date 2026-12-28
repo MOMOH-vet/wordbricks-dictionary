@@ -195,9 +195,10 @@ namespace WordBricksConnect {
         }
         static string Code(string value) {
             var tag=(value??"").ToLowerInvariant().Replace('_','-');
-            if (Regex.IsMatch(tag,@"\Azh-(?:hans(?:-(?:cn|sg))?|cn|sg)\z")) return "zh-Hans";
-            var code=tag.Split('-')[0];
-            return Expressions.Languages.Contains(code)?code:null;
+            string code;
+            if (Expressions.LanguageAliases.TryGetValue(tag,out code)) return code;
+            var region=Regex.Match(tag,@"\A([a-z]{2,3}(?:-[a-z]{4})?)-(?:[a-z]{2}|[0-9]{3})\z");
+            return region.Success && Expressions.LanguageAliases.TryGetValue(region.Groups[1].Value,out code)?code:null;
         }
         public static LanguagePair Pair(string from,string to) {
             LanguagePair pair;
@@ -212,13 +213,13 @@ namespace WordBricksConnect {
         }
         static string Quantity(string term,string from,string to) {
             if (term.Contains("#") || term.Contains("|")) return null;
-            const string punctuation=".!?,。！？、。！？，";
+            const string punctuation=Expressions.QuantityMarks;
             int pos=term.Length==0?-1:punctuation.IndexOf(term[term.Length-1]);
             if (pos>=0) term=term.Substring(0,term.Length-1);
             var token=Regex.Match(term,"[0-9]+");
             string digits=token.Value;
-            if (!token.Success && from=="ru") {
-                foreach (Match word in Regex.Matches(term,"[а-яё]+")) {
+            if (!token.Success && Expressions.NumberWords.ContainsKey(from)) {
+                foreach (Match word in Regex.Matches(term,@"\p{L}+")) {
                     if (Expressions.QuantityWords.TryGetValue(word.Value,out digits)) {token=word;break;}
                 }
             }
@@ -230,9 +231,10 @@ namespace WordBricksConnect {
             int n=int.Parse(digits), last=n%10;
             bool teens=n%100>=11 && n%100<=14;
             var forms=variants.Split('|');
-            int index=to=="ru"?(teens?2:last==1?0:last>=2 && last<=4?1:2):
-                n==1 || (to=="fr" && n==0)?0:1;
-            string end=pos<0?"":punctuation[(to=="ja"?4:to=="zh-Hans"?8:0)+pos%4].ToString();
+            var rule=Expressions.CardinalRules[to];
+            int index=rule=="oneFewMany"?(teens?2:last==1?0:last>=2 && last<=4?1:2):
+                n==1 || (rule=="zeroOne" && n==0)?0:1;
+            string end=pos<0?"":Expressions.Punctuation[to][pos%4].ToString();
             return forms[forms.Length==1?0:index].Replace("#",digits)+end;
         }
         static string TemplateValue(string input,string value) {

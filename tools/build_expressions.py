@@ -8,10 +8,12 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / 'connect'
 sys.path.insert(0, str(root.parent))
-from local_catalog import localization_tables, phrases
+from local_catalog import (ALIASES, CARDINAL, MARKS, NUMBER_WORDS, PUNCTUATION,
+                           localization_tables, phrases)
 
 catalog = root.parent / 'catalog'
 registry = json.loads((catalog/'languages.json').read_bytes())
+rules = registry.pop('rules', {})
 cues = registry.pop('cues')
 rows = registry['languages']
 for spec in registry.pop('supplements', []):
@@ -35,7 +37,7 @@ registry['pairs'] = [
     {'from': a['code'], 'to': b['code'], **pair(a,b)}
     for a in rows for b in rows if a!=b
 ]
-extra, dialogue, games, _ = localization_tables()
+extra, dialogue, games, shared = localization_tables()
 if extra['format']!='wordbricks.ui.v1' or extra['languages']!=languages:
     raise ValueError('Wrong UI columns')
 def term(text):
@@ -65,10 +67,14 @@ for code in languages:
         raise ValueError(('Ambiguous UI label and dictionary word',code,overlap))
     labels[code].update(added)
     duplicates = [k for k,n in Counter(map(term,labels[code].values())).items() if n>1]
+    allowed = {frozenset(pair) for pair in rules.get(code, {}).get("homographs", ())}
     for text in duplicates:
-        keys = {key for key,value in labels[code].items() if term(value) == text}
-        if code != "zh-Hans" or keys not in ({"file.file","file.files"}, {"social.message","social.messages"}):
+        keys = frozenset(key for key,value in labels[code].items() if term(value) == text)
+        if keys not in allowed:
             raise ValueError((code, text, keys))
+        allowed.remove(keys)
+    if allowed:
+        raise ValueError(("Stale homograph", code, allowed))
     if labels[code].keys() != labels[languages[0]].keys():
         raise ValueError('Mismatched UI labels: '+code)
 index = {}
@@ -113,7 +119,7 @@ for ident, translations in games['patterns'].items():
         raise ValueError(ident)
     for code, variants in translations.items():
         forms = variants.split('|')
-        if len(forms) not in {1, 3 if code=='ru' else 2}:
+        if len(forms) not in {1, 3 if CARDINAL[code]=='oneFewMany' else 2}:
             raise ValueError(variants)
         quantity_forms[ident+'|'+code] = variants
         for form in forms:
@@ -144,15 +150,18 @@ def cs_dict(name, rows):
 ids = list(labels[languages[0]])
 senses = [line[-1] if len(line)>len(languages) else '' for line in lines]
 columns = {lang: list(labels[lang].values())+[line[i] for line in lines] for i,lang in enumerate(languages)}
-registry['revision'] = hashlib.sha256(literal([registry,index,hints,labels,cues,games,models,parameter,contact]).encode()).hexdigest()
+registry['revision'] = hashlib.sha256(literal([registry,index,hints,labels,cues,games,models,parameter,contact,rules,shared]).encode()).hexdigest()
 (root/'web/languages.json').write_text(literal(registry)+'\n',encoding='utf8',newline='\n')
 js = header+''.join('export const '+name+' = '+literal(value)+';\n' for name,value in
                     [('hints',hints),('languageRegistry',registry),('languageCues',cues),
-                     ('parameterSource',parameter),('contactSource',contact),
+                     ('languageAliases',ALIASES),('cardinalRules',CARDINAL),('punctuation',PUNCTUATION),
+                     ('quantityMarks',MARKS),('numberWords',NUMBER_WORDS),('parameterSource',parameter),('contactSource',contact),
                      ('quantityKeys',quantity_keys),('quantityForms',quantity_forms),('quantityWords',games['words'])])
 dart = js.replace("export const","const").replace('$',r'\$')
 dart = dart.replace('const languageRegistry =','const Map<String,dynamic> languageRegistry =')
 data = 'const labelKeys = '+literal(ids)+';\nconst lineSenses = '+literal(senses)+';\nconst columns = '+literal(columns)+';\n'
+# Web builds can resolve reviewed meanings by ID without a second site-owned dictionary.
+js += 'export const sharedTerms = '+literal({k:v["terms"] for k,v in shared["entries"].items()})+';\n'
 js += data+"""export const uiPhrases=Object.create(null);
 const lineIndex=new Map();
 export const contextualTerms=new Set();
@@ -197,6 +206,9 @@ cs += '        internal const string Contact = '+literal(contact)+';\n'
 cs += supported+cs_dict('Hints',hints)
 cs += cs_dict('NativeNames',{row['code']:row['nativeName'] for row in rows})
 cs += cs_dict('Cues',cues)
+cs += cs_dict('LanguageAliases',ALIASES)+cs_dict('CardinalRules',CARDINAL)
+cs += cs_dict('Punctuation',PUNCTUATION)+cs_dict('NumberWords',NUMBER_WORDS)
+cs += '        internal const string QuantityMarks = '+literal(MARKS)+';\n'
 cs += cs_dict('QuantityKeys',quantity_keys)+cs_dict('QuantityForms',quantity_forms)+cs_dict('QuantityWords',games['words'])
 def array(strings):
     return 'new string[] {\n'+''.join('            '+literal(value)+',\n' for value in strings)+'        }'
@@ -237,3 +249,27 @@ for p in registry['pairs']:
     cs += '            {"%(from)s|%(to)s", new LanguagePair("%(ui)s","%(text)s","%(ocr)s",%(modelBytes)d)},\n' % p
 cs += '        };\n    }\n}\n'
 (root/'unity/Expressions.cs').write_text(cs,encoding='utf8',newline='\n')
+
+# Keep the native reader usable from its two existing Reader inputs. The small
+# registry travels as Kotlin constants, independent of the optional model files.
+def kotlin_string(value):
+    return json.dumps(value, ensure_ascii=False).replace('$', r'\$')
+
+
+def kotlin_map(name, mapping):
+    pairs = (f'        {kotlin_string(k)} to {kotlin_string(v)},\n' for k,v in mapping.items())
+    return f'    val {name} = mapOf(\n' + ''.join(pairs) + '    )\n'
+
+
+kotlin = root / 'android/src/main/java/uz/vetka/wordbricks/connect/LanguageRules.kt'
+kotlin.parent.mkdir(parents=True, exist_ok=True)
+kt = header + 'package uz.vetka.wordbricks.connect\n\ninternal object LanguageRules {\n'
+kt += kotlin_map("aliases", ALIASES) + kotlin_map("cardinal", CARDINAL) + kotlin_map("punctuation", PUNCTUATION)
+kt += '    val homographs = mapOf<String, Set<String>>(\n'
+for code, rule in rules.items():
+    keys = rule.get("homographs", ())
+    if keys:
+        spellings = ', '.join(kotlin_string(term(labels[code][keys_for_term[0]])) for keys_for_term in keys)
+        kt += f"        {kotlin_string(code)} to setOf({spellings}),\n"
+kt += '    )\n}\n'
+kotlin.write_text(kt, encoding='utf8', newline='\n')

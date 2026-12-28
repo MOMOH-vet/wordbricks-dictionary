@@ -11,8 +11,22 @@
     {"code":"kk","nativeName":"Қазақша","ui":"catalog","ocr":["kaz"],"bundled":true}
   ],
   "supplements": [
-    {"code":"zh-Hans","nativeName":"简体中文","ui":"catalog","ocr":[],"bundled":true,"labelsSha256":"8391fdc3b22d9a0f13c782968c8f156df238c7748efc70994b07095135de4cd7","columnSha256":"cb7b13c23f473424f65b9f195b730665d6220e9ec60f7711931a5684893ebcbb","coreSha256":"e1bb7fa3163c9f402dd0a031f26a1864ced1af3e01d3873aaeec84cc433e6ba4"}
+    {"code":"zh-Hans","nativeName":"简体中文","ui":"catalog","ocr":[],"bundled":true,"labelsSha256":"8391fdc3b22d9a0f13c782968c8f156df238c7748efc70994b07095135de4cd7","columnSha256":"345d6ac8a4bbeefd94fdd85fc4ff074f7042976b7024b0b6e3f82c04b98a9410","coreSha256":"e1bb7fa3163c9f402dd0a031f26a1864ced1af3e01d3873aaeec84cc433e6ba4"}
   ],
+  "rules": {
+    "ru": {"aliases":["ru-Cyrl"],"cardinal":"oneFewMany","numberWords":true},
+    "en": {"aliases":["en-Latn"]},
+    "uz": {"aliases":["uz-Latn"]},
+    "kk": {"aliases":["kk-Cyrl"]},
+    "de": {"aliases":["de-Latn"]},
+    "fr": {"aliases":["fr-Latn"],"cardinal":"zeroOne"},
+    "ja": {"aliases":["ja-Jpan"],"punctuation":"。！？、"},
+    "zh-Hans": {
+      "aliases":["zh-CN","zh-SG"],
+      "punctuation":"。！？，",
+      "homographs":[["file.file","file.files"],["social.message","social.messages"]]
+    }
+  },
   "cues": {
     "ru": "я ты он она мы они вы мы и в на не есть это как где что для или когда здесь привет здравствуйте сегодня читать глава мой моя меня зовут письмо книгу русский текст текстом нужно свяжитесь мне нас спасибо новый доброе утро",
     "kk": "мен сен ол біз сіз олар және менің сәлем рахмет рақмет бұл тіл кітап кітапты қазақша қалай қайда жаңа мәтін бүгін тарау оқыңыз",

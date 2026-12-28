@@ -18,13 +18,16 @@ class WordBricksTranslator(context: Context) : Closeable {
         text: String, from: String, to: String, interfaceText: Boolean = false,
     ): String = withContext(Dispatchers.Default) {
         if (closed || from == to || text.isBlank() || text.length > 8192) return@withContext text
+        val source = WordBricksCatalog.language(from) ?: return@withContext text
+        val target = WordBricksCatalog.language(to) ?: return@withContext text
+        if (source == target) return@withContext text
         val match = try {
-            dictionary.lookup(text, from, to)
+            dictionary.lookup(text, source, target)
         } catch (_: IOException) {
             null
         }
         if (closed) return@withContext text
-        match ?: worker.translate(listOf(text), from, to, interfaceText)
+        match ?: worker.translate(listOf(text), source, target, interfaceText)
             ?.singleOrNull()?.takeIf { it.isNotBlank() } ?: text
     }
 

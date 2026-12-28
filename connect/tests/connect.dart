@@ -43,6 +43,11 @@ Future<void> main() async {
   assert(await text('Сохранить файл', 'ru', 'zh-Hans') == '保存文件');
   assert(await text('保存文件', 'zh_CN', 'ru') == 'Сохранить файл');
   assert(await text('消息', 'zh-Hans', 'en') == '消息');
+  assert(await text('Add to favorites', 'en', 'zh-Hans-US') == '添加到收藏');
+  assert(languageCode('uz_Latn_UZ') == 'uz');
+  assert(languageCode('uz-Cyrl-UZ') == null);
+  assert(languageCode('zh-Hant-CN') == null);
+  assert(nativeLanguageNames['zh-Hans'] == '简体中文');
   assert(await text('Собери три ключа!', 'ru', 'zh-Hans') == '收集3把钥匙！');
   assert(await text('收集3把钥匙！', 'zh-Hans', 'ru') == 'Собери 3 ключа!');
   assert(await wb.translate('Как туда добраться?', 'ru', 'ja') == 'そこへはどう行けばいいですか？');

@@ -7,14 +7,13 @@ from pathlib import Path
 import re
 import unicodedata
 
-from local_catalog import (NAMES, UI_NAMES, encode, localization_tables, phrases,
+from local_catalog import (LOCALE, NAMES, UI_NAMES, encode, localization_tables, phrases,
                            regular, search_key, sha, unique_keys, validate_message)
 
 FORMAT = "wordbricks.library.v1"
 MAX_BYTES = 16 * 1024 * 1024
 MAX_ENTRIES = 50000
 ID = re.compile(r"[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)+")
-LOCALE = re.compile(r"[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?")
 KINDS = ("ui", "word", "form", "phrase", "expression")
 # Keep this subset of the Connect parameter grammar available in the offline plugin.
 PRINTF = re.compile(r"%%|%(?:[0-9]+\$)?[-+#0']*(?:[0-9]+|\*(?:[0-9]+\$)?)?(?:\.(?:[0-9]+|\*(?:[0-9]+\$)?)?)?"

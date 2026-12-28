@@ -133,7 +133,7 @@ class Delivery(unittest.TestCase):
         from tools import desktop_release
         root = Path(__file__).resolve().parents[1]
         with zipfile.ZipFile(self.source, "w") as archive:
-            for name in sorted(desktop_update.REQUIRED | {"catalog/core.json"}):
+            for name in sorted(desktop_update.REQUIRED | set(desktop_release.catalog_files())):
                 archive.write(root / name, self.source.stem + "/" + name)
         with patch("subprocess.check_output") as signer:
             with self.assertRaisesRegex(ValueError, "Incomplete Core runtime: catalog/core-game"):
@@ -155,9 +155,11 @@ class Delivery(unittest.TestCase):
         expected = cursors | layers | icons | {"catalog/desktop.json", "desktop_reader.py", "desktop_home.py",
                                               "catalog/core.json", "catalog/ui.json", "connect/expressions.json"}
         expected.update({"catalog/core-game.json", "core_library.py", "core_assets.py", "game_project.py",
-                         "catalog/zh-Hans.json", "catalog/v1/zh-Hans.json", "catalog/core-zh-Hans.json",
+                         *desktop_release.catalog_files(),
                          "local_catalog.py", "wordbricks.py", "project.py", "catalog/languages.json"})
         expected.update({"catalog/shared.json", "shared_library.py", "library_store.py", "localizer.py", "translation_queue.py",
+                         "tools/connect_snapshot.py", "connect_install.py",
+                         "connect/web/catalog.mjs", "connect/flutter/lib/flutter_locale.dart",
                          "tools/preview_library.py", "tools/local_demo.py", "web/review.html", "web/review.css",
                          "web/review.js", "examples/language-zh-Hans.json", "examples/reader.bindings.json",
                          "examples/reader_ru.json", "python/wordbricks_game.py", "connect/web/text.mjs",

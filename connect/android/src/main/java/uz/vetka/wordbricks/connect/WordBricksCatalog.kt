@@ -20,7 +20,7 @@ class WordBricksCatalog internal constructor(catalog: Reader, overrides: Reader)
         languages = rows.readLine().split('\t')
         require("en" in languages && languages.distinct().size == languages.size)
         for (code in languages) index[code] = hashMapOf()
-        val ambiguous = mutableSetOf<String>()
+        val ambiguous = mutableSetOf<Pair<String, String>>()
         rows.forEachLine { line ->
             val terms = line.split('\t')
             require(terms.size == languages.size)
@@ -34,14 +34,16 @@ class WordBricksCatalog internal constructor(catalog: Reader, overrides: Reader)
                         }
                     } else {
                         val old = index.getValue(code).putIfAbsent(term, terms)
-                        if (code == "zh-Hans" && old != null && old != terms) ambiguous.add(term)
+                        if (old != null && old != terms && term in LanguageRules.homographs[code].orEmpty()) {
+                            ambiguous.add(code to term)
+                        }
                     }
                 }
             }
         }
-        // Chinese often has a single spelling for singular and plural. Keep both
-        // as targets, but a bare source label does not determine the intended sense.
-        ambiguous.forEach { index["zh-Hans"]?.remove(it) }
+        // Exact UI entries precede headwords. Only a conflict between
+        // reviewed UI meanings prevents reverse lookup of a bare label.
+        ambiguous.forEach { (code, term) -> index.getValue(code).remove(term) }
         overrides.forEachLine { line ->
             // English, Russian, optional context, optional German and French.
             // Shorter two-column dictionaries remain valid.
@@ -115,10 +117,14 @@ class WordBricksCatalog internal constructor(catalog: Reader, overrides: Reader)
         return if (text.any(Char::isLowerCase)) candidate else candidate.uppercase(Locale.ROOT)
     }
 
+    // An explicitly supplied reader can have its own language columns.
+    private fun columnCode(tag: String) = if (tag in index) tag else language(tag)
+
     fun hasWord(text: String, language: String): Boolean {
         val word = key(text)
-        return (language == "en" && (word in enRu || word in game)) ||
-            index[language]?.containsKey(word) == true
+        val tag = columnCode(language) ?: return false
+        return (tag == "en" && (word in enRu || word in game)) ||
+            index[tag]?.containsKey(word) == true
     }
 
     /** Guess an individual label from its script and unambiguous vocabulary. */
@@ -150,6 +156,14 @@ class WordBricksCatalog internal constructor(catalog: Reader, overrides: Reader)
     fun lookup(
         text: String, from: String, to: String, gameContext: Boolean = false, businessCards: Boolean = false,
     ): String? {
+        val source = columnCode(from) ?: return null
+        val target = columnCode(to) ?: return null
+        return lookupExact(text, source, target, gameContext, businessCards)
+    }
+
+    private fun lookupExact(
+        text: String, from: String, to: String, gameContext: Boolean, businessCards: Boolean,
+    ): String? {
         if (from == to || text.isBlank() || text.length > 1024) return null
         val column = languages.indexOf(to)
         val terms = index[from] ?: return null
@@ -168,13 +182,14 @@ class WordBricksCatalog internal constructor(catalog: Reader, overrides: Reader)
                 val row = patterns["$from-$to" to form] ?: patterns[from to form] ?: return null
                 val count = numbers.firstOrNull()?.toIntOrNull() ?: return null
                 val template = row[column].split('|')
+                val rule = LanguageRules.cardinal[to]
                 val variant = when {
                     template.size == 1 -> 0
-                    to == "ru" && count % 100 in 11..14 -> 2
-                    to == "ru" && count % 10 == 1 -> 0
-                    to == "ru" && count % 10 in 2..4 -> 1
-                    to == "ru" -> 2
-                    count == 1 || to == "fr" && count == 0 -> 0
+                    rule == "oneFewMany" && count % 100 in 11..14 -> 2
+                    rule == "oneFewMany" && count % 10 == 1 -> 0
+                    rule == "oneFewMany" && count % 10 in 2..4 -> 1
+                    rule == "oneFewMany" -> 2
+                    count == 1 || rule == "zeroOne" && count == 0 -> 0
                     else -> 1
                 }
                 val sourceSlots = SLOT.findAll(row[languages.indexOf(from)]).map { it.value }.toList()
@@ -195,13 +210,30 @@ class WordBricksCatalog internal constructor(catalog: Reader, overrides: Reader)
             return null
         }
         match(label)?.let { return it }
-        val body = label.trimEnd('.', ':', '!', '?', '…', '。', '！', '？').trimEnd()
-        return if (body.isNotEmpty() && body != label) {
-            match(body)?.plus(text.trim().takeLast(label.length - body.length))
-        } else null
+        val body = label.trimEnd { it in endMarks }.trimEnd()
+        if (body.isEmpty() || body == label) return null
+        val result = match(body) ?: return null
+        val suffix = text.trim().takeLast(label.length - body.length)
+        val punctuation = LanguageRules.punctuation[to] ?: return result + suffix
+        return result + suffix.map { mark ->
+            val slot = punctuationIndex[mark]
+            if (slot == null) mark else punctuation[slot]
+        }.joinToString("")
     }
 
     companion object {
+        private val region = Regex("([a-z]{2,3}(?:-[a-z]{4})?)-(?:[a-z]{2}|[0-9]{3})")
+        private val punctuationIndex = LanguageRules.punctuation.values.flatMap { marks ->
+            marks.mapIndexed { i, mark -> mark to i }
+        }.toMap()
+        private val endMarks = punctuationIndex.keys + setOf(':', '…')
+
+        internal fun language(value: String): String? {
+            val tag = value.lowercase(Locale.ROOT).replace('_', '-')
+            return LanguageRules.aliases[tag]
+                ?: region.matchEntire(tag)?.let { LanguageRules.aliases[it.groupValues[1]] }
+        }
+
         private val SLOT = Regex("\\{[a-zA-Z][a-zA-Z0-9_]*\\}")
         private val NUMBER = Regex("[0-9]{1,9}")
         private val WORD = Regex("\\p{L}{2,}")

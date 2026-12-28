@@ -5,6 +5,8 @@ export 'expressions.dart' show languageRegistry;
 export 'text.dart'
     show
         languagesFor,
+        languageCode,
+        nativeLanguageNames,
         languagePair,
         detectSource,
         SharedLabels,
@@ -23,8 +25,16 @@ class WordBricksInterface {
   final Map<String, String> _rows;
 
   WordBricksInterface(String code, Map<String, Map<String, String>> tables)
-    : localeName = tables.containsKey(code) ? code : tables.keys.first,
-      _rows = tables[code] ?? tables.values.first;
+    : this._(_resolve(code, tables), tables);
+
+  WordBricksInterface._(String tag, Map<String, Map<String, String>> tables)
+    : localeName = tag, _rows = tables[tag]!;
+
+  static String _resolve(String code, Map<String, Map<String, String>> tables) {
+    if (tables.containsKey(code)) return code;
+    final tag = languageCode(code);
+    return tag != null && tables.containsKey(tag) ? tag : tables.keys.first;
+  }
 
   static final _slot = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}');
 
@@ -49,9 +59,7 @@ class ContentSettings {
   final List<String> languages;
   const ContentSettings._(this.source, this.languages);
   factory ContentSettings.fromJson(Map data) {
-    final supported = (languageRegistry['languages'] as List)
-        .map((l) => l['code'])
-        .toSet();
+    final supported = nativeLanguageNames.keys;
     final source = data['source'], targets = data['languages'];
     final selection = data['languageSelection'];
     final manual = selection is Map ? selection['manual'] : null;

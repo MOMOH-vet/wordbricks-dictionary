@@ -7,12 +7,12 @@ import os
 from pathlib import Path
 import unicodedata
 
-from local_catalog import (BASE_MANIFEST, SLOTS, SUPPLEMENTS, UI_NAMES, VERSION,
+from local_catalog import (BASE_MANIFEST, NAMES, SLOTS, SUPPLEMENTS, UI_NAMES, VERSION,
                            encode, search_key, sha, staged_result, supplement)
 
 CATALOG = Path(__file__).resolve().parent / "catalog"
 PACK = CATALOG / "core.json"
-LANGUAGES = {r["code"]:r["nativeName"] for r in json.loads((CATALOG / "languages.json").read_bytes())["languages"]}
+LANGUAGES = dict(NAMES)
 LEGACY = {"en", "fr", "ru", "uz"}
 LIMIT = 16 * 1024 * 1024
 QUERY_LIMIT = 256

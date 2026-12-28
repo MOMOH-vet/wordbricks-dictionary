@@ -2,23 +2,23 @@
 from pathlib import Path
 from collections import Counter
 from contextlib import contextmanager
-from instance import project_write
+from instance import data_folder, project_write
 import argparse
 import json
 import re
 
-from wordbricks import CACHE, save_result
 from local_catalog import (
     APOSTROPHES, BUNDLED, CATALOG, COMMIT, DIGEST, EXTENDED, EXTENDED_CODES, LANGUAGES, LATIN,
-    LIBRARY_KINDS, NAMES, PHRASES_ONLY, PILOT, SLOTS, UI_LANGUAGES, UI_NAMES, check_selection,
+    LIBRARY_KINDS, NAMES, PHRASES_ONLY, PILOT, SLOTS, SUPPLEMENTS, UI_LANGUAGES, UI_NAMES, check_selection,
     automatic_targets, expanded_config,
     _labels, _line_key, _line_library,
     _line_value, _phrase_data, apply_names, authored_rows, check_authored, counts, dictionary_config,
     encode, enough_translations, game_labels, game_value, latin_name, local_labels, lookup, manifest,
     merge_metadata, overrides, phrases, project_path, read_arb, read_config, read_source, read_strings, regular,
-    report, search_key, sha, source_labels, source_rows, staged_result, unique_keys, validate_message,
+    report, save_result, search_key, sha, source_labels, source_rows, staged_result, unique_keys, validate_message,
 )
 
+CACHE = data_folder()
 LINK = CACHE / "project.json"
 LINK_LIMIT = 1024 * 1024
 
@@ -196,8 +196,9 @@ def connect(folder, source=None, languages=None, *, cpp=False, words=None, conte
             content_languages, content_selection = expand(connected or prior)
             languages, selection = expand(prior)
         installed = (connected or {}).get("adapterSha256")
-        migrate = bool(connected and connected["platform"] == content and
-                       (all_languages or source == "zh-Hans" or "zh-Hans" in (languages or ())))
+        # Only a deliberate setup can install an audited code migration. A
+        # manual project benefits from the new adapter even with no extra language.
+        migrate = bool(connected and connected["platform"] == content)
         with (connect_install.install(root, content, update_from=installed, migrate=migrate),
               _content_settings(root, content, source, content_languages, content_selection)):
             if not interface:
@@ -648,10 +649,44 @@ def _compile_ui(folder, source, *, authored=(), reuse=None, destination=None, ex
     return result, tables, raw
 
 
-def flutter_ui(folder, source, *, authored=(), reuse=None, bindings=None, library=None):
+def split_flutter_arb(catalogs, *, template):
+    """Route full ICU expressions to gen-l10n and preserve its Dart signature contract.
+
+    One message is a single unit across locales, including one-form translations.
+    gen-l10n validates/compiles ICU grammar. The plain compiler never parses it.
+    """
+    pattern = re.compile(r"\{\s*[a-zA-Z][a-zA-Z0-9_]*\s*,\s*(?:plural|select|selectordinal)\s*,")
+    keys = {k for k in catalogs[template] if not k.startswith("@")}
+    complex_keys = set()
+    for code, data in catalogs.items():
+        if (not isinstance(data, dict) or {k for k in data if not k.startswith("@")} != keys
+                or data.get("@@locale", code).replace("_", "-") != code):
+            raise ValueError("Inconsistent ARB resources: " + code)
+        for key in keys:
+            text = data[key]
+            if not isinstance(text, str) or not text.strip():
+                raise ValueError("Empty ARB message: " + key)
+            if pattern.search(text):
+                complex_keys.add(key)
+    plain, forms = {}, {}
+    for code, data in catalogs.items():
+        plain[code] = {k: v for k, v in data.items() if k.removeprefix("@") not in complex_keys}
+        forms[code] = {"@@locale": code.replace("-", "_")}
+        for key in sorted(complex_keys):
+            forms[code][key] = data[key]
+            if "@" + key in data:
+                forms[code]["@" + key] = data["@" + key]
+    return plain, forms
+
+
+def flutter_ui(folder, source, *, authored=(), reuse=None, bindings=None, library=None, template=None):
     """Return eligible locales and typed offline Dart labels from the same snapshot."""
     tables, metadata = _application_tables(folder, source, authored, reuse, bindings, library)
     original = next(iter(tables.values()))
+    if template is not None:
+        code, labels, metadata = read_strings(template)
+        if code not in tables or labels != tables[code]:
+            raise ValueError("Flutter template must match the approved table")
     # Keep UI keys separate from translated values, including homonyms.
     reserved = set(("abstract as assert async await base break case catch class const continue "
                     "covariant default deferred do dynamic else enum export extends extension "
@@ -680,6 +715,13 @@ def flutter_ui(folder, source, *, authored=(), reuse=None, bindings=None, librar
         if params:
             attributes = metadata.get("@" + name, {})
             slots = attributes.get("placeholders", {}) if isinstance(attributes, dict) else {}
+
+            if template is not None:
+                # gen-l10n takes declared placeholders in metadata order, then
+                # appends implicit ones alphabetically. Keep positional callers valid.
+                if not isinstance(slots, dict) or slots.keys() - set(params):
+                    raise ValueError("Check template placeholders: " + name)
+                params = [*slots, *sorted(set(params) - slots.keys())]
 
             def parameter(p, slots=slots, name=name):
                 info = slots.get(p, {}) if isinstance(slots, dict) else {}

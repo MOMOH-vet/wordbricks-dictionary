@@ -53,6 +53,17 @@ class WordBricksCatalogTest {
         assertNull(small.lookup("Close", "en", "de"))
     }
 
+    @Test fun resolvesScriptsAndKeepsUiPrecedenceWithoutPickingAnAmbiguousMeaning() {
+        assertEquals("Edit", catalog.lookup("编辑", "zh-Hans", "en"))
+        assertEquals("Category", catalog.lookup("类别", "zh_CN", "en-GB"))
+        assertEquals("添加到收藏", catalog.lookup("Add to favorites", "en", "zh-Hans-US"))
+        assertEquals("添加到收藏！", catalog.lookup("Add to favorites!", "en", "zh-SG"))
+        assertNull(catalog.lookup("文件", "zh-Hans", "en"))
+        assertNull(catalog.lookup("编辑", "zh-Hant-TW", "en"))
+        assertNull(catalog.lookup("Edit", "en", "zh"))
+        assertNull(catalog.lookup("Edit", "en", "uz-Cyrl"))
+    }
+
     @Test fun selectsNumericFormsAndPreservesNumbers() {
         assertEquals("全38ページ中7ページ", catalog.lookup("Page 7 of 38", "en", "ja"))
         assertEquals("Страница 7 из 38", catalog.lookup("全38ページ中7ページ", "ja", "ru"))
