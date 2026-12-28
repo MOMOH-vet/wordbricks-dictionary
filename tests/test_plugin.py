@@ -395,21 +395,28 @@ class PluginCLI(unittest.TestCase):
                          {"n":{"type":"int","example":"2"}})
 
     def test_all_directions_and_no_setup(self):
-        ui = json.loads(pkg.read("catalog/ui.json"))
-        expressions = json.loads(pkg.read("connect/expressions.json"))
-        terms = {**ui["items"], **{f"line{i}":r for i,r in enumerate(expressions) if len(r)==7}}
+        ui, expressions, _, _ = catalog.localization_tables()
         languages = ui["languages"]
+        self.assertEqual(languages, list(catalog.UI_NAMES))
+        self.assertIn("zh-Hans", languages)
+        terms = {**ui["items"], **{f"line{i}":r for i,r in enumerate(expressions) if len(r)==len(languages)}}
         for pos, src in enumerate(languages):
             path = self.save(self.root / f"{src}.json", {k:row[pos] for k,row in terms.items()})
+            # Chinese does not distinguish singular/plural in these unbound strings.
+            pending = {"file.file", "file.files", "social.message", "social.messages"} if src == "zh-Hans" else set()
             for j, target in enumerate(languages):
                 if j == pos:
                     continue
                 with self.subTest(src=src, target=target):
                     dest = self.root / f"{src}_{target}.json"
-                    report = self.call("draft", path, "--to", target, "--strict", "--out", dest)
-                    self.assertEqual(report["targets"][target]["library"],len(terms))
-                    self.assertEqual(json.loads(dest.read_bytes()), {k:row[j] for k,row in terms.items()})
-        self.assertEqual(len(list(self.root.iterdir())), 49)
+                    mode = [] if pending else ["--strict"]
+                    report = self.call("draft", path, "--to", target, *mode, "--out", dest)
+                    counts = report["targets"][target]
+                    self.assertEqual(counts["library"], len(terms) - len(pending))
+                    self.assertEqual(counts.get("pending", 0), len(pending))
+                    self.assertEqual(json.loads(dest.read_bytes()),
+                                     {k:row[pos if k in pending else j] for k,row in terms.items()})
+        self.assertEqual(len(list(self.root.iterdir())), len(languages) ** 2)
 
     def test_ambiguity_and_lemma_never_become_ui_edits(self):
         report = self.call("lookup","ru","замок","--to","kk")

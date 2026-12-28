@@ -40,7 +40,9 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 8
+    # Windows runs the full suite twice (system and bundled Python). The
+    # Intel Mac also needs time for the window checks after the Python tests.
+    timeout-minutes: ${{ matrix.os == 'ubuntu-latest' && 8 || 15 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
